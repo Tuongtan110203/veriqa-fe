@@ -36,6 +36,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, PageHeader } from "@/components/shared/primitives";
+import { ZoomableAvatar } from "@/components/shared/image-viewer";
 import { meApi, workspacesApi, type AssignableRole, type Invitation, type WorkspaceMember } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed } from "@/lib/session";
@@ -431,7 +432,9 @@ function Workspace() {
           <div className="divide-y divide-border rounded-md border border-border">
             {members.map((m) => (
               <div key={m.userId} className="flex items-center gap-3 px-3 py-2.5">
-                <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={28} className="ring-0" />
+                <ZoomableAvatar src={m.avatarUrl} name={m.name} caption={m.email}>
+                  <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={28} className="ring-0" />
+                </ZoomableAvatar>
                 <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">(you)</span>}</div>
                   <div className="truncate text-xs text-muted-foreground">{m.email}{m.title ? ` · ${m.title}` : ""}</div>
@@ -520,7 +523,7 @@ function Workspace() {
 
 const RANK_OF = (r: string) => ({ viewer: 0, member: 1, admin: 2, owner: 3 })[r] ?? 0;
 
-/** Reads an image file, centre-crops it square and scales it to 256 px → a small data URL the API accepts (≤ 150 KB). */
+/** Reads an image file, centre-crops it square and scales it to 512 px → a data URL the API accepts (≤ 200,000 chars). */
 async function toAvatarDataUrl(file: File): Promise<string> {
   if (!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type)) throw new Error("Choose a PNG, JPEG or WebP image.");
   if (file.size > 10 * 1024 * 1024) throw new Error("That image is larger than 10 MB.");
@@ -532,17 +535,21 @@ async function toAvatarDataUrl(file: File): Promise<string> {
       el.onerror = () => reject(new Error("That file isn't a readable image."));
       el.src = url;
     });
-    const SIZE = 256;
     const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIZE;
-    const ctx = canvas.getContext("2d")!;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
-    // WebP keeps it small; browsers without WebP encoding fall back to PNG, so try JPEG next.
-    for (const [type, q] of [["image/webp", 0.85], ["image/jpeg", 0.85], ["image/jpeg", 0.6]] as const) {
-      const out = canvas.toDataURL(type, q);
-      if (out.startsWith(`data:${type}`) && out.length <= 200_000) return out;
+    // 512 px keeps the photo sharp when opened large; detailed photos step down until they fit the API limit.
+    // Never upscale a small source.
+    for (const size of [512, 384, 256].filter((s, i) => i === 0 || s <= side)) {
+      const SIZE = Math.min(size, side);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = SIZE;
+      const ctx = canvas.getContext("2d")!;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
+      // WebP keeps it small; browsers without WebP encoding fall back to PNG, so try JPEG next.
+      for (const [type, q] of [["image/webp", 0.85], ["image/jpeg", 0.85], ["image/jpeg", 0.6]] as const) {
+        const out = canvas.toDataURL(type, q);
+        if (out.startsWith(`data:${type}`) && out.length <= 200_000) return out;
+      }
     }
     throw new Error("Couldn't make that image small enough. Try another one.");
   } finally {
@@ -570,7 +577,9 @@ function AvatarPicker() {
 
   return (
     <div className="flex items-center gap-3">
-      <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={44} className="ring-0" />
+      <ZoomableAvatar src={user.avatarUrl} name={user.name} caption="Your profile photo">
+        <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={44} className="ring-0" />
+      </ZoomableAvatar>
       <input
         ref={input}
         type="file"
