@@ -9,10 +9,10 @@ import { toast } from "sonner";
 import { Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
-import { AuthHeader, AuthShell } from "./auth-shell";
+import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Divider, Field, PasswordInput, PasswordStrength, SsoButtons, TextInput, emailOk, passwordScore } from "./fields";
 
-type Errors = Partial<Record<"name" | "email" | "workspace" | "password" | "confirm" | "terms", string>>;
+type Errors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
 
 export function RegisterView() {
   const router = useRouter();
@@ -43,22 +43,11 @@ export function RegisterView() {
     };
   }, [inviteToken]);
   const invited = invite?.state === "ok" ? invite.inv : null;
-  const [workspace, setWorkspace] = React.useState("");
-  const [wsTouched, setWsTouched] = React.useState(false);
   const [password, setPassword] = React.useState("");
   const [confirm, setConfirm] = React.useState("");
   const [terms, setTerms] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
   const [loading, setLoading] = React.useState(false);
-
-  React.useEffect(() => {
-    if (wsTouched || inviteToken) return;
-    const domain = email.split("@")[1]?.split(".")[0];
-    if (domain && !["gmail", "yahoo", "outlook", "hotmail", "icloud"].includes(domain)) {
-      setWorkspace(domain.charAt(0).toUpperCase() + domain.slice(1));
-      setErrors((x) => (x.workspace ? { ...x, workspace: undefined } : x));
-    }
-  }, [email, wsTouched, inviteToken]);
 
   const clear = (k: keyof Errors) => errors[k] && setErrors((x) => ({ ...x, [k]: undefined }));
 
@@ -72,7 +61,6 @@ export function RegisterView() {
     const e: Errors = {};
     if (name.trim().length < 2) e.name = "Enter your full name.";
     if (!emailOk(email)) e.email = "Enter a valid work email.";
-    if (!invited && workspace.trim().length < 2) e.workspace = "Give your workspace a name (2+ characters).";
     if (password.length < 8) e.password = "Password must be at least 8 characters.";
     else if (passwordScore(password) < 3) e.password = "Make the password stronger: meet at least 3 of the rules below.";
     if (!confirm) e.confirm = "Re-enter your password.";
@@ -88,7 +76,7 @@ export function RegisterView() {
       const res = await authApi.register(
         invited && inviteToken
           ? { name: name.trim(), email: invited.email, password, invitationToken: inviteToken }
-          : { name: name.trim(), email: email.trim(), workspace: workspace.trim(), password },
+          : { name: name.trim(), email: email.trim(), password }, // workspace is named after verification (/onboarding)
       );
       if (!res.verificationRequired) {
         // Invited sign-up: already verified, signed in and a member of the inviting workspace.
@@ -138,7 +126,7 @@ export function RegisterView() {
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Invitation unavailable</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{invite.message}</p>
           <p className="mt-1 text-[13px] text-faint">Ask a workspace admin to send you a new invitation, or create your own workspace.</p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/register">Create your own workspace</Link></Button>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/register">Create your own account</Link></Button>
           <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">Back to sign in</Link>
         </div>
       </AuthShell>
@@ -154,9 +142,10 @@ export function RegisterView() {
         />
       ) : (
         <>
+          <SignupSteps current={0} />
           <AuthHeader
-            title="Create your workspace"
-            description={<>Free for up to 3 members. Already have an account? <Link href={loginHref} className="font-medium text-primary hover:underline">Sign in</Link></>}
+            title="Create your account"
+            description={<>Free for up to 3 members. You&apos;ll name your workspace after verifying your email. Already have an account? <Link href={loginHref} className="font-medium text-primary hover:underline">Sign in</Link></>}
           />
           <SsoButtons verb="Sign up" />
           <Divider>or with email</Divider>
@@ -164,16 +153,9 @@ export function RegisterView() {
       )}
 
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <div className={invited ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
-          <Field id="name" label="Full name" error={errors.name}>
-            <TextInput id="name" autoComplete="name" placeholder="Nguyễn Minh Anh" value={name} invalid={!!errors.name} onChange={(e) => { setName(e.target.value); clear("name"); }} autoFocus />
-          </Field>
-          {!invited && (
-            <Field id="workspace" label="Workspace name" error={errors.workspace} hint="You can rename it later.">
-              <TextInput id="workspace" autoComplete="organization" placeholder="Aurora Labs" value={workspace} invalid={!!errors.workspace} onChange={(e) => { setWsTouched(true); setWorkspace(e.target.value); clear("workspace"); }} />
-            </Field>
-          )}
-        </div>
+        <Field id="name" label="Full name" error={errors.name}>
+          <TextInput id="name" autoComplete="name" placeholder="Nguyễn Minh Anh" value={name} invalid={!!errors.name} onChange={(e) => { setName(e.target.value); clear("name"); }} autoFocus />
+        </Field>
         <Field
           id="email"
           label="Work email"
@@ -222,7 +204,7 @@ export function RegisterView() {
           {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[13px] text-fail">{errors.terms}</p>}
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
-          {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? "Joining…" : "Creating workspace…") : invited ? `Create account & join ${invited.workspaceName}` : "Create account"}
+          {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? "Joining…" : "Creating account…") : invited ? `Create account & join ${invited.workspaceName}` : "Create account"}
         </Button>
       </form>
     </AuthShell>

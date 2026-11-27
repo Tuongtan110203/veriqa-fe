@@ -96,6 +96,30 @@ function LanguageSwitch() {
   );
 }
 
+const SIGNUP_STEPS = ["Account", "Verify email", "Workspace"];
+
+/** Progress of the sign-up flow: account → verify email → workspace. `current` is 0-based. */
+export function SignupSteps({ current }: { current: number }) {
+  return (
+    <ol className="mb-6 flex items-center gap-2" aria-label={`Sign-up step ${current + 1} of ${SIGNUP_STEPS.length}`}>
+      {SIGNUP_STEPS.map((s, i) => (
+        <React.Fragment key={s}>
+          <li
+            className={cn("flex items-center gap-1.5 text-xs", i === current ? "font-medium text-foreground" : i < current ? "text-muted-foreground" : "text-faint")}
+            aria-current={i === current ? "step" : undefined}
+          >
+            <span className={cn("flex size-5 items-center justify-center rounded-full border text-[10px]", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
+              {i < current ? "✓" : i + 1}
+            </span>
+            {s}
+          </li>
+          {i < SIGNUP_STEPS.length - 1 && <li aria-hidden className="h-px flex-1 bg-border" />}
+        </React.Fragment>
+      ))}
+    </ol>
+  );
+}
+
 export function AuthHeader({ title, description, icon }: { title: string; description?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className="mb-7">

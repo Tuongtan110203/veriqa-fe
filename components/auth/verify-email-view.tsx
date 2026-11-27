@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { authApi } from "@/lib/api/endpoints";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useSession } from "@/lib/session";
-import { AuthHeader, AuthShell } from "./auth-shell";
+import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Field, OtpInput, TextInput, emailOk, useCooldown } from "./fields";
 import { safeNext } from "./login-view";
 
@@ -41,7 +41,13 @@ export function VerifyEmailView() {
       setError("");
       try {
         await authApi.verifyEmail(email, c);
-        await refresh(); // verify-email signs the user in (sets the session cookie)
+        const me = await refresh(); // verify-email signs the user in (sets the session cookie)
+        if (me && !me.workspaces.length) {
+          // New sign-up: the workspace is named in the next step.
+          toast.success("Email verified");
+          router.replace(next === "/dashboard" ? "/onboarding" : `/onboarding?${new URLSearchParams({ next })}`);
+          return;
+        }
         setDone(true);
       } catch (e) {
         setError(isApiError(e, "VALIDATION_FAILED") ? (e.fields.code ?? e.fields.email ?? e.message) : errorMessage(e));
@@ -50,7 +56,7 @@ export function VerifyEmailView() {
         setLoading(false);
       }
     },
-    [email, refresh],
+    [email, refresh, router, next],
   );
 
   const resend = async () => {
@@ -112,6 +118,7 @@ export function VerifyEmailView() {
 
   return (
     <AuthShell>
+      <SignupSteps current={1} />
       <AuthHeader
         icon={<MailCheck />}
         title="Check your email"

@@ -11,23 +11,25 @@ import { CommandPalette } from "./command-palette";
 import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
 
-const AUTH_ROUTES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite"];
+const AUTH_ROUTES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { status } = useSession();
+  const { status, workspaces } = useSession();
   const isAuthRoute = AUTH_ROUTES.some((r) => pathname === r || pathname.startsWith(r + "/"));
+  const needsWorkspace = status === "authenticated" && workspaces.length === 0;
 
   // Every app screen needs a session: send signed-out visitors to /login and come back afterwards.
+  // Signed in but in no workspace (sign-up not finished, or removed from all) → name one first.
   React.useEffect(() => {
-    if (!isAuthRoute && status === "anonymous") {
-      const next = typeof window === "undefined" ? pathname : window.location.pathname + window.location.search;
-      router.replace(`/login?next=${encodeURIComponent(next)}`);
-    }
-  }, [isAuthRoute, status, pathname, router]);
+    if (isAuthRoute) return;
+    const next = typeof window === "undefined" ? pathname : window.location.pathname + window.location.search;
+    if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(next)}`);
+    else if (needsWorkspace) router.replace(next === "/dashboard" ? "/onboarding" : `/onboarding?next=${encodeURIComponent(next)}`);
+  }, [isAuthRoute, status, needsWorkspace, pathname, router]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -44,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Auth screens render full-bleed, without sidebar / top bar.
   if (isAuthRoute) return <>{children}</>;
 
-  if (status !== "authenticated") {
+  if (status !== "authenticated" || needsWorkspace) {
     return (
       <div className="flex h-dvh items-center justify-center text-muted-foreground" aria-live="polite">
         <Loader2 className="mr-2 size-4 animate-spin" /> Loading your workspace…
