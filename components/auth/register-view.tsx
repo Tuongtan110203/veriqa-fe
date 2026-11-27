@@ -197,8 +197,9 @@ export function RegisterView() {
             <Checkbox id="terms" aria-label="I agree to the Terms and Privacy Policy" className="mt-0.5" checked={terms} aria-invalid={!!errors.terms || undefined} aria-describedby={errors.terms ? "terms-err" : undefined} onCheckedChange={(v) => { setTerms(!!v); clear("terms"); }} />
             <span>
               I agree to the{" "}
-              <button type="button" className="font-medium text-primary hover:underline" onClick={() => toast("Terms of Service", { description: "Out of scope for the prototype." })}>Terms</button> and{" "}
-              <button type="button" className="font-medium text-primary hover:underline" onClick={() => toast("Privacy Policy", { description: "Out of scope for the prototype." })}>Privacy Policy</button>.
+              {/* New tab keeps the half-filled form. */}
+              <Link href="/terms" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">Terms</Link> and{" "}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
             </span>
           </label>
           {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[13px] text-fail">{errors.terms}</p>}

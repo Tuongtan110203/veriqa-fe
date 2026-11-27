@@ -11,7 +11,8 @@ import { CommandPalette } from "./command-palette";
 import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
 
-const AUTH_ROUTES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding"];
+// Full-bleed pages without the app chrome. Auth pages + public pages (terms, privacy, status) need no session.
+const AUTH_ROUTES = ["/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding", "/terms", "/privacy", "/status"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);

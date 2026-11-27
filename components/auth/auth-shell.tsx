@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CheckCircle2, Plug, ScanSearch, Sparkles } from "lucide-react";
 import { BrandDemo } from "./brand-demo";
 import { LogoMark, Logo } from "@/components/shared/logo";
+import { PUBLIC_LINKS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
 /** Split-screen layout for all auth pages: brand panel (left) + form (right). */
@@ -69,9 +70,10 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
         </div>
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 pb-6 text-xs text-faint">
           <span>© 2026 Veriqa</span>
-          <button onClick={() => toast("Terms of Service", { description: "Legal pages are out of scope for the prototype." })} className="hover:text-foreground">Terms</button>
-          <button onClick={() => toast("Privacy Policy", { description: "Legal pages are out of scope for the prototype." })} className="hover:text-foreground">Privacy</button>
-          <button onClick={() => toast("Status: all systems operational")} className="hover:text-foreground">Status</button>
+          {/* New tab: these sit under sign-up / sign-in forms whose input would be lost by navigating away. */}
+          {PUBLIC_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} target="_blank" rel="noopener" className="hover:text-foreground">{l.label}</Link>
+          ))}
         </footer>
       </main>
     </div>
