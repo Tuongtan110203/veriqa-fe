@@ -15,7 +15,7 @@ export const LEGAL = {
 } as const;
 
 export const PUBLIC_LINKS = [
-  { href: "/terms", label: "Terms" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/status", label: "Status" },
+  { href: "/terms", label: "Terms", title: "Terms of Service" },
+  { href: "/privacy", label: "Privacy", title: "Privacy Policy" },
+  { href: "/status", label: "Status", title: "System status" },
 ] as const;
