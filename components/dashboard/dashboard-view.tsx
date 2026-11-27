@@ -328,7 +328,7 @@ export function DashboardView() {
               {[recent.slice(0, 2), recent.slice(2, 4)].map((col, ci) => (
                 <div key={ci} className="divide-y divide-border">
                   {col.map((p) => (
-                    // Test counts, pass rate and runs arrive with phases 1 and 3; until then a project shows zeros.
+                    // Pass rate and runs arrive with phase 3; until then a project shows "—".
                     <Link key={p.id} href={`/projects?focus=${p.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover/60">
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white" style={{ background: p.color }}>
                         {p.key}
@@ -337,7 +337,7 @@ export function DashboardView() {
                         <div className="truncate text-sm font-medium">{p.name}</div>
                         <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                           <EnvBadge env={ENV_LABEL[p.defaultEnvironment]} />
-                          <span className="truncate">0 tests · Never run</span>
+                          <span className="truncate">{p.testCaseCount.toLocaleString()} tests · Never run</span>
                         </div>
                       </div>
                       <div className="tabular text-right text-sm font-medium text-faint">—</div>

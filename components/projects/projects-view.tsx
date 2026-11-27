@@ -51,7 +51,7 @@ const ENVS: Environment[] = ["Production", "Staging", "UAT", "Development"];
 type Scope = "active" | "archived";
 
 /**
- * API project → the card/table model. Test-case counts, pass rate and runs arrive with later phases,
+ * API project → the card/table model. Pass rate and runs arrive with phase 3,
  * so a fresh project shows zeros / "Never" (the UI already renders that state).
  */
 function toProject(p: ApiProject): Project & { api: ApiProject } {
@@ -62,8 +62,8 @@ function toProject(p: ApiProject): Project & { api: ApiProject } {
     name: p.name,
     description: p.description ?? "",
     environment: ENV_LABEL[p.defaultEnvironment],
-    testCases: 0,
-    automated: 0,
+    testCases: p.testCaseCount,
+    automated: p.automatedCount,
     passRate: 0,
     passTrend: Array(10).fill(0),
     lastExecution: "Never",

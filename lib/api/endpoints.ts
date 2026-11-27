@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, apiWithMeta } from "./client";
 
 /* ---------- Shapes returned by the phase 0 API (inside `data`) ---------- */
 
@@ -84,6 +84,9 @@ export interface ApiProject {
   color: string;
   owner: { id: string; name: string; color: string | null } | null;
   starred: boolean;
+  /** Live test cases / automated ones (phase 1). */
+  testCaseCount: number;
+  automatedCount: number;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -173,4 +176,180 @@ export const projectsApi = {
   restore: (id: string) => api<ApiProject>(`/projects/${id}/restore`, { method: "POST" }),
   star: (id: string) => api<unknown>(`/projects/${id}/star`, { method: "PUT" }),
   unstar: (id: string) => api<unknown>(`/projects/${id}/star`, { method: "DELETE" }),
+};
+
+/* ---------- Phase 1 — suites, test cases, tags, history ---------- */
+
+export type ApiPriority = "critical" | "high" | "medium" | "low";
+export type ApiTestType = "functional" | "regression" | "smoke" | "api" | "ui" | "e2e" | "performance" | "security";
+export type ApiCaseStatus = "draft" | "in_review" | "active" | "deprecated";
+export type ApiCaseFormat = "steps" | "markdown" | "gherkin";
+export type ApiTestResult = "passed" | "failed" | "flaky" | "skipped" | "not_run";
+
+/** Flat; build the tree from parentId + position. caseCount = cases directly in the suite. */
+export interface ApiSuite {
+  id: string;
+  parentId: string | null;
+  name: string;
+  description: string;
+  position: number;
+  caseCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiStep {
+  action: string;
+  data: string | null;
+  expected: string;
+}
+
+/** List row (no steps / text fields). `code` = "<project key>-<number>", e.g. VPW-1042. */
+export interface ApiTestCase {
+  id: string;
+  projectId: string;
+  number: number;
+  code: string;
+  title: string;
+  module: string | null;
+  suite: { id: string; name: string } | null;
+  priority: ApiPriority;
+  type: ApiTestType;
+  status: ApiCaseStatus;
+  format: ApiCaseFormat;
+  automated: boolean;
+  lastResult: ApiTestResult;
+  lastRunAt: string | null;
+  owner: { id: string; name: string; color: string | null } | null;
+  tags: string[];
+  stepCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiTestCaseDetail extends ApiTestCase {
+  preconditions: string;
+  body: string | null;
+  steps: ApiStep[];
+  createdBy: string | null;
+  deletedAt: string | null;
+}
+
+export interface TestCaseInput {
+  title: string;
+  suiteId?: string | null;
+  module?: string | null;
+  priority?: ApiPriority;
+  type?: ApiTestType;
+  status?: ApiCaseStatus;
+  format?: ApiCaseFormat;
+  preconditions?: string;
+  body?: string | null;
+  steps?: { action: string; data?: string | null; expected?: string }[];
+  /** Replaces the whole tag set on update. Case-insensitive, ≤ 20. */
+  tags?: string[];
+  automated?: boolean;
+  ownerId?: string | null;
+}
+
+export type CaseSort = "number" | "title" | "priority" | "status" | "type" | "lastResult" | "updatedAt";
+
+export interface ListCasesQuery {
+  q?: string;
+  /** A suite id (includes sub-suites) or "none" for cases without a suite. */
+  suiteId?: string;
+  status?: ApiCaseStatus[];
+  priority?: ApiPriority[];
+  type?: ApiTestType[];
+  lastResult?: ApiTestResult[];
+  tags?: string[];
+  automated?: boolean;
+  ownerId?: string;
+  sort?: CaseSort;
+  order?: "asc" | "desc";
+  page?: number;
+  /** ≤ 200, default 50 */
+  pageSize?: number;
+}
+export interface PageMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface BulkPatch {
+  status?: ApiCaseStatus;
+  priority?: ApiPriority;
+  type?: ApiTestType;
+  suiteId?: string | null;
+  ownerId?: string | null;
+  automated?: boolean;
+  addTags?: string[];
+  removeTags?: string[];
+}
+
+export interface ApiRevision {
+  version: number;
+  /** Field names, or "created" / "deleted" / "restored". */
+  changedFields: string[];
+  changedBy: { id: string; name: string; color: string | null } | null;
+  createdAt: string;
+  snapshot: Omit<TestCaseInput, "steps"> & { steps: ApiStep[]; tags: string[] };
+}
+
+export interface ApiTag {
+  id: string;
+  name: string;
+  color: string | null;
+  caseCount: number;
+}
+
+const csv = (xs?: string[]) => (xs?.length ? xs.join(",") : undefined);
+
+export const suitesApi = {
+  list: (projectId: string) => api<ApiSuite[]>(`/projects/${projectId}/suites`),
+  create: (projectId: string, body: { name: string; description?: string; parentId?: string | null }) =>
+    api<ApiSuite>(`/projects/${projectId}/suites`, { body }),
+  update: (
+    projectId: string,
+    suiteId: string,
+    patch: { name?: string; description?: string; parentId?: string | null; position?: number },
+  ) => api<ApiSuite>(`/projects/${projectId}/suites/${suiteId}`, { method: "PATCH", body: patch }),
+  /** Sub-suites go too; their cases stay, without a suite. */
+  remove: (projectId: string, suiteId: string) =>
+    api<void>(`/projects/${projectId}/suites/${suiteId}`, { method: "DELETE" }),
+};
+
+export const testCasesApi = {
+  list: (projectId: string, q: ListCasesQuery = {}) =>
+    apiWithMeta<ApiTestCase[], PageMeta>(`/projects/${projectId}/test-cases`, {
+      query: {
+        ...q,
+        status: csv(q.status),
+        priority: csv(q.priority),
+        type: csv(q.type),
+        lastResult: csv(q.lastResult),
+        tags: csv(q.tags),
+      },
+    }),
+  get: (projectId: string, caseId: string) => api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases/${caseId}`),
+  create: (projectId: string, body: TestCaseInput) =>
+    api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases`, { body }),
+  update: (projectId: string, caseId: string, patch: Partial<TestCaseInput>) =>
+    api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases/${caseId}`, { method: "PATCH", body: patch }),
+  /** Soft delete — undo with restore(). */
+  remove: (projectId: string, caseId: string) =>
+    api<void>(`/projects/${projectId}/test-cases/${caseId}`, { method: "DELETE" }),
+  restore: (projectId: string, caseId: string) =>
+    api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases/${caseId}/restore`, { method: "POST" }),
+  bulkUpdate: (projectId: string, ids: string[], patch: BulkPatch) =>
+    api<{ updated: number }>(`/projects/${projectId}/test-cases/bulk`, { body: { ids, patch } }),
+  bulkDelete: (projectId: string, ids: string[]) =>
+    api<{ deleted: number }>(`/projects/${projectId}/test-cases/bulk-delete`, { body: { ids } }),
+  /** ≤ 1000 rows, all or nothing. */
+  import: (projectId: string, cases: TestCaseInput[], suiteId?: string | null) =>
+    api<{ created: number; ids: string[] }>(`/projects/${projectId}/test-cases/import`, { body: { suiteId, cases } }),
+  revisions: (projectId: string, caseId: string) =>
+    api<ApiRevision[]>(`/projects/${projectId}/test-cases/${caseId}/revisions`),
+  tags: (projectId: string) => api<ApiTag[]>(`/projects/${projectId}/tags`),
 };

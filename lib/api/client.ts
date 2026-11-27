@@ -39,10 +39,18 @@ type Envelope<T> =
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
-export async function api<T>(
+type Init = { method?: string; body?: unknown; query?: Query; signal?: AbortSignal };
+
+/** `data` of the envelope; throws ApiError on failure. */
+export async function api<T>(path: string, init: Init = {}): Promise<T> {
+  return (await apiWithMeta<T>(path, init)).data;
+}
+
+/** `data` plus `meta` (pagination: { page, pageSize, total }). */
+export async function apiWithMeta<T, M = Record<string, unknown>>(
   path: string,
-  init: { method?: string; body?: unknown; query?: Query; signal?: AbortSignal } = {},
-): Promise<T> {
+  init: Init = {},
+): Promise<{ data: T; meta: M }> {
   const url = new URL(API_URL + path);
   for (const [k, v] of Object.entries(init.query ?? {})) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
@@ -62,7 +70,7 @@ export async function api<T>(
     throw new ApiError(0, "NETWORK_ERROR", "Can't reach the Veriqa server. Check your connection and try again.");
   }
 
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return { data: undefined as T, meta: {} as M };
 
   let body: Envelope<T> | null = null;
   try {
@@ -71,7 +79,7 @@ export async function api<T>(
     /* non-JSON body (proxy error page…) */
   }
 
-  if (body && body.success) return body.data;
+  if (body && body.success) return { data: body.data, meta: (body.meta ?? {}) as M };
   if (body && body.success === false) {
     const { code, message, details } = body.error;
     throw new ApiError(res.status, code, message, details);
