@@ -128,10 +128,10 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
             </DropdownMenuContent>
           </DropdownMenu>
           <Tooltip content="Copy share link">
-            <Button variant="secondary" size="icon" onClick={() => { navigator.clipboard?.writeText(`https://app.veriqa.ai/r/${exec.id}`); toast.success("Share link copied"); }}><Link2 /></Button>
+            <Button variant="secondary" size="icon" aria-label="Copy share link" onClick={() => { navigator.clipboard?.writeText(`https://app.veriqa.ai/r/${exec.id}`); toast.success("Share link copied"); }}><Link2 /></Button>
           </Tooltip>
           <Tooltip content="Download artifacts (traces, videos)">
-            <Button variant="secondary" size="icon" onClick={() => toast("Preparing artifacts.zip", { description: "14.2 MB · traces, videos, screenshots (simulated)" })}><Download /></Button>
+            <Button variant="secondary" size="icon" aria-label="Download artifacts" onClick={() => toast("Preparing artifacts.zip", { description: "14.2 MB · traces, videos, screenshots (simulated)" })}><Download /></Button>
           </Tooltip>
         </div>
       </div>
@@ -215,7 +215,7 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
                           <Button size="sm" variant="ghost" onClick={() => router.push(`/test-cases?open=${r.caseId}`)}>View test case</Button>
                         </div>
                       </div>
-                      <button onClick={() => setShot({ v: "spinner", title: r.title })} className="group relative">
+                      <button onClick={() => setShot({ v: "spinner", title: r.title })} className="group relative" aria-label={`View screenshot: ${r.title}`}>
                         <MockScreenshot variant="spinner" />
                         <span className="absolute inset-0 flex items-center justify-center rounded-md bg-black/0 text-white opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
                           <Maximize2 className="size-5" />

@@ -224,7 +224,7 @@ export function ImportTestsDialog({
           {STEPS.map((s, i) => (
             <React.Fragment key={s}>
               <div className={cn("flex items-center gap-1.5 text-xs", i === step ? "font-medium text-foreground" : i < step ? "text-muted-foreground" : "text-faint")}>
-                <span className={cn("flex size-5 items-center justify-center rounded-full border text-[10px]", i < step || done ? "border-pass bg-pass text-white" : i === step ? "border-foreground" : "border-border-strong")}>
+                <span className={cn("flex size-5 items-center justify-center rounded-full border text-2xs", i < step || done ? "border-pass bg-pass text-white" : i === step ? "border-foreground" : "border-border-strong")}>
                   {i < step || done ? <Check className="size-3" /> : i + 1}
                 </span>
                 <span className="hidden sm:inline">{s}</span>
@@ -249,7 +249,7 @@ export function ImportTestsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
                       <span className="block text-xs text-muted-foreground">{s.desc}</span>
-                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-[3px] bg-elevated px-1.5 py-px text-[10px] text-muted-foreground">Phase 5 · via MCP</span>}
+                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-[3px] bg-elevated px-1.5 py-px text-2xs text-muted-foreground">Phase 5 · via MCP</span>}
                     </span>
                   </button>
                 ))}

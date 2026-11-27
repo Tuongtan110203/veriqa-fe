@@ -220,7 +220,7 @@ export function FailureAnalysisView() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium">{e.label}</span>
-                          <span className="rounded-[3px] bg-elevated px-1.5 py-px font-mono text-[10px] text-muted-foreground">{e.source}</span>
+                          <span className="rounded-[3px] bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{e.source}</span>
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground">{e.detail}</p>
                       </div>
@@ -240,7 +240,7 @@ export function FailureAnalysisView() {
                     <div key={h.title} className={cn("rounded-md border bg-surface/70 p-3", i === 0 ? "border-ai-border" : "border-dashed border-ai-border/60")}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <span className="flex size-5 items-center justify-center rounded-full bg-ai-soft font-mono text-[10px] text-ai">H{i + 1}</span>
+                          <span className="flex size-5 items-center justify-center rounded-full bg-ai-soft font-mono text-2xs text-ai">H{i + 1}</span>
                           <span className="text-sm font-medium">{h.title}</span>
                         </div>
                         <ConfidenceBar value={h.confidence} />
@@ -327,7 +327,7 @@ function StackTrace({ trace }: { trace: string }) {
           {open ? "Collapse" : `Show all ${lines.length} lines`} <ChevronDown className={cn("size-3 transition", open && "rotate-180")} />
         </button>
       </div>
-      <pre className="overflow-x-auto bg-code px-3 py-2 font-mono text-[11.5px] leading-5">
+      <pre className="overflow-x-auto bg-code px-3 py-2 font-mono text-[12px] leading-5">
         {shown.map((l, i) => (
           <div key={i} className={cn(/500|Error/.test(l) ? "text-fail" : /at /.test(l) ? "text-muted-foreground" : "text-foreground")}>{l || " "}</div>
         ))}

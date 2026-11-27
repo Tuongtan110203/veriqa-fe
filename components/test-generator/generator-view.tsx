@@ -182,7 +182,7 @@ export function GeneratorView() {
                   <div className="flex flex-wrap gap-1">
                     {req.acceptanceCriteria.map((c) => (
                       <Tooltip key={c.id} content={c.text}>
-                        <span className={cn("cursor-default rounded-[3px] border px-1.5 py-px font-mono text-[10px]", c.covered ? "border-border text-muted-foreground" : "border-flaky/40 text-flaky")}>
+                        <span className={cn("cursor-default rounded-[3px] border px-1.5 py-px font-mono text-2xs", c.covered ? "border-border text-muted-foreground" : "border-flaky/40 text-flaky")}>
                           {c.id}
                         </span>
                       </Tooltip>
@@ -221,7 +221,7 @@ export function GeneratorView() {
                     className={cn("rounded-[4px] px-2 py-1.5 text-left transition", coverage === c.id ? "bg-surface shadow-[0_0_0_1px_var(--border)]" : "hover:bg-surface/50")}
                   >
                     <span className={cn("block text-xs font-medium", coverage === c.id ? "text-foreground" : "text-muted-foreground")}>{c.label}</span>
-                    <span className="block text-[10px] text-faint">{c.desc}</span>
+                    <span className="block text-2xs text-faint">{c.desc}</span>
                   </button>
                 ))}
               </div>
@@ -387,7 +387,7 @@ export function GeneratorView() {
                         <div className="mb-1.5 flex items-center gap-2">
                           <span className="font-mono text-2xs text-faint">{s.id}</span>
                           <span className={cn(
-                            "rounded-[3px] px-1.5 py-px text-[10px] font-medium",
+                            "rounded-[3px] px-1.5 py-px text-2xs font-medium",
                             s.kind === "Positive" && "bg-pass/10 text-pass",
                             s.kind === "Negative" && "bg-fail/10 text-fail",
                             s.kind === "Boundary" && "bg-flaky/10 text-flaky",
@@ -398,7 +398,7 @@ export function GeneratorView() {
                         <div className="text-sm font-medium">{s.title}</div>
                         <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
                         <div className="mt-2 flex gap-1">
-                          {s.criteria.map((c) => <span key={c} className="rounded-[3px] border border-border px-1 font-mono text-[10px] text-muted-foreground">{c}</span>)}
+                          {s.criteria.map((c) => <span key={c} className="rounded-[3px] border border-border px-1 font-mono text-2xs text-muted-foreground">{c}</span>)}
                         </div>
                       </button>
                     );
@@ -522,7 +522,7 @@ function CasePreview({ c, onChange, onClose }: { c: GenCase; onChange: (c: GenCa
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">{c.id}</span>
-          <span className="rounded-[3px] bg-ai-soft px-1.5 py-px text-[10px] font-medium text-ai">AI draft · {c.confidence}%</span>
+          <span className="rounded-[3px] bg-ai-soft px-1.5 py-px text-2xs font-medium text-ai">AI draft · {c.confidence}%</span>
         </div>
         <div className="flex gap-0.5">
           <Tooltip content={edit ? "Done" : "Edit"}>
@@ -560,7 +560,7 @@ function CasePreview({ c, onChange, onClose }: { c: GenCase; onChange: (c: GenCa
         <div className="flex flex-wrap items-center gap-2">
           <PriorityIndicator priority={c.priority} />
           <TypeTag type={c.type} />
-          {c.criteria.map((a) => <span key={a} className="rounded-[3px] border border-border px-1 font-mono text-[10px] text-muted-foreground">{a}</span>)}
+          {c.criteria.map((a) => <span key={a} className="rounded-[3px] border border-border px-1 font-mono text-2xs text-muted-foreground">{a}</span>)}
         </div>
         <div>
           <div className="mb-1 text-2xs font-medium uppercase tracking-wide text-faint">Preconditions</div>
@@ -577,7 +577,7 @@ function CasePreview({ c, onChange, onClose }: { c: GenCase; onChange: (c: GenCa
           <ol className="space-y-2">
             {c.steps.map((s, i) => (
               <li key={i} className="grid grid-cols-[20px_1fr] gap-2 rounded-md border border-border bg-surface p-2.5">
-                <span className="flex size-5 items-center justify-center rounded-full bg-elevated font-mono text-[10px] text-muted-foreground">{i + 1}</span>
+                <span className="flex size-5 items-center justify-center rounded-full bg-elevated font-mono text-2xs text-muted-foreground">{i + 1}</span>
                 <div className="space-y-1">
                   <div className="text-sm">{s.action}</div>
                   {s.data && <div className="font-mono text-2xs text-muted-foreground">Data: {s.data}</div>}

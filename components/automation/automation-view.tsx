@@ -264,7 +264,7 @@ export function AutomationView() {
                   {id === activeId && editing && <span className="size-1.5 rounded-full bg-foreground" />}
                   <button
                     onClick={(e) => { e.stopPropagation(); closeTab(id); }}
-                    className="rounded-sm p-0.5 opacity-0 transition hover:bg-hover group-hover:opacity-100"
+                    className="reveal-on-hover rounded-sm p-1.5 hover:bg-hover"
                     aria-label={`Close ${f.name}`}
                   >
                     <X className="size-3" />

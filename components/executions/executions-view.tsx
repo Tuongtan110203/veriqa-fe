@@ -142,7 +142,7 @@ export function ExecutionsView() {
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
                             <span className="font-mono text-xs text-muted-foreground">{e.id}</span>
-                            <span className="font-medium">{e.name}</span>
+                            <Link href={`/executions/${e.id}`} onClick={(ev) => ev.stopPropagation()} className="rounded-sm font-medium hover:underline">{e.name}</Link>
                           </div>
                           <div className="mt-1 flex items-center gap-2 text-xs text-faint">
                             <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: projectById(e.projectId).color }} />{projectById(e.projectId).name}</span>

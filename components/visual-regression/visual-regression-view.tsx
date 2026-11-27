@@ -434,7 +434,7 @@ export function VisualRegressionView() {
                       className={cn("block w-full rounded-md border bg-surface/70 p-3 text-left transition", activeRegion === r.id ? "border-ai-border ring-1 ring-ai/40" : "border-transparent hover:border-ai-border/60")}
                     >
                       <div className="flex items-start gap-2">
-                        <span className="mt-px rounded-[3px] bg-elevated px-1 font-mono text-[10px] text-muted-foreground">{r.id}</span>
+                        <span className="mt-px rounded-[3px] bg-elevated px-1 font-mono text-2xs text-muted-foreground">{r.id}</span>
                         <span className="flex-1 text-sm font-medium">{r.title}</span>
                         <span className={cn("inline-flex h-5 shrink-0 items-center rounded-sm border px-1.5 text-2xs font-medium", kindStyle[r.kind].badge)}>{kindStyle[r.kind].label}</span>
                       </div>
@@ -458,7 +458,7 @@ export function VisualRegressionView() {
                 <>
                   <ul className="space-y-1.5">
                     {region.evidence.map((e) => (
-                      <li key={e} className="flex items-start gap-2 rounded-md border border-border px-2.5 py-1.5 font-mono text-[11.5px]">
+                      <li key={e} className="flex items-start gap-2 rounded-md border border-border px-2.5 py-1.5 font-mono text-[12px]">
                         <Check className="mt-0.5 size-3 shrink-0 text-pass" /> {e}
                       </li>
                     ))}

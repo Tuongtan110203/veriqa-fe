@@ -245,7 +245,7 @@ export function DashboardView() {
           description="Generated 6 min ago from 1,284 runs"
           actions={
             <Tooltip content="Ask AI about these insights">
-              <Button variant="ghost" size="icon-xs" onClick={() => openAssistant("Which tests are flaky this week?")}>
+              <Button variant="ghost" size="icon-xs" aria-label="Ask the AI assistant about flaky tests" onClick={() => openAssistant("Which tests are flaky this week?")}>
                 <Sparkles />
               </Button>
             </Tooltip>

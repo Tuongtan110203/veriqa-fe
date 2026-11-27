@@ -214,8 +214,9 @@ export function ProjectsView() {
     }
   };
 
-  const openProject = () => {
-    if (!archived) router.push("/test-cases");
+  // Opens Test Cases with this project selected. Archived projects are read-only and not opened.
+  const openProject = (id: string) => {
+    if (!archived) router.push(`/test-cases?project=${encodeURIComponent(id)}`);
   };
 
   const archivedMenu = (p: Row) =>
@@ -299,7 +300,7 @@ export function ProjectsView() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="default">
               <SlidersHorizontal /> Environment
-              {envs.length > 0 && <span className="rounded-sm bg-foreground px-1 font-mono text-[10px] text-background">{envs.length}</span>}
+              {envs.length > 0 && <span className="rounded-sm bg-foreground px-1 font-mono text-2xs text-background">{envs.length}</span>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -392,7 +393,7 @@ export function ProjectsView() {
           {filtered.map((p) => (
             <div
               key={p.id}
-              onClick={openProject}
+              onClick={() => openProject(p.id)}
               className={cn(
                 "group relative flex flex-col rounded-lg border border-border bg-surface transition-all",
                 archived ? "opacity-80" : "cursor-pointer hover:-translate-y-px hover:border-border-strong hover:shadow-pop",
@@ -405,7 +406,9 @@ export function ProjectsView() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <h3 className="truncate text-sm font-semibold">{p.name}</h3>
+                    <h3 className="truncate text-sm font-semibold">
+                      {archived ? p.name : <button type="button" onClick={(e) => { e.stopPropagation(); openProject(p.id); }} className="rounded-sm text-left">{p.name}</button>}
+                    </h3>
                   </div>
                   <div className="mt-1 flex items-center gap-1.5">
                     <EnvBadge env={p.environment} />
@@ -490,13 +493,13 @@ export function ProjectsView() {
             </thead>
             <tbody>
               {sorted.map((p) => (
-                <tr key={p.id} onClick={openProject} className={cn("border-b border-border transition last:border-0", archived ? "opacity-80" : "cursor-pointer hover:bg-hover/60")}>
+                <tr key={p.id} onClick={() => openProject(p.id)} className={cn("border-b border-border transition last:border-0", archived ? "opacity-80" : "cursor-pointer hover:bg-hover/60")}>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-6 items-center justify-center rounded-[5px] font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-medium">
-                          {p.name}
+                          {archived ? p.name : <button type="button" onClick={(e) => { e.stopPropagation(); openProject(p.id); }} className="rounded-sm text-left hover:underline">{p.name}</button>}
                           {p.starred && <Star className="size-3 fill-flaky text-flaky" />}
                         </div>
                         <div className="max-w-[320px] truncate text-xs text-muted-foreground">{p.description}</div>

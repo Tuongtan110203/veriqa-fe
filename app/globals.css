@@ -208,7 +208,25 @@
 
   button:not(:disabled), [role="button"]:not(:disabled), a[href] { cursor: pointer; }
   :disabled { cursor: not-allowed; }
+
+  /* No 300 ms double-tap delay on touch screens */
+  a, button, [role="button"], input, select, textarea, label { touch-action: manipulation; }
+
+  /* Form controls at 16px on phones so iOS Safari does not zoom in on focus; back to 14px from sm up */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
+  }
 }
+
+/*
+ * Secondary row actions that appear on hover. Hover alone hides them from keyboard and touch users,
+ * so they also show while the row (or the control) has keyboard focus, and always on touch screens.
+ */
+.reveal-on-hover { opacity: 0; transition: opacity 150ms ease-out; }
+.group:hover .reveal-on-hover,
+.group:focus-within .reveal-on-hover,
+.reveal-on-hover:focus-visible { opacity: 1; }
+@media (hover: none) { .reveal-on-hover { opacity: 1; } }
 
 /* Card elevation: every rounded surface panel gets the same subtle shadow */
 .rounded-lg.bg-surface,

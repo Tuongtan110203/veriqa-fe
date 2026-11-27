@@ -759,7 +759,7 @@ function Api() {
                   <span className="text-faint">·</span> Created {k.created}
                   <span className="text-faint">·</span> Last used {k.last}
                 </div>
-                <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-[3px] bg-elevated px-1.5 py-px font-mono text-[10px] text-muted-foreground">{s}</span>)}</div>
+                <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-[3px] bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{s}</span>)}</div>
               </div>
               <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => { setKeys((xs) => xs.filter((x) => x.id !== k.id)); toast(`Revoked “${k.name}”`); }}>Revoke</Button>
             </div>
@@ -843,7 +843,7 @@ function Api() {
             <div className="p-5">
               <div className="flex items-center gap-2 rounded-md border border-border bg-code p-2.5">
                 <code className="flex-1 truncate font-mono text-xs">{created}</code>
-                <Button size="icon-xs" variant="ghost" onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
+                <Button size="icon-xs" variant="ghost" aria-label="Copy API key" onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">Mock key for UI review — it doesn&apos;t authenticate anything.</p>
             </div>

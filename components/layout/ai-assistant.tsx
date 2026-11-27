@@ -43,7 +43,7 @@ function renderRich(text: string) {
   return text.split("\n").map((line, i) => {
     const html = line
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`(.+?)`/g, '<code class="rounded-[3px] bg-elevated px-1 py-px font-mono text-[11.5px]">$1</code>')
+      .replace(/`(.+?)`/g, '<code class="rounded-[3px] bg-elevated px-1 py-px font-mono text-[12px]">$1</code>')
       .replace(/\*(.+?)\*/g, "<em>$1</em>");
     return line.trim() === "" ? <div key={i} className="h-2" /> : <p key={i} dangerouslySetInnerHTML={{ __html: html }} />;
   });

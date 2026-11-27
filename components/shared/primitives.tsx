@@ -119,7 +119,7 @@ export function Avatar({
 export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number }) {
   const shown = names.slice(0, max);
   return (
-    <div className="flex -space-x-1.5">
+    <div className="flex -space-x-1.5" role="img" aria-label={names.join(", ")}>
       {shown.map((n) => (
         <Tooltip key={n} content={n}>
           <span>
@@ -128,9 +128,11 @@ export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number 
         </Tooltip>
       ))}
       {names.length > max && (
-        <span className="inline-flex size-5 items-center justify-center rounded-full bg-elevated text-[9px] text-muted-foreground ring-2 ring-surface">
-          +{names.length - max}
-        </span>
+        <Tooltip content={names.slice(max).join(", ")}>
+          <span className="inline-flex size-5 items-center justify-center rounded-full bg-elevated text-[10px] font-medium text-muted-foreground ring-2 ring-surface">
+            +{names.length - max}
+          </span>
+        </Tooltip>
       )}
     </div>
   );

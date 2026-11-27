@@ -71,7 +71,7 @@ const tree: Node[] = [
 
 export function NotionMark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex size-4 items-center justify-center rounded-[3px] bg-foreground font-serif text-[10px] font-bold leading-none text-background", className)}>N</span>
+    <span className={cn("inline-flex size-4 items-center justify-center rounded-[3px] bg-foreground font-serif text-2xs font-bold leading-none text-background", className)}>N</span>
   );
 }
 
@@ -141,8 +141,8 @@ export function NotionImportDialog({
           </span>
           <FileText className="size-3.5 shrink-0 text-faint" />
           <span className={cn("truncate", p.imported && "text-muted-foreground")}>{p.title}</span>
-          {p.status && <span className={cn("ml-auto shrink-0 rounded-[3px] px-1 text-[10px]", p.status === "Ready for QA" ? "bg-pass/10 text-pass" : "bg-elevated text-muted-foreground")}>{p.status}</span>}
-          {p.imported && <span className="ml-auto shrink-0 text-[10px] text-faint">Imported</span>}
+          {p.status && <span className={cn("ml-auto shrink-0 rounded-[3px] px-1 text-2xs", p.status === "Ready for QA" ? "bg-pass/10 text-pass" : "bg-elevated text-muted-foreground")}>{p.status}</span>}
+          {p.imported && <span className="ml-auto shrink-0 text-2xs text-faint">Imported</span>}
         </div>
       );
     }

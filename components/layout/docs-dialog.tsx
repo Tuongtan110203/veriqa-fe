@@ -43,7 +43,7 @@ export function DocsDialog() {
                   <span className="block text-xs text-muted-foreground">{d.desc}</span>
                 </span>
                 <span className="text-2xs text-faint">{d.cat}</span>
-                <ArrowUpRight className="size-3.5 text-faint opacity-0 transition group-hover:opacity-100" />
+                <ArrowUpRight aria-hidden className="reveal-on-hover size-3.5 text-faint" />
               </button>
             ))}
             {list.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No guides match “{q}”.</p>}

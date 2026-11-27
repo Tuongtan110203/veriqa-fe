@@ -110,7 +110,7 @@ export function SignupSteps({ current }: { current: number }) {
             className={cn("flex items-center gap-1.5 text-xs", i === current ? "font-medium text-foreground" : i < current ? "text-muted-foreground" : "text-faint")}
             aria-current={i === current ? "step" : undefined}
           >
-            <span className={cn("flex size-5 items-center justify-center rounded-full border text-[10px]", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
+            <span className={cn("flex size-5 items-center justify-center rounded-full border text-2xs", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
               {i < current ? "✓" : i + 1}
             </span>
             {s}

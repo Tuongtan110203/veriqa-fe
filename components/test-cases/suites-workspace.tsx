@@ -76,7 +76,7 @@ function inline(s: string) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/`(.+?)`/g, '<code class="rounded-[3px] bg-elevated px-1 font-mono text-[11.5px]">$1</code>')
+    .replace(/`(.+?)`/g, '<code class="rounded-[3px] bg-elevated px-1 font-mono text-[12px]">$1</code>')
     .replace(/\*(.+?)\*/g, '<em class="text-muted-foreground">$1</em>');
 }
 
@@ -90,7 +90,7 @@ function Markdown({ text }: { text: string }) {
         if (num)
           return (
             <div key={i} className="flex gap-2">
-              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-[10px] text-muted-foreground">{num[1]}</span>
+              <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-2xs text-muted-foreground">{num[1]}</span>
               <span dangerouslySetInnerHTML={{ __html: inline(num[2]) }} />
             </div>
           );
@@ -486,7 +486,7 @@ export function SuitesWorkspace({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <span className="font-mono text-[10px] text-faint">{n.total}</span>
+          <span className="font-mono text-2xs text-faint">{n.total}</span>
         </div>
         {open && (
           <>
@@ -530,7 +530,7 @@ export function SuitesWorkspace({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           <button onClick={() => setSel({ kind: "all" })} className={nodeCls(sel.kind === "all")} style={{ paddingLeft: 8 }}>
-            <Layers className="size-3.5" /> All tests <span className="ml-auto font-mono text-[10px] text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
+            <Layers className="size-3.5" /> All tests <span className="ml-auto font-mono text-2xs text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
           </button>
           <div className="mt-0.5">{tree.map(renderNode)}</div>
           {addSuiteInput(null, 0)}
@@ -590,7 +590,7 @@ export function SuitesWorkspace({
                 <div className="sticky top-0 z-[1] flex items-center gap-2 border-b border-border bg-surface/95 px-3 py-1.5 backdrop-blur">
                   <FolderOpen className="size-3.5 text-faint" />
                   <span className="text-xs font-semibold">{g.name}</span>
-                  <span className="ml-auto font-mono text-[10px] text-faint">{g.items.length}</span>
+                  <span className="ml-auto font-mono text-2xs text-faint">{g.items.length}</span>
                 </div>
                 {g.items.map((r) => (
                   <div
@@ -605,15 +605,15 @@ export function SuitesWorkspace({
                     <div className="min-w-0 flex-1">
                       <div className={cn("truncate text-[13px]", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
                       <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden">
-                        <span className="font-mono text-[10px] text-faint">@{r.code}</span>
-                        {r.tags.slice(0, 3).map((t) => <span key={t} className="font-mono text-[10px] text-muted-foreground">@{t}</span>)}
+                        <span className="font-mono text-2xs text-faint">@{r.code}</span>
+                        {r.tags.slice(0, 3).map((t) => <span key={t} className="font-mono text-2xs text-muted-foreground">@{t}</span>)}
                       </div>
                     </div>
                     <PriorityIndicator priority={r.priority} showLabel={false} />
                     <Tooltip content="Open details">
                       <button
                         onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
-                        className="rounded-sm p-1 text-faint opacity-0 transition hover:bg-hover hover:text-foreground group-hover:opacity-100"
+                        className="reveal-on-hover rounded-sm p-1.5 text-faint hover:bg-hover hover:text-foreground"
                         aria-label={`Open ${r.code} details`}
                       >
                         <Eye className="size-3" />

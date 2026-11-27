@@ -497,7 +497,7 @@ function CasesTable({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={cn("border-dashed", f[k].length && "border-solid border-border-strong bg-elevated")}>
                 <Filter className="size-3" /> {LABEL[k]}
-                {f[k].length > 0 && <span className="rounded-[3px] bg-foreground px-1 font-mono text-[10px] text-background">{f[k].length}</span>}
+                {f[k].length > 0 && <span className="rounded-[3px] bg-foreground px-1 font-mono text-2xs text-background">{f[k].length}</span>}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
@@ -631,7 +631,7 @@ function CasesTable({
                     <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted-foreground">{r.code}</td>
                     <td className="max-w-[380px] px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate font-medium">{r.title}</span>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={`Open ${r.code}: ${r.title}`}>{r.title}</button>
                         {r.automated && (
                           <Tooltip content="Automated with Playwright">
                             <Code2 className="size-3 shrink-0 text-faint" />

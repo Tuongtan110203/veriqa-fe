@@ -300,7 +300,7 @@ export function SelfHealingView() {
                   <MockPage scenario={h.scenario} version="current" />
                 </ScaledFrame>
                 <span className="pointer-events-none absolute rounded-[4px] border-2 border-ai bg-ai/15" style={{ left: `${h.box.x}%`, top: `${h.box.y}%`, width: `${h.box.w}%`, height: `${h.box.h}%` }}>
-                  <span className="absolute -top-5 left-0 rounded-[3px] bg-ai-solid px-1.5 text-[11px] font-medium leading-4 text-white">target element</span>
+                  <span className="absolute -top-5 left-0 rounded-[3px] bg-ai-solid px-1.5 text-2xs font-medium leading-4 text-white">target element</span>
                 </span>
               </div>
             </section>

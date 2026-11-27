@@ -297,7 +297,7 @@ export function AiExplorerView() {
           <div ref={logRef} className="flex-1 overflow-y-auto p-2" aria-live="polite">
             {visible.map((s, i) => (
               <div key={i} className={cn("flex gap-2.5 rounded-md p-2 text-sm", i === idx && phase === "running" && "bg-ai-soft")}>
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-[11px] text-muted-foreground">{i + 1}</span>
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-elevated font-mono text-2xs text-muted-foreground">{i + 1}</span>
                 <div className="min-w-0">
                   <div className="leading-5">{s.action}</div>
                   <div className="font-mono text-2xs text-faint">{s.url}</div>
@@ -322,7 +322,7 @@ export function AiExplorerView() {
               </ScaledFrame>
               <span className="pointer-events-none absolute z-10 transition-all duration-700 ease-out" style={{ left: `${step.x}%`, top: `${step.y}%` }} aria-hidden>
                 <MousePointer2 className="size-5 fill-ai text-white drop-shadow" />
-                <span className="absolute left-4 top-4 whitespace-nowrap rounded-md bg-ai-solid px-2 py-0.5 text-[11px] text-white shadow">agent</span>
+                <span className="absolute left-4 top-4 whitespace-nowrap rounded-md bg-ai-solid px-2 py-0.5 text-2xs text-white shadow">agent</span>
               </span>
               {step.finding && (
                 <span className="pointer-events-none absolute z-10 rounded-md border-2 border-fail bg-fail/10" style={{ left: `${step.x - 12}%`, top: `${step.y - 6}%`, width: "24%", height: "12%" }} aria-hidden />

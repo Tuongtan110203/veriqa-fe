@@ -108,7 +108,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
       {!collapsed && item.badge && (
         <span
           className={cn(
-            "ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center gap-1 rounded-[4px] px-1 font-mono text-[10px] font-medium",
+            "ml-auto inline-flex h-[18px] min-w-[18px] items-center justify-center gap-1 rounded-[4px] px-1 font-mono text-2xs font-medium",
             item.badge.tone === "fail" && "bg-fail/15 text-fail",
             item.badge.tone === "run" && "bg-run/15 text-run",
             item.badge.tone === "ai" && "bg-ai-soft text-ai"
