@@ -1,0 +1,282 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ───────────── Flight Deck v2 · tokens (UI/UX Pro Max: Dark Mode + Minimal Swiss, dev-tool palette) ───────────── */
+
+:root {
+  /* Light — "SaaS general / Analytics" palette */
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --elevated: #f1f5f9;
+  --foreground: #0f172a;
+  --muted-foreground: #475569;
+  --faint: #64748b; /* 4.7:1 on white */
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+
+  --primary: #2563eb; /* trust blue — 5.2:1 with white text */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --hover: #f1f5f9;
+
+  /* AI accent (reserved for AI-generated content) */
+  --ai: #7c3aed;
+  --ai-solid: #7c3aed;
+  --ai-soft: #7c3aed12;
+  --ai-border: #7c3aed40;
+
+  /* Status (fixed meaning; always paired with icon + label) */
+  --pass: #15803d;
+  --fail: #dc2626;
+  --fail-solid: #dc2626;
+  --flaky: #b45309;
+  --run: #2563eb;
+  --skip: #64748b;
+
+  /* Categorical chart slots (validated order) */
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #eda100;
+  --chart-5: #e87ba4;
+  --chart-6: #008300;
+  --chart-7: #6250d6;
+  --chart-8: #e34948;
+  --chart-grid: #e2e8f0;
+  --chart-axis: #64748b;
+
+  --code-bg: #f8fafc;
+  --tok-kw: #a626a4;
+  --tok-str: #2b7a3b;
+  --tok-fn: #2a63c7;
+  --tok-num: #b35e00;
+  --tok-com: #64748b;
+  --tok-type: #0f7c8c;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 0 0 1px rgb(15 23 42 / 0.05);
+  --glow: rgb(37 99 235 / 0.08);
+}
+
+.dark {
+  /* Dark — "Developer Tool / API portal" palette (slate navy) */
+  --background: #020617;
+  --surface: #0b1121;
+  --elevated: #131b2e;
+  --foreground: #f8fafc;
+  --muted-foreground: #a3b1c6; /* ~8:1 */
+  --faint: #7b8aa3; /* ~5:1 on surface */
+  --border: #1b2539;
+  --border-strong: #2c3a52;
+  --input: #2c3a52;
+  --ring: #60a5fa;
+
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --hover: #141d31;
+
+  --ai: #a78bfa;
+  --ai-solid: #7c3aed;
+  --ai-soft: #a78bfa17;
+  --ai-border: #a78bfa52;
+
+  --pass: #22c55e;
+  --fail: #f87171;
+  --fail-solid: #dc2626;
+  --flaky: #fbbf24;
+  --run: #60a5fa;
+  --skip: #94a3b8;
+
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #0ca30c;
+  --chart-7: #9085e9;
+  --chart-8: #e66767;
+  --chart-grid: #18223a;
+  --chart-axis: #7b8aa3;
+
+  --code-bg: #070d1c;
+  --tok-kw: #c792ea;
+  --tok-str: #a5d6a7;
+  --tok-fn: #82aaff;
+  --tok-num: #f78c6c;
+  --tok-com: #6b7a94;
+  --tok-type: #7fdbca;
+
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(148 163 184 / 0.08);
+  --glow: rgb(37 99 235 / 0.16);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-hover: var(--hover);
+  --color-ai: var(--ai);
+  --color-ai-solid: var(--ai-solid);
+  --color-ai-soft: var(--ai-soft);
+  --color-ai-border: var(--ai-border);
+  --color-pass: var(--pass);
+  --color-fail: var(--fail);
+  --color-fail-solid: var(--fail-solid);
+  --color-flaky: var(--flaky);
+  --color-run: var(--run);
+  --color-skip: var(--skip);
+  --color-code: var(--code-bg);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --shadow-pop: var(--shadow-pop);
+  --shadow-card: var(--shadow-card);
+
+  /* Type scale — body 14/1.5, nothing below 12px for text */
+  --text-2xs: 12px;
+  --text-2xs--line-height: 16px;
+  --text-xs: 12.5px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 21px;
+  --text-base: 15px;
+  --text-base--line-height: 24px;
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+@layer base {
+  * { border-color: var(--border); }
+  html { color-scheme: light; overflow: hidden; height: 100%; }
+  body { height: 100%; overflow: hidden; }
+  html.dark { color-scheme: dark; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01", "ss03";
+  }
+  h1, h2, h3 { letter-spacing: -0.015em; }
+  ::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+  .tabular { font-variant-numeric: tabular-nums; }
+
+  /* Visible keyboard focus everywhere (2px, offset) */
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* thin scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+
+  button:not(:disabled), [role="button"]:not(:disabled), a[href] { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+}
+
+/* Card elevation: every rounded surface panel gets the same subtle shadow */
+.rounded-lg.bg-surface,
+.rounded-xl.bg-surface { box-shadow: var(--shadow-card); }
+
+/* ───────── Auth brand panel motion (transform/opacity only) ───────── */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes drift-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(60px, 40px, 0) scale(1.08); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-50px, -60px, 0) scale(1.1); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.anim-fade-up { opacity: 0; animation: fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-drift-a { animation: drift-a 18s ease-in-out infinite; }
+.anim-drift-b { animation: drift-b 22s ease-in-out infinite; }
+.anim-float { animation: float-y 6s ease-in-out infinite; }
+.anim-caret { animation: caret 900ms steps(1) infinite; }
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .anim-fade-up { opacity: 1; transform: none; }
+}
+
+/* Subtle grid backdrop used on hero surfaces */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at top left, black 10%, transparent 70%);
+}
+
+/* Soft brand glow behind page heroes (single, low-opacity — no loud gradients) */
+.hero-glow {
+  background: radial-gradient(600px circle at 0% 0%, var(--glow), transparent 60%);
+}
+
+/* Dashed border used for AI hypotheses */
+.ai-dashed {
+  border: 1px dashed var(--ai-border);
+  background: var(--ai-soft);
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--elevated) 0%, var(--hover) 40%, var(--elevated) 80%);
+  background-size: 800px 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Recharts focus outline off */
+.recharts-wrapper *:focus { outline: none; }

@@ -1,0 +1,453 @@
+"use client";
+import * as React from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import {
+  Archive,
+  Copy,
+  ExternalLink,
+  FolderKanban,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Plus,
+  SlidersHorizontal,
+  Star,
+  Bot,
+} from "lucide-react";
+import { PageContainer } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/controls";
+import { Tooltip } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Avatar, EmptyState, PageHeader, SearchInput, SortHeader, Sparkline, Th, useSort } from "@/components/shared/primitives";
+import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
+import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { projectsApi, type ApiEnvironment, type ApiProject } from "@/lib/api/endpoints";
+import { errorMessage } from "@/lib/api/client";
+import { atLeast, useAuthed } from "@/lib/session";
+import type { Environment, Project } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { CreateProjectDialog } from "./create-project-dialog";
+
+const ENVS: Environment[] = ["Production", "Staging", "UAT", "Development"];
+const ENV_LABEL: Record<ApiEnvironment, Environment> = { production: "Production", staging: "Staging", uat: "UAT", development: "Development" };
+
+/**
+ * API project → the card/table model. Test-case counts, pass rate and runs arrive with later phases,
+ * so a fresh project shows zeros / "Never" (the UI already renders that state).
+ */
+function toProject(p: ApiProject): Project & { api: ApiProject } {
+  return {
+    api: p,
+    id: p.id,
+    key: p.key,
+    name: p.name,
+    description: p.description ?? "",
+    environment: ENV_LABEL[p.defaultEnvironment],
+    testCases: 0,
+    automated: 0,
+    passRate: 0,
+    passTrend: Array(10).fill(0),
+    lastExecution: "Never",
+    lastStatus: "Queued",
+    owner: p.owner?.name ?? "Unassigned",
+    stack: p.stack,
+    starred: p.starred,
+    color: p.color,
+  };
+}
+type Row = ReturnType<typeof toProject>;
+
+function rateColor(r: number) {
+  return r === 0 ? "var(--faint)" : r >= 90 ? "var(--pass)" : r >= 80 ? "var(--flaky)" : "var(--fail)";
+}
+
+export function ProjectsView() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { workspace } = useAuthed();
+  const canEdit = atLeast(workspace?.role, "member");
+  const [loading, setLoading] = React.useState(true);
+  const [loadError, setLoadError] = React.useState("");
+  const [list, setList] = React.useState<Row[]>([]);
+  const [editing, setEditing] = React.useState<ApiProject | null>(null);
+  const [q, setQ] = React.useState("");
+  const [envs, setEnvs] = React.useState<Environment[]>([]);
+  const [view, setView] = React.useState<"grid" | "table">("grid");
+  const [sortBy, setSortBy] = React.useState("recent");
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [runFor, setRunFor] = React.useState<string | null>(null);
+  const [highlight, setHighlight] = React.useState<string | null>(null);
+
+  const load = React.useCallback(async () => {
+    if (!workspace) {
+      setList([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError("");
+    try {
+      setList((await projectsApi.list(workspace.id)).map(toProject));
+    } catch (e) {
+      setLoadError(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [workspace]);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  React.useEffect(() => {
+    if (params.get("new")) {
+      setCreateOpen(true);
+      router.replace("/projects");
+    }
+    const f = params.get("focus");
+    if (f) {
+      setHighlight(f);
+      const t = setTimeout(() => setHighlight(null), 2400);
+      return () => clearTimeout(t);
+    }
+  }, [params, router]);
+
+  const filtered = React.useMemo(() => {
+    let r = list.filter(
+      (p) =>
+        (p.name + p.description + p.key).toLowerCase().includes(q.toLowerCase()) && (envs.length === 0 || envs.includes(p.environment))
+    );
+    if (sortBy === "name") r = [...r].sort((a, b) => a.name.localeCompare(b.name));
+    if (sortBy === "pass") r = [...r].sort((a, b) => b.passRate - a.passRate);
+    if (sortBy === "cases") r = [...r].sort((a, b) => b.testCases - a.testCases);
+    return [...r].sort((a, b) => Number(!!b.starred) - Number(!!a.starred));
+  }, [list, q, envs, sortBy]);
+
+  const { sorted, sort, toggle } = useSort(filtered, { key: "name", dir: "asc" });
+
+  const setStar = (id: string, starred: boolean) => setList((xs) => xs.map((p) => (p.id === id ? { ...p, starred } : p)));
+  const toggleStar = async (p: Row) => {
+    const next = !p.starred;
+    setStar(p.id, next); // optimistic
+    try {
+      await (next ? projectsApi.star(p.id) : projectsApi.unstar(p.id));
+    } catch (e) {
+      setStar(p.id, !next);
+      toast.error("Couldn't update the star", { description: errorMessage(e) });
+    }
+  };
+
+  const archive = async (p: Row) => {
+    try {
+      await projectsApi.archive(p.id);
+      setList((xs) => xs.filter((x) => x.id !== p.id));
+      toast(`Archived ${p.name}`, {
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            try {
+              const restored = await projectsApi.restore(p.id);
+              setList((xs) => [{ ...toProject(restored), starred: p.starred }, ...xs]);
+            } catch (e) {
+              toast.error("Couldn't restore the project", { description: errorMessage(e) });
+            }
+          },
+        },
+      });
+    } catch (e) {
+      toast.error("Couldn't archive the project", { description: errorMessage(e) });
+    }
+  };
+
+  const menu = (p: Row) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label="Project actions">
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuItem onSelect={() => router.push("/test-cases")}><ExternalLink /> Open test cases</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setRunFor(p.id)}><Play /> Run suite…</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot /> Generate tests</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {canEdit && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil /> Edit</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy /> Copy key</DropdownMenuItem>
+        {canEdit && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => void archive(p)}>
+              <Archive /> Archive
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Projects"
+        description="Every product under test, with its environments, coverage and health at a glance."
+        actions={
+          canEdit && (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus /> Create project
+            </Button>
+          )
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SearchInput value={q} onChange={setQ} placeholder="Search projects…" className="w-full sm:w-72" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="default">
+              <SlidersHorizontal /> Environment
+              {envs.length > 0 && <span className="rounded-sm bg-foreground px-1 font-mono text-[10px] text-background">{envs.length}</span>}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel>Filter by environment</DropdownMenuLabel>
+            {ENVS.map((e) => (
+              <DropdownMenuCheckboxItem
+                key={e}
+                checked={envs.includes(e)}
+                onCheckedChange={(c) => setEnvs((xs) => (c ? [...xs, e] : xs.filter((x) => x !== e)))}
+                onSelect={(ev) => ev.preventDefault()}
+              >
+                {e}
+              </DropdownMenuCheckboxItem>
+            ))}
+            {envs.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setEnvs([])}>Clear filters</DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {view === "grid" && (
+          <Select value={sortBy} onValueChange={setSortBy}>
+            <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="recent">Sort: Recent</SelectItem>
+              <SelectItem value="name">Sort: Name</SelectItem>
+              <SelectItem value="pass">Sort: Pass rate</SelectItem>
+              <SelectItem value="cases">Sort: Test cases</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">{filtered.length} projects</span>
+          <div className="flex rounded-md border border-border bg-elevated p-0.5">
+            {([["grid", LayoutGrid], ["table", List]] as const).map(([v, I]) => (
+              <Tooltip key={v} content={v === "grid" ? "Card view" : "Table view"}>
+                <button onClick={() => setView(v)} className={cn("rounded-[4px] p-1 transition", view === v ? "bg-surface text-foreground shadow-sm" : "text-faint hover:text-foreground")}>
+                  <I className="size-3.5" />
+                </button>
+              </Tooltip>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[214px] rounded-lg" />)}
+        </div>
+      ) : loadError ? (
+        <div className="rounded-lg border border-dashed border-fail/40">
+          <EmptyState
+            icon={<FolderKanban />}
+            title="Couldn't load projects"
+            description={loadError}
+            action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+          />
+        </div>
+      ) : list.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border-strong">
+          <EmptyState
+            icon={<FolderKanban />}
+            title={workspace ? `No projects in ${workspace.name} yet` : "No workspace selected"}
+            description={canEdit ? "Create your first project to start organising requirements and tests." : "Ask a workspace member to create a project."}
+            action={canEdit ? <Button onClick={() => setCreateOpen(true)}><Plus /> Create project</Button> : undefined}
+          />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border-strong">
+          <EmptyState
+            icon={<FolderKanban />}
+            title="No projects match your filters"
+            description="Try a different search term or clear the environment filter."
+            action={<Button variant="secondary" onClick={() => { setQ(""); setEnvs([]); }}>Clear filters</Button>}
+          />
+        </div>
+      ) : view === "grid" ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((p) => (
+            <div
+              key={p.id}
+              onClick={() => router.push("/test-cases")}
+              className={cn(
+                "group relative flex cursor-pointer flex-col rounded-lg border border-border bg-surface transition-all hover:-translate-y-px hover:border-border-strong hover:shadow-pop",
+                highlight === p.id && "ring-2 ring-ai"
+              )}
+            >
+              <div className="flex items-start gap-3 p-4 pb-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] font-bold text-white" style={{ background: p.color }}>
+                  {p.key}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="truncate text-sm font-semibold">{p.name}</h3>
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <EnvBadge env={p.environment} />
+                    <span className="truncate text-2xs text-faint">{p.stack.join(" · ")}</span>
+                  </div>
+                </div>
+                <div className="flex items-center">
+                  <Tooltip content={p.starred ? "Unstar" : "Star"}>
+                    <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void toggleStar(p); }} aria-label="Star">
+                      <Star className={cn(p.starred && "fill-flaky text-flaky")} />
+                    </Button>
+                  </Tooltip>
+                  {menu(p)}
+                </div>
+              </div>
+              <p className="line-clamp-2 min-h-10 px-4 text-xs leading-5 text-muted-foreground">{p.description}</p>
+
+              <div className="mt-3 grid grid-cols-3 border-t border-border">
+                <div className="px-4 py-3">
+                  <div className="text-2xs uppercase tracking-wide text-faint">Test cases</div>
+                  <div className="tabular mt-0.5 text-sm font-medium">{p.testCases.toLocaleString()}</div>
+                </div>
+                <div className="border-l border-border px-4 py-3">
+                  <div className="text-2xs uppercase tracking-wide text-faint">Automated</div>
+                  <div className="tabular mt-0.5 text-sm font-medium">{p.testCases ? Math.round((p.automated / p.testCases) * 100) : 0}%</div>
+                </div>
+                <div className="border-l border-border px-4 py-3">
+                  <div className="text-2xs uppercase tracking-wide text-faint">Pass rate</div>
+                  <div className="mt-0.5 flex items-center gap-2">
+                    <span className="tabular text-sm font-medium" style={{ color: p.passRate < 90 && p.passRate > 0 ? rateColor(p.passRate) : undefined }}>
+                      {p.passRate ? `${p.passRate}%` : "—"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2.5">
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <RunStatusBadge status={p.lastStatus} />
+                  <span>{p.lastExecution}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {p.passRate > 0 && <Sparkline data={p.passTrend} width={48} height={14} color={rateColor(p.passRate)} />}
+                  <Tooltip content={`Owner: ${p.owner}`}>
+                    <span><Avatar name={p.owner} size={20} /></span>
+                  </Tooltip>
+                </div>
+              </div>
+            </div>
+          ))}
+          {canEdit && <button
+            onClick={() => setCreateOpen(true)}
+            className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
+          >
+            <Plus className="size-5" />
+            <span className="text-sm font-medium">New project</span>
+            <span className="text-xs text-faint">Start from a template</span>
+          </button>}
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <table className="w-full min-w-[860px] text-sm">
+            <thead className="border-b border-border bg-elevated/40">
+              <tr>
+                <SortHeader label="Project" k="name" sort={sort} onSort={toggle} />
+                <SortHeader label="Environment" k="environment" sort={sort} onSort={toggle} />
+                <SortHeader label="Test cases" k="testCases" sort={sort} onSort={toggle} className="text-right" />
+                <SortHeader label="Pass rate" k="passRate" sort={sort} onSort={toggle} />
+                <SortHeader label="Last execution" k="lastExecution" sort={sort} onSort={toggle} />
+                <Th>Owner</Th>
+                <Th />
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((p) => (
+                <tr key={p.id} onClick={() => router.push("/test-cases")} className="cursor-pointer border-b border-border transition last:border-0 hover:bg-hover/60">
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-6 items-center justify-center rounded-[5px] font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 font-medium">
+                          {p.name}
+                          {p.starred && <Star className="size-3 fill-flaky text-flaky" />}
+                        </div>
+                        <div className="max-w-[320px] truncate text-xs text-muted-foreground">{p.description}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5"><EnvBadge env={p.environment} /></td>
+                  <td className="tabular px-3 py-2.5 text-right">{p.testCases.toLocaleString()}</td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-elevated">
+                        <div className="h-full rounded-full" style={{ width: `${p.passRate}%`, background: rateColor(p.passRate) }} />
+                      </div>
+                      <span className="tabular text-xs">{p.passRate}%</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <RunStatusBadge status={p.lastStatus} /> {p.lastExecution}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5"><Avatar name={p.owner} size={20} /></td>
+                  <td className="px-3 py-2.5 text-right">{menu(p)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <CreateProjectDialog
+        open={createOpen || !!editing}
+        onOpenChange={(v) => { if (!v) { setCreateOpen(false); setEditing(null); } }}
+        project={editing}
+        existingKeys={list.map((p) => p.key)}
+        onSaved={(saved, mode) => {
+          const row = toProject(saved);
+          if (mode === "edit") {
+            setList((xs) => xs.map((x) => (x.id === row.id ? row : x)));
+            toast.success(`Saved “${row.name}”`);
+            return;
+          }
+          setList((xs) => [row, ...xs]);
+          setHighlight(row.id);
+          setTimeout(() => setHighlight(null), 2400);
+          toast.success(`Project “${row.name}” created`, {
+            description: "Next: upload a requirement to generate your first tests.",
+            action: { label: "Upload", onClick: () => router.push("/requirements?upload=1") },
+          });
+        }}
+      />
+      <RunSuiteDialog key={runFor ?? "none"} open={!!runFor} onOpenChange={(v) => !v && setRunFor(null)} defaultProject={runFor ?? undefined} />
+    </PageContainer>
+  );
+}

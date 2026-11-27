@@ -1,0 +1,64 @@
+import * as React from "react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Sparkline } from "@/components/shared/primitives";
+import { Skeleton } from "@/components/ui/controls";
+
+export function StatTile({
+  label,
+  value,
+  unit,
+  delta,
+  deltaLabel = "vs last 30d",
+  goodWhen = "up",
+  trend,
+  icon,
+  loading,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  delta: number;
+  deltaLabel?: string;
+  goodWhen?: "up" | "down";
+  trend: number[];
+  icon: React.ReactNode;
+  loading?: boolean;
+}) {
+  const up = delta >= 0;
+  const good = goodWhen === "up" ? up : !up;
+  return (
+    <div className="group relative flex flex-col justify-between gap-3 bg-surface p-4 transition-colors hover:bg-elevated/40">
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">
+          {icon}
+          {label}
+        </span>
+      </div>
+      {loading ? (
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-3 w-32" />
+        </div>
+      ) : (
+        <div>
+          <div className="flex items-end justify-between gap-2">
+            <div className="tabular text-[26px] font-semibold leading-none tracking-[-0.02em]">
+              {value}
+              {unit && <span className="ml-0.5 text-base font-medium text-muted-foreground">{unit}</span>}
+            </div>
+            <Sparkline data={trend} width={64} color={good ? "var(--pass)" : "var(--fail)"} />
+          </div>
+          <div className="mt-2 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs">
+            <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-medium", good ? "text-pass" : "text-fail")}>
+              {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
+              {Math.abs(delta)}
+              {label.includes("Rate") ? " pts" : "%"}
+            </span>
+            <span className="truncate text-faint">{deltaLabel}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
