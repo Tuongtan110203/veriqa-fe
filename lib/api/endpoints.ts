@@ -304,6 +304,14 @@ export interface ApiTag {
   caseCount: number;
 }
 
+/** Live cases of a project, counted in one query. */
+export interface ApiCaseStats {
+  total: number;
+  automated: number;
+  byResult: Record<ApiTestResult, number>;
+  byStatus: Record<ApiCaseStatus, number>;
+}
+
 const csv = (xs?: string[]) => (xs?.length ? xs.join(",") : undefined);
 
 export const suitesApi = {
@@ -352,4 +360,5 @@ export const testCasesApi = {
   revisions: (projectId: string, caseId: string) =>
     api<ApiRevision[]>(`/projects/${projectId}/test-cases/${caseId}/revisions`),
   tags: (projectId: string) => api<ApiTag[]>(`/projects/${projectId}/tags`),
+  stats: (projectId: string) => api<ApiCaseStats>(`/projects/${projectId}/test-cases/stats`),
 };

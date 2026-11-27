@@ -12,11 +12,14 @@ import {
   Eye,
   FolderClosed,
   FolderOpen,
+  FolderX,
   Hand,
   Layers,
+  Loader2,
   MoreHorizontal,
   Pencil,
   Play,
+  PlayCircle,
   Plus,
   Save,
   Sparkles,
@@ -25,8 +28,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,29 +43,33 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, EmptyState, SearchInput } from "@/components/shared/primitives";
-import { CodeView } from "@/components/shared/code-view";
 import { CaseStatusBadge, PriorityIndicator, ResultIcon, TypeTag } from "@/components/shared/status";
-import { executions, projectById, projects, requirements, scripts } from "@/lib/mock-data";
-import type { Priority, TestCase, TestResult } from "@/lib/types";
+import { errorMessage } from "@/lib/api/client";
+import {
+  suitesApi,
+  testCasesApi,
+  type ApiPriority,
+  type ApiProject,
+  type ApiSuite,
+  type ApiTag,
+  type ApiTestCaseDetail,
+  type TestCaseInput,
+} from "@/lib/api/endpoints";
+import {
+  buildSuiteTree,
+  caseText,
+  parseMarkdownSteps,
+  PRIORITY_LABEL,
+  RESULT_LABEL,
+  STATUS_LABEL,
+  toRow,
+  TYPE_LABEL,
+  type CaseRow,
+  type SuiteNode,
+} from "@/lib/test-cases";
 import { cn } from "@/lib/utils";
 
-/* ───────── text formats ───────── */
-
-export function toMarkdown(t: TestCase) {
-  const lines = [`### Preconditions`, `- ${t.preconditions}`, ``, `### Steps`];
-  t.steps.forEach((s, i) => {
-    lines.push(`${i + 1}. ${s.action}${s.data ? ` — data: \`${s.data}\`` : ""}`);
-    lines.push(`   - *Expected:* ${s.expected}`);
-  });
-  return lines.join("\n");
-}
-
-export function toGherkin(t: TestCase) {
-  const out = [`Feature: ${t.module}`, ``, `  ${t.tags.map((x) => "@" + x).join(" ")}`, `  Scenario: ${t.title}`, `    Given ${t.preconditions.replace(/\.$/, "")}`];
-  t.steps.forEach((s, i) => out.push(`    ${i === 0 ? "When" : "And"} ${s.action.replace(/^\w/, (c) => c.toLowerCase())}${s.data ? ` "${s.data}"` : ""}`));
-  t.steps.forEach((s, i) => out.push(`    ${i === 0 ? "Then" : "And"} ${s.expected.replace(/^\w/, (c) => c.toLowerCase())}`));
-  return out.join("\n");
-}
+/* ───────── text views ───────── */
 
 function inline(s: string) {
   return s
@@ -100,7 +109,7 @@ function Gherkin({ text }: { text: string }) {
   return (
     <pre className="overflow-x-auto rounded-md border border-border bg-code p-3 font-mono text-[12.5px] leading-[21px]">
       {text.split("\n").map((l, i) => {
-        const m = l.match(/^(\s*)(Feature:|Scenario:|Given|When|Then|And|But)(.*)$/);
+        const m = l.match(/^(\s*)(Feature:|Scenario:|Scenario Outline:|Background:|Given|When|Then|And|But)(.*)$/);
         if (l.trim().startsWith("@")) return <div key={i} style={{ color: "var(--tok-type)" }}>{l}</div>;
         if (!m) return <div key={i}>{l || " "}</div>;
         const quoted = m[3].split(/(".*?")/g);
@@ -118,39 +127,118 @@ function Gherkin({ text }: { text: string }) {
 
 /* ───────── workspace ───────── */
 
-type Sel = { kind: "all" } | { kind: "project"; id: string } | { kind: "suite"; project: string; suite: string };
+type Sel = { kind: "all" } | { kind: "none" } | { kind: "suite"; id: string };
+const LIST_LIMIT = 200;
 
-export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: React.Dispatch<React.SetStateAction<TestCase[]>> }) {
+export function SuitesWorkspace({
+  project,
+  suites,
+  canEdit,
+  version,
+  onChanged,
+  onOpenDetails,
+}: {
+  project: ApiProject;
+  suites: ApiSuite[];
+  canEdit: boolean;
+  version: number;
+  onChanged: () => void;
+  onOpenDetails: (id: string) => void;
+}) {
   const router = useRouter();
-  const [sel, setSel] = React.useState<Sel>({ kind: "suite", project: "p1", suite: "Payments" });
-  const [expanded, setExpanded] = React.useState<Set<string>>(new Set(["p1", "p2"]));
-  const [extraSuites, setExtraSuites] = React.useState<{ project: string; suite: string }[]>([]);
-  const [addingSuite, setAddingSuite] = React.useState<string | null>(null);
+  const tree = React.useMemo(() => buildSuiteTree(suites), [suites]);
+  const [sel, setSel] = React.useState<Sel>({ kind: "all" });
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  const [adding, setAdding] = React.useState<{ parentId: string | null } | null>(null);
   const [suiteName, setSuiteName] = React.useState("");
+  const [renaming, setRenaming] = React.useState<string | null>(null);
+  const [toDelete, setToDelete] = React.useState<SuiteNode | null>(null);
+
   const [q, setQ] = React.useState("");
+  const [dq, setDq] = React.useState("");
   const [tag, setTag] = React.useState<string | null>(null);
-  const [activeId, setActiveId] = React.useState<string | null>("TC-1043");
+  const [tags, setTags] = React.useState<ApiTag[]>([]);
+  const [rows, setRows] = React.useState<CaseRow[] | null>(null);
+  const [total, setTotal] = React.useState(0);
+
+  const [activeId, setActiveId] = React.useState<string | null>(null);
+  const [active, setActive] = React.useState<ApiTestCaseDetail | null>(null);
   const [format, setFormat] = React.useState<"classic" | "bdd">("classic");
-  const [newTitle, setNewTitle] = React.useState("");
-  const [desc, setDesc] = React.useState<Record<string, string>>({});
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [draftTitle, setDraftTitle] = React.useState("");
   const [preview, setPreview] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [newTitle, setNewTitle] = React.useState("");
+  const [creating, setCreating] = React.useState(false);
 
-  const suitesOf = (pid: string) =>
-    Array.from(new Set([...rows.filter((r) => r.projectId === pid).map((r) => r.module), ...extraSuites.filter((s) => s.project === pid).map((s) => s.suite)])).sort();
+  // Top-level suites start expanded.
+  React.useEffect(() => {
+    setExpanded((s) => (s.size ? s : new Set(tree.map((n) => n.id))));
+  }, [tree]);
 
-  const allTags = Array.from(new Set(rows.flatMap((r) => r.tags))).slice(0, 8);
+  // The selected suite was deleted (it was in the previous list and is gone now) → back to all tests.
+  // A suite created a moment ago isn't in the list yet, so "not in the list" alone isn't enough.
+  const prevSuiteIds = React.useRef<Set<string>>(new Set());
+  React.useEffect(() => {
+    if (sel.kind === "suite" && prevSuiteIds.current.has(sel.id) && !suites.some((s) => s.id === sel.id)) setSel({ kind: "all" });
+    prevSuiteIds.current = new Set(suites.map((s) => s.id));
+  }, [suites, sel]);
 
-  const inSel = (r: TestCase) =>
-    sel.kind === "all" || (sel.kind === "project" ? r.projectId === sel.id : r.projectId === sel.project && r.module === sel.suite);
-  const visible = rows.filter((r) => inSel(r) && (r.id + r.title).toLowerCase().includes(q.toLowerCase()) && (!tag || r.tags.includes(tag)));
-  const groups = Array.from(new Set(visible.map((r) => `${r.projectId}::${r.module}`)));
-  if (sel.kind === "suite" && !groups.includes(`${sel.project}::${sel.suite}`)) groups.push(`${sel.project}::${sel.suite}`);
+  React.useEffect(() => {
+    const t = setTimeout(() => setDq(q), 300);
+    return () => clearTimeout(t);
+  }, [q]);
 
-  const active = rows.find((r) => r.id === activeId) ?? null;
-  const md = active ? desc[active.id] ?? toMarkdown(active) : "";
+  React.useEffect(() => {
+    testCasesApi.tags(project.id).then((t) => setTags([...t].sort((a, b) => b.caseCount - a.caseCount))).catch(() => setTags([]));
+  }, [project.id, version]);
+
+  // Cases of the selection (a suite includes its sub-suites).
+  React.useEffect(() => {
+    let alive = true;
+    testCasesApi
+      .list(project.id, {
+        suiteId: sel.kind === "suite" ? sel.id : sel.kind === "none" ? "none" : undefined,
+        q: dq.trim() || undefined,
+        tags: tag ? [tag] : undefined,
+        sort: "number",
+        pageSize: LIST_LIMIT,
+      })
+      .then((res) => {
+        if (!alive) return;
+        setRows(res.data.map(toRow));
+        setTotal(res.meta.total);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setRows([]);
+        toast.error("Couldn't load test cases", { description: errorMessage(e) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [project.id, sel, dq, tag, version]);
+
+  // Detail of the picked case.
+  React.useEffect(() => {
+    if (!activeId) {
+      setActive(null);
+      return;
+    }
+    let alive = true;
+    testCasesApi
+      .get(project.id, activeId)
+      .then((c) => alive && setActive(c))
+      .catch(() => {
+        if (!alive) return;
+        setActive(null);
+        setActiveId(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [project.id, activeId, version]);
 
   const pick = (id: string) => {
     if (editing) {
@@ -160,45 +248,268 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
     setActiveId(id);
   };
 
-  const addTest = () => {
-    if (sel.kind !== "suite") return;
-    const title = newTitle.trim();
-    if (title.length < 5) {
-      toast.error("Test title must be at least 5 characters");
-      return;
-    }
-    const id = `TC-${7100 + rows.length}`;
-    const t: TestCase = {
-      id, title, projectId: sel.project, module: sel.suite, priority: "Medium", type: "Functional", status: "Draft", lastResult: "Not run",
-      automated: false, owner: "Linh Nguyen", updated: "Just now", preconditions: "—", steps: [{ action: "Describe the first step", expected: "Describe the expected result" }], tags: [],
-    };
-    setRows((rs) => [...rs, t]);
-    setNewTitle("");
-    setActiveId(id);
-    setDraft(format === "bdd" ? toGherkin(t) : toMarkdown(t));
-    setDraftTitle(t.title);
+  const startEdit = (c: ApiTestCaseDetail) => {
+    setDraft(caseText(c, format));
+    setDraftTitle(c.title);
     setEditing(true);
     setPreview(false);
   };
 
-  const save = () => {
-    if (!active) return;
-    if (draftTitle.trim().length < 5) {
-      toast.error("Title must be at least 5 characters");
-      return;
+  /* ── suite actions ── */
+
+  const createSuite = async () => {
+    const name = suiteName.trim();
+    if (!adding || !name) return;
+    try {
+      const s = await suitesApi.create(project.id, { name, parentId: adding.parentId });
+      setAdding(null);
+      setSuiteName("");
+      if (adding.parentId) setExpanded((x) => new Set(x).add(adding.parentId!));
+      setSel({ kind: "suite", id: s.id });
+      onChanged();
+      toast.success(`Suite “${s.name}” created`);
+    } catch (e) {
+      toast.error("Couldn't create the suite", { description: errorMessage(e) });
     }
-    setDesc((d) => ({ ...d, [active.id]: draft }));
-    setRows((rs) => rs.map((r) => (r.id === active.id ? { ...r, title: draftTitle.trim(), updated: "Just now" } : r)));
-    setEditing(false);
-    toast.success(`${active.id} saved`);
   };
 
-  const update = (patch: Partial<TestCase>) => active && setRows((rs) => rs.map((r) => (r.id === active.id ? { ...r, ...patch } : r)));
+  const renameSuite = async (id: string) => {
+    const name = suiteName.trim();
+    setRenaming(null);
+    if (!name || suites.find((s) => s.id === id)?.name === name) return;
+    try {
+      await suitesApi.update(project.id, id, { name });
+      onChanged();
+    } catch (e) {
+      toast.error("Couldn't rename the suite", { description: errorMessage(e) });
+    }
+  };
 
-  const script = active ? scripts.find((s) => s.linkedCases.includes(active.id)) : undefined;
-  const req = active?.requirementId ? requirements.find((r) => r.id === active.requirementId) : undefined;
+  const deleteSuite = async (node: SuiteNode) => {
+    try {
+      await suitesApi.remove(project.id, node.id);
+      setToDelete(null);
+      if (sel.kind === "suite") setSel({ kind: "all" });
+      onChanged();
+      toast.success(`Deleted suite “${node.name}”`, { description: node.total ? `${node.total} test case${node.total === 1 ? "" : "s"} moved to “No suite”.` : undefined });
+    } catch (e) {
+      toast.error("Couldn't delete the suite", { description: errorMessage(e) });
+    }
+  };
 
-  const nodeCls = (on: boolean) => cn("flex h-7 w-full items-center gap-1.5 rounded-sm pr-2 text-left text-[13px] transition", on ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
+  /* ── case actions ── */
+
+  const addTest = async () => {
+    const title = newTitle.trim();
+    if (title.length < 3) {
+      toast.error("Test title must be at least 3 characters");
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await testCasesApi.create(project.id, {
+        title,
+        suiteId: sel.kind === "suite" ? sel.id : null,
+        steps: [{ action: "Describe the first step", expected: "Describe the expected result" }],
+      });
+      setNewTitle("");
+      onChanged();
+      setActiveId(created.id);
+      setActive(created);
+      startEdit(created);
+    } catch (e) {
+      toast.error("Couldn't create the test", { description: errorMessage(e) });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const save = async () => {
+    if (!active) return;
+    const title = draftTitle.trim();
+    if (title.length < 3) {
+      toast.error("Title must be at least 3 characters");
+      return;
+    }
+    let patch: Partial<TestCaseInput>;
+    if (format === "bdd") patch = { title, format: "gherkin", body: draft };
+    else {
+      const parsed = parseMarkdownSteps(draft);
+      patch = parsed
+        ? { title, format: "steps", body: null, preconditions: parsed.preconditions, steps: parsed.steps }
+        : { title, format: "markdown", body: draft };
+    }
+    setSaving(true);
+    try {
+      const saved = await testCasesApi.update(project.id, active.id, patch);
+      setActive(saved);
+      setEditing(false);
+      onChanged();
+      toast.success(`${saved.code} saved`, {
+        description: patch.format === "steps" ? `${saved.steps.length} structured steps` : `Saved as ${patch.format === "gherkin" ? "Gherkin" : "free Markdown"}`,
+      });
+    } catch (e) {
+      toast.error("Couldn't save", { description: errorMessage(e) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const setPriority = async (p: ApiPriority) => {
+    if (!active) return;
+    try {
+      setActive(await testCasesApi.update(project.id, active.id, { priority: p }));
+      onChanged();
+      toast.success(`Priority: ${PRIORITY_LABEL[p]}`);
+    } catch (e) {
+      toast.error("Couldn't change priority", { description: errorMessage(e) });
+    }
+  };
+
+  const duplicate = async (c: ApiTestCaseDetail) => {
+    try {
+      const copy = await testCasesApi.create(project.id, {
+        title: `${c.title} (copy)`.slice(0, 300),
+        suiteId: c.suite?.id ?? null,
+        module: c.module,
+        priority: c.priority,
+        type: c.type,
+        format: c.format,
+        preconditions: c.preconditions,
+        body: c.body,
+        steps: c.steps,
+        tags: c.tags,
+      });
+      onChanged();
+      setActiveId(copy.id);
+      toast.success(`Duplicated as ${copy.code}`);
+    } catch (e) {
+      toast.error("Couldn't duplicate", { description: errorMessage(e) });
+    }
+  };
+
+  const remove = async (c: ApiTestCaseDetail) => {
+    try {
+      await testCasesApi.remove(project.id, c.id);
+      setActiveId(null);
+      onChanged();
+      toast(`Deleted ${c.code}`, {
+        action: {
+          label: "Undo",
+          onClick: async () => {
+            try {
+              await testCasesApi.restore(project.id, c.id);
+              onChanged();
+              setActiveId(c.id);
+            } catch (e) {
+              toast.error("Couldn't restore", { description: errorMessage(e) });
+            }
+          },
+        },
+      });
+    } catch (e) {
+      toast.error("Couldn't delete", { description: errorMessage(e) });
+    }
+  };
+
+  /* ── render helpers ── */
+
+  const nodeCls = (on: boolean) =>
+    cn("group flex h-7 w-full items-center gap-1.5 rounded-sm pr-1.5 text-left text-[13px] transition", on ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
+  const totalCases = tree.reduce((n, s) => n + s.total, 0);
+  const selectedSuite = sel.kind === "suite" ? suites.find((s) => s.id === sel.id) : undefined;
+
+  const addSuiteInput = (parentId: string | null, depth: number) =>
+    adding && adding.parentId === parentId ? (
+      <form onSubmit={(e) => { e.preventDefault(); void createSuite(); }} className="py-0.5 pr-1" style={{ paddingLeft: 22 + depth * 14 }}>
+        <input
+          autoFocus
+          value={suiteName}
+          onChange={(e) => setSuiteName(e.target.value)}
+          onBlur={() => !suiteName && setAdding(null)}
+          onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
+          placeholder="Suite name ↵"
+          maxLength={120}
+          className="h-7 w-full rounded-sm border border-ring bg-surface px-2 text-xs outline-none"
+        />
+      </form>
+    ) : null;
+
+  const renderNode = (n: SuiteNode): React.ReactNode => {
+    const open = expanded.has(n.id);
+    const on = sel.kind === "suite" && sel.id === n.id;
+    return (
+      <div key={n.id}>
+        <div className={nodeCls(on)} style={{ paddingLeft: 4 + n.depth * 14 }}>
+          <button
+            onClick={() => setExpanded((s) => { const x = new Set(s); if (x.has(n.id)) x.delete(n.id); else x.add(n.id); return x; })}
+            className={cn("flex size-4 shrink-0 items-center justify-center", !n.children.length && "invisible")}
+            aria-label={open ? "Collapse" : "Expand"}
+          >
+            {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+          </button>
+          {renaming === n.id ? (
+            <form onSubmit={(e) => { e.preventDefault(); void renameSuite(n.id); }} className="min-w-0 flex-1">
+              <input
+                autoFocus
+                value={suiteName}
+                onChange={(e) => setSuiteName(e.target.value)}
+                onBlur={() => void renameSuite(n.id)}
+                onKeyDown={(e) => e.key === "Escape" && setRenaming(null)}
+                maxLength={120}
+                className="h-6 w-full rounded-sm border border-ring bg-surface px-1.5 text-xs outline-none"
+              />
+            </form>
+          ) : (
+            <button onClick={() => setSel({ kind: "suite", id: n.id })} className="flex min-w-0 flex-1 items-center gap-1.5">
+              {open && n.children.length ? <FolderOpen className="size-3.5 shrink-0" style={{ color: project.color }} /> : <FolderClosed className="size-3.5 shrink-0" style={{ color: project.color }} />}
+              <span className="truncate">{n.name}</span>
+            </button>
+          )}
+          {canEdit && renaming !== n.id && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="rounded-sm p-0.5 text-faint opacity-0 transition hover:bg-hover hover:text-foreground focus:opacity-100 group-hover:opacity-100" aria-label={`Actions for ${n.name}`}>
+                  <MoreHorizontal className="size-3" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><Plus /> New sub-suite</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { setRenaming(n.id); setSuiteName(n.name); }}><Pencil /> Rename</DropdownMenuItem>
+                {n.parentId && (
+                  <DropdownMenuItem onSelect={() => void suitesApi.update(project.id, n.id, { parentId: null }).then(onChanged, (e) => toast.error("Couldn't move", { description: errorMessage(e) }))}>
+                    <FolderOpen /> Move to top level
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(n)}><Trash2 /> Delete…</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <span className="font-mono text-[10px] text-faint">{n.total}</span>
+        </div>
+        {open && (
+          <>
+            {n.children.map(renderNode)}
+            {addSuiteInput(n.id, n.depth + 1)}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // Group the list by suite so sub-suites stay readable.
+  const groups = React.useMemo(() => {
+    const m = new Map<string, { name: string; items: CaseRow[] }>();
+    for (const r of rows ?? []) {
+      const k = r.suiteId ?? "__none";
+      if (!m.has(k)) m.set(k, { name: r.suiteName ?? "No suite", items: [] });
+      m.get(k)!.items.push(r);
+    }
+    return [...m.entries()];
+  }, [rows]);
+
+  const listTitle = sel.kind === "all" ? "All tests" : sel.kind === "none" ? "No suite" : (selectedSuite?.name ?? "Suite");
 
   return (
     <div className="grid h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-[240px_1fr] xl:grid-cols-[240px_minmax(320px,1fr)_minmax(420px,1.25fr)]">
@@ -206,89 +517,40 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
       <aside className="hidden min-h-0 flex-col border-r border-border md:flex">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <span className="text-2xs font-semibold uppercase tracking-wider text-faint">Suites</span>
-          <Tooltip content="Expand all">
-            <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(projects.map((p) => p.id)))}><Layers /></Button>
-          </Tooltip>
+          <div className="flex items-center gap-0.5">
+            {canEdit && (
+              <Tooltip content="New suite">
+                <Button size="icon-xs" variant="ghost" onClick={() => { setAdding({ parentId: null }); setSuiteName(""); }} aria-label="New suite"><Plus /></Button>
+              </Tooltip>
+            )}
+            <Tooltip content="Expand all">
+              <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(suites.map((s) => s.id)))} aria-label="Expand all"><Layers /></Button>
+            </Tooltip>
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           <button onClick={() => setSel({ kind: "all" })} className={nodeCls(sel.kind === "all")} style={{ paddingLeft: 8 }}>
-            <Layers className="size-3.5" /> All tests <span className="ml-auto font-mono text-[10px] text-faint">{rows.length}</span>
+            <Layers className="size-3.5" /> All tests <span className="ml-auto font-mono text-[10px] text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
           </button>
-          {projects.map((p) => {
-            const open = expanded.has(p.id);
-            const count = rows.filter((r) => r.projectId === p.id).length;
-            return (
-              <div key={p.id} className="mt-0.5">
-                <div className={cn("group", nodeCls(sel.kind === "project" && sel.id === p.id))}>
-                  <button
-                    onClick={() => setExpanded((s) => { const x = new Set(s); if (x.has(p.id)) x.delete(p.id); else x.add(p.id); return x; })}
-                    className="flex h-7 items-center pl-1.5"
-                    aria-label={open ? "Collapse" : "Expand"}
-                  >
-                    {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-                  </button>
-                  <button onClick={() => { setSel({ kind: "project", id: p.id }); setExpanded((s) => new Set(s).add(p.id)); }} className="flex min-w-0 flex-1 items-center gap-1.5">
-                    {open ? <FolderOpen className="size-3.5 shrink-0" style={{ color: p.color }} /> : <FolderClosed className="size-3.5 shrink-0" style={{ color: p.color }} />}
-                    <span className="truncate">{p.name}</span>
-                  </button>
-                  <Tooltip content="New suite">
-                    <button onClick={() => { setAddingSuite(p.id); setSuiteName(""); setExpanded((s) => new Set(s).add(p.id)); }} className="rounded-sm p-0.5 text-faint opacity-0 transition hover:bg-hover hover:text-foreground group-hover:opacity-100" aria-label="Add suite">
-                      <Plus className="size-3" />
-                    </button>
-                  </Tooltip>
-                  <span className="font-mono text-[10px] text-faint">{count}</span>
-                </div>
-                {open && (
-                  <div>
-                    {suitesOf(p.id).map((s) => {
-                      const n = rows.filter((r) => r.projectId === p.id && r.module === s);
-                      const failing = n.some((r) => r.lastResult === "Failed");
-                      return (
-                        <button key={s} onClick={() => setSel({ kind: "suite", project: p.id, suite: s })} className={nodeCls(sel.kind === "suite" && sel.project === p.id && sel.suite === s)} style={{ paddingLeft: 30 }}>
-                          <span className={cn("size-1.5 shrink-0 rounded-full", failing ? "bg-fail" : n.length ? "bg-pass/70" : "bg-border-strong")} />
-                          <span className="truncate">{s}</span>
-                          <span className="ml-auto font-mono text-[10px] text-faint">{n.length}</span>
-                        </button>
-                      );
-                    })}
-                    {addingSuite === p.id && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const name = suiteName.trim();
-                          if (!name) return;
-                          if (suitesOf(p.id).includes(name)) { toast.error(`Suite “${name}” already exists`); return; }
-                          setExtraSuites((x) => [...x, { project: p.id, suite: name }]);
-                          setSel({ kind: "suite", project: p.id, suite: name });
-                          setAddingSuite(null);
-                          toast.success(`Suite “${name}” created`);
-                        }}
-                        className="py-0.5 pl-7 pr-1"
-                      >
-                        <input
-                          autoFocus
-                          value={suiteName}
-                          onChange={(e) => setSuiteName(e.target.value)}
-                          onBlur={() => !suiteName && setAddingSuite(null)}
-                          onKeyDown={(e) => e.key === "Escape" && setAddingSuite(null)}
-                          placeholder="Suite name ↵"
-                          className="h-7 w-full rounded-sm border border-ring bg-surface px-2 text-xs outline-none"
-                        />
-                      </form>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          <div className="mt-0.5">{tree.map(renderNode)}</div>
+          {addSuiteInput(null, 0)}
+          <button onClick={() => setSel({ kind: "none" })} className={cn(nodeCls(sel.kind === "none"), "mt-0.5")} style={{ paddingLeft: 8 }}>
+            <FolderX className="size-3.5" /> No suite
+          </button>
+          {!tree.length && !adding && (
+            <p className="px-2 pt-3 text-xs text-faint">
+              No suites yet.{canEdit && <> <button className="underline underline-offset-2 hover:text-foreground" onClick={() => { setAdding({ parentId: null }); setSuiteName(""); }}>Create one</button> to group tests.</>}
+            </p>
+          )}
+          {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases} tests in suites</p>}
         </div>
       </aside>
 
       {/* ── Test list ── */}
-      <section className={cn("flex min-h-0 min-w-0 flex-col border-r border-border", active && "hidden xl:flex")}>
+      <section className={cn("flex min-h-0 min-w-0 flex-col border-r border-border", activeId && "hidden xl:flex")}>
         <div className="space-y-2 border-b border-border p-2.5">
           <div className="flex gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder="Search tests…" className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
+            <SearchInput value={q} onChange={setQ} placeholder={`Search ${listTitle.toLowerCase()}…`} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="secondary" className="font-mono">{format === "classic" ? "Classic" : "BDD"} <ChevronDown /></Button>
@@ -302,29 +564,35 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <div className="flex flex-wrap gap-1">
-            {allTags.map((t) => (
-              <button key={t} onClick={() => setTag(tag === t ? null : t)} className={cn("rounded-[3px] px-1.5 py-px font-mono text-[10.5px] transition", tag === t ? "bg-foreground text-background" : "bg-elevated text-muted-foreground hover:text-foreground")}>
-                @{t}
-              </button>
-            ))}
-          </div>
+          {tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {tags.slice(0, 10).map((t) => (
+                <button key={t.id} onClick={() => setTag(tag === t.name ? null : t.name)} className={cn("rounded-[3px] px-1.5 py-px font-mono text-[10.5px] transition", tag === t.name ? "bg-foreground text-background" : "bg-elevated text-muted-foreground hover:text-foreground")}>
+                  @{t.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {groups.length === 0 && <EmptyState icon={<Layers />} title="No tests found" description="Try another suite, tag or search term." />}
-          {groups.map((g) => {
-            const [pid, suite] = g.split("::");
-            const items = visible.filter((r) => r.projectId === pid && r.module === suite);
-            return (
-              <div key={g}>
+          {rows === null ? (
+            <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-9" />)}</div>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={<Layers />}
+              title={dq || tag ? "No tests found" : `No tests in ${listTitle}`}
+              description={dq || tag ? "Try another suite, tag or search term." : canEdit ? "Type a title below and press Enter to add one." : "Nothing here yet."}
+            />
+          ) : (
+            groups.map(([key, g]) => (
+              <div key={key}>
                 <div className="sticky top-0 z-[1] flex items-center gap-2 border-b border-border bg-surface/95 px-3 py-1.5 backdrop-blur">
                   <FolderOpen className="size-3.5 text-faint" />
-                  <span className="text-xs font-semibold">{suite}</span>
-                  {sel.kind !== "suite" && <span className="truncate text-2xs text-faint">{projectById(pid).name}</span>}
-                  <span className="ml-auto font-mono text-[10px] text-faint">{items.length}</span>
+                  <span className="text-xs font-semibold">{g.name}</span>
+                  <span className="ml-auto font-mono text-[10px] text-faint">{g.items.length}</span>
                 </div>
-                {items.map((r) => (
+                {g.items.map((r) => (
                   <div
                     key={r.id}
                     onClick={() => pick(r.id)}
@@ -337,89 +605,82 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
                     <div className="min-w-0 flex-1">
                       <div className={cn("truncate text-[13px]", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
                       <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden">
-                        <span className="font-mono text-[10px] text-faint">@{r.id}</span>
-                        {r.external && (
-                          <span className="shrink-0 rounded-[3px] border border-border px-1 font-mono text-[9.5px] text-muted-foreground" title={`Imported from ${r.external.source}`}>
-                            ↙ {r.external.key}
-                          </span>
-                        )}
+                        <span className="font-mono text-[10px] text-faint">@{r.code}</span>
                         {r.tags.slice(0, 3).map((t) => <span key={t} className="font-mono text-[10px] text-muted-foreground">@{t}</span>)}
                       </div>
                     </div>
                     <PriorityIndicator priority={r.priority} showLabel={false} />
-                    <Tooltip content="Run this test">
+                    <Tooltip content="Open details">
                       <button
-                        onClick={(e) => { e.stopPropagation(); toast.success(`Queued ${r.id}`, { description: "Single-test run · Staging · Chromium" }); }}
+                        onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
                         className="rounded-sm p-1 text-faint opacity-0 transition hover:bg-hover hover:text-foreground group-hover:opacity-100"
-                        aria-label="Run test"
+                        aria-label={`Open ${r.code} details`}
                       >
-                        <Play className="size-3" />
+                        <Eye className="size-3" />
                       </button>
                     </Tooltip>
                   </div>
                 ))}
               </div>
-            );
-          })}
+            ))
+          )}
+          {rows && total > rows.length && (
+            <p className="px-3 py-2 text-center text-2xs text-faint">Showing the first {rows.length} of {total} — use search or the Table view for the rest.</p>
+          )}
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); addTest(); }} className="flex items-center gap-2 border-t border-border p-2">
-          <Plus className="ml-1 size-3.5 text-faint" />
-          <input
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            disabled={sel.kind !== "suite"}
-            placeholder={sel.kind === "suite" ? `New test in ${sel.suite}… press Enter` : "Select a suite to add tests"}
-            className="h-7 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint disabled:cursor-not-allowed"
-          />
-          {newTitle && <Kbd>↵</Kbd>}
-        </form>
+        {canEdit && (
+          <form onSubmit={(e) => { e.preventDefault(); void addTest(); }} className="flex items-center gap-2 border-t border-border p-2">
+            {creating ? <Loader2 className="ml-1 size-3.5 animate-spin text-faint" /> : <Plus className="ml-1 size-3.5 text-faint" />}
+            <input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              disabled={creating}
+              maxLength={300}
+              placeholder={sel.kind === "suite" ? `New test in ${listTitle}… press Enter` : "New test (no suite)… press Enter"}
+              className="h-7 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint disabled:cursor-not-allowed"
+            />
+            {newTitle && <Kbd>↵</Kbd>}
+          </form>
+        )}
       </section>
 
       {/* ── Detail ── */}
-      <section className={cn("min-h-0 min-w-0 flex-col", active ? "flex" : "hidden xl:flex")}>
-        {!active ? (
+      <section className={cn("min-h-0 min-w-0 flex-col", activeId ? "flex" : "hidden xl:flex")}>
+        {!activeId ? (
           <EmptyState icon={<Eye />} title="Select a test" description="Pick a test from the list to read or edit its steps." className="m-auto" />
+        ) : !active ? (
+          <div className="space-y-3 p-5"><Skeleton className="h-4 w-40" /><Skeleton className="h-6 w-3/4" /><Skeleton className="mt-4 h-48" /></div>
         ) : (
           <>
             <div className="border-b border-border px-5 pb-3 pt-4">
               <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-                <button className="xl:hidden" onClick={() => setActiveId(null)} aria-label="Back to list"><ChevronRight className="size-3.5 rotate-180" /></button>
-                <span className="font-mono">@{active.id}</span>
+                <button className="xl:hidden" onClick={() => { if (!editing) setActiveId(null); }} aria-label="Back to list"><ChevronRight className="size-3.5 rotate-180" /></button>
+                <span className="font-mono">@{active.code}</span>
                 <span className="text-faint">·</span>
-                <span className="truncate">{projectById(active.projectId).name} / {active.module}</span>
-                {active.external && (
-                  <span className="shrink-0 rounded-[3px] bg-elevated px-1.5 py-px text-[10.5px]">
-                    Imported from {active.external.source} · <span className="font-mono">{active.external.key}</span>
-                  </span>
-                )}
+                <span className="truncate">{project.name} / {active.suite?.name ?? "No suite"}</span>
                 <div className="ml-auto flex items-center gap-1">
                   {editing ? (
                     <>
-                      <Button size="xs" variant="ghost" onClick={() => setEditing(false)}><X /> Cancel</Button>
-                      <Button size="xs" onClick={save}><Save /> Save</Button>
+                      <Button size="xs" variant="ghost" onClick={() => setEditing(false)} disabled={saving}><X /> Cancel</Button>
+                      <Button size="xs" onClick={() => void save()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
                     </>
                   ) : (
                     <>
-                      <Button size="xs" variant="ghost" onClick={() => { setDraft(format === "bdd" ? toGherkin(active) : md); setDraftTitle(active.title); setEditing(true); setPreview(false); }}><Pencil /> Edit</Button>
-                      <Button size="xs" variant="secondary" onClick={() => toast.success(`Queued ${active.id}`, { description: "Single-test run · Staging" })}><Play /> Run</Button>
+                      {canEdit && <Button size="xs" variant="ghost" onClick={() => startEdit(active)}><Pencil /> Edit</Button>}
+                      <Button size="xs" variant="secondary" onClick={() => toast("Runs arrive in phase 3", { description: "Results will come from your CI's Playwright reporter." })}><Play /> Run</Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label="More"><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(format === "bdd" ? toGherkin(active) : md); toast.success("Copied as " + (format === "bdd" ? "Gherkin" : "Markdown")); }}><Copy /> Copy as {format === "bdd" ? "Gherkin" : "Markdown"}</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => {
-                            const id = `TC-${7100 + rows.length}`;
-                            setRows((rs) => [...rs, { ...active, id, title: active.title + " (copy)", status: "Draft", lastResult: "Not run" }]);
-                            setActiveId(id);
-                            toast.success(`Duplicated as ${id}`);
-                          }}><Copy /> Duplicate</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={() => {
-                            const removed = active;
-                            setRows((rs) => rs.filter((r) => r.id !== removed.id));
-                            setActiveId(null);
-                            toast(`Deleted ${removed.id}`, { action: { label: "Undo", onClick: () => setRows((rs) => [...rs, removed]) } });
-                          }}><Trash2 /> Delete</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onOpenDetails(active.id)}><Eye /> Details & history</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(caseText(active, format)); toast.success("Copied as " + (format === "bdd" ? "Gherkin" : "Markdown")); }}><Copy /> Copy as {format === "bdd" ? "Gherkin" : "Markdown"}</DropdownMenuItem>
+                          {canEdit && (
+                            <>
+                              <DropdownMenuItem onSelect={() => void duplicate(active)}><Copy /> Duplicate</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem variant="destructive" onSelect={() => void remove(active)}><Trash2 /> Delete</DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </>
@@ -427,27 +688,31 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
                 </div>
               </div>
               {editing ? (
-                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[17px] font-semibold outline-none" />
+                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={300} aria-label="Title" className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[17px] font-semibold outline-none" />
               ) : (
                 <h2 className="text-[17px] font-semibold leading-6">{active.title}</h2>
               )}
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                <CaseStatusBadge status={active.status} />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="rounded-sm px-1 transition hover:bg-hover"><PriorityIndicator priority={active.priority} /></button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {(["Critical", "High", "Medium", "Low"] as Priority[]).map((p) => (
-                      <DropdownMenuItem key={p} onSelect={() => { update({ priority: p }); toast.success(`Priority: ${p}`); }}><PriorityIndicator priority={p} /></DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <TypeTag type={active.type} />
+                <CaseStatusBadge status={STATUS_LABEL[active.status]} />
+                {canEdit ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label="Change priority"><PriorityIndicator priority={PRIORITY_LABEL[active.priority]} /></button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      {(Object.keys(PRIORITY_LABEL) as ApiPriority[]).map((p) => (
+                        <DropdownMenuItem key={p} onSelect={() => void setPriority(p)}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <PriorityIndicator priority={PRIORITY_LABEL[active.priority]} />
+                )}
+                <TypeTag type={TYPE_LABEL[active.type]} />
                 <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", active.automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
                   {active.automated ? <Code2 className="size-3" /> : <Hand className="size-3" />} {active.automated ? "Automated" : "Manual"}
                 </span>
-                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner} size={18} /> {active.owner}</span>
+                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? "Unassigned"} size={18} /> {active.owner?.name ?? "Unassigned"}</span>
               </div>
             </div>
 
@@ -463,85 +728,75 @@ export function SuitesWorkspace({ rows, setRows }: { rows: TestCase[]; setRows: 
                 <TabsContent value="desc" className="p-5">
                   {editing ? (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xs text-faint">{format === "bdd" ? "Gherkin · Feature / Scenario / Given / When / Then / And, @tags" : "Markdown · supports ###, 1., -, **bold**, `code`"}</span>
-                        <div className="flex gap-0.5 rounded-md border border-border bg-elevated p-0.5 text-xs">
-                          {[["Write", false], ["Preview", true]].map(([l, v]) => (
-                            <button key={String(l)} onClick={() => setPreview(v as boolean)} className={cn("rounded-[4px] px-2 py-0.5", preview === v ? "bg-surface text-foreground" : "text-muted-foreground")}>{l as string}</button>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-2xs text-faint">
+                          {format === "bdd"
+                            ? "Gherkin · Feature / Scenario / Given / When / Then / And, @tags — saved as text"
+                            : "Markdown · keep “### Steps”, “1. …” and “- *Expected:* …” to save structured steps"}
+                        </span>
+                        <div className="flex shrink-0 gap-0.5 rounded-md border border-border bg-elevated p-0.5 text-xs">
+                          {([["Write", false], ["Preview", true]] as const).map(([l, v]) => (
+                            <button key={l} onClick={() => setPreview(v)} className={cn("rounded-[4px] px-2 py-0.5", preview === v ? "bg-surface text-foreground" : "text-muted-foreground")}>{l}</button>
                           ))}
                         </div>
                       </div>
                       {preview ? (
                         format === "bdd" ? <Gherkin text={draft} /> : <div className="rounded-md border border-border p-3"><Markdown text={draft} /></div>
                       ) : (
-                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} className="min-h-[320px] font-mono text-[12.5px] leading-5" autoFocus />
+                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} maxLength={50_000} className="min-h-[320px] font-mono text-[12.5px] leading-5" autoFocus aria-label="Description" />
                       )}
-                      <div className="flex items-center gap-2">
-                        <Button size="xs" variant="secondary" className="text-ai" onClick={() => {
-                          setDraft((d) => d + (format === "bdd" ? `\n    And an audit log entry is written` : `\n${active.steps.length + 1}. Verify an audit log entry is written\n   - *Expected:* Entry contains user ID, amount and timestamp`));
-                          toast("AI suggested 1 extra step", { description: "Review before saving." });
-                        }}>
-                          <Sparkles /> Suggest missing steps
-                        </Button>
-                      </div>
                     </div>
                   ) : format === "bdd" ? (
-                    <Gherkin text={desc[active.id] && desc[active.id].startsWith("Feature") ? desc[active.id] : toGherkin(active)} />
+                    <Gherkin text={caseText(active, "bdd")} />
                   ) : (
-                    <Markdown text={md} />
-                  )}
-                  {!editing && req && (
-                    <button onClick={() => router.push("/requirements")} className="mt-5 flex w-full items-center gap-2 rounded-md border border-border p-2.5 text-left text-xs transition hover:bg-hover/50">
-                      <span className="font-mono text-muted-foreground">{req.id}</span>
-                      <span className="truncate">{req.title}</span>
-                      <ChevronRight className="ml-auto size-3.5 text-faint" />
-                    </button>
+                    <Markdown text={caseText(active, "classic")} />
                   )}
                 </TabsContent>
 
                 <TabsContent value="code" className="p-5">
-                  {script ? (
-                    <div className="overflow-hidden rounded-md border border-border">
-                      <div className="flex items-center justify-between border-b border-border bg-elevated/40 px-3 py-1.5">
-                        <span className="font-mono text-xs text-muted-foreground">{script.path}</span>
-                        <Button size="xs" variant="ghost" onClick={() => router.push(`/automation?file=${script.id}`)}>Open in editor</Button>
-                      </div>
-                      <CodeView code={script.code} className="max-h-[420px] py-2" compact />
-                    </div>
-                  ) : (
-                    <EmptyState
-                      icon={<Bot />}
-                      title={active.automated ? "Script not linked yet" : "This is a manual test"}
-                      description="Generate a Playwright test from these steps. You can review it before it joins the suite."
-                      action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles /> Generate Playwright code</Button>}
-                    />
-                  )}
+                  <EmptyState
+                    icon={<Bot />}
+                    title={active.automated ? "Script not linked yet" : "This is a manual test"}
+                    description="Generating and linking Playwright scripts arrives in phase 6."
+                    action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles /> Open Automation</Button>}
+                  />
                 </TabsContent>
 
-                <TabsContent value="runs" className="space-y-1 p-5">
-                  {executions.slice(0, 6).map((e, i) => {
-                    const r: TestResult = i === 0 ? active.lastResult : (["Passed", "Passed", "Flaky", "Passed", "Failed"] as TestResult[])[i - 1];
-                    return (
-                      <button key={e.id} onClick={() => router.push(`/executions/${e.id}`)} className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm transition hover:bg-hover/50">
-                        <ResultIcon result={r} />
-                        <span className="font-mono text-xs text-muted-foreground">{e.id}</span>
-                        <span className="flex-1 truncate">{e.name}</span>
-                        <span className="text-xs text-faint">{e.startedAt}</span>
-                      </button>
-                    );
-                  })}
-                  {active.lastResult === "Not run" && <p className="px-2 pt-2 text-xs text-muted-foreground">This test hasn&apos;t run yet. History above is from its suite.</p>}
+                <TabsContent value="runs" className="p-5">
+                  <EmptyState
+                    icon={<PlayCircle />}
+                    title={active.lastResult === "not_run" ? "Not run yet" : `Last result: ${RESULT_LABEL[active.lastResult]}`}
+                    description="Run history arrives in phase 3, when Veriqa receives results from your CI."
+                  />
                 </TabsContent>
               </div>
             </Tabs>
             {editing && (
               <div className="flex items-center gap-2 border-t border-border bg-elevated/40 px-5 py-2 text-xs text-muted-foreground">
-                <Check className="size-3.5" /> Changes are kept locally in this prototype.
+                <Check className="size-3.5" /> Saving adds a version to the test&apos;s history.
               </div>
             )}
           </>
         )}
       </section>
+
+      <Dialog open={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete suite “{toDelete?.name}”?</DialogTitle>
+            <DialogDescription>
+              {toDelete?.children.length ? `Its ${toDelete.children.length} sub-suite${toDelete.children.length === 1 ? "" : "s"} are deleted too. ` : ""}
+              {toDelete?.total
+                ? `The ${toDelete.total} test case${toDelete.total === 1 ? "" : "s"} inside are kept and moved to “No suite”.`
+                : "It has no test cases."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setToDelete(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => toDelete && void deleteSuite(toDelete)}><Trash2 /> Delete suite</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

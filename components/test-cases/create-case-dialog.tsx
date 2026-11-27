@@ -1,116 +1,173 @@
 "use client";
 import * as React from "react";
-import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { projects } from "@/lib/mock-data";
-import type { Priority, TestCase, TestType } from "@/lib/types";
+import { errorMessage, isApiError } from "@/lib/api/client";
+import {
+  testCasesApi,
+  type ApiPriority,
+  type ApiProject,
+  type ApiSuite,
+  type ApiTestCaseDetail,
+  type ApiTestType,
+} from "@/lib/api/endpoints";
+import { buildSuiteTree, flattenTree, PRIORITIES, PRIORITY_LABEL, TYPE_LABEL, TYPES } from "@/lib/test-cases";
 
-const PRI: Priority[] = ["Critical", "High", "Medium", "Low"];
-const TYPES: TestType[] = ["Functional", "Regression", "Smoke", "API", "UI", "E2E", "Performance", "Security"];
+const NO_SUITE = "__none";
+const blankStep = () => ({ action: "", data: "", expected: "" });
 
-export function CreateCaseDialog({ open, onOpenChange, nextId, onCreate }: { open: boolean; onOpenChange: (v: boolean) => void; nextId: string; onCreate: (t: TestCase) => void }) {
+export function CreateCaseDialog({
+  open,
+  onOpenChange,
+  project,
+  suites,
+  defaultSuiteId,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  project: ApiProject;
+  suites: ApiSuite[];
+  defaultSuiteId?: string | null;
+  onCreated: (c: ApiTestCaseDetail) => void;
+}) {
   const [title, setTitle] = React.useState("");
-  const [project, setProject] = React.useState("p1");
+  const [suiteId, setSuiteId] = React.useState(NO_SUITE);
   const [module, setModule] = React.useState("");
-  const [priority, setPriority] = React.useState<Priority>("Medium");
-  const [type, setType] = React.useState<TestType>("Functional");
+  const [priority, setPriority] = React.useState<ApiPriority>("medium");
+  const [type, setType] = React.useState<ApiTestType>("functional");
   const [pre, setPre] = React.useState("");
-  const [steps, setSteps] = React.useState([{ action: "", expected: "" }]);
+  const [tags, setTags] = React.useState("");
+  const [steps, setSteps] = React.useState([blankStep()]);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
+  const [saving, setSaving] = React.useState(false);
+  const options = flattenTree(buildSuiteTree(suites));
 
   React.useEffect(() => {
-    if (!open) {
-      setTitle(""); setModule(""); setPre(""); setSteps([{ action: "", expected: "" }]); setErrors({}); setPriority("Medium"); setType("Functional");
+    if (open) {
+      setTitle(""); setModule(""); setPre(""); setTags(""); setSteps([blankStep()]); setErrors({});
+      setPriority("medium"); setType("functional");
+      setSuiteId(defaultSuiteId ?? NO_SUITE);
     }
-  }, [open]);
+  }, [open, defaultSuiteId]);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const err: Record<string, string> = {};
-    if (title.trim().length < 8) err.title = "Describe the test in at least 8 characters.";
-    if (!module.trim()) err.module = "Module is required.";
-    steps.forEach((s, i) => {
-      if (!s.action.trim()) err[`a${i}`] = "Required";
-      if (!s.expected.trim()) err[`e${i}`] = "Required";
+    if (title.trim().length < 3) err.title = "Describe the test in at least 3 characters.";
+    if (title.trim().length > 300) err.title = "Keep the title under 300 characters.";
+    const filled = steps.filter((s) => s.action.trim() || s.expected.trim() || s.data.trim());
+    filled.forEach((s) => {
+      if (!s.action.trim()) err[`a${steps.indexOf(s)}`] = "Required";
     });
+    const tagList = tags.split(/[,\s]+/).map((t) => t.replace(/^[#@]/, "")).filter(Boolean);
+    if (tagList.length > 20) err.tags = "Use at most 20 tags.";
+    if (tagList.some((t) => t.length > 40)) err.tags = "Each tag must be 40 characters or fewer.";
     setErrors(err);
     if (Object.keys(err).length) return;
-    onCreate({
-      id: nextId,
-      title: title.trim(),
-      projectId: project,
-      module: module.trim(),
-      priority,
-      type,
-      status: "Draft",
-      lastResult: "Not run",
-      automated: false,
-      owner: "Linh Nguyen",
-      updated: "Just now",
-      preconditions: pre || "—",
-      steps,
-      tags: [type.toLowerCase()],
-    });
-    onOpenChange(false);
+
+    setSaving(true);
+    try {
+      const created = await testCasesApi.create(project.id, {
+        title: title.trim(),
+        suiteId: suiteId === NO_SUITE ? null : suiteId,
+        module: module.trim() || null,
+        priority,
+        type,
+        preconditions: pre.trim(),
+        tags: tagList,
+        steps: filled.map((s) => ({ action: s.action.trim(), data: s.data.trim() || null, expected: s.expected.trim() })),
+      });
+      onCreated(created);
+      onOpenChange(false);
+    } catch (e) {
+      if (isApiError(e, "VALIDATION_FAILED")) {
+        const f = e.fields;
+        setErrors({
+          title: f.title ?? "",
+          module: f.module ?? "",
+          tags: Object.entries(f).find(([k]) => k.startsWith("tags"))?.[1] ?? "",
+          steps: Object.entries(f).find(([k]) => k.startsWith("steps"))?.[1] ?? "",
+        });
+      } else if (isApiError(e, "SUITE_NOT_FOUND")) {
+        setErrors({ suite: "That suite was deleted. Pick another one." });
+      } else {
+        toast.error("Couldn't create the test case", { description: errorMessage(e) });
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[640px]">
+    <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
+      <DialogContent className="max-w-[680px]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>Create test case</DialogTitle>
             <DialogDescription>
-              Will be created as <span className="font-mono text-foreground">{nextId}</span> in Draft status.
+              Added to <span className="text-foreground">{project.name}</span> as <span className="font-mono text-foreground">{project.key}-…</span> in Draft status.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 p-5">
+          <div className="grid max-h-[65vh] gap-4 overflow-y-auto p-5">
             <div className="grid gap-1.5">
-              <Label>Title <span className="text-fail">*</span></Label>
-              <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} placeholder="e.g. Transfer to bank account via NAPAS 247" />
+              <Label htmlFor="tc-title">Title <span className="text-fail">*</span></Label>
+              <Input id="tc-title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} placeholder="e.g. Transfer to bank account via NAPAS 247" />
               {errors.title && <p className="text-xs text-fail">{errors.title}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="col-span-2 grid gap-1.5">
-                <Label>Project</Label>
-                <Select value={project} onValueChange={setProject}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                <Label>Suite</Label>
+                <Select value={suiteId} onValueChange={setSuiteId}>
+                  <SelectTrigger aria-invalid={!!errors.suite}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NO_SUITE}>No suite</SelectItem>
+                    {options.map((s) => (
+                      <SelectItem key={s.id} value={s.id}><span style={{ paddingLeft: s.depth * 12 }}>{s.name}</span></SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
+                {errors.suite && <p className="text-xs text-fail">{errors.suite}</p>}
               </div>
               <div className="grid gap-1.5">
                 <Label>Priority</Label>
-                <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
+                <Select value={priority} onValueChange={(v) => setPriority(v as ApiPriority)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{PRI.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p} value={p}>{PRIORITY_LABEL[p]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="grid gap-1.5">
                 <Label>Type</Label>
-                <Select value={type} onValueChange={(v) => setType(v as TestType)}>
+                <Select value={type} onValueChange={(v) => setType(v as ApiTestType)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{TYPES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
-                <Label>Module <span className="text-fail">*</span></Label>
-                <Input value={module} onChange={(e) => setModule(e.target.value)} aria-invalid={!!errors.module} placeholder="Transfers" />
+                <Label htmlFor="tc-module">Module</Label>
+                <Input id="tc-module" value={module} onChange={(e) => setModule(e.target.value)} aria-invalid={!!errors.module} placeholder="Transfers" maxLength={80} />
                 {errors.module && <p className="text-xs text-fail">{errors.module}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>Preconditions</Label>
-                <Input value={pre} onChange={(e) => setPre(e.target.value)} placeholder="User logged in…" />
+                <Label htmlFor="tc-tags">Tags</Label>
+                <Input id="tc-tags" value={tags} onChange={(e) => setTags(e.target.value)} aria-invalid={!!errors.tags} placeholder="smoke, payments" />
+                {errors.tags && <p className="text-xs text-fail">{errors.tags}</p>}
               </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="tc-pre">Preconditions</Label>
+              <Textarea id="tc-pre" value={pre} onChange={(e) => setPre(e.target.value)} placeholder="User is logged in with a verified wallet…" className="min-h-14" maxLength={5000} />
             </div>
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <Label>Steps <span className="text-fail">*</span></Label>
-                <Button type="button" size="xs" variant="ghost" onClick={() => setSteps((s) => [...s, { action: "", expected: "" }])}>
+                <Label>Steps</Label>
+                <Button type="button" size="xs" variant="ghost" onClick={() => setSteps((s) => [...s, blankStep()])} disabled={steps.length >= 100}>
                   <Plus /> Add step
                 </Button>
               </div>
@@ -119,19 +176,29 @@ export function CreateCaseDialog({ open, onOpenChange, nextId, onCreate }: { ope
                   <div key={i} className="grid grid-cols-[16px_20px_1fr_1fr_28px] items-start gap-2">
                     <GripVertical className="mt-2 size-4 text-faint" />
                     <span className="mt-1.5 font-mono text-xs text-faint">{i + 1}</span>
-                    <Textarea
-                      value={s.action}
-                      onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, action: e.target.value } : x)))}
-                      placeholder="Action"
-                      className="min-h-9 py-1.5"
-                      aria-invalid={!!errors[`a${i}`]}
-                    />
+                    <div className="grid gap-1">
+                      <Textarea
+                        value={s.action}
+                        onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, action: e.target.value } : x)))}
+                        placeholder="Action"
+                        className="min-h-9 py-1.5"
+                        aria-invalid={!!errors[`a${i}`]}
+                        aria-label={`Step ${i + 1} action`}
+                      />
+                      <Input
+                        value={s.data}
+                        onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, data: e.target.value } : x)))}
+                        placeholder="Test data (optional)"
+                        className="h-7 font-mono text-xs"
+                        aria-label={`Step ${i + 1} data`}
+                      />
+                    </div>
                     <Textarea
                       value={s.expected}
                       onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, expected: e.target.value } : x)))}
                       placeholder="Expected result"
                       className="min-h-9 py-1.5"
-                      aria-invalid={!!errors[`e${i}`]}
+                      aria-label={`Step ${i + 1} expected result`}
                     />
                     <Button type="button" variant="ghost" size="icon-sm" disabled={steps.length === 1} onClick={() => setSteps((xs) => xs.filter((_, j) => j !== i))} aria-label="Remove step">
                       <Trash2 />
@@ -139,12 +206,16 @@ export function CreateCaseDialog({ open, onOpenChange, nextId, onCreate }: { ope
                   </div>
                 ))}
               </div>
-              {Object.keys(errors).some((k) => /^[ae]\d/.test(k)) && <p className="text-xs text-fail">Every step needs an action and an expected result.</p>}
+              {(Object.keys(errors).some((k) => /^a\d/.test(k)) || errors.steps) && (
+                <p className="text-xs text-fail">{errors.steps || "Every step needs an action."}</p>
+              )}
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit">Create test case</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="animate-spin" />} Create test case
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
