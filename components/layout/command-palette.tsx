@@ -1,21 +1,56 @@
 "use client";
+import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { FolderKanban, ListChecks, Moon, PlayCircle, Plus, Sparkles, Upload, Settings, FileCode2 } from "lucide-react";
+import { FolderKanban, ListChecks, Loader2, Moon, PlayCircle, Plus, Sparkles, Upload, Settings, FileCode2 } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/input";
-import { executions, testCases, scripts } from "@/lib/mock-data";
+import { testCasesApi, type ApiTestCase } from "@/lib/api/endpoints";
+import { executions, scripts } from "@/lib/mock-data";
+import { RESULT_LABEL } from "@/lib/test-cases";
 import { useWorkspaceProjects } from "@/lib/use-projects";
 import { RunStatusBadge, ResultIcon } from "@/components/shared/status";
 import { allNav } from "./nav";
 import { useUI } from "./ui-store";
+
+/** Test cases matching the palette query, across the workspace's projects (first 6, 5 hits each). */
+function useCaseSearch(query: string, projectIds: string[]) {
+  const [hits, setHits] = React.useState<ApiTestCase[]>([]);
+  const [loading, setLoading] = React.useState(false);
+  const key = projectIds.slice(0, 6).join(",");
+  React.useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2 || !key) {
+      setHits([]);
+      setLoading(false);
+      return;
+    }
+    let alive = true;
+    setLoading(true);
+    const t = setTimeout(() => {
+      Promise.all(key.split(",").map((id) => testCasesApi.list(id, { q, pageSize: 5 }).then((r) => r.data).catch(() => [])))
+        .then((lists) => alive && setHits(lists.flat()))
+        .finally(() => alive && setLoading(false));
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [query, key]);
+  return { hits, loading };
+}
 
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAssistant } = useUI();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { projects } = useWorkspaceProjects(commandOpen);
+  const [query, setQuery] = React.useState("");
+  const { hits, loading } = useCaseSearch(commandOpen ? query : "", (projects ?? []).map((p) => p.id));
+  React.useEffect(() => {
+    if (!commandOpen) setQuery("");
+  }, [commandOpen]);
   const go = (href: string) => {
     setCommandOpen(false);
     router.push(href);
@@ -28,10 +63,14 @@ export function CommandPalette() {
         <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
           <Command loop>
-            <CommandInput placeholder="Search or type a command…" autoFocus />
+            <CommandInput placeholder="Search or type a command…" autoFocus value={query} onValueChange={setQuery} />
             <CommandList>
               <CommandEmpty>
-                No results. Try a project name or key, &quot;TC-1043&quot; or &quot;RUN-2480&quot;.
+                {loading ? (
+                  <span className="inline-flex items-center gap-2"><Loader2 className="size-3.5 animate-spin" /> Searching test cases…</span>
+                ) : (
+                  <>No results. Try a project name or key, a test case title or id like &quot;VPW-1043&quot;.</>
+                )}
               </CommandEmpty>
               <CommandGroup heading="Actions">
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
@@ -82,15 +121,22 @@ export function CommandPalette() {
                   ))}
                 </CommandGroup>
               )}
-              <CommandGroup heading="Test cases">
-                {testCases.slice(0, 12).map((t) => (
-                  <CommandItem key={t.id} onSelect={() => go(`/test-cases?open=${t.id}`)} value={`${t.id} ${t.title}`}>
-                    <ListChecks /> <span className="font-mono text-xs text-muted-foreground">{t.id}</span>
-                    <span className="truncate">{t.title}</span>
-                    <span className="ml-auto"><ResultIcon result={t.lastResult} /></span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {hits.length > 0 && (
+                <CommandGroup heading="Test cases">
+                  {hits.map((t) => (
+                    // value includes what the API matched on, so cmdk's own filter keeps the row
+                    <CommandItem
+                      key={t.id}
+                      onSelect={() => go(`/test-cases?project=${t.projectId}&open=${t.id}`)}
+                      value={`${t.code} ${t.title} ${t.module ?? ""} ${t.id}`}
+                    >
+                      <ListChecks /> <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
+                      <span className="truncate">{t.title}</span>
+                      <span className="ml-auto"><ResultIcon result={RESULT_LABEL[t.lastResult]} /></span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
               <CommandGroup heading="Executions">
                 {executions.slice(0, 8).map((e) => (
                   <CommandItem key={e.id} onSelect={() => go(`/executions/${e.id}`)} value={`${e.id} ${e.name}`}>

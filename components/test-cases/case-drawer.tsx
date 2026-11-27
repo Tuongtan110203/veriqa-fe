@@ -13,7 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, EmptyState, Meta } from "@/components/shared/primitives";
+import { Avatar, EmptyState } from "@/components/shared/primitives";
 import { CaseStatusBadge, PriorityIndicator, ResultBadge, TypeTag } from "@/components/shared/status";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import {
@@ -21,9 +21,12 @@ import {
   type ApiCaseStatus,
   type ApiPriority,
   type ApiRevision,
+  type ApiSuite,
   type ApiTestCaseDetail,
+  type WorkspaceMember,
 } from "@/lib/api/endpoints";
-import { PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, STATUSES, timeAgo, TYPE_LABEL } from "@/lib/test-cases";
+import { diffRevision, PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, STATUSES, timeAgo, TYPE_LABEL } from "@/lib/test-cases";
+import { CaseProperties } from "./case-properties";
 
 const FIELD_LABEL: Record<string, string> = {
   created: "Created",
@@ -54,6 +57,8 @@ export function CaseDrawer({
   projectId,
   caseId,
   canEdit,
+  suites,
+  members,
   onOpenChange,
   onChanged,
   onOpenCase,
@@ -61,11 +66,20 @@ export function CaseDrawer({
   projectId: string;
   caseId: string | null;
   canEdit: boolean;
+  suites: ApiSuite[];
+  members: WorkspaceMember[];
   onOpenChange: (v: boolean) => void;
   onChanged: () => void;
   onOpenCase: (id: string) => void;
 }) {
   const router = useRouter();
+  const names = React.useMemo(
+    () => ({
+      suite: (id: string) => suites.find((s) => s.id === id)?.name,
+      user: (id: string) => members.find((m) => m.userId === id)?.name,
+    }),
+    [suites, members],
+  );
   const [tc, setTc] = React.useState<ApiTestCaseDetail | null>(null);
   const [revisions, setRevisions] = React.useState<ApiRevision[] | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -316,24 +330,18 @@ export function CaseDrawer({
                       )}
                     </div>
                   )}
-                  <div className="grid gap-x-8 sm:grid-cols-2">
-                    <div className="divide-y divide-border">
-                      <Meta label="Owner">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Avatar name={tc.owner?.name ?? "Unassigned"} size={18} /> {tc.owner?.name ?? "Unassigned"}
-                        </span>
-                      </Meta>
-                      <Meta label="Updated"><span suppressHydrationWarning>{timeAgo(tc.updatedAt)}</span></Meta>
-                    </div>
-                    <div className="divide-y divide-border">
-                      <Meta label="Module">{tc.module || "—"}</Meta>
-                      <Meta label="Tags">
-                        <span className="inline-flex flex-wrap justify-end gap-1">
-                          {tc.tags.length ? tc.tags.map((t) => <span key={t} className="rounded-[3px] bg-elevated px-1.5 py-px text-2xs text-muted-foreground">#{t}</span>) : "—"}
-                        </span>
-                      </Meta>
-                    </div>
-                  </div>
+                  <CaseProperties
+                    projectId={projectId}
+                    tc={tc}
+                    suites={suites}
+                    members={members}
+                    canEdit={canEdit}
+                    onSaved={(saved) => {
+                      setTc(saved);
+                      void loadRevisions(saved.id);
+                      onChanged();
+                    }}
+                  />
                 </TabsContent>
 
                 <TabsContent value="history" className="p-5">
@@ -343,13 +351,27 @@ export function CaseDrawer({
                     <EmptyState icon={<History />} title="No history yet" description="Every saved change appears here." />
                   ) : (
                     <ol className="relative space-y-4 border-l border-border pl-5">
-                      {revisions.map((r) => (
+                      {revisions.map((r, i) => (
                         <li key={r.version} className="relative">
                           <span className="absolute -left-[25px] top-1 size-2.5 rounded-full border-2 border-surface bg-border-strong" />
                           <div className="flex flex-wrap items-center gap-x-2 text-sm">
                             <span className="font-medium">{describeRevision(r)}</span>
                             <span className="font-mono text-2xs text-faint">v{r.version}</span>
                           </div>
+                          {diffRevision(r, revisions[i + 1], names).map((c) => (
+                            <div key={c.label} className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs">
+                              <span className="text-faint">{c.label}</span>
+                              {c.note ? (
+                                <span className="font-mono text-muted-foreground">{c.note}</span>
+                              ) : (
+                                <>
+                                  <span className="text-muted-foreground line-through decoration-faint/60">{c.from}</span>
+                                  <span className="text-faint">→</span>
+                                  <span className="text-foreground">{c.to}</span>
+                                </>
+                              )}
+                            </div>
+                          ))}
                           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Avatar name={r.changedBy?.name ?? "Deleted user"} size={16} />
                             {r.changedBy?.name ?? "Deleted user"}

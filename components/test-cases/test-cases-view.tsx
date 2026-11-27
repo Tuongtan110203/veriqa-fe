@@ -19,6 +19,7 @@ import {
   Plus,
   Sparkles,
   Table2,
+  Tag,
   Trash2,
   UserPlus,
   X,
@@ -29,6 +30,8 @@ import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input, Label } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -130,7 +133,9 @@ export function TestCasesView() {
   const router = useRouter();
   const { workspace } = useAuthed();
   const canEdit = atLeast(workspace?.role, "member");
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  /** From a link (⌘K, notifications): ?project=<id>&open=<caseId>. Kept after the URL is cleaned up. */
+  const [linked, setLinked] = React.useState<{ project: string | null; open: string | null }>({ project: null, open: null });
+  const { projects, project, select, loading: projectsLoading } = useTestProject(linked.project);
 
   const [view, setView] = React.useState<"suites" | "table">("suites");
   const [suites, setSuites] = React.useState<ApiSuite[]>([]);
@@ -151,12 +156,22 @@ export function TestCasesView() {
       setImportOpen(true);
       router.replace("/test-cases");
     }
+    const p = params.get("project");
     const o = params.get("open");
-    if (o) {
-      setOpenId(o);
+    if (p || o) {
+      setLinked({ project: p, open: o });
       router.replace("/test-cases");
     }
   }, [params, router]);
+
+  // Open the linked case once its project is the selected one (else the drawer would ask the wrong project → 404).
+  React.useEffect(() => {
+    if ((!linked.open && !linked.project) || !project) return;
+    if (linked.project && project.id !== linked.project) return;
+    if (linked.open) setOpenId(linked.open);
+    if (linked.project) select(project.id); // remember it like a manual pick
+    setLinked({ project: null, open: null });
+  }, [linked, project, select]);
 
   // Suites of the project (tree, dialogs, "move to suite").
   React.useEffect(() => {
@@ -310,6 +325,8 @@ export function TestCasesView() {
             projectId={project.id}
             caseId={openId}
             canEdit={canEdit}
+            suites={suites}
+            members={members}
             onOpenChange={(v) => !v && setOpenId(null)}
             onChanged={changed}
             onOpenCase={setOpenId}
@@ -562,6 +579,7 @@ function CasesTable({
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+              <BulkTags disabled={busy} onApply={(addTags, removeTags) => bulk({ addTags, removeTags }, "Tags updated")} />
               <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void bulkDelete()} disabled={busy}>
                 <Trash2 /> Delete
               </Button>
@@ -681,6 +699,50 @@ function CasesTable({
         </div>
       </div>
     </div>
+  );
+}
+
+const tagInput = (s: string) => [...new Set(s.split(/[,\s]+/).map((t) => t.replace(/^[#@]/, "").trim()).filter(Boolean))];
+
+/** Add and/or remove tags on the selection (bulk). */
+function BulkTags({ disabled, onApply }: { disabled: boolean; onApply: (add: string[], remove: string[]) => Promise<void> }) {
+  const [open, setOpen] = React.useState(false);
+  const [add, setAdd] = React.useState("");
+  const [remove, setRemove] = React.useState("");
+  const [err, setErr] = React.useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const a = tagInput(add);
+    const r = tagInput(remove);
+    if (!a.length && !r.length) return setErr("Enter at least one tag.");
+    if (a.length > 20 || r.length > 20) return setErr("At most 20 tags at a time.");
+    if ([...a, ...r].some((t) => t.length > 40)) return setErr("Each tag must be 40 characters or fewer.");
+    setOpen(false);
+    setAdd("");
+    setRemove("");
+    setErr("");
+    await onApply(a, r);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="xs" variant="secondary" disabled={disabled}><Tag /> Tags</Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 p-3">
+        <form onSubmit={(e) => void submit(e)} className="grid gap-2.5" noValidate>
+          <div className="grid gap-1">
+            <Label htmlFor="bulk-add-tags">Add tags</Label>
+            <Input id="bulk-add-tags" value={add} onChange={(e) => { setAdd(e.target.value); setErr(""); }} placeholder="regression, sprint-42" autoFocus />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="bulk-remove-tags">Remove tags</Label>
+            <Input id="bulk-remove-tags" value={remove} onChange={(e) => { setRemove(e.target.value); setErr(""); }} placeholder="legacy" />
+          </div>
+          {err && <p className="text-xs text-fail">{err}</p>}
+          <Button type="submit" size="sm">Apply to selection</Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }
 
