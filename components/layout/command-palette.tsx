@@ -5,7 +5,8 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { FolderKanban, ListChecks, Moon, PlayCircle, Plus, Sparkles, Upload, Settings, FileCode2 } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/input";
-import { executions, projects, testCases, scripts } from "@/lib/mock-data";
+import { executions, testCases, scripts } from "@/lib/mock-data";
+import { useWorkspaceProjects } from "@/lib/use-projects";
 import { RunStatusBadge, ResultIcon } from "@/components/shared/status";
 import { allNav } from "./nav";
 import { useUI } from "./ui-store";
@@ -14,6 +15,7 @@ export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAssistant } = useUI();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
+  const { projects } = useWorkspaceProjects(commandOpen);
   const go = (href: string) => {
     setCommandOpen(false);
     router.push(href);
@@ -29,7 +31,7 @@ export function CommandPalette() {
             <CommandInput placeholder="Search or type a command…" autoFocus />
             <CommandList>
               <CommandEmpty>
-                No results. Try &quot;TC-1043&quot;, &quot;VinaPay&quot; or &quot;RUN-2480&quot;.
+                No results. Try a project name or key, &quot;TC-1043&quot; or &quot;RUN-2480&quot;.
               </CommandEmpty>
               <CommandGroup heading="Actions">
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
@@ -70,14 +72,16 @@ export function CommandPalette() {
                   <Settings /> Settings
                 </CommandItem>
               </CommandGroup>
-              <CommandGroup heading="Projects">
-                {projects.map((p) => (
-                  <CommandItem key={p.id} onSelect={() => go(`/projects?focus=${p.id}`)} value={`${p.name} ${p.key}`}>
-                    <FolderKanban /> {p.name}
-                    <span className="ml-auto font-mono text-2xs text-faint">{p.key}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {!!projects?.length && (
+                <CommandGroup heading="Projects">
+                  {projects.map((p) => (
+                    <CommandItem key={p.id} onSelect={() => go(`/projects?focus=${p.id}`)} value={`${p.name} ${p.key} ${p.id}`}>
+                      <FolderKanban /> {p.name}
+                      <span className="ml-auto font-mono text-2xs text-faint">{p.key}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
               <CommandGroup heading="Test cases">
                 {testCases.slice(0, 12).map((t) => (
                   <CommandItem key={t.id} onSelect={() => go(`/test-cases?open=${t.id}`)} value={`${t.id} ${t.title}`}>

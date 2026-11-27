@@ -9,14 +9,19 @@ import {
   FolderKanban,
   LayoutGrid,
   List,
+  Loader2,
   MoreHorizontal,
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   SlidersHorizontal,
   Star,
   Bot,
+  Trash2,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
@@ -34,15 +39,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Avatar, EmptyState, PageHeader, SearchInput, SortHeader, Sparkline, Th, useSort } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { projectsApi, type ApiEnvironment, type ApiProject } from "@/lib/api/endpoints";
+import { projectsApi, type ApiProject } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import { atLeast, useAuthed } from "@/lib/session";
+import { ENV_LABEL } from "@/lib/use-projects";
 import type { Environment, Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "./create-project-dialog";
 
 const ENVS: Environment[] = ["Production", "Staging", "UAT", "Development"];
-const ENV_LABEL: Record<ApiEnvironment, Environment> = { production: "Production", staging: "Staging", uat: "UAT", development: "Development" };
+type Scope = "active" | "archived";
 
 /**
  * API project → the card/table model. Test-case counts, pass rate and runs arrive with later phases,
@@ -79,6 +85,12 @@ export function ProjectsView() {
   const router = useRouter();
   const { workspace } = useAuthed();
   const canEdit = atLeast(workspace?.role, "member");
+  const canDelete = atLeast(workspace?.role, "admin");
+  const [scope, setScope] = React.useState<Scope>("active");
+  const archived = scope === "archived";
+  const [deleteTarget, setDeleteTarget] = React.useState<Row | null>(null);
+  const [confirmKey, setConfirmKey] = React.useState("");
+  const [deleting, setDeleting] = React.useState(false);
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState("");
   const [list, setList] = React.useState<Row[]>([]);
@@ -100,13 +112,13 @@ export function ProjectsView() {
     setLoading(true);
     setLoadError("");
     try {
-      setList((await projectsApi.list(workspace.id)).map(toProject));
+      setList((await projectsApi.list(workspace.id, { archived: scope === "archived" })).map(toProject));
     } catch (e) {
       setLoadError(errorMessage(e));
     } finally {
       setLoading(false);
     }
-  }, [workspace]);
+  }, [workspace, scope]);
 
   React.useEffect(() => {
     void load();
@@ -172,7 +184,64 @@ export function ProjectsView() {
     }
   };
 
-  const menu = (p: Row) => (
+  const restore = async (p: Row) => {
+    try {
+      await projectsApi.restore(p.id);
+      setList((xs) => xs.filter((x) => x.id !== p.id));
+      toast.success(`Restored ${p.name}`, { action: { label: "View", onClick: () => setScope("active") } });
+    } catch (e) {
+      toast.error("Couldn't restore the project", { description: errorMessage(e) });
+    }
+  };
+
+  const askDelete = (p: Row) => {
+    setConfirmKey("");
+    setDeleteTarget(p);
+  };
+
+  const destroy = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await projectsApi.remove(deleteTarget.id);
+      setList((xs) => xs.filter((x) => x.id !== deleteTarget.id));
+      toast.success(`Deleted ${deleteTarget.name}`);
+      setDeleteTarget(null);
+    } catch (e) {
+      toast.error("Couldn't delete the project", { description: errorMessage(e) });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const openProject = () => {
+    if (!archived) router.push("/test-cases");
+  };
+
+  const archivedMenu = (p: Row) =>
+    canEdit && (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label="Project actions">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw /> Restore</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy /> Copy key</DropdownMenuItem>
+          {canDelete && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
+                <Trash2 /> Delete permanently…
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+
+  const menu = (p: Row) => archived ? archivedMenu(p) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label="Project actions">
@@ -192,6 +261,11 @@ export function ProjectsView() {
             <DropdownMenuItem variant="destructive" onSelect={() => void archive(p)}>
               <Archive /> Archive
             </DropdownMenuItem>
+            {canDelete && (
+              <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
+                <Trash2 /> Delete permanently…
+              </DropdownMenuItem>
+            )}
           </>
         )}
       </DropdownMenuContent>
@@ -204,7 +278,7 @@ export function ProjectsView() {
         title="Projects"
         description="Every product under test, with its environments, coverage and health at a glance."
         actions={
-          canEdit && (
+          canEdit && !archived && (
             <Button onClick={() => setCreateOpen(true)}>
               <Plus /> Create project
             </Button>
@@ -214,6 +288,13 @@ export function ProjectsView() {
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Search projects…" className="w-full sm:w-72" />
+        <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
+          <SelectTrigger className="w-[150px]" aria-label="Show active or archived projects"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="archived">Archived</SelectItem>
+          </SelectContent>
+        </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="default">
@@ -279,6 +360,15 @@ export function ProjectsView() {
             action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
           />
         </div>
+      ) : list.length === 0 && archived ? (
+        <div className="rounded-lg border border-dashed border-border-strong">
+          <EmptyState
+            icon={<Archive />}
+            title="No archived projects"
+            description="Archived projects show up here. Restore one to bring it back, or delete it permanently."
+            action={<Button variant="secondary" onClick={() => setScope("active")}>Back to active projects</Button>}
+          />
+        </div>
       ) : list.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border-strong">
           <EmptyState
@@ -302,9 +392,10 @@ export function ProjectsView() {
           {filtered.map((p) => (
             <div
               key={p.id}
-              onClick={() => router.push("/test-cases")}
+              onClick={openProject}
               className={cn(
-                "group relative flex cursor-pointer flex-col rounded-lg border border-border bg-surface transition-all hover:-translate-y-px hover:border-border-strong hover:shadow-pop",
+                "group relative flex flex-col rounded-lg border border-border bg-surface transition-all",
+                archived ? "opacity-80" : "cursor-pointer hover:-translate-y-px hover:border-border-strong hover:shadow-pop",
                 highlight === p.id && "ring-2 ring-ai"
               )}
             >
@@ -322,11 +413,21 @@ export function ProjectsView() {
                   </div>
                 </div>
                 <div className="flex items-center">
+                  {archived ? (
+                    canEdit && (
+                      <Tooltip content="Restore">
+                        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void restore(p); }} aria-label={`Restore ${p.name}`}>
+                          <RotateCcw />
+                        </Button>
+                      </Tooltip>
+                    )
+                  ) : (
                   <Tooltip content={p.starred ? "Unstar" : "Star"}>
                     <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void toggleStar(p); }} aria-label="Star">
                       <Star className={cn(p.starred && "fill-flaky text-flaky")} />
                     </Button>
                   </Tooltip>
+                  )}
                   {menu(p)}
                 </div>
               </div>
@@ -364,7 +465,7 @@ export function ProjectsView() {
               </div>
             </div>
           ))}
-          {canEdit && <button
+          {canEdit && !archived && <button
             onClick={() => setCreateOpen(true)}
             className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
           >
@@ -389,7 +490,7 @@ export function ProjectsView() {
             </thead>
             <tbody>
               {sorted.map((p) => (
-                <tr key={p.id} onClick={() => router.push("/test-cases")} className="cursor-pointer border-b border-border transition last:border-0 hover:bg-hover/60">
+                <tr key={p.id} onClick={openProject} className={cn("border-b border-border transition last:border-0", archived ? "opacity-80" : "cursor-pointer hover:bg-hover/60")}>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <span className="flex size-6 items-center justify-center rounded-[5px] font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
@@ -447,6 +548,33 @@ export function ProjectsView() {
           });
         }}
       />
+      <Dialog open={!!deleteTarget} onOpenChange={(v) => { if (!v && !deleting) setDeleteTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleteTarget?.name}?</DialogTitle>
+            <DialogDescription>
+              This permanently deletes the project and everything in it. It cannot be undone — archive it instead if you
+              might need it again. Type the project key <span className="font-mono font-semibold text-foreground">{deleteTarget?.key}</span> to confirm.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="p-5">
+            <Input
+              value={confirmKey}
+              onChange={(e) => setConfirmKey(e.target.value)}
+              placeholder={deleteTarget?.key}
+              aria-label="Project key"
+              autoFocus
+              onKeyDown={(e) => { if (e.key === "Enter" && confirmKey === deleteTarget?.key && !deleting) void destroy(); }}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+            <Button variant="destructive" disabled={confirmKey !== deleteTarget?.key || deleting} onClick={() => void destroy()}>
+              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />} Delete permanently
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <RunSuiteDialog key={runFor ?? "none"} open={!!runFor} onOpenChange={(v) => !v && setRunFor(null)} defaultProject={runFor ?? undefined} />
     </PageContainer>
   );

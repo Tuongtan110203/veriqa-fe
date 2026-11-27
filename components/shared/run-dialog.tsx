@@ -8,12 +8,28 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/controls";
-import { projects } from "@/lib/mock-data";
+import { ENV_LABEL, useWorkspaceProjects } from "@/lib/use-projects";
 
 export function RunSuiteDialog({ open, onOpenChange, defaultProject }: { open: boolean; onOpenChange: (v: boolean) => void; defaultProject?: string }) {
   const router = useRouter();
-  const [project, setProject] = React.useState(defaultProject ?? "p1");
+  const { projects, loading, error } = useWorkspaceProjects(open);
+  const [project, setProject] = React.useState(defaultProject ?? "");
   const [env, setEnv] = React.useState("Staging");
+
+  // Once the real list arrives, fall back to the first project when the chosen one isn't in it.
+  React.useEffect(() => {
+    if (!projects?.length || projects.some((p) => p.id === project)) return;
+    const first = projects.find((p) => p.id === defaultProject) ?? projects[0]!;
+    setProject(first.id);
+    setEnv(ENV_LABEL[first.defaultEnvironment]);
+  }, [projects, project, defaultProject]);
+
+  const pickProject = (id: string) => {
+    setProject(id);
+    const p = projects?.find((x) => x.id === id);
+    if (p) setEnv(ENV_LABEL[p.defaultEnvironment]);
+  };
+  const noProjects = !loading && !projects?.length;
   const [suite, setSuite] = React.useState("smoke");
   const [browsers, setBrowsers] = React.useState<string[]>(["Chromium"]);
   const [submitting, setSubmitting] = React.useState(false);
@@ -30,7 +46,7 @@ export function RunSuiteDialog({ open, onOpenChange, defaultProject }: { open: b
       setSubmitting(false);
       onOpenChange(false);
       toast.success("Execution RUN-2482 queued", {
-        description: `${projects.find((p) => p.id === project)?.name} · ${env} · ${browsers.join(", ")}`,
+        description: `${projects?.find((p) => p.id === project)?.name ?? "Project"} · ${env} · ${browsers.join(", ")}`,
         action: { label: "View", onClick: () => router.push("/executions") },
       });
     }, 900);
@@ -46,12 +62,19 @@ export function RunSuiteDialog({ open, onOpenChange, defaultProject }: { open: b
         <div className="grid gap-4 p-5">
           <div className="grid gap-1.5">
             <Label>Project</Label>
-            <Select value={project} onValueChange={setProject}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Select value={project} onValueChange={pickProject} disabled={loading || noProjects}>
+              <SelectTrigger>
+                <SelectValue placeholder={loading ? "Loading projects…" : "No projects yet"} />
+              </SelectTrigger>
               <SelectContent>
-                {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                {projects?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
+            {error ? (
+              <p className="text-xs text-fail">Couldn&apos;t load projects: {error}</p>
+            ) : noProjects ? (
+              <p className="text-xs text-muted-foreground">Create a project first to run its suites.</p>
+            ) : null}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
@@ -95,7 +118,7 @@ export function RunSuiteDialog({ open, onOpenChange, defaultProject }: { open: b
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={submit} disabled={submitting}>
+          <Button onClick={submit} disabled={submitting || !project || noProjects}>
             {submitting ? <Loader2 className="animate-spin" /> : <Play />}
             {submitting ? "Queuing…" : "Start run"}
           </Button>

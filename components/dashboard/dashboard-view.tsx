@@ -23,10 +23,12 @@ import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Progress, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Avatar, Panel, ResultMeter, Sparkline, Th, useMockLoading } from "@/components/shared/primitives";
+import { Avatar, Panel, ResultMeter, Th, useMockLoading } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { aiInsights, executions, projectById, projects } from "@/lib/mock-data";
+import { aiInsights, executions, projectById } from "@/lib/mock-data";
+import { useSession } from "@/lib/session";
+import { ENV_LABEL, useWorkspaceProjects } from "@/lib/use-projects";
 import { cn, formatDuration } from "@/lib/utils";
 import { StatTile } from "./stat-tile";
 import { DistributionChart, ExecutionTrendChart } from "./charts";
@@ -88,6 +90,17 @@ export function DashboardView() {
   const { openAssistant } = useUI();
   const [runOpen, setRunOpen] = React.useState(false);
   const [insights, setInsights] = React.useState(aiInsights);
+  const { user, workspace } = useSession();
+  const { projects, loading: projectsLoading } = useWorkspaceProjects();
+  const recent = React.useMemo(
+    () => [...(projects ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4),
+    [projects],
+  );
+  const now = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   const quick = [
     { label: "New project", desc: "Set up environments", icon: FolderKanban, onClick: () => router.push("/projects?new=1") },
@@ -104,8 +117,14 @@ export function DashboardView() {
         <div className="bg-grid pointer-events-none absolute -left-8 -top-6 h-40 w-[480px] opacity-50" />
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-1 text-xs text-muted-foreground">Wednesday, November 25 · Aurora Labs</p>
-            <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em]">Good morning, Linh</h1>
+            <p className="mb-1 text-xs text-muted-foreground" suppressHydrationWarning>
+              {today}
+              {workspace && ` · ${workspace.name}`}
+            </p>
+            <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em]" suppressHydrationWarning>
+              {greeting}
+              {firstName && `, ${firstName}`}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Quality is <span className="text-pass">up 1.3 pts</span> this month.{" "}
               <button onClick={() => router.push("/failure-analysis")} className="text-foreground underline decoration-border-strong underline-offset-4 transition hover:decoration-foreground">
@@ -293,30 +312,41 @@ export function DashboardView() {
             </Button>
           }
         >
-          <div className="grid divide-border sm:grid-cols-2 sm:divide-x">
-            {[projects.slice(0, 2), projects.slice(2, 4)].map((col, ci) => (
-              <div key={ci} className="divide-y divide-border">
-                {col.map((p) => (
-                  <Link key={p.id} href={`/projects?focus=${p.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover/60">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white" style={{ background: p.color }}>
-                      {p.key}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">{p.name}</div>
-                      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                        <EnvBadge env={p.environment} />
-                        <span className="truncate">{p.testCases.toLocaleString()} tests · {p.lastExecution}</span>
+          {projectsLoading ? (
+            <div className="grid gap-px sm:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="m-3 h-10" />)}
+            </div>
+          ) : recent.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
+              No projects in this workspace yet.
+              <Button variant="secondary" size="xs" onClick={() => router.push("/projects?new=1")}>
+                <Plus /> Create project
+              </Button>
+            </div>
+          ) : (
+            <div className="grid divide-border sm:grid-cols-2 sm:divide-x">
+              {[recent.slice(0, 2), recent.slice(2, 4)].map((col, ci) => (
+                <div key={ci} className="divide-y divide-border">
+                  {col.map((p) => (
+                    // Test counts, pass rate and runs arrive with phases 1 and 3; until then a project shows zeros.
+                    <Link key={p.id} href={`/projects?focus=${p.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover/60">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white" style={{ background: p.color }}>
+                        {p.key}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-medium">{p.name}</div>
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                          <EnvBadge env={ENV_LABEL[p.defaultEnvironment]} />
+                          <span className="truncate">0 tests · Never run</span>
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <div className={cn("tabular text-sm font-medium", p.passRate >= 90 ? "text-foreground" : p.passRate >= 80 ? "text-flaky" : "text-fail")}>{p.passRate}%</div>
-                      <Sparkline data={p.passTrend} width={56} height={16} color={p.passRate >= 90 ? "var(--pass)" : p.passRate >= 80 ? "var(--flaky)" : "var(--fail)"} />
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            ))}
-          </div>
+                      <div className="tabular text-right text-sm font-medium text-faint">—</div>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </Panel>
 
         <Panel title="Quick actions" bodyClassName="grid grid-cols-2 gap-px bg-border">
