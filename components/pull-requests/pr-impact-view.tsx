@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { WebhookDialog } from "@/components/pull-requests/webhook-dialog";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { pullRequestsApi, type ImpactedTest as PrAnalysisTest, type PrChange, type PrDetail, type PrList, type PrListItem, type RiskLevel } from "@/lib/api/pull-requests.api";
@@ -136,6 +137,7 @@ export function PrImpactView() {
               <SelectTrigger className="w-[220px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
               <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
             </Select>
+            {isAdmin && connected && projectId && <WebhookDialog projectId={projectId} />}
             {canEdit && connected && (
               <Button onClick={() => void sync()} disabled={busy === "sync"}>
                 {busy === "sync" ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("Sync pull requests")}

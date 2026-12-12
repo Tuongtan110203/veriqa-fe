@@ -105,7 +105,17 @@ export interface PrRun {
 
 const base = (projectId: string) => `/projects/${projectId}/pull-requests`;
 
+export interface PrWebhook {
+  enabled: boolean;
+  url: string;
+  lastEventAt: string | null;
+}
+
 export const pullRequestsApi = {
+  webhook: (projectId: string) => api<PrWebhook>(`${base(projectId)}/webhook`),
+  /** the secret is returned only here */
+  enableWebhook: (projectId: string) => api<PrWebhook & { secret: string }>(`${base(projectId)}/webhook`, { method: "POST" }),
+  disableWebhook: (projectId: string) => api<void>(`${base(projectId)}/webhook`, { method: "DELETE" }),
   list: (projectId: string, state: "open" | "all" = "open") => api<PrList>(base(projectId), { query: { state } }),
   sync: (projectId: string) => api<PrList>(`${base(projectId)}/sync`, { method: "POST" }),
   get: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}`),
