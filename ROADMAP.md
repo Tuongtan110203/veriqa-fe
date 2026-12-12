@@ -153,7 +153,7 @@
 - [ ] Hạ tầng trình duyệt chạy hộ (hosted runners), cách ly an toàn
 - [ ] Billing & thanh toán (VNPay/MoMo/Stripe)
 - [ ] SSO doanh nghiệp
-- [ ] Deploy lên server thật (đã có Dockerfile + compose, **chưa build thử**)
+- [ ] Deploy lên server thật (đã build và chạy thử trên máy với Docker; chưa có server thật)
 
 **Trạng thái:** 🟡 Xong phần AI Explorer 2026-12-12 (BE + FE, đã chạy thật với Gemini trên site thử). Chạy hộ, billing, SSO chưa làm.
 
