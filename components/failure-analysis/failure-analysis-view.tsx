@@ -60,6 +60,7 @@ import {
 import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
 import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
+import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { Environment, FailureClass, TestResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -686,12 +687,12 @@ export function FailureAnalysisView() {
                     )}
                     {canEdit && (
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ai-border/50 pt-3 text-xs text-muted-foreground">
-                        {t("Is this classification right?")}
-                        {detail.classification && (
+                        {detail.classifiedBy === "user" ? t("Confirmed by your team") : t("Is this classification right?")}
+                        {detail.classification && detail.classifiedBy !== "user" && (
                           <Button
                             size="xs"
                             variant="ghost"
-                            onClick={() => toast.success(`Confirmed as ${CLASS_LABELS[detail.classification!]}`)}
+                            onClick={() => void updateCluster({ classification: detail.classification! })}
                           >
                             <ThumbsUp />{" "}{t("Yes")}
                           </Button>
@@ -717,7 +718,12 @@ export function FailureAnalysisView() {
               )}
 
               <div className="grid gap-4 2xl:grid-cols-[1fr_1.4fr]">
-                <InvestigationSteps key={detail.id} steps={detail.investigationSteps} />
+                <InvestigationSteps
+                  // a new analysis brings new steps: start from what the server says
+                  key={`${detail.id}:${detail.investigationSteps.join("|")}`}
+                  cluster={detail}
+                  canEdit={canEdit}
+                />
                 <section className="rounded-xl border border-border bg-surface">
                   <header className="flex items-center gap-2 border-b border-border px-4 py-3">
                     <Wrench className="size-4 text-muted-foreground" />
@@ -811,8 +817,19 @@ function StackTrace({ trace }: { trace: string }) {
   );
 }
 
-function InvestigationSteps({ steps }: { steps: string[] }) {
-  const [done, setDone] = React.useState<number[]>([]);
+/** The ticks are shared: the next person sees what has already been checked. */
+function InvestigationSteps({ cluster, canEdit }: { cluster: FailureClusterDetail; canEdit: boolean }) {
+  const steps = cluster.investigationSteps;
+  const [done, setDone] = React.useState<number[]>(cluster.investigationDone ?? []);
+  // one save after the other, so a slow one cannot overwrite a newer one
+  const saving = React.useRef<Promise<unknown>>(Promise.resolve());
+  const tick = (i: number, on: boolean) => {
+    const next = on ? [...done, i] : done.filter((x) => x !== i);
+    setDone(next);
+    saving.current = saving.current
+      .then(() => failureAnalysisApi.update(cluster.projectId, cluster.id, { investigationDone: next }))
+      .catch((e) => toast.error(errorMessage(e)));
+  };
   return (
     <section className="rounded-xl border border-border bg-surface">
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
@@ -831,7 +848,8 @@ function InvestigationSteps({ steps }: { steps: string[] }) {
               <Checkbox
                 className="mt-0.5"
                 checked={done.includes(i)}
-                onCheckedChange={(v) => setDone((d) => (v ? [...d, i] : d.filter((x) => x !== i)))}
+                disabled={!canEdit}
+                onCheckedChange={(v) => tick(i, v === true)}
               />
               <span className={cn("text-sm", done.includes(i) && "text-muted-foreground line-through")}>{s}</span>
             </label>

@@ -7,13 +7,14 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/primitives";
 import { assistantApi } from "@/lib/api/failure-analysis.api";
+import { errorMessage } from "@/lib/api/client";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
 import { t } from "@/lib/i18n";
 
-type Msg = { id: string; role: "user" | "assistant"; text: string };
+type Msg = { id: string; role: "user" | "assistant"; text: string; rating?: "up" | "down" | null };
 
 function renderRich(text: string) {
   return text.split("\n").map((line, i) => {
@@ -84,6 +85,21 @@ export function AIAssistant() {
     setMsgs([]);
     setConversationId(undefined);
     setFollowUps([]);
+  };
+
+  /** Pressing the chosen one again takes it back. */
+  const rate = async (msg: Msg, choice: "up" | "down") => {
+    if (!workspace) return;
+    const next = msg.rating === choice ? null : choice;
+    const set = (rating: Msg["rating"]) => setMsgs((all) => all.map((x) => (x.id === msg.id ? { ...x, rating } : x)));
+    set(next);
+    try {
+      await assistantApi.feedback(workspace.id, msg.id, next);
+      if (next) toast.success(t("Thanks for the feedback"));
+    } catch (e) {
+      set(msg.rating);
+      toast.error(errorMessage(e));
+    }
   };
 
   const suggestions = [
@@ -168,17 +184,19 @@ export function AIAssistant() {
                       >
                         <Copy />
                       </Button>
-                      <Button variant="ghost" size="icon-xs" onClick={() => toast("Thanks for the feedback")} aria-label={t("Helpful")}>
-                        <ThumbsUp />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => toast("Feedback recorded", { description: "We'll use this to improve answers." })}
-                        aria-label={t("Not helpful")}
-                      >
-                        <ThumbsDown />
-                      </Button>
+                      {(["up", "down"] as const).map((r) => (
+                        <Button
+                          key={r}
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-pressed={m.rating === r}
+                          className={m.rating === r ? "text-primary" : undefined}
+                          onClick={() => void rate(m, r)}
+                          aria-label={r === "up" ? t("Helpful") : t("Not helpful")}
+                        >
+                          {r === "up" ? <ThumbsUp /> : <ThumbsDown />}
+                        </Button>
+                      ))}
                     </div>
                   )}
                 </div>

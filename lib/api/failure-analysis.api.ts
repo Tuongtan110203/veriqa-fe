@@ -24,6 +24,8 @@ export interface FailureClusterItem {
   evidence: Array<{ label: string; detail: string; source: string }>;
   hypotheses: Array<{ title: string; detail: string; confidence: number }>;
   investigationSteps: string[];
+  /** positions of the steps already ticked */
+  investigationDone: number[];
   fixes: Array<{ title: string; detail: string; code?: string; target: string }>;
   aiJobId: string | null;
   occurrences: number;
@@ -137,6 +139,7 @@ export const failureAnalysisApi = {
       status?: FailureStatusApi;
       classification?: FailureClassApi;
       assigneeId?: string | null;
+      investigationDone?: number[];
     },
   ) =>
     api<FailureClusterDetail>(`/projects/${projectId}/failures/${clusterId}`, {
@@ -185,6 +188,9 @@ export const flakyApi = {
 };
 
 export const assistantApi = {
+  feedback: (workspaceId: string, messageId: string, rating: "up" | "down" | null) =>
+    api<{ id: string }>(`/workspaces/${workspaceId}/assistant/messages/${messageId}/feedback`, { method: "PUT", body: { rating } }),
+
   listConversations: (workspaceId: string) =>
     api<AssistantConversationSummary[]>(
       `/workspaces/${workspaceId}/assistant/conversations`,

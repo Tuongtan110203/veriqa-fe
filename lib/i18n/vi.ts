@@ -1640,4 +1640,10 @@ export const vi: Record<string, string> = {
   "Total test cases": "Tổng test case",
   "Avg. run duration": "Thời gian chạy TB",
   "{n} executed results": "{n} kết quả đã chạy",
+  "Thanks for the feedback": "Cảm ơn bạn đã góp ý",
+  "Confirmed by your team": "Đội của bạn đã xác nhận",
+  "Guides and references for Veriqa.": "Hướng dẫn và tham khảo cho Veriqa.",
+  "All guides": "Tất cả bài viết",
+  "Search documentation…": "Tìm trong tài liệu…",
+  "No guides match “{q}”.": "Không có bài viết khớp “{q}”.",
 };
