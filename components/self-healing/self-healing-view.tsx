@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { BadgeCheck, Bandage, Check, CheckCircle2, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { ResizableSplit } from "@/components/shared/resizable-split";
@@ -135,6 +136,15 @@ export function SelfHealingView() {
     }
   };
 
+  const changeAutoScan = async (autoScan: boolean) => {
+    try {
+      setPolicy(await healingApi.setPolicy(projectId!, { autoScan }));
+      toast.success(t("Healing policy updated"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
   const verify = async () => {
     setBusy("verify");
     try {
@@ -175,6 +185,12 @@ export function SelfHealingView() {
                   {(Object.keys(POLICY_LABEL) as HealMode[]).map((m) => <SelectItem key={m} value={m}>{t(POLICY_LABEL[m])}</SelectItem>)}
                 </SelectContent>
               </Select>
+            )}
+            {policy && (
+              <label className="flex items-center gap-2 text-sm" title={t("Uses the AI budget each time a CI run fails.")}>
+                <Switch checked={policy.autoScan} disabled={!isAdmin || policy.mode === "off"} onCheckedChange={(v) => void changeAutoScan(v)} />
+                {t("Scan when CI fails")}
+              </label>
             )}
             {canEdit && (
               <Button onClick={() => void scan()} disabled={busy === "scan" || policy?.mode === "off" || !projectId}>
@@ -263,6 +279,12 @@ export function SelfHealingView() {
                               {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {policy?.openPullRequest === false ? t("Approve fix") : t("Approve & open pull request")}
                             </Button>
                           </>
+                        )}
+                        {heal.verification && (
+                          <Link href={`/executions/${heal.verification.runId}?project=${projectId}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm hover:bg-hover">
+                            <span className={cn("size-2 rounded-full", heal.verification.status === "passed" ? "bg-pass" : heal.verification.status === "failed" ? "bg-fail" : "bg-run")} />
+                            {t(heal.verification.status === "passed" ? "Fix verified: passed" : heal.verification.status === "failed" ? "Fix verified: still failing" : "Verification is running")}
+                          </Link>
                         )}
                         {heal.pull && (
                           <>

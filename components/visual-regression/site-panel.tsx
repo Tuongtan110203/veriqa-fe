@@ -4,16 +4,19 @@ import * as React from "react";
 import { toast } from "sonner";
 import { CheckCheck, ChevronDown, Globe, KeyRound, Loader2, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { usePoll } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { siteApi, type SiteCheck, type SiteSettings, type SiteTarget, type TargetBody } from "@/lib/api/visual.api";
+import { siteApi, type SiteCheck, type ScheduleEvery, type SiteSettings, type SiteTarget, type TargetBody } from "@/lib/api/visual.api";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const WIDTHS = [{ label: "Desktop", width: 1366 }, { label: "Tablet", width: 768 }, { label: "Mobile", width: 390 }];
+
+const EVERY_LABEL: Record<ScheduleEvery, string> = { off: "Off", hourly: "Every hour", daily: "Every day", weekly: "Every week" };
 
 export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId: string; canEdit: boolean; isAdmin: boolean; onReview: () => void }) {
   const [site, setSite] = React.useState<SiteSettings | null>(null);
@@ -85,6 +88,16 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
               {starting || running ? <Loader2 className="animate-spin" /> : <Play />} {running ? t("Checking {done}/{total}…", { done: check!.done, total: check!.total }) : t("Check now")}
             </Button>
           )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-sm">
+          <span className="text-muted-foreground">{t("Check automatically")}</span>
+          <Select value={site.schedule?.every ?? "off"} onValueChange={(v) => void mutate(() => siteApi.schedule(projectId, v as ScheduleEvery))} disabled={!canEdit}>
+            <SelectTrigger className="w-40" aria-label={t("Check automatically")}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(["off", "hourly", "daily", "weekly"] as const).map((v) => <SelectItem key={v} value={v}>{t(EVERY_LABEL[v])}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {site.schedule && <span className="text-xs text-faint">{t("Next: {time}", { time: new Date(site.schedule.nextRunAt).toLocaleString() })}</span>}
         </div>
         {check && !running && (
           <div className="mt-3 grid gap-2 border-t border-border pt-3 text-sm">

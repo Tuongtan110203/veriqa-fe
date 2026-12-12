@@ -9,6 +9,8 @@ export interface HealPolicy {
   autoApplyMinConfidence: number;
   requireRerun: boolean;
   openPullRequest: boolean;
+  /** scan by itself when a CI run fails */
+  autoScan: boolean;
 }
 
 export interface HealListItem {
@@ -46,6 +48,8 @@ export interface HealCandidate {
 }
 
 export interface HealDetail {
+  /** the CI run that checks the fix, once "Verify on CI" was pressed */
+  verification: { runId: string; status: string; passed: number; failed: number } | null;
   id: string;
   status: HealStatus;
   testTitle: string;

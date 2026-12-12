@@ -62,10 +62,13 @@ export interface SiteLogin {
   hasPassword: boolean;
 }
 
+export type ScheduleEvery = "off" | "hourly" | "daily" | "weekly";
+
 export interface SiteSettings {
   login: SiteLogin | null;
   targets: SiteTarget[];
   lastCheckId: string | null;
+  schedule: { every: ScheduleEvery; nextRunAt: string } | null;
   /** development servers may open localhost; production refuses private addresses */
   allowsPrivateHosts: boolean;
 }
@@ -105,6 +108,7 @@ export const siteApi = {
   addTarget: (projectId: string, body: TargetBody) => api<SiteSettings>(`${site(projectId)}/targets`, { body }),
   updateTarget: (projectId: string, id: string, body: Partial<TargetBody>) =>
     api<SiteSettings>(`${site(projectId)}/targets/${id}`, { method: "PATCH", body }),
+  schedule: (projectId: string, every: ScheduleEvery) => api<SiteSettings>(`/projects/${projectId}/visual/site/schedule`, { method: "PUT", body: { every } }),
   removeTarget: (projectId: string, id: string) => api<SiteSettings>(`${site(projectId)}/targets/${id}`, { method: "DELETE" }),
   checks: (projectId: string) => api<SiteCheck[]>(`${site(projectId)}/checks`),
   startCheck: (projectId: string) => api<SiteCheck>(`${site(projectId)}/checks`, { method: "POST" }),
