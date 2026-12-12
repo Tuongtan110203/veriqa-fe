@@ -32,7 +32,7 @@ function DropdownMenuItem({
   return (
     <DM.Item
       className={cn(
-        "relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-sm px-2 text-sm text-foreground outline-none transition-colors data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-3.5 [&_svg]:text-muted-foreground",
+        "relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg px-2 text-sm text-foreground outline-none transition-colors data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-3.5 [&_svg]:text-muted-foreground",
         inset && "pl-7",
         variant === "destructive" && "text-fail [&_svg]:text-fail",
         className
@@ -44,7 +44,7 @@ function DropdownMenuItem({
 function DropdownMenuCheckboxItem({ className, children, ...props }: React.ComponentProps<typeof DM.CheckboxItem>) {
   return (
     <DM.CheckboxItem
-      className={cn("relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-sm pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
+      className={cn("relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
       {...props}
     >
       <span className="absolute left-2 flex size-3.5 items-center justify-center">
@@ -59,7 +59,7 @@ function DropdownMenuCheckboxItem({ className, children, ...props }: React.Compo
 function DropdownMenuRadioItem({ className, children, ...props }: React.ComponentProps<typeof DM.RadioItem>) {
   return (
     <DM.RadioItem
-      className={cn("relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-sm pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
+      className={cn("relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
       {...props}
     >
       <span className="absolute left-2 flex size-3.5 items-center justify-center">
@@ -72,13 +72,13 @@ function DropdownMenuRadioItem({ className, children, ...props }: React.Componen
   );
 }
 function DropdownMenuLabel({ className, ...props }: React.ComponentProps<typeof DM.Label>) {
-  return <DM.Label className={cn("px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-faint", className)} {...props} />;
+  return <DM.Label className={cn("px-2 py-1.5 text-2xs font-medium text-faint", className)} {...props} />;
 }
 function DropdownMenuSeparator({ className, ...props }: React.ComponentProps<typeof DM.Separator>) {
   return <DM.Separator className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />;
 }
 function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"span">) {
-  return <span className={cn("ml-auto font-mono text-2xs text-faint", className)} {...props} />;
+  return <span className={cn("ml-auto text-2xs text-faint", className)} {...props} />;
 }
 
 export {

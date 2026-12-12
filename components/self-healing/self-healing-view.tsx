@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
 import { EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { ResizableSplit } from "@/components/shared/resizable-split";
 import { MockPage, ScaledFrame } from "@/components/visual-regression/mock-page";
 import type { Scenario } from "@/components/visual-regression/visual-data";
 import { cn } from "@/lib/utils";
@@ -203,7 +204,7 @@ export function SelfHealingView() {
           { l: "Maintenance time saved", v: "≈ 42 h", s: "vs. manual locator fixes", I: Timer },
           { l: "Waiting for review", v: String(pending), s: "flow changes & < 95%", I: Clock, warn: pending > 0 },
         ].map((k) => (
-          <div key={k.l} className="rounded-lg border border-border bg-surface p-4">
+          <div key={k.l} className="rounded-xl border border-border bg-surface p-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground"><k.I className="size-4" /> {k.l}</div>
             <div className={cn("tabular mt-2 text-2xl font-semibold tracking-tight", k.warn && "text-flaky")}>{k.v}</div>
             <div className="mt-0.5 text-2xs text-faint">{k.s}</div>
@@ -211,8 +212,16 @@ export function SelfHealingView() {
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <aside className="h-fit overflow-hidden rounded-lg border border-border bg-surface lg:sticky lg:top-4">
+      <ResizableSplit
+        storageKey="self-healing"
+        breakpoint="lg"
+        gap={12}
+        panes={[
+          { defaultWidth: 340, minWidth: 240, maxWidth: 560 },
+          { minWidth: 360 },
+        ]}
+      >
+        <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
           <div className="space-y-2.5 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder="Search tests or files…" />
             <div className="flex flex-wrap gap-1" role="tablist" aria-label="Filter heal events">
@@ -252,7 +261,7 @@ export function SelfHealingView() {
         </aside>
 
         <div className="min-w-0 space-y-4">
-          <section className="rounded-lg border border-border bg-surface p-5">
+          <section className="rounded-xl border border-border bg-surface p-5">
             <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -285,9 +294,9 @@ export function SelfHealingView() {
           <div className="grid gap-4 2xl:grid-cols-2">
             {/* Evidence */}
             <section className="rounded-lg border border-border-strong bg-surface p-4">
-              <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider"><BadgeCheck className="size-4" /> What broke · measured</h3>
+              <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold"><BadgeCheck className="size-4" /> What broke · measured</h3>
               <div className="mb-3 rounded-md border border-fail/30 bg-fail/5 p-3">
-                <div className="text-2xs font-medium uppercase tracking-wide text-fail">Broken locator</div>
+                <div className="text-2xs font-medium text-fail">Broken locator</div>
                 <code className="mt-1 block break-all font-mono text-[13px]">{h.broken}</code>
               </div>
               <ul className="space-y-2">
@@ -299,15 +308,15 @@ export function SelfHealingView() {
                 <ScaledFrame device={h.device} className="rounded-md border border-border-strong">
                   <MockPage scenario={h.scenario} version="current" />
                 </ScaledFrame>
-                <span className="pointer-events-none absolute rounded-[4px] border-2 border-ai bg-ai/15" style={{ left: `${h.box.x}%`, top: `${h.box.y}%`, width: `${h.box.w}%`, height: `${h.box.h}%` }}>
-                  <span className="absolute -top-5 left-0 rounded-[3px] bg-ai-solid px-1.5 text-2xs font-medium leading-4 text-white">target element</span>
+                <span className="pointer-events-none absolute rounded-md border-2 border-ai bg-ai/15" style={{ left: `${h.box.x}%`, top: `${h.box.y}%`, width: `${h.box.w}%`, height: `${h.box.h}%` }}>
+                  <span className="absolute -top-5 left-0 rounded-md bg-ai-solid px-1.5 text-2xs font-medium leading-4 text-white">target element</span>
                 </span>
               </div>
             </section>
 
             {/* AI candidates */}
             <section className="ai-dashed rounded-lg p-4">
-              <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-ai"><Sparkles className="size-4" /> AI healing candidates · hypotheses</h3>
+              <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold text-ai"><Sparkles className="size-4" /> AI healing candidates · hypotheses</h3>
               <div className="space-y-2" role="radiogroup" aria-label="Locator candidates">
                 {h.candidates.map((c, i) => (
                   <button
@@ -339,7 +348,7 @@ export function SelfHealingView() {
           </div>
 
           {/* Diff + verification */}
-          <section className="overflow-hidden rounded-lg border border-border bg-surface">
+          <section className="overflow-hidden rounded-xl border border-border bg-surface">
             <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
               <h3 className="text-sm font-semibold">Proposed change</h3>
               <span className="font-mono text-xs text-muted-foreground">{h.file}</span>
@@ -354,7 +363,7 @@ export function SelfHealingView() {
               <div className="bg-pass/10 px-4"><span className="mr-3 select-none text-pass">+</span>await {cand.locator}.click();</div>
             </pre>
             <div className="border-t border-border px-4 py-3">
-              <div className="mb-2 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider"><ShieldCheck className="size-4 text-pass" /> Verification</div>
+              <div className="mb-2 flex items-center gap-1.5 text-2xs font-semibold"><ShieldCheck className="size-4 text-pass" /> Verification</div>
               <ul className="grid gap-1.5 sm:grid-cols-2">
                 {h.verified.map((v) => (
                   <li key={v} className="flex items-start gap-2 text-sm">
@@ -366,7 +375,7 @@ export function SelfHealingView() {
             </div>
           </section>
         </div>
-      </div>
+      </ResizableSplit>
     </PageContainer>
   );
 }

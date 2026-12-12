@@ -3,285 +3,563 @@ import * as React from "react";
 import {
   ArrowRight,
   Check,
-  ChevronDown,
-  ChevronRight,
   Database,
+  ExternalLink,
   FileText,
+  Link2,
   Loader2,
-  Lock,
   Plug,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Unplug,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
-import { Checkbox, Progress, Switch } from "@/components/ui/controls";
+import { Checkbox, Skeleton, Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchInput } from "@/components/shared/primitives";
-import { projects } from "@/lib/mock-data";
+import { errorMessage } from "@/lib/api/client";
+import type { ApiProject } from "@/lib/api/projects.api";
+import {
+  type ApiNotionPagePreview,
+  type ApiNotionSearchPage,
+  type ApiRequirementDetail,
+  type ApiWorkspaceNotionStatus,
+  notionApi,
+  requirementsApi,
+} from "@/lib/api/requirements.api";
+import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-export type NotionPage = {
-  id: string;
-  title: string;
-  path: string;
-  kind: "page" | "row";
-  edited: string;
-  editor: string;
-  criteria: number;
-  status?: string;
-  excerpt: string;
-  imported?: boolean;
-};
-
-type Node = { id: string; title: string; kind: "teamspace" | "page" | "database"; children?: Node[]; pageId?: string };
-
-const pages: NotionPage[] = [
-  { id: "n1", title: "VietQR refund flow", path: "Product Specs / Payments", kind: "page", edited: "Today, 10:12", editor: "Sarah Chen", criteria: 6, excerpt: "Merchants can refund a VietQR payment within 7 days. Partial refunds are allowed up to the original amount. Refund status is pushed to the customer via notification…" },
-  { id: "n2", title: "Bill pay – water utilities (SAWACO)", path: "Product Specs / Payments", kind: "page", edited: "Yesterday", editor: "Linh Nguyen", criteria: 4, excerpt: "Customers look up water bills by customer code, see outstanding amount and due date, and pay in one tap. Overdue bills show late fee breakdown…" },
-  { id: "n3", title: "P2P transfer limits & daily caps", path: "Product Specs / Payments", kind: "page", edited: "25 min ago", editor: "Sarah Chen", criteria: 3, excerpt: "Per-transaction and daily limits by KYC tier…", imported: true },
-  { id: "n4", title: "Biometric login on Android 15", path: "Product Specs / Auth", kind: "page", edited: "Nov 21", editor: "David Miller", criteria: 5, excerpt: "Support class 3 biometrics with fallback to PIN after 3 failed attempts. Respect the new Credential Manager APIs…" },
-  { id: "n5", title: "PRD-118 · Split bill with friends", path: "Requirements DB", kind: "row", status: "Ready for QA", edited: "Nov 24", editor: "Bao Tran", criteria: 7, excerpt: "Create a split request from any transaction, invite up to 10 contacts, track who has paid, send reminders…" },
-  { id: "n6", title: "PRD-121 · Savings goals", path: "Requirements DB", kind: "row", status: "In design", edited: "Nov 23", editor: "Ha Le", criteria: 4, excerpt: "Users create savings goals with a target amount and date; auto-save rules move money weekly…" },
-  { id: "n7", title: "PRD-124 · Merchant QR stickers", path: "Requirements DB", kind: "row", status: "Ready for QA", edited: "Nov 20", editor: "Sarah Chen", criteria: 3, excerpt: "Merchants order printed QR stickers; each sticker maps to a store and terminal ID…" },
-];
-
-const tree: Node[] = [
-  {
-    id: "t1",
-    title: "Aurora Product",
-    kind: "teamspace",
-    children: [
-      {
-        id: "f1",
-        title: "Product Specs",
-        kind: "page",
-        children: [
-          { id: "f2", title: "Payments", kind: "page", children: [{ id: "x1", title: "", kind: "page", pageId: "n1" }, { id: "x2", title: "", kind: "page", pageId: "n2" }, { id: "x3", title: "", kind: "page", pageId: "n3" }] },
-          { id: "f3", title: "Auth", kind: "page", children: [{ id: "x4", title: "", kind: "page", pageId: "n4" }] },
-        ],
-      },
-      { id: "d1", title: "Requirements DB", kind: "database", children: [{ id: "x5", title: "", kind: "page", pageId: "n5" }, { id: "x6", title: "", kind: "page", pageId: "n6" }, { id: "x7", title: "", kind: "page", pageId: "n7" }] },
-    ],
-  },
-];
 
 export function NotionMark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex size-4 items-center justify-center rounded-[3px] bg-foreground font-serif text-2xs font-bold leading-none text-background", className)}>N</span>
+    <span className={cn("inline-flex size-4 items-center justify-center rounded-md bg-foreground font-serif text-2xs font-bold leading-none text-background", className)}>
+      N
+    </span>
   );
 }
 
 export function NotionImportDialog({
   open,
   onOpenChange,
-  connected,
-  onConnectedChange,
-  onImport,
+  workspaceId,
+  canManageConnection,
+  projects,
+  projectId,
+  canAnalyze,
+  onImported,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  connected: boolean;
-  onConnectedChange: (v: boolean) => void;
-  onImport: (items: NotionPage[], opts: { projectId: string; analyze: boolean; sync: boolean }) => void;
+  workspaceId: string | null;
+  canManageConnection: boolean;
+  projects: ApiProject[];
+  projectId: string | null;
+  canAnalyze: boolean;
+  onImported: (created: ApiRequirementDetail[]) => void;
 }) {
-  const [connecting, setConnecting] = React.useState(0);
+  const [status, setStatus] = React.useState<ApiWorkspaceNotionStatus | null>(null);
+  const [statusLoading, setStatusLoading] = React.useState(false);
+  const [tokenInput, setTokenInput] = React.useState("");
+  const [connecting, setConnecting] = React.useState(false);
+
   const [q, setQ] = React.useState("");
-  const [sel, setSel] = React.useState<string[]>(["n1", "n5"]);
-  const [focus, setFocus] = React.useState("n1");
-  const [open2, setOpen2] = React.useState<Set<string>>(new Set(["t1", "f1", "f2", "d1"]));
-  const [project, setProject] = React.useState("p1");
-  const [analyze, setAnalyze] = React.useState(true);
-  const [sync, setSync] = React.useState(true);
-  const [statusFilter, setStatusFilter] = React.useState("ready");
+  const [pages, setPages] = React.useState<ApiNotionSearchPage[]>([]);
+  const [pagesLoading, setPagesLoading] = React.useState(false);
+  const [directUrl, setDirectUrl] = React.useState("");
+  const [manualIds, setManualIds] = React.useState<string[]>([]);
+
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+  const [focusedId, setFocusedId] = React.useState<string | null>(null);
+  const [preview, setPreview] = React.useState<ApiNotionPagePreview | null>(null);
+  const [previewLoading, setPreviewLoading] = React.useState(false);
+
+  const [targetProject, setTargetProject] = React.useState<string>(projectId ?? projects[0]?.id ?? "");
+  const [analyze, setAnalyze] = React.useState(canAnalyze);
+  const [importing, setImporting] = React.useState(false);
   const [error, setError] = React.useState("");
 
-  const connect = () => {
-    let n = 5;
-    setConnecting(n);
-    const iv = setInterval(() => {
-      n = Math.min(100, n + 19);
-      setConnecting(n);
-      if (n >= 100) {
-        clearInterval(iv);
-        setTimeout(() => {
-          setConnecting(0);
-          onConnectedChange(true);
-        }, 250);
-      }
-    }, 260);
-  };
+  React.useEffect(() => {
+    if (projectId) setTargetProject(projectId);
+    else if (projects[0]?.id) setTargetProject((prev) => prev || projects[0].id);
+  }, [projectId, projects]);
 
-  const page = (id?: string) => pages.find((p) => p.id === id);
-  const focused = page(focus);
-  const matches = (p?: NotionPage) => !!p && (p.title + p.path).toLowerCase().includes(q.toLowerCase());
+  React.useEffect(() => {
+    setAnalyze(canAnalyze);
+  }, [canAnalyze]);
 
-  const renderNode = (n: Node, depth: number): React.ReactNode => {
-    if (n.pageId) {
-      const p = page(n.pageId)!;
-      if (!matches(p)) return null;
-      if (p.kind === "row" && statusFilter === "ready" && p.status !== "Ready for QA") return null;
-      return (
-        <div
-          key={n.id}
-          onClick={() => setFocus(p.id)}
-          className={cn("group flex h-8 cursor-pointer items-center gap-2 rounded-sm pr-2 text-sm transition", focus === p.id ? "bg-hover" : "hover:bg-hover/60")}
-          style={{ paddingLeft: depth * 14 + 8 }}
-        >
-          <span onClick={(e) => e.stopPropagation()} className="flex">
-            <Checkbox
-              checked={sel.includes(p.id)}
-              disabled={p.imported}
-              onCheckedChange={(v) => { setError(""); setSel((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id))); }}
-              aria-label={`Select ${p.title}`}
-            />
-          </span>
-          <FileText className="size-3.5 shrink-0 text-faint" />
-          <span className={cn("truncate", p.imported && "text-muted-foreground")}>{p.title}</span>
-          {p.status && <span className={cn("ml-auto shrink-0 rounded-[3px] px-1 text-2xs", p.status === "Ready for QA" ? "bg-pass/10 text-pass" : "bg-elevated text-muted-foreground")}>{p.status}</span>}
-          {p.imported && <span className="ml-auto shrink-0 text-2xs text-faint">Imported</span>}
-        </div>
-      );
+  const loadStatus = React.useCallback(async () => {
+    if (!workspaceId) return;
+    setStatusLoading(true);
+    try {
+      setStatus(await notionApi.get(workspaceId));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setStatusLoading(false);
     }
-    const isOpen = open2.has(n.id) || !!q;
-    const kids = n.children?.map((c) => renderNode(c, depth + 1)).filter(Boolean) ?? [];
-    if (q && !kids.length) return null;
-    const Icon = n.kind === "database" ? Database : n.kind === "teamspace" ? Lock : FileText;
-    return (
-      <div key={n.id}>
-        <button
-          onClick={() => setOpen2((s) => { const x = new Set(s); if (x.has(n.id)) x.delete(n.id); else x.add(n.id); return x; })}
-          className="flex h-8 w-full items-center gap-1.5 rounded-sm pr-2 text-left text-sm text-muted-foreground transition hover:bg-hover/60 hover:text-foreground"
-          style={{ paddingLeft: depth * 14 + 4 }}
-        >
-          {isOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-          <Icon className="size-3.5" />
-          <span className={cn(n.kind === "teamspace" && "text-2xs font-medium uppercase tracking-wide")}>{n.title}</span>
-          {n.kind === "database" && <span className="ml-auto text-2xs text-faint">{n.children?.length} rows</span>}
-        </button>
-        {isOpen && kids}
-      </div>
-    );
+  }, [workspaceId]);
+
+  const loadPages = React.useCallback(
+    async (searchText: string) => {
+      if (!workspaceId) return;
+      setPagesLoading(true);
+      setError("");
+      try {
+        const list = await notionApi.listPages(workspaceId, {
+          q: searchText.trim() || undefined,
+          projectId: targetProject || undefined,
+        });
+        setPages(list);
+        setFocusedId((prev) => (prev && list.some((p) => p.id === prev) ? prev : list[0]?.id ?? null));
+      } catch (e) {
+        setError(errorMessage(e));
+        setPages([]);
+      } finally {
+        setPagesLoading(false);
+      }
+    },
+    [workspaceId, targetProject],
+  );
+
+  React.useEffect(() => {
+    if (!open) return;
+    setError("");
+    void loadStatus();
+  }, [open, loadStatus]);
+
+  React.useEffect(() => {
+    if (!open || !status?.connected) return;
+    const timer = window.setTimeout(() => void loadPages(q), 240);
+    return () => window.clearTimeout(timer);
+  }, [open, status?.connected, q, targetProject, loadPages]);
+
+  React.useEffect(() => {
+    if (!open || !status?.connected || !workspaceId || !focusedId) {
+      setPreview(null);
+      return;
+    }
+    let cancelled = false;
+    setPreviewLoading(true);
+    notionApi
+      .previewPage(workspaceId, focusedId)
+      .then((res) => {
+        if (!cancelled) setPreview(res);
+      })
+      .catch(() => {
+        if (!cancelled) setPreview(null);
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, status?.connected, workspaceId, focusedId]);
+
+  const connectToken = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspaceId || !tokenInput.trim()) return;
+    setConnecting(true);
+    setError("");
+    try {
+      const next = await notionApi.connectToken(workspaceId, tokenInput.trim());
+      setStatus(next);
+      setTokenInput("");
+      toast.success("Notion workspace connected");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setConnecting(false);
+    }
   };
 
-  const selected = pages.filter((p) => sel.includes(p.id) && !p.imported);
+  const connectOAuth = async () => {
+    if (!workspaceId) return;
+    setConnecting(true);
+    setError("");
+    try {
+      const { url } = await notionApi.oauthStart(workspaceId, "/requirements");
+      window.location.href = url;
+    } catch (err) {
+      setError(errorMessage(err));
+      setConnecting(false);
+    }
+  };
+
+  const disconnect = async () => {
+    if (!workspaceId) return;
+    setConnecting(true);
+    try {
+      await notionApi.disconnect(workspaceId);
+      setStatus((s) => (s ? { ...s, connected: false, connection: null } : null));
+      setPages([]);
+      setSelectedIds([]);
+      setManualIds([]);
+      setPreview(null);
+      toast.success("Notion disconnected");
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setConnecting(false);
+    }
+  };
+
+  const addDirectUrl = () => {
+    const val = directUrl.trim();
+    if (!val) return;
+    if (!manualIds.includes(val)) {
+      setManualIds((prev) => [...prev, val]);
+    }
+    setFocusedId(val);
+    setDirectUrl("");
+    setError("");
+  };
+
+  const totalSelectedCount = selectedIds.length + manualIds.length;
+
+  const handleImport = async () => {
+    if (!targetProject) {
+      setError("Select a target project first.");
+      return;
+    }
+    const allIds = Array.from(new Set([...selectedIds, ...manualIds]));
+    if (!allIds.length) {
+      setError("Select at least one Notion page or paste a Notion page URL.");
+      return;
+    }
+    setImporting(true);
+    setError("");
+    try {
+      const created = await requirementsApi.importNotion(targetProject, {
+        pageIds: allIds,
+        autoAnalyze: canAnalyze ? analyze : false,
+      });
+      setSelectedIds([]);
+      setManualIds([]);
+      onImported(created);
+      onOpenChange(false);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const connected = !!status?.connected;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[860px]">
+      <DialogContent className="max-w-[880px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <NotionMark className="size-5 text-xs" /> Import requirements from Notion
           </DialogTitle>
           <DialogDescription>
-            Connected through the Notion MCP server. Veriqa reads pages you select and keeps them in sync. It never writes to Notion.
+            Veriqa reads pages you share with your Notion integration, converts blocks to Markdown, and keeps source links for re-syncing.
           </DialogDescription>
         </DialogHeader>
 
-        {!connected ? (
+        {statusLoading && !status ? (
+          <div className="space-y-3 p-6">
+            <Skeleton className="h-10 w-2/3" />
+            <Skeleton className="h-36 w-full" />
+          </div>
+        ) : !connected ? (
           <div className="grid gap-5 p-6 md:grid-cols-[1fr_260px]">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-lg border border-border-strong bg-elevated"><Plug className="size-4" /></span>
+                <span className="flex size-10 items-center justify-center rounded-lg border border-border-strong bg-elevated">
+                  <Plug className="size-4" />
+                </span>
                 <div>
                   <div className="text-sm font-semibold">Connect your Notion workspace</div>
-                  <div className="text-xs text-muted-foreground">Authorize once; every QA member in Aurora Labs can import.</div>
-                </div>
-              </div>
-              <div className="grid gap-1.5">
-                <Label>MCP server</Label>
-                <div className="flex gap-2">
-                  <Input value="https://mcp.notion.com/mcp" readOnly tabIndex={-1} className="font-mono text-xs" />
-                  <Select defaultValue="oauth">
-                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="oauth">OAuth (recommended)</SelectItem>
-                      <SelectItem value="token">Integration token</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              {connecting > 0 ? (
-                <div className="space-y-2 rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2 text-xs">
-                    <Loader2 className="size-3.5 animate-spin text-ai" />
-                    {connecting < 40 ? "Opening Notion authorization…" : connecting < 80 ? "Exchanging token with MCP server…" : "Listing teamspaces & databases…"}
+                  <div className="text-xs text-muted-foreground">
+                    Authorize once per Veriqa workspace; members can browse & import shared spec pages.
                   </div>
-                  <Progress value={connecting} className="h-1" indicatorClassName="bg-ai" />
                 </div>
+              </div>
+
+              {canManageConnection ? (
+                <>
+                  {status?.oauthEnabled && (
+                    <div className="rounded-lg border border-border bg-elevated/40 p-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="text-xs text-muted-foreground">
+                          Authorize directly with Notion OAuth
+                        </div>
+                        <Button type="button" size="sm" onClick={() => void connectOAuth()} disabled={connecting}>
+                          <NotionMark className="bg-background text-foreground" /> Connect via OAuth
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  <form onSubmit={(e) => void connectToken(e)} className="space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <Label htmlFor="notion-token-input">Notion Integration Token</Label>
+                      <a
+                        href="https://www.notion.so/profile/integrations"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                      >
+                        Open Notion integrations <ExternalLink className="size-3" />
+                      </a>
+                    </div>
+                    <Input
+                      id="notion-token-input"
+                      type="password"
+                      value={tokenInput}
+                      onChange={(e) => {
+                        setTokenInput(e.target.value);
+                        setError("");
+                      }}
+                      placeholder="ntn_... or secret_..."
+                      required
+                    />
+                    <p className="text-2xs text-muted-foreground">
+                      In Notion, create an internal integration, copy its secret, and click <strong>Connections → Add connection</strong> on the spec pages you want Veriqa to read.
+                    </p>
+                    {error && <p className="text-xs text-fail">{error}</p>}
+                    <Button type="submit" disabled={connecting || !tokenInput.trim()}>
+                      {connecting ? <Loader2 className="size-4 animate-spin" /> : <NotionMark className="bg-background text-foreground" />}
+                      {connecting ? "Verifying token…" : "Connect Notion"}
+                    </Button>
+                  </form>
+                </>
               ) : (
-                <Button onClick={connect}>
-                  <NotionMark className="bg-background text-foreground" /> Connect Notion
-                </Button>
+                <div className="rounded-lg border border-border bg-elevated/40 p-4 text-xs text-muted-foreground">
+                  Ask a workspace <strong>Admin</strong> or <strong>Owner</strong> to connect Notion in{" "}
+                  <strong>Settings → Workspace → Integrations</strong>.
+                </div>
               )}
-              <p className="text-2xs text-faint">Prototype: the connection is simulated. No data leaves this page.</p>
             </div>
+
             <div className="space-y-2 rounded-md border border-border bg-elevated/30 p-4">
-              <div className="flex items-center gap-1.5 text-xs font-medium"><ShieldCheck className="size-3.5 text-pass" /> Requested access</div>
-              {["Read pages you share with Veriqa", "Read databases and their properties", "Watch page changes (for sync)", "No write or delete access"].map((t) => (
-                <div key={t} className="flex items-start gap-2 text-xs text-muted-foreground"><Check className="mt-0.5 size-3 shrink-0 text-foreground" />{t}</div>
+              <div className="flex items-center gap-1.5 text-xs font-medium">
+                <ShieldCheck className="size-3.5 text-pass" /> Requested access
+              </div>
+              {[
+                "Read pages you share with the integration",
+                "Read database rows and properties",
+                "Check last-edited timestamps for sync",
+                "Never modifies or deletes Notion pages",
+              ].map((t) => (
+                <div key={t} className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <Check className="mt-0.5 size-3 shrink-0 text-foreground" />
+                  {t}
+                </div>
               ))}
             </div>
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 text-pass"><span className="size-1.5 rounded-full bg-pass" /> Connected</span>
-              <span className="text-muted-foreground">Aurora Labs workspace · via MCP · 4 tools available</span>
-              <Button size="xs" variant="ghost" className="ml-auto" onClick={() => onConnectedChange(false)}><Unplug /> Disconnect</Button>
-            </div>
-            <div className="grid md:grid-cols-[1fr_300px]">
-              <div className="border-b border-border md:border-b-0 md:border-r">
-                <div className="flex gap-2 p-3">
-                  <SearchInput value={q} onChange={setQ} placeholder="Search Notion pages…" className="flex-1" />
-                  <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ready">DB status: Ready for QA</SelectItem>
-                      <SelectItem value="all">DB status: Any</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="h-[300px] overflow-y-auto px-2 pb-2">
-                  {tree.map((n) => renderNode(n, 0))}
-                </div>
-              </div>
-              <div className="flex flex-col p-4">
-                {focused ? (
-                  <>
-                    <div className="text-2xs text-faint">{focused.path}</div>
-                    <div className="mt-0.5 text-sm font-semibold">{focused.title}</div>
-                    <div className="mt-1 text-2xs text-muted-foreground">Edited {focused.edited} by {focused.editor}</div>
-                    <p className="mt-3 line-clamp-5 rounded-md border border-border bg-background p-3 font-serif text-xs leading-5 text-muted-foreground">{focused.excerpt}</p>
-                    <div className="ai-dashed mt-3 rounded-md p-2.5 text-xs">
-                      <div className="flex items-center gap-1.5 font-medium text-ai"><Sparkles className="size-3" /> AI pre-scan</div>
-                      <div className="mt-1 text-muted-foreground">~{focused.criteria} acceptance criteria detected · 1 table · 2 linked Figma frames</div>
-                    </div>
-                    {focused.imported && <div className="mt-3 text-xs text-muted-foreground">Already imported as REQ-244 and kept in sync.</div>}
-                  </>
-                ) : (
-                  <div className="m-auto text-xs text-muted-foreground">Select a page to preview</div>
+              <span className="inline-flex items-center gap-1.5 text-pass">
+                <span className="size-1.5 rounded-full bg-pass" /> Connected
+              </span>
+              <span className="font-medium text-foreground">{status?.connection?.notionWorkspaceName}</span>
+              <span className="font-mono text-2xs text-faint">••••{status?.connection?.tokenLast4}</span>
+              <div className="ml-auto flex items-center gap-1.5">
+                <Button size="xs" variant="ghost" onClick={() => void loadPages(q)} disabled={pagesLoading}>
+                  <RefreshCw className={cn("size-3", pagesLoading && "animate-spin")} /> Refresh
+                </Button>
+                {canManageConnection && (
+                  <Button size="xs" variant="ghost" onClick={() => void disconnect()} disabled={connecting}>
+                    <Unplug className="size-3" /> Disconnect
+                  </Button>
                 )}
               </div>
             </div>
-            <div className="grid gap-3 border-t border-border px-5 py-4 sm:grid-cols-3">
+
+            <div className="grid md:grid-cols-[1fr_320px]">
+              {/* Left: Search + Page list + Direct URL */}
+              <div className="border-b border-border md:border-b-0 md:border-r">
+                <div className="space-y-2 border-b border-border p-3">
+                  <SearchInput value={q} onChange={setQ} placeholder="Search shared Notion pages…" />
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={directUrl}
+                      onChange={(e) => setDirectUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addDirectUrl();
+                        }
+                      }}
+                      placeholder="Or paste Notion page URL / ID…"
+                      className="h-8 text-xs"
+                    />
+                    <Button type="button" size="xs" variant="secondary" onClick={addDirectUrl} disabled={!directUrl.trim()}>
+                      <Link2 className="size-3" /> Add
+                    </Button>
+                  </div>
+                  {manualIds.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {manualIds.map((id) => (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-2xs font-medium text-primary"
+                        >
+                          <span className="max-w-[180px] truncate">{id}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${id}`}
+                            onClick={() => setManualIds((prev) => prev.filter((x) => x !== id))}
+                            className="hover:text-foreground"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="h-[290px] overflow-y-auto p-2">
+                  {pagesLoading ? (
+                    <div className="space-y-1.5 p-1">
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <Skeleton key={i} className="h-11 rounded-md" />
+                      ))}
+                    </div>
+                  ) : pages.length === 0 ? (
+                    <div className="flex h-full flex-col items-center justify-center p-6 text-center text-xs text-muted-foreground">
+                      <p className="font-medium text-foreground">No Notion pages found</p>
+                      <p className="mt-1 max-w-xs">
+                        Make sure you shared the pages with your Notion integration (Connections → Add connection), or paste a page URL above.
+                      </p>
+                    </div>
+                  ) : (
+                    <ul className="space-y-1">
+                      {pages.map((p) => {
+                        const already = !!p.importedRequirementCode;
+                        const checked = selectedIds.includes(p.id);
+                        return (
+                          <li
+                            key={p.id}
+                            onClick={() => setFocusedId(p.id)}
+                            className={cn(
+                              "flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition",
+                              focusedId === p.id ? "bg-hover" : "hover:bg-hover/60",
+                            )}
+                          >
+                            <span onClick={(e) => e.stopPropagation()} className="flex">
+                              <Checkbox
+                                checked={already || checked}
+                                disabled={already}
+                                onCheckedChange={(v) => {
+                                  setError("");
+                                  setSelectedIds((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)));
+                                }}
+                                aria-label={`Select ${p.title}`}
+                              />
+                            </span>
+                            {p.kind === "row" ? (
+                              <Database className="size-3.5 shrink-0 text-faint" />
+                            ) : (
+                              <FileText className="size-3.5 shrink-0 text-faint" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className={cn("truncate text-xs font-medium", already && "text-muted-foreground")}>
+                                {p.title}
+                              </div>
+                              <div className="truncate text-2xs text-faint">
+                                {p.path} · {timeAgo(p.lastEditedTime)}
+                              </div>
+                            </div>
+                            {p.status && !already && (
+                              <span className="shrink-0 rounded-md bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground">
+                                {p.status}
+                              </span>
+                            )}
+                            {already && (
+                              <span className="shrink-0 rounded-full bg-pass/10 px-2 py-0.5 font-mono text-2xs text-pass">
+                                {p.importedRequirementCode}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+
+              {/* Right: Live Page Preview */}
+              <div className="flex flex-col p-4">
+                {previewLoading ? (
+                  <div className="space-y-2.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="h-32 w-full rounded-md" />
+                  </div>
+                ) : preview ? (
+                  <>
+                    <div className="text-2xs text-faint">{preview.path}</div>
+                    <div className="mt-0.5 flex items-start justify-between gap-2">
+                      <div className="text-sm font-semibold text-foreground">{preview.title}</div>
+                      <a
+                        href={preview.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Open in Notion"
+                        className="shrink-0 text-muted-foreground hover:text-primary"
+                      >
+                        <ExternalLink className="size-3.5" />
+                      </a>
+                    </div>
+                    <div className="mt-1 text-2xs text-muted-foreground">
+                      Edited {timeAgo(preview.lastEditedTime)} · {preview.charCount.toLocaleString()} chars
+                    </div>
+                    <pre className="mt-3 max-h-[170px] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
+                      {preview.excerpt || "(Empty page body)"}
+                    </pre>
+                    <div className="ai-dashed mt-3 rounded-md p-2.5 text-xs">
+                      <div className="flex items-center gap-1.5 font-medium text-ai">
+                        <Sparkles className="size-3" /> Ready for extraction
+                      </div>
+                      <div className="mt-0.5 text-2xs text-muted-foreground">
+                        Blocks converted to Markdown cleanly for AI criteria & risk analysis.
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="m-auto text-center text-xs text-muted-foreground">
+                    Select a Notion page on the left to preview its extracted content.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-3 border-t border-border px-5 py-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label>Import into project</Label>
-                <Select value={project} onValueChange={setProject}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                <Select value={targetProject} onValueChange={setTargetProject}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.name} ({p.key})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
               <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-md border border-border px-3 py-1.5">
-                <span><span className="block text-xs font-medium">Analyze with AI</span><span className="block text-2xs text-faint">Right after import</span></span>
-                <Switch checked={analyze} onCheckedChange={setAnalyze} />
-              </label>
-              <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-md border border-border px-3 py-1.5">
-                <span><span className="flex items-center gap-1 text-xs font-medium"><RefreshCw className="size-3" /> Keep in sync</span><span className="block text-2xs text-faint">Flag tests when page changes</span></span>
-                <Switch checked={sync} onCheckedChange={setSync} />
+                <span>
+                  <span className="block text-xs font-medium">Analyze with AI</span>
+                  <span className="block text-2xs text-faint">
+                    {canAnalyze ? "Extract criteria right after import" : "AI is currently off"}
+                  </span>
+                </span>
+                <Switch checked={canAnalyze && analyze} disabled={!canAnalyze} onCheckedChange={setAnalyze} />
               </label>
             </div>
           </>
@@ -290,20 +568,20 @@ export function NotionImportDialog({
         <DialogFooter>
           {connected && (
             <span className="mr-auto text-xs text-muted-foreground">
-              {error ? <span className="text-fail">{error}</span> : `${selected.length} page${selected.length === 1 ? "" : "s"} selected`}
+              {error ? (
+                <span className="text-fail">{error}</span>
+              ) : (
+                `${totalSelectedCount} page${totalSelectedCount === 1 ? "" : "s"} selected`
+              )}
             </span>
           )}
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           {connected && (
-            <Button
-              onClick={() => {
-                if (!selected.length) { setError("Select at least one page to import."); return; }
-                onImport(selected, { projectId: project, analyze, sync });
-                onOpenChange(false);
-                setSel([]);
-              }}
-            >
-              Import {selected.length || ""} <ArrowRight />
+            <Button onClick={() => void handleImport()} disabled={importing || totalSelectedCount === 0}>
+              {importing ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+              {importing ? "Importing…" : `Import ${totalSelectedCount || ""}`}
             </Button>
           )}
         </DialogFooter>

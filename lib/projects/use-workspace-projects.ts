@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { errorMessage } from "@/lib/api/client";
-import { projectsApi, type ApiEnvironment, type ApiProject } from "@/lib/api/endpoints";
+import { type ApiEnvironment, type ApiProject, projectsApi } from "@/lib/api/projects.api";
 import { useSession } from "@/lib/session";
 import type { Environment } from "@/lib/types";
 

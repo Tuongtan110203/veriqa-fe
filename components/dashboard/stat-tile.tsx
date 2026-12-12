@@ -18,14 +18,14 @@ export function StatTile({
   label: string;
   value: string;
   unit?: string;
-  delta: number;
+  delta?: number;
   deltaLabel?: string;
   goodWhen?: "up" | "down";
-  trend: number[];
+  trend?: number[];
   icon: React.ReactNode;
   loading?: boolean;
 }) {
-  const up = delta >= 0;
+  const up = (delta ?? 0) >= 0;
   const good = goodWhen === "up" ? up : !up;
   return (
     <div className="group relative flex flex-col justify-between gap-3 bg-surface p-4 transition-colors hover:bg-elevated/40">
@@ -47,16 +47,20 @@ export function StatTile({
               {value}
               {unit && <span className="ml-0.5 text-base font-medium text-muted-foreground">{unit}</span>}
             </div>
-            <Sparkline data={trend} width={64} color={good ? "var(--pass)" : "var(--fail)"} />
+            {trend && trend.length > 1 && <Sparkline data={trend} width={64} color={good ? "var(--pass)" : "var(--fail)"} />}
           </div>
-          <div className="mt-2 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs">
-            <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-medium", good ? "text-pass" : "text-fail")}>
-              {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
-              {Math.abs(delta)}
-              {label.includes("Rate") ? " pts" : "%"}
-            </span>
-            <span className="truncate text-faint">{deltaLabel}</span>
-          </div>
+          {delta !== undefined ? (
+            <div className="mt-2 flex min-w-0 items-center gap-1 whitespace-nowrap text-xs">
+              <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-medium", good ? "text-pass" : "text-fail")}>
+                {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
+                {Math.abs(delta)}
+                {label.includes("Rate") ? " pts" : "%"}
+              </span>
+              <span className="truncate text-faint">{deltaLabel}</span>
+            </div>
+          ) : (
+            <div className="mt-2 truncate text-xs text-faint">{deltaLabel}</div>
+          )}
         </div>
       )}
     </div>

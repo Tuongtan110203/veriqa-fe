@@ -1,385 +1,553 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  FileCode2,
-  GitBranch,
-  GitPullRequest,
-  Loader2,
-  Play,
-  Sparkles,
-  Timer,
-  XCircle,
-  Layers,
-  ListChecks,
-} from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ExternalLink, FileCode2, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/controls";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, PageHeader, Th } from "@/components/shared/primitives";
-import { ResultIcon } from "@/components/shared/status";
-import { LogoMark } from "@/components/shared/logo";
-import type { TestResult } from "@/lib/types";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { useAiStatus } from "@/lib/ai/use-ai-status";
+import { errorMessage, isApiError } from "@/lib/api/client";
+import { pullRequestsApi, type ImpactedTest as PrAnalysisTest, type PrChange, type PrDetail, type PrList, type PrListItem, type RiskLevel } from "@/lib/api/pull-requests.api";
+import { atLeast, useSession } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-type Level = "Low" | "Medium" | "High";
-type PR = {
-  id: number;
-  title: string;
-  branch: string;
-  author: string;
-  project: string;
-  add: number;
-  del: number;
-  risk: number;
-  level: Level;
-  selected: number;
-  total: number;
-  duration: [string, string, number];
-  checks: "running" | "passed" | "failed";
-  updated: string;
-  files: { path: string; add: number; del: number; areas: string[]; covered: boolean }[];
-  areas: { id: string; label: string; tests: number }[];
-  factors: { label: string; weight: number }[];
-  tests: { id: string; title: string; area: string; reason: string; kind: "Direct" | "Indirect"; last: TestResult }[];
+const RISK: Record<RiskLevel, { label: string; cls: string; bar: string }> = {
+  low: { label: "Low risk", cls: "border-pass/30 text-pass", bar: "bg-pass" },
+  medium: { label: "Medium risk", cls: "border-flaky/40 text-flaky", bar: "bg-flaky" },
+  high: { label: "High risk", cls: "border-fail/40 text-fail", bar: "bg-fail" },
 };
+const duration = (ms: number | null) => (ms === null ? null : ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.round(ms / 60_000)} min`);
 
-const PRS: PR[] = [
-  {
-    id: 1185, title: "fix: surface risk step-up errors on payment confirm", branch: "fix/otp-step-up", author: "Bao Tran", project: "VinaPay Wallet",
-    add: 86, del: 12, risk: 72, level: "High", selected: 38, total: 1032, duration: ["4m 10s", "54m", 92], checks: "running", updated: "8 min ago",
-    files: [
-      { path: "src/payments/PaymentConfirm.tsx", add: 41, del: 6, areas: ["confirm", "otp"], covered: true },
-      { path: "src/payments/api/riskClient.ts", add: 28, del: 4, areas: ["risk"], covered: false },
-      { path: "src/payments/components/PaymentError.tsx", add: 12, del: 0, areas: ["confirm"], covered: false },
-      { path: "src/i18n/vi/payments.json", add: 4, del: 2, areas: ["copy"], covered: true },
-      { path: "src/i18n/en/payments.json", add: 1, del: 0, areas: ["copy"], covered: true },
-    ],
-    areas: [
-      { id: "confirm", label: "Payment confirm flow", tests: 18 },
-      { id: "otp", label: "OTP step-up", tests: 9 },
-      { id: "risk", label: "POST /risk/step-up", tests: 6 },
-      { id: "copy", label: "Payment copy (VI/EN)", tests: 5 },
-    ],
-    factors: [
-      { label: "Touches a critical path (Payments)", weight: 30 },
-      { label: "riskClient.ts has no direct test coverage", weight: 15 },
-      { label: "PaymentConfirm.tsx failed in 18% of runs (30d)", weight: 12 },
-      { label: "Related to open failure FA-318", weight: 10 },
-      { label: "Small diff (98 lines)", weight: -5 },
-    ],
-    tests: [
-      { id: "TC-1043", title: "Require OTP for payments above 10,000,000 VND", area: "otp", reason: "Exercises PaymentConfirm → riskClient.stepUp()", kind: "Direct", last: "Failed" },
-      { id: "TC-1042", title: "Pay merchant via valid VietQR code", area: "confirm", reason: "Renders PaymentConfirm", kind: "Direct", last: "Passed" },
-      { id: "TC-1044", title: "Show top-up shortcut on insufficient balance", area: "confirm", reason: "Shares PaymentError component", kind: "Direct", last: "Passed" },
-      { id: "TC-1047", title: "E-receipt rendered within 3 seconds", area: "confirm", reason: "Downstream of confirm step", kind: "Indirect", last: "Flaky" },
-      { id: "TC-5020", title: "Payment initiation idempotency key", area: "risk", reason: "Calls the same risk API contract", kind: "Indirect", last: "Passed" },
-      { id: "TC-1051", title: "Push notification after successful payment", area: "copy", reason: "Uses payments.json strings", kind: "Indirect", last: "Passed" },
-    ],
-  },
-  {
-    id: 1182, title: "feat: voucher stacking caps", branch: "feat/voucher-caps", author: "David Miller", project: "ShopNow Checkout",
-    add: 412, del: 58, risk: 58, level: "Medium", selected: 64, total: 610, duration: ["6m 30s", "31m", 79], checks: "passed", updated: "1 h ago",
-    files: [
-      { path: "src/checkout/vouchers/stacking.ts", add: 210, del: 30, areas: ["voucher"], covered: true },
-      { path: "src/checkout/Summary.tsx", add: 120, del: 20, areas: ["summary"], covered: true },
-      { path: "src/checkout/api/quote.ts", add: 82, del: 8, areas: ["quote"], covered: true },
-    ],
-    areas: [
-      { id: "voucher", label: "Voucher rules", tests: 28 },
-      { id: "summary", label: "Order summary", tests: 22 },
-      { id: "quote", label: "POST /checkout/quote", tests: 14 },
-    ],
-    factors: [
-      { label: "Large diff (470 lines)", weight: 20 },
-      { label: "Pricing logic — revenue impact", weight: 25 },
-      { label: "All changed files covered by tests", weight: -10 },
-    ],
-    tests: [
-      { id: "TC-2210", title: "Apply platform + shop voucher together", area: "voucher", reason: "Covers stacking.ts", kind: "Direct", last: "Passed" },
-      { id: "TC-2211", title: "Reject second platform voucher", area: "voucher", reason: "Covers stacking.ts", kind: "Direct", last: "Passed" },
-      { id: "TC-2215", title: "Order total never below 1,000 VND", area: "summary", reason: "Renders Summary.tsx", kind: "Direct", last: "Passed" },
-    ],
-  },
-  {
-    id: 1179, title: "refactor: extract payment-service client", branch: "refactor/payment-client", author: "Linh Nguyen", project: "VinaPay Wallet",
-    add: 1204, del: 987, risk: 86, level: "High", selected: 212, total: 1032, duration: ["14m", "54m", 74], checks: "failed", updated: "Yesterday",
-    files: [
-      { path: "packages/payment-client/src/index.ts", add: 640, del: 0, areas: ["client"], covered: false },
-      { path: "src/payments/**/*.ts (27 files)", add: 564, del: 987, areas: ["client", "confirm"], covered: true },
-    ],
-    areas: [
-      { id: "client", label: "Payment client (all calls)", tests: 160 },
-      { id: "confirm", label: "Payment confirm flow", tests: 52 },
-    ],
-    factors: [
-      { label: "Very large diff (2,191 lines)", weight: 30 },
-      { label: "New package without tests", weight: 20 },
-      { label: "Touches every payment call", weight: 30 },
-    ],
-    tests: [{ id: "TC-1071", title: "P2P transfer to saved contact", area: "client", reason: "Uses payment client", kind: "Direct", last: "Failed" }],
-  },
-  {
-    id: 1190, title: "chore: bump date-fns to 4.1", branch: "deps/date-fns-4.1", author: "deps-bot", project: "VinaPay Wallet",
-    add: 8, del: 8, risk: 12, level: "Low", selected: 9, total: 1032, duration: ["1m 05s", "54m", 98], checks: "passed", updated: "3 h ago",
-    files: [{ path: "package.json", add: 4, del: 4, areas: ["dates"], covered: true }, { path: "pnpm-lock.yaml", add: 4, del: 4, areas: ["dates"], covered: true }],
-    areas: [{ id: "dates", label: "Date formatting", tests: 9 }],
-    factors: [{ label: "Minor version bump", weight: 5 }, { label: "Used in history & receipts", weight: 7 }],
-    tests: [{ id: "TC-1078", title: "Transaction history filters by date range", area: "dates", reason: "Formats dates with date-fns", kind: "Direct", last: "Not run" }],
-  },
-];
-
-const levelStyle: Record<Level, string> = {
-  High: "border-fail/30 bg-fail/10 text-fail",
-  Medium: "border-flaky/30 bg-flaky/10 text-flaky",
-  Low: "border-pass/30 bg-pass/10 text-pass",
-};
-
-function ChecksIcon({ s }: { s: PR["checks"] }) {
-  if (s === "running") return <Loader2 className="size-4 animate-spin text-run" aria-label="Checks running" />;
-  if (s === "passed") return <CheckCircle2 className="size-4 text-pass" aria-label="Checks passed" />;
-  return <XCircle className="size-4 text-fail" aria-label="Checks failed" />;
-}
+const RiskPill = ({ level, score }: { level: RiskLevel; score: number }) => (
+  <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-2xs", RISK[level].cls)}>
+    {t(RISK[level].label)} · {score}
+  </span>
+);
 
 export function PrImpactView() {
   const router = useRouter();
-  const [activeId, setActiveId] = React.useState(PRS[0].id);
-  const [hoverArea, setHoverArea] = React.useState<string | null>(null);
-  const [mode, setMode] = React.useState("smart");
-  const pr = PRS.find((p) => p.id === activeId)!;
-  const [picked, setPicked] = React.useState<string[]>(pr.tests.map((t) => t.id));
-  React.useEffect(() => setPicked(pr.tests.map((t) => t.id)), [pr]);
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { workspace } = useSession();
+  const canEdit = atLeast(workspace?.role, "member");
+  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const projectId = project?.id ?? null;
+  const ai = useAiStatus();
 
-  const count = mode === "smart" ? pr.selected : mode === "smoke" ? pr.selected + 52 : pr.total;
-  const gaps = pr.files.filter((f) => !f.covered);
-  const hl = (areas: string[]) => hoverArea !== null && areas.includes(hoverArea);
+  const [list, setList] = React.useState<PrList | null>(null);
+  const [activeId, setActiveId] = React.useState<string | null>(params.get("pr"));
+  const [pr, setPr] = React.useState<PrDetail | null>(null);
+  const [busy, setBusy] = React.useState("");
+  const [running, setRunning] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    if (!projectId) return;
+    try {
+      const res = await pullRequestsApi.list(projectId);
+      setList(res);
+      setActiveId((cur) => (cur && res.items.some((p) => p.id === cur) ? cur : (res.items[0]?.id ?? null)));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }, [projectId]);
+  React.useEffect(() => {
+    setList(null);
+    setPr(null);
+    void load();
+  }, [load]);
+
+  React.useEffect(() => {
+    setPr(null);
+    if (!projectId || !activeId) return;
+    let stale = false;
+    pullRequestsApi.get(projectId, activeId).then((d) => !stale && setPr(d)).catch(() => undefined);
+    return () => {
+      stale = true;
+    };
+  }, [projectId, activeId]);
+
+  /** Runs one action; the pull request and its row in the list are replaced by what comes back. */
+  const act = async (name: string, work: () => Promise<PrDetail>) => {
+    setBusy(name);
+    try {
+      const next = await work();
+      setPr(next);
+      setList((l) =>
+        l && l.connected
+          ? { ...l, items: l.items.map((p) => (p.id === next.id ? { ...p, state: next.state, analysis: next.analysis && { riskScore: next.analysis.riskScore, riskLevel: next.analysis.riskLevel, selectedTests: next.analysis.selectedTests, totalTests: next.analysis.totalTests, outdated: next.analysis.outdated } } : p)) }
+          : l,
+      );
+      return next;
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const sync = async () => {
+    setBusy("sync");
+    try {
+      setList(await pullRequestsApi.sync(projectId!));
+      toast.success(t("Pull requests are up to date"));
+      await load();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const run = async () => {
+    setBusy("run");
+    try {
+      const r = await pullRequestsApi.run(projectId!, pr!.id);
+      toast.success(t("Started on GitHub CI"), {
+        description: r.testsWithoutScript ? t("{n} affected tests have no script and are not included.", { n: r.testsWithoutScript }) : undefined,
+        action: { label: t("Open"), onClick: () => router.push(`/executions/${r.runId}?project=${projectId}`) },
+      });
+    } catch (e) {
+      if (isApiError(e, "PR_NO_SCRIPTS")) toast.error(errorMessage(e), { action: { label: t("Automation Scripts"), onClick: () => router.push(`/automation?project=${projectId}`) } });
+      else toast.error(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const a = pr?.analysis ?? null;
+  const likely = a?.tests ?? [];
+  const connected = list?.connected === true;
 
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-1.5 rounded-sm bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai"><Sparkles className="size-3" /> Test Impact Analysis</span>}
-        title="Pull Request Impact"
-        description="Veriqa reads each PR diff, maps changed code to the tests that exercise it, and runs only what matters — with a risk score for reviewers."
-        actions={<Button variant="secondary" onClick={() => router.push("/settings?tab=api")}><GitBranch /> Connect repository</Button>}
+        title={t("PR Impact Analysis")}
+        description={t("What each pull request may break, which tests to run, and where tests are missing.")}
+        actions={
+          <>
+            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project}>
+              <SelectTrigger className="w-[220px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
+              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+            </Select>
+            {canEdit && connected && (
+              <Button onClick={() => void sync()} disabled={busy === "sync"}>
+                {busy === "sync" ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("Sync pull requests")}
+              </Button>
+            )}
+          </>
+        }
       />
 
-      {/* PR list */}
-      <div className="mb-5 grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
-        {PRS.map((p) => (
-          <button
-            key={p.id}
-            onClick={() => setActiveId(p.id)}
-            aria-pressed={activeId === p.id}
-            className={cn("rounded-lg border bg-surface p-4 text-left transition-colors", activeId === p.id ? "border-primary ring-1 ring-primary/40" : "border-border hover:border-border-strong")}
-          >
-            <div className="flex items-center gap-2">
-              <GitPullRequest className="size-4 text-pass" />
-              <span className="font-mono text-xs text-muted-foreground">#{p.id}</span>
-              <span className={cn("ml-auto inline-flex h-6 items-center rounded-md border px-2 text-xs font-semibold", levelStyle[p.level])}>Risk {p.risk}</span>
-            </div>
-            <div className="mt-2 line-clamp-2 text-sm font-medium leading-5">{p.title}</div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <Avatar name={p.author} size={18} />
-              <span className="truncate">{p.author}</span>
-              <span className="ml-auto inline-flex items-center gap-1.5"><ChecksIcon s={p.checks} /> <span className="tabular">{p.selected}</span>/<span className="tabular">{p.total.toLocaleString()}</span> tests</span>
-            </div>
-          </button>
-        ))}
-      </div>
-
-      {/* Detail header */}
-      <section className="mb-4 rounded-lg border border-border bg-surface p-5">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="font-mono">#{pr.id}</span><span className="text-faint">·</span>{pr.project}<span className="text-faint">·</span>
-              <span className="inline-flex items-center gap-1 font-mono"><GitBranch className="size-3.5" />{pr.branch} → main</span><span className="text-faint">·</span>
-              <span className="text-pass">+{pr.add}</span><span className="text-fail">−{pr.del}</span><span className="text-faint">·</span>updated {pr.updated}
-            </div>
-            <h2 className="mt-1 text-lg font-semibold">{pr.title}</h2>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="ghost" onClick={() => toast("Opens the PR on GitHub", { description: `aurora/vinapay#${pr.id}` })}><ExternalLink /> View on GitHub</Button>
-            <Button onClick={() => toast.success(`Queued ${count.toLocaleString()} tests for #${pr.id}`, { description: `RUN-2483 · Staging · est. ${mode === "full" ? pr.duration[1] : pr.duration[0]}`, action: { label: "View", onClick: () => router.push("/executions") } })}>
-              <Play /> Run {count.toLocaleString()} tests
-            </Button>
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-md border border-border p-3">
-            <div className="text-xs text-muted-foreground">Risk score</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="tabular text-2xl font-semibold">{pr.risk}</span>
-              <span className={cn("rounded-md border px-1.5 text-xs font-medium", levelStyle[pr.level])}>{pr.level}</span>
-            </div>
-            <div className="mt-2 flex h-1.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
-              <span className="bg-pass" style={{ width: "33%", opacity: pr.risk > 0 ? 1 : 0.2 }} />
-              <span className="bg-flaky" style={{ width: "33%", opacity: pr.risk > 33 ? 1 : 0.2 }} />
-              <span className="bg-fail" style={{ width: "34%", opacity: pr.risk > 66 ? 1 : 0.2 }} />
-            </div>
-          </div>
-          <div className="rounded-md border border-border p-3">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><ListChecks className="size-4" /> Tests selected</div>
-            <div className="mt-1 text-2xl font-semibold"><span className="tabular">{pr.selected}</span><span className="text-base font-normal text-faint"> / {pr.total.toLocaleString()}</span></div>
-            <div className="text-2xs text-faint">{((pr.selected / pr.total) * 100).toFixed(1)}% of the suite</div>
-          </div>
-          <div className="rounded-md border border-border p-3">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><Timer className="size-4" /> Estimated run time</div>
-            <div className="mt-1 text-2xl font-semibold"><span className="tabular">{pr.duration[0]}</span></div>
-            <div className="text-2xs text-pass">−{pr.duration[2]}% vs full suite ({pr.duration[1]})</div>
-          </div>
-          <div className="rounded-md border border-border p-3">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><AlertTriangle className="size-4" /> Coverage gaps</div>
-            <div className={cn("mt-1 text-2xl font-semibold", gaps.length ? "text-flaky" : "text-pass")}>{gaps.length}</div>
-            <div className="text-2xs text-faint">{gaps.length ? "changed files without tests" : "every changed file is tested"}</div>
-          </div>
-        </div>
-      </section>
-
-      <div className="mb-4 grid gap-4 2xl:grid-cols-[1.5fr_1fr]">
-        {/* Impact map */}
-        <section className="rounded-lg border border-border bg-surface">
-          <header className="flex items-center justify-between border-b border-border px-4 py-3">
-            <h3 className="text-sm font-semibold">Impact map</h3>
-            <span className="text-xs text-muted-foreground">Hover an area to trace files → tests</span>
-          </header>
-          <div className="grid gap-3 p-4 md:grid-cols-[1.3fr_auto_1fr_auto_0.8fr] md:items-center">
-            <div className="space-y-1.5">
-              <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-faint">Changed files</div>
-              {pr.files.map((f) => (
-                <div key={f.path} className={cn("flex items-center gap-2 rounded-md border px-2.5 py-2 text-xs transition-colors", hl(f.areas) ? "border-primary bg-primary/10" : "border-border")}>
-                  <FileCode2 className="size-4 shrink-0 text-faint" />
-                  <span className="min-w-0 flex-1 truncate font-mono" title={f.path}>{f.path}</span>
-                  {!f.covered && <AlertTriangle className="size-3.5 shrink-0 text-flaky" aria-label="No tests cover this file" />}
-                  <span className="shrink-0 font-mono text-pass">+{f.add}</span>
-                </div>
-              ))}
-            </div>
-            <ArrowRight className="mx-auto hidden size-4 text-faint md:block" aria-hidden />
-            <div className="space-y-1.5">
-              <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-faint">Affected areas</div>
-              {pr.areas.map((a) => (
-                <div
-                  key={a.id}
-                  onMouseEnter={() => setHoverArea(a.id)}
-                  onMouseLeave={() => setHoverArea(null)}
-                  onFocus={() => setHoverArea(a.id)}
-                  onBlur={() => setHoverArea(null)}
-                  tabIndex={0}
-                  className={cn("flex cursor-default items-center gap-2 rounded-md border px-2.5 py-2 text-sm transition-colors", hoverArea === a.id ? "border-primary bg-primary/10" : "border-border hover:border-border-strong")}
-                >
-                  <Layers className="size-4 text-faint" />
-                  <span className="flex-1">{a.label}</span>
-                </div>
-              ))}
-            </div>
-            <ArrowRight className="mx-auto hidden size-4 text-faint md:block" aria-hidden />
-            <div className="space-y-1.5">
-              <div className="mb-1 text-2xs font-semibold uppercase tracking-wider text-faint">Impacted tests</div>
-              {pr.areas.map((a) => (
-                <div key={a.id} className={cn("flex items-center justify-between rounded-md border px-2.5 py-2 text-sm transition-colors", hoverArea === a.id ? "border-primary bg-primary/10" : "border-border")}>
-                  <span className="text-muted-foreground">tests</span>
-                  <span className="tabular font-semibold">{a.tests}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          {gaps.length > 0 && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-border bg-flaky/5 px-4 py-3 text-sm">
-              <AlertTriangle className="size-4 text-flaky" />
-              <span className="flex-1"><span className="font-mono text-xs">{gaps.map((g) => g.path.split("/").pop()).join(", ")}</span> {gaps.length > 1 ? "have" : "has"} no tests.</span>
-              <Button size="sm" variant="ai" onClick={() => router.push("/test-generator")}><Sparkles /> Generate tests</Button>
-            </div>
-          )}
-        </section>
-
-        {/* Risk factors (AI) + bot comment */}
-        <div className="space-y-4">
-          <section className="ai-dashed rounded-lg p-4">
-            <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-ai"><Sparkles className="size-4" /> Why this risk score · AI estimate</h3>
-            <ul className="space-y-2.5">
-              {pr.factors.map((f) => (
-                <li key={f.label} className="grid grid-cols-[1fr_96px_36px] items-center gap-3 text-sm">
-                  <span>{f.label}</span>
-                  <span className="h-1.5 overflow-hidden rounded-full bg-ai/15"><span className={cn("block h-full rounded-full", f.weight < 0 ? "bg-pass" : "bg-ai")} style={{ width: `${Math.min(100, Math.abs(f.weight) * 3)}%` }} /></span>
-                  <span className={cn("tabular text-right text-xs font-medium", f.weight < 0 ? "text-pass" : "text-ai")}>{f.weight > 0 ? "+" : ""}{f.weight}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="rounded-lg border border-border bg-surface">
-            <header className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-xs text-muted-foreground">
-              <LogoMark className="size-5" />
-              <span className="font-medium text-foreground">veriqa-bot</span> commented on #{pr.id} · preview
-            </header>
-            <div className="space-y-2 p-4 text-sm">
-              <div className="font-semibold">🧪 Veriqa impact analysis</div>
-              <div>Risk <strong>{pr.risk} ({pr.level})</strong> · <strong>{pr.selected}</strong> of {pr.total.toLocaleString()} tests selected · est. {pr.duration[0]}</div>
-              {gaps.length > 0 && <div className="text-flaky">⚠ {gaps.length} changed file{gaps.length > 1 ? "s" : ""} without tests</div>}
-              <div className="flex items-center gap-1.5 text-muted-foreground"><ChecksIcon s={pr.checks} /> Check “Veriqa / impacted-tests” {pr.checks}</div>
+      {!projectsLoading && !projects.length ? (
+        <EmptyState icon={<GitPullRequest />} title={t("Create a project first")} description={t("Pull requests belong to a project.")} />
+      ) : list && !list.connected ? (
+        <EmptyState
+          icon={<GitPullRequest />}
+          title={t("Connect your GitHub repository")}
+          description={t("Veriqa reads the pull requests of the repository you connected for CI.")}
+          action={<Button onClick={() => router.push("/executions")}>{t("Connect CI")}</Button>}
+        />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+          <section className="self-start rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-3 py-2.5 text-xs text-muted-foreground">{list?.connected ? list.repo : t("Loading…")}</div>
+            <div className="max-h-[70vh] overflow-y-auto p-1.5">
+              {!list ? (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
+              ) : !list.items.length ? (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("No open pull requests. Press Sync pull requests to fetch them from GitHub.")}</p>
+              ) : (
+                list.items.map((p: PrListItem) => (
+                  <button key={p.id} onClick={() => setActiveId(p.id)} aria-current={p.id === activeId} className={cn("mb-0.5 w-full rounded-md px-2.5 py-2 text-left", p.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60")}>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-xs text-muted-foreground">#{p.number}</span>
+                      <span className="truncate text-sm font-medium">{p.title}</span>
+                    </div>
+                    <div className="truncate text-2xs text-faint">{p.author} · {p.branch} · {timeAgo(p.updatedAt)}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {p.analysis ? (
+                        <>
+                          <RiskPill level={p.analysis.riskLevel} score={p.analysis.riskScore} />
+                          <span className="text-2xs text-faint">{t("{n} of {total} tests", { n: p.analysis.selectedTests, total: p.analysis.totalTests })}</span>
+                          {p.analysis.outdated && <span className="text-2xs text-warn">{t("New commits")}</span>}
+                        </>
+                      ) : (
+                        <span className="text-2xs text-faint">{t("Not analyzed")}</span>
+                      )}
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
           </section>
-        </div>
-      </div>
 
-      {/* Impacted tests */}
-      <section className="rounded-lg border border-border bg-surface">
-        <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-          <h3 className="text-sm font-semibold">Selected tests</h3>
-          <Tabs value={mode} onValueChange={setMode}>
-            <TabsList variant="segmented">
-              <TabsTrigger value="smart">Smart ({pr.selected})</TabsTrigger>
-              <TabsTrigger value="smoke">Smart + smoke ({pr.selected + 52})</TabsTrigger>
-              <TabsTrigger value="full">Full suite ({pr.total.toLocaleString()})</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <span className="ml-auto text-xs text-muted-foreground">Showing top matches · {picked.length} checked</span>
-        </header>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="border-b border-border">
-              <tr>
-                <th className="w-10 pl-4"><span className="sr-only">Select</span></th>
-                <Th>Test</Th>
-                <Th>Why it&apos;s selected</Th>
-                <Th>Link</Th>
-                <Th>Last result</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {pr.tests.map((t) => (
-                <tr key={t.id} className="border-b border-border last:border-0 hover:bg-hover">
-                  <td className="pl-4">
-                    <Checkbox checked={picked.includes(t.id)} onCheckedChange={(v) => setPicked((xs) => (v ? [...xs, t.id] : xs.filter((x) => x !== t.id)))} aria-label={`Include ${t.id}`} />
-                  </td>
-                  <td className="px-3 py-3">
-                    <button className="text-left" onClick={() => router.push(`/test-cases?open=${t.id}`)}>
-                      <span className="mr-2 font-mono text-xs text-muted-foreground">{t.id}</span>
-                      <span className="font-medium hover:underline">{t.title}</span>
-                    </button>
-                  </td>
-                  <td className="px-3 py-3 text-muted-foreground">{t.reason}</td>
-                  <td className="px-3 py-3">
-                    <span className={cn("inline-flex h-6 items-center rounded-md border px-2 text-xs", t.kind === "Direct" ? "border-primary/40 text-run" : "border-border text-muted-foreground")}>{t.kind}</span>
-                  </td>
-                  <td className="px-3 py-3"><span className="inline-flex items-center gap-1.5 text-xs"><ResultIcon result={t.last} /> {t.last}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <section className="min-w-0">
+            {!pr ? (
+              <p className="py-16 text-center text-sm text-muted-foreground">{list?.items.length ? t("Loading…") : ""}</p>
+            ) : (
+              <div className="grid gap-4">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-4">
+                  <div className="min-w-60 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-sm text-muted-foreground">#{pr.number}</span>
+                      <h2 className="font-semibold">{pr.title}</h2>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {pr.author} · {pr.branch} → {pr.baseBranch} · <span className="text-pass">+{pr.additions}</span> <span className="text-fail">−{pr.deletions}</span> ·{" "}
+                      <a href={pr.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">{t("Open on GitHub")} <ExternalLink className="size-3" /></a>
+                    </p>
+                  </div>
+                  {canEdit && (
+                    <>
+                      <Button size="sm" variant={a ? "secondary" : ai.ready ? "ai" : "default"} disabled={!!busy} onClick={() => void act("analyze", () => pullRequestsApi.analyze(projectId!, pr.id))}>
+                        {busy === "analyze" ? <Loader2 className="animate-spin" /> : ai.ready ? <Sparkles /> : <RefreshCw />} {busy === "analyze" ? t("Reading the changes…") : a ? t("Analyze again") : t("Analyze changes")}
+                      </Button>
+                      {a && (
+                        <>
+                          <Button size="sm" variant="secondary" disabled={!!busy || !likely.length} title={t("Creates a test run with these tests, to execute by hand")} onClick={() => setRunning(true)}>
+                            <Play /> {t("Run {n} tests", { n: likely.length })}
+                          </Button>
+                          {likely.some((x) => x.hasScript) && (
+                            <Button size="sm" variant="secondary" disabled={!!busy} title={t("Runs their Playwright scripts on the pull request branch")} onClick={() => void run()}>
+                              {busy === "run" ? <Loader2 className="animate-spin" /> : <Play />} {t("{n} on GitHub CI", { n: likely.filter((x) => x.hasScript).length })}
+                            </Button>
+                          )}
+                          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void act("comment", () => pullRequestsApi.comment(projectId!, pr.id)).then((n) => n && toast.success(t("Comment written on the pull request")))}>
+                            {busy === "comment" ? <Loader2 className="animate-spin" /> : <MessageSquare />} {a.commentPosted ? t("Update comment") : t("Comment on PR")}
+                          </Button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {!a ? (
+                  <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center text-sm text-muted-foreground">
+                    {t("Not analyzed yet. Veriqa reads the changed files and matches them with your test cases.")}
+                  </div>
+                ) : (
+                  <>
+                    {a.outdated && (
+                      <p className="flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs text-warn"><AlertTriangle className="size-4" /> {t("The pull request has new commits since this analysis. Analyze again.")}</p>
+                    )}
+                    {a.aiStatus !== "done" && (
+                      <p className="flex items-start gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-2 text-xs text-muted-foreground">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                          {t("The AI did not read this change, so the tests below are only a rough match by words.")}
+                          {a.aiNote && <> {a.aiNote}</>}
+                        </span>
+                      </p>
+                    )}
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="rounded-xl border border-border bg-surface p-4">
+                        <div className="flex items-baseline justify-between">
+                          <h3 className="text-sm font-semibold">{t("Risk")}</h3>
+                          <RiskPill level={a.riskLevel} score={a.riskScore} />
+                        </div>
+                        <div className="mt-3 h-2 overflow-hidden rounded-full bg-elevated" role="img" aria-label={t("Risk {n} of 100", { n: a.riskScore })}>
+                          <div className={cn("h-full rounded-full", RISK[a.riskLevel].bar)} style={{ width: `${Math.max(3, a.riskScore)}%` }} />
+                        </div>
+                        <ul className="mt-3 grid gap-1.5 text-sm">
+                          {a.factors.map((f) => (
+                            <li key={f.label} className="flex items-start gap-2">
+                              <span className="flex-1 text-muted-foreground">{f.label}</span>
+                              {f.weight > 0 && <span className="text-xs tabular text-faint">+{f.weight}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-xl border border-border bg-surface p-4">
+                        <h3 className="text-sm font-semibold">{t("Tests to run")}</h3>
+                        <p className="mt-2 text-3xl font-semibold tabular">{a.selectedTests}<span className="text-base font-normal text-muted-foreground"> / {a.totalTests}</span></p>
+                        {duration(a.smartDurationMs) && duration(a.fullDurationMs) && (
+                          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground"><Timer className="size-4" /> {t("about {smart} instead of {full}", { smart: duration(a.smartDurationMs)!, full: duration(a.fullDurationMs)! })}</p>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {a.areas.map((x) => <span key={x.id} className="rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground">{x.label} · {x.tests}</span>)}
+                        </div>
+                        <p className="mt-3 text-2xs text-faint">
+                          {a.aiStatus === "done"
+                            ? t("The AI read the changed lines and named the tests that check them. Treat it as a strong hint, not a guarantee.")
+                            : t("Picked when the lines this PR changes mention what a test is about, or its script changed — not by code coverage. Treat it as a strong hint.")}
+                        </p>
+                      </div>
+                    </div>
+
+                    {a.summary && (
+                      <div className="ai-dashed flex items-start gap-2 rounded-lg p-3 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-ai" /> {a.summary}</div>
+                    )}
+
+                    {a.aiStatus === "done" ? (
+                      <FilesSection
+                        projectId={projectId!}
+                        a={a}
+                        canEdit={canEdit}
+                        busy={busy}
+                        onAccept={(id) => void act("accept", () => pullRequestsApi.acceptProposed(projectId!, pr.id, id))}
+                        onReject={(id) => void act("reject", () => pullRequestsApi.rejectProposed(projectId!, pr.id, id))}
+                        onAcceptAll={() => void act("accept", () => pullRequestsApi.acceptAllProposed(projectId!, pr.id)).then((n) => n && toast.success(t("Added to Test Cases as drafts tagged \"new\"")))}
+                      />
+                    ) : (
+                      <section className="rounded-xl border border-border bg-surface">
+                        <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold">{t("Affected tests")} <span className="font-normal text-faint">({likely.length})</span></h3>
+                        {!likely.length ? (
+                          <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("No test is clearly affected by these changes.")}</p>
+                        ) : (
+                          <TestList projectId={projectId!} tests={likely} />
+                        )}
+                      </section>
+                    )}
+
+                    {a.aiStatus !== "done" && (
+                    <section className="rounded-xl border border-border bg-surface">
+                      <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold">{t("Changed files")} <span className="font-normal text-faint">({a.files.length})</span></h3>
+                      <ul className="divide-y divide-border">
+                        {a.files.map((f) => (
+                          <li key={f.path} className="flex items-center gap-3 px-4 py-2 text-sm">
+                            <FileCode2 className="size-4 shrink-0 text-faint" />
+                            <span className="min-w-0 flex-1 truncate font-mono text-xs">{f.path}</span>
+                            <span className="text-xs tabular"><span className="text-pass">+{f.additions}</span> <span className="text-fail">−{f.deletions}</span></span>
+                            {f.kind !== "source" ? (
+                              <span className="inline-flex w-36 items-center justify-end text-2xs text-faint">{t("No test needed")}</span>
+                            ) : f.covered ? (
+                              <span className="inline-flex w-36 items-center justify-end gap-1 text-2xs text-pass"><CheckCircle2 className="size-3.5" /> {t("Has matching tests")}</span>
+                            ) : (
+                              <span className="inline-flex w-36 items-center justify-end gap-1 text-2xs text-warn"><AlertTriangle className="size-3.5" /> {t("No matching test")}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
         </div>
-        <div className="flex items-center gap-2 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
-          <Clock className="size-3.5" /> Selection is computed from code coverage maps of the last 30 runs plus import graphs. Re-computed on every push.
-        </div>
-      </section>
+      )}
+      {pr && a && projectId && (
+        <RunSuiteDialog open={running} onOpenChange={setRunning} defaultProject={projectId} caseIds={likely.map((x) => x.testCaseId)} defaultName={`PR #${pr.number} — ${pr.title}`.slice(0, 200)} />
+      )}
     </PageContainer>
+  );
+}
+
+function TestList({ projectId, tests }: { projectId: string; tests: PrAnalysisTest[] }) {
+  return (
+    <ul className="divide-y divide-border">
+      {tests.map((x) => (
+        <li key={x.testCaseId} className="flex items-start gap-3 px-4 py-2.5 text-sm">
+          <Link href={`/test-cases?project=${projectId}&open=${x.testCaseId}`} className="mt-0.5 shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
+          <div className="min-w-0 flex-1">
+            <div className="font-medium">{x.title}</div>
+            <div className="text-xs text-muted-foreground">{x.reason}</div>
+          </div>
+          <span className="w-24 shrink-0 text-right text-2xs text-faint">{x.automated ? t("Automated") : t("Manual")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const KIND: Record<string, string> = { new_feature: "New feature", behavior_change: "Behaviour change", bug_fix: "Bug fix", security: "Security", config: "Configuration" };
+const PRIORITY_CLS: Record<string, string> = { critical: "border-fail/40 text-fail", high: "border-fail/30 text-fail", medium: "border-flaky/30 text-flaky", low: "border-border text-muted-foreground" };
+
+const baseName = (p: string) => p.split("/").pop() ?? p;
+
+/** One changed file: what changed in it, the tests that check it, the tests still missing. */
+function FilesSection({
+  projectId,
+  a,
+  canEdit,
+  busy,
+  onAccept,
+  onReject,
+  onAcceptAll,
+}: {
+  projectId: string;
+  a: NonNullable<PrDetail["analysis"]>;
+  canEdit: boolean;
+  busy: string;
+  onAccept: (id: string) => void;
+  onReject: (id: string) => void;
+  onAcceptAll: () => void;
+}) {
+  const waiting = a.proposed.filter((p) => p.status === "proposed");
+  const byCode = new Map(a.tests.map((x) => [x.code, x]));
+
+  // a change belongs to the first of its files that is in the pull request (the AI may write just the file name)
+  const indexOf = (name: string) => {
+    const exact = a.files.findIndex((f) => f.path === name);
+    return exact >= 0 ? exact : a.files.findIndex((f) => baseName(f.path) === baseName(name));
+  };
+  const mine = new Map<string, PrChange[]>();
+  const loose: PrChange[] = [];
+  for (const c of a.changes) {
+    const at = c.files.map(indexOf).find((i) => i >= 0);
+    if (at === undefined) loose.push(c);
+    else mine.set(a.files[at].path, [...(mine.get(a.files[at].path) ?? []), c]);
+  }
+  const withChanges = a.files.filter((f) => mine.has(f.path));
+  const untouched = a.files.filter((f) => !mine.has(f.path));
+
+  const block = (c: PrChange) => <ChangeBlock key={c.id} projectId={projectId} c={c} a={a} byCode={byCode} canEdit={canEdit} busy={busy} onAccept={onAccept} onReject={onReject} />;
+
+  return (
+    <section className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="flex-1 text-sm font-semibold">{t("Changed files")} <span className="font-normal text-faint">({a.files.length})</span></h3>
+        {canEdit && waiting.length > 0 && (
+          <Button size="sm" variant="secondary" disabled={!!busy} onClick={onAcceptAll}>
+            {busy === "accept" ? <Loader2 className="animate-spin" /> : <ListPlus />} {t("Add all {n} new tests", { n: waiting.length })}
+          </Button>
+        )}
+      </div>
+
+      {!a.changes.length && <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">{t("The AI found no change in behaviour that needs a test.")}</p>}
+
+      {withChanges.map((f) => {
+        const changes = mine.get(f.path)!;
+        const proposals = a.proposed.filter((p) => changes.some((c) => c.id === p.changeId));
+        const tested = new Set(changes.flatMap((c) => c.covered.map((x) => x.code))).size;
+        return (
+          <article key={f.path} className="overflow-hidden rounded-xl border border-border bg-surface">
+            <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-elevated/40 px-4 py-2.5">
+              <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 break-all font-mono text-sm font-medium">{f.path}</span>
+              <span className="text-xs tabular"><span className="text-pass">+{f.additions}</span> <span className="text-fail">−{f.deletions}</span></span>
+              <span className="text-2xs text-muted-foreground">{t("{n} existing tests", { n: tested })}</span>
+              {proposals.length > 0 && <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("{n} new", { n: proposals.length })}</span>}
+              {f.kind !== "source" ? (
+                <span className="text-2xs text-faint">{t("No test needed")}</span>
+              ) : f.covered ? (
+                <span className="inline-flex items-center gap-1 text-2xs text-pass"><CheckCircle2 className="size-3.5" /> {t("Has matching tests")}</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-2xs text-warn"><AlertTriangle className="size-3.5" /> {t("No matching test")}</span>
+              )}
+            </header>
+            <div className="divide-y divide-border">{changes.map(block)}</div>
+          </article>
+        );
+      })}
+
+      {loose.length > 0 && (
+        <article className="overflow-hidden rounded-xl border border-border bg-surface">
+          <header className="border-b border-border bg-elevated/40 px-4 py-2.5 text-sm font-medium">{t("Other changes")}</header>
+          <div className="divide-y divide-border">{loose.map(block)}</div>
+        </article>
+      )}
+
+      {untouched.length > 0 && (
+        <details className="rounded-xl border border-border bg-surface">
+          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">{t("Files with no change in behaviour")} ({untouched.length})</summary>
+          <ul className="divide-y divide-border border-t border-border">
+            {untouched.map((f) => (
+              <li key={f.path} className="flex items-center gap-3 px-4 py-2 text-sm">
+                <FileCode2 className="size-4 shrink-0 text-faint" />
+                <span className="min-w-0 flex-1 truncate font-mono text-xs">{f.path}</span>
+                <span className="text-xs tabular"><span className="text-pass">+{f.additions}</span> <span className="text-fail">−{f.deletions}</span></span>
+                <span className="w-28 text-right text-2xs text-faint">{f.kind === "source" ? t("Nothing to test") : t("No test needed")}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** One change inside a file: what it does, the tests that check it, and the new tests proposed for it. */
+function ChangeBlock({
+  projectId,
+  c,
+  a,
+  byCode,
+  canEdit,
+  busy,
+  onAccept,
+  onReject,
+}: {
+  projectId: string;
+  c: PrChange;
+  a: NonNullable<PrDetail["analysis"]>;
+  byCode: Map<string, PrAnalysisTest>;
+  canEdit: boolean;
+  busy: string;
+  onAccept: (id: string) => void;
+  onReject: (id: string) => void;
+}) {
+  const proposals = a.proposed.filter((p) => p.changeId === c.id);
+  const others = c.files.map(baseName);
+  return (
+    <div className="px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-xs text-faint">{c.id}</span>
+        <h4 className="font-medium">{c.title}</h4>
+        <span className="rounded-full border border-border px-2 text-2xs text-muted-foreground">{t(KIND[c.kind] ?? "Behaviour change")}</span>
+      </div>
+      {c.description && <p className="mt-1 text-sm text-muted-foreground">{c.description}</p>}
+      {c.files.length > 1 && <p className="mt-1 text-2xs text-faint">{t("Also in")}: {others.slice(1).join(", ")}</p>}
+
+      <h5 className="mb-1.5 mt-3 text-xs font-medium text-muted-foreground">{t("Existing tests that check it")} ({c.covered.length})</h5>
+      {c.covered.length ? (
+        <ul className="grid gap-1.5">
+          {c.covered.map((x) => (
+            <li key={x.code} className="flex items-start gap-2 text-sm">
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-pass" />
+              <Link href={`/test-cases?project=${projectId}&open=${byCode.get(x.code)?.testCaseId ?? ""}`} className="shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
+              <span className="min-w-0 flex-1"><span className="font-medium">{byCode.get(x.code)?.title}</span><span className="block text-xs text-muted-foreground">{x.reason}</span></span>
+            </li>
+          ))}
+        </ul>
+      ) : c.kind === "config" ? (
+        <p className="text-sm text-muted-foreground">{t("A configuration change usually needs no test of its own.")}</p>
+      ) : (
+        <p className="flex items-center gap-1.5 text-sm text-warn"><AlertTriangle className="size-4" /> {t("No existing test checks this change.")}</p>
+      )}
+
+      {proposals.length > 0 && (
+        <div className="mt-3 rounded-lg bg-elevated/40 p-3">
+          <h5 className="mb-2 text-xs font-medium text-muted-foreground">{t("New tests proposed")} ({proposals.length})</h5>
+          <ul className="grid gap-2">
+            {proposals.map((p) => (
+              <li key={p.id} className="rounded-lg border border-border bg-surface p-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("New")}</span>
+                  <span className="min-w-0 flex-1 font-medium">{p.title}</span>
+                  <span className={cn("rounded-full border px-2 text-2xs", PRIORITY_CLS[p.priority])}>{p.priority}</span>
+                  {p.status === "accepted" ? (
+                    <Link href={`/test-cases?project=${projectId}&open=${p.testCaseId ?? ""}`} className="inline-flex items-center gap-1 text-xs text-pass hover:underline"><CheckCircle2 className="size-3.5" /> {t("Added to Test Cases")}</Link>
+                  ) : (
+                    canEdit && (
+                      <>
+                        <Button size="xs" disabled={!!busy} onClick={() => onAccept(p.id)}><Check /> {t("Add")}</Button>
+                        <Button size="xs" variant="ghost" disabled={!!busy} onClick={() => onReject(p.id)} aria-label={t("Dismiss")}><X /></Button>
+                      </>
+                    )
+                  )}
+                </div>
+                <details className="mt-1.5">
+                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">{p.steps.length === 1 ? t("1 step") : t("{n} steps", { n: p.steps.length })}</summary>
+                  {p.preconditions && <p className="mt-1.5 text-xs text-muted-foreground"><b className="font-medium">{t("Preconditions")}:</b> {p.preconditions}</p>}
+                  <ol className="mt-1.5 grid gap-1 text-xs">
+                    {p.steps.map((st, i) => (
+                      <li key={i} className="flex gap-2"><span className="text-faint">{i + 1}.</span><span>{st.action}{st.expected && <span className="text-muted-foreground"> → {st.expected}</span>}</span></li>
+                    ))}
+                  </ol>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

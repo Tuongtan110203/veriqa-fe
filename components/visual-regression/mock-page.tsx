@@ -92,9 +92,9 @@ export function MockPage({ scenario, version }: { scenario: Scenario; version: "
           <span className="text-[13px] font-bold text-[#0b5cff]">VinaPay</span>
           <span className="text-[10px] font-medium">Transaction history</span>
         </A>
-        <A x={24} y={56} className="text-[9px] uppercase tracking-wide text-[#889]">Date</A>
-        <A x={140} y={56} className="text-[9px] uppercase tracking-wide text-[#889]">Description</A>
-        <A x={520} y={56} className="text-[9px] uppercase tracking-wide text-[#889]">Amount</A>
+        <A x={24} y={56} className="text-[9px] text-[#889]">Date</A>
+        <A x={140} y={56} className="text-[9px] text-[#889]">Description</A>
+        <A x={520} y={56} className="text-[9px] text-[#889]">Amount</A>
         {Array.from({ length: 8 }).map((_, i) => (
           <A key={i} x={16} y={80 + i * 34} w={608} h={30} className="flex items-center rounded bg-white px-2 text-[10px]">
             <span className="w-[116px] text-[#667]">{cur ? `${i + 3} days ago` : `${i + 2} days ago`}</span>

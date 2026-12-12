@@ -20,13 +20,13 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col gap-3 pb-5 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1.5">{eyebrow}</div>}
-        <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+        {eyebrow && <div className="mb-2">{eyebrow}</div>}
+        <h1 className="text-2xl font-bold leading-8 tracking-[-0.02em]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end xl:shrink-0 xl:flex-nowrap">{actions}</div>}
     </div>
   );
 }
@@ -50,13 +50,13 @@ export function Panel({
   icon?: React.ReactNode;
 }) {
   return (
-    <section className={cn("flex min-w-0 flex-col rounded-lg border border-border bg-surface", className)}>
+    <section className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-11 items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {icon}
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-medium">{title}</h2>
+              <h2 className="truncate text-[15px] font-semibold leading-6">{title}</h2>
               {description && <p className="truncate text-xs text-muted-foreground">{description}</p>}
             </div>
           </div>
@@ -152,17 +152,17 @@ export function SearchInput({
 }) {
   return (
     <div className={cn("relative", className)}>
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-md border border-input bg-surface pl-8 pr-7 text-sm outline-none transition placeholder:text-faint focus:border-ring focus:ring-2 focus:ring-ring/20"
+        className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-8 text-sm shadow-xs outline-none transition placeholder:text-faint hover:border-border-strong focus:border-ring focus:ring-4 focus:ring-ring/15"
       />
       {value && (
         <button
           onClick={() => onChange("")}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-faint hover:bg-hover hover:text-foreground"
+          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint hover:bg-hover hover:text-foreground"
           aria-label="Clear search"
         >
           <X className="size-3.5" />
@@ -187,13 +187,13 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
-      <div className="relative mb-4 flex size-11 items-center justify-center rounded-lg border border-border-strong bg-elevated text-muted-foreground [&_svg]:size-5">
+    <div className={cn("flex flex-col items-center justify-center px-6 py-16 text-center", className)}>
+      <div className="relative mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary dark:text-ring [&_svg]:size-5">
         {icon}
       </div>
-      <h3 className="text-sm font-medium">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-xs text-muted-foreground">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="text-[15px] font-semibold">{title}</h3>
+      {description && <p className="mt-1.5 max-w-sm text-[13px] leading-5 text-muted-foreground">{description}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -233,23 +233,27 @@ export function ResultMeter({
   failed,
   skipped,
   flaky = 0,
+  blocked = 0,
   className,
 }: {
   passed: number;
   failed: number;
   skipped: number;
   flaky?: number;
+  /** manual runs */
+  blocked?: number;
   className?: string;
 }) {
-  const total = passed + failed + skipped + flaky || 1;
+  const total = passed + failed + skipped + flaky + blocked || 1;
   const seg = [
-    { v: passed, c: "bg-pass", l: "Passed" },
+    { v: passed, c: "bg-[var(--chart-pass)]", l: "Passed" },
     { v: flaky, c: "bg-flaky", l: "Flaky" },
-    { v: failed, c: "bg-fail", l: "Failed" },
+    { v: failed, c: "bg-[var(--chart-fail)]", l: "Failed" },
+    { v: blocked, c: "bg-flaky/50", l: "Blocked" },
     { v: skipped, c: "bg-skip/60", l: "Skipped" },
   ].filter((s) => s.v > 0);
   return (
-    <div className={cn("flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full", className)}>
+    <div className={cn("flex h-2 w-full gap-[2px] overflow-hidden rounded-full", className)}>
       {seg.map((s) => (
         <span key={s.l} className={cn("h-full first:rounded-l-full last:rounded-r-full", s.c)} style={{ width: `${(s.v / total) * 100}%` }} title={`${s.l}: ${s.v}`} />
       ))}
@@ -296,10 +300,10 @@ export function SortHeader<T>({
 }) {
   const active = sort.key === k;
   return (
-    <th className={cn("h-9 whitespace-nowrap px-3 text-left align-middle font-medium", className)}>
+    <th className={cn("h-11 whitespace-nowrap px-3 text-left align-middle font-medium", className)}>
       <button
         onClick={() => onSort(k)}
-        className={cn("group inline-flex items-center gap-1 text-2xs uppercase tracking-wide transition-colors hover:text-foreground", active ? "text-foreground" : "text-faint")}
+        className={cn("group inline-flex items-center gap-1 text-xs font-medium transition-colors hover:text-foreground", active ? "text-foreground" : "text-muted-foreground")}
       >
         {label}
         <svg viewBox="0 0 8 12" className="h-2.5 w-2" aria-hidden>
@@ -312,7 +316,7 @@ export function SortHeader<T>({
 }
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
-  return <th className={cn("h-9 whitespace-nowrap px-3 text-left align-middle text-2xs font-medium uppercase tracking-wide text-faint", className)}>{children}</th>;
+  return <th className={cn("h-11 whitespace-nowrap px-3 text-left align-middle text-xs font-medium text-muted-foreground", className)}>{children}</th>;
 }
 
 /* ───────── Simulated loading ───────── */
@@ -327,7 +331,7 @@ export function useMockLoading(ms = 650) {
 
 /* ───────── Mono ID chip ───────── */
 export function IdChip({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <span className={cn("font-mono text-xs text-muted-foreground", className)}>{children}</span>;
+  return <span className={cn("whitespace-nowrap font-mono text-xs text-faint", className)}>{children}</span>;
 }
 
 /* ───────── Key-value row ───────── */

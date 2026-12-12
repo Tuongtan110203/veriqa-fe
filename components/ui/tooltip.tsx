@@ -26,12 +26,12 @@ function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            "z-[60] flex max-w-xs items-center gap-2 rounded-md border border-border-strong bg-elevated px-2 py-1 text-xs text-foreground shadow-pop data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
+            "z-[60] flex max-w-xs items-center gap-2 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-pop data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
             className
           )}
         >
           {content}
-          {shortcut && <span className="font-mono text-2xs text-faint">{shortcut}</span>}
+          {shortcut && <span className="text-2xs opacity-70">{shortcut}</span>}
         </TP.Content>
       </TP.Portal>
     </TP.Root>

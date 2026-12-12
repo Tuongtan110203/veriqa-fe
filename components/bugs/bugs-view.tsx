@@ -1,0 +1,214 @@
+"use client";
+import * as React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Bug, Plus } from "lucide-react";
+import { PageContainer } from "@/components/layout/app-shell";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PaginationBar } from "@/components/shared/pagination";
+import { Avatar, EmptyState, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
+import { bugsApi, type BugItem, type BugPerson, type BugSeverity } from "@/lib/api/bugs.api";
+import { errorMessage } from "@/lib/api/client";
+import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import { atLeast, useSession } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { t, timeAgo } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { BugDrawer } from "./bug-drawer";
+import { CreateBugDialog } from "./create-bug-dialog";
+import { BUG_SEVERITIES, BUG_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
+
+const PAGE_SIZE = 20;
+/** what a tester means by "still to do" */
+const ACTIVE = "open,in_progress";
+
+const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
+  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", className)}>{children}</span>
+);
+
+const Person = ({ p }: { p: BugPerson | null }) =>
+  p ? (
+    <span className="inline-flex items-center gap-1.5"><Avatar name={p.name} size={20} /> {p.name}</span>
+  ) : (
+    <span className="text-faint">—</span>
+  );
+
+export function BugsView() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const openId = params.get("bug");
+  const { workspace } = useSession();
+  const canReport = atLeast(workspace?.role, "member");
+  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const projectId = project?.id ?? null;
+
+  const [search, setSearch] = React.useState("");
+  const [status, setStatus] = React.useState(ACTIVE);
+  const [severity, setSeverity] = React.useState("all");
+  const [assignee, setAssignee] = React.useState("all");
+  const [page, setPage] = React.useState(1);
+  const [rows, setRows] = React.useState<BugItem[] | null>(null);
+  const [total, setTotal] = React.useState(0);
+  const [error, setError] = React.useState("");
+  const [creating, setCreating] = React.useState(false);
+  const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
+  const [version, setVersion] = React.useState(0);
+  const reload = () => setVersion((v) => v + 1);
+
+  React.useEffect(() => {
+    if (workspace) membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
+  }, [workspace]);
+
+  React.useEffect(() => setPage(1), [projectId, search, status, severity, assignee]);
+  React.useEffect(() => setRows(null), [projectId]);
+
+  React.useEffect(() => {
+    if (!projectId) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      bugsApi
+        .list(projectId, {
+          q: search.trim() || undefined,
+          status: status === "all" ? undefined : status,
+          severity: severity === "all" ? undefined : (severity as BugSeverity),
+          assignee: assignee === "all" ? undefined : assignee,
+          page,
+          pageSize: PAGE_SIZE,
+        })
+        .then((res) => {
+          if (stale) return;
+          setError("");
+          setRows(res.data);
+          setTotal(res.meta.total);
+        })
+        .catch((e) => {
+          if (!stale) setError(errorMessage(e));
+        });
+    }, 200);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [projectId, search, status, severity, assignee, page, version]);
+
+  const open = (bugId: string | null) => {
+    const next = new URLSearchParams();
+    if (projectId) next.set("project", projectId);
+    if (bugId) next.set("bug", bugId);
+    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+  };
+
+  const filtered = !!search.trim() || status !== "all" || severity !== "all" || assignee !== "all";
+
+  return (
+    <PageContainer wide>
+      <PageHeader
+        title={t("Bugs")}
+        description={t("Defects found while testing, from report to fix.")}
+        actions={
+          <>
+            <Select value={project?.id ?? ""} onValueChange={(id) => { select(id); router.replace(pathname); }} disabled={!project}>
+              <SelectTrigger className="w-[240px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
+              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+            </Select>
+            {canReport && <Button onClick={() => setCreating(true)} disabled={!projectId}><Plus /> {t("Report bug")}</Button>}
+          </>
+        }
+      />
+
+      {!projectsLoading && !projects.length ? (
+        <EmptyState icon={<Bug />} title={t("Create a project first")} description={t("Bugs belong to a project.")} />
+      ) : (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+            <SearchInput value={search} onChange={setSearch} placeholder={t("Search title or BUG-12")} className="w-full sm:w-72" />
+            <Select value={status} onValueChange={setStatus}>
+              <SelectTrigger className="w-56" aria-label={t("Status")}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ACTIVE}>{t("Open and in progress")}</SelectItem>
+                <SelectItem value="all">{t("All statuses")}</SelectItem>
+                {BUG_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(STATUS_LABEL[s])}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={severity} onValueChange={setSeverity}>
+              <SelectTrigger className="w-44" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("All severities")}</SelectItem>
+                {BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={assignee} onValueChange={setAssignee}>
+              <SelectTrigger className="w-44" aria-label={t("Assignee")}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("Everyone")}</SelectItem>
+                <SelectItem value="me">{t("Assigned to me")}</SelectItem>
+                <SelectItem value="none">{t("No developer")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {error ? (
+            <div className="px-5 py-10 text-center text-sm">
+              <p className="text-fail">{error}</p>
+              <Button className="mt-3" size="sm" variant="secondary" onClick={reload}>{t("Try again")}</Button>
+            </div>
+          ) : rows === null ? (
+            <p className="px-5 py-10 text-center text-sm text-muted-foreground">{t("Loading…")}</p>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={<Bug />}
+              title={filtered ? t("No bugs match") : t("No bugs yet")}
+              description={filtered ? t("Try another filter.") : t("Report one here, or from a failed test.")}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left">
+                    <Th>{t("ID")}</Th>
+                    <Th>{t("Title")}</Th>
+                    <Th>{t("Severity")}</Th>
+                    <Th>{t("Priority")}</Th>
+                    <Th>{t("Status")}</Th>
+                    <Th>{t("Developer")}</Th>
+                    <Th>{t("QA")}</Th>
+                    <Th>{t("Updated")}</Th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {rows.map((b) => (
+                    <tr key={b.id} onClick={() => open(b.id)} className="cursor-pointer hover:bg-hover/60">
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-muted-foreground">{b.code}</td>
+                      <td className="min-w-64 px-4 py-2.5">
+                        <button className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); open(b.id); }}>{b.title}</button>
+                        {b.testCaseCode && <span className="ml-2 font-mono text-2xs text-faint">{b.testCaseCode}</span>}
+                      </td>
+                      <td className="px-4 py-2.5"><Pill className={SEVERITY_CLASS[b.severity]}>{t(SEVERITY_LABEL[b.severity])}</Pill></td>
+                      <td className="px-4 py-2.5"><Pill className={SEVERITY_CLASS[b.priority]}>{t(SEVERITY_LABEL[b.priority])}</Pill></td>
+                      <td className="px-4 py-2.5">
+                        <Pill className={STATUS_CLASS[b.status]}>{t(STATUS_LABEL[b.status])}</Pill>
+                        {b.resolution && <span className="ml-1.5 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</span>}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-2.5"><Person p={b.assignee} /></td>
+                      <td className="whitespace-nowrap px-4 py-2.5"><Person p={b.qaAssignee} /></td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted-foreground">{timeAgo(b.updatedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+        </section>
+      )}
+
+      {projectId && (
+        <>
+          <CreateBugDialog open={creating} onOpenChange={setCreating} projectId={projectId} onCreated={reload} />
+          <BugDrawer projectId={projectId} bugId={openId} members={members} onClose={() => open(null)} onChanged={reload} />
+        </>
+      )}
+    </PageContainer>
+  );
+}

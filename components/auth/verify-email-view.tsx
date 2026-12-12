@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, CheckCircle2, Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { authApi } from "@/lib/api/endpoints";
+import { authApi } from "@/lib/api/auth.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useSession } from "@/lib/session";
 import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Field, OtpInput, TextInput, emailOk, useCooldown } from "./fields";
 import { safeNext } from "./login-view";
+import { t } from "@/lib/i18n";
 
 export function VerifyEmailView() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export function VerifyEmailView() {
   const verify = React.useCallback(
     async (c: string) => {
       if (c.length < 6) {
-        setError("Enter all 6 digits.");
+        setError(t("Enter all 6 digits."));
         return;
       }
       setLoading(true);
@@ -44,7 +45,7 @@ export function VerifyEmailView() {
         const me = await refresh(); // verify-email signs the user in (sets the session cookie)
         if (me && !me.workspaces.length) {
           // New sign-up: the workspace is named in the next step.
-          toast.success("Email verified");
+          toast.success(t("Email verified"));
           router.replace(next === "/dashboard" ? "/onboarding" : `/onboarding?${new URLSearchParams({ next })}`);
           return;
         }
@@ -66,7 +67,7 @@ export function VerifyEmailView() {
       cooldown.start(r.resendAfter);
       setCode("");
       setError("");
-      toast.success("New code sent", { description: `Check ${email} (and your spam folder).` });
+      toast.success(t("New code sent"), { description: t("Check {email} (and your spam folder).", { email }) });
     } catch (e) {
       if (isApiError(e, "RESEND_COOLDOWN")) cooldown.start(Number(e.details.retryAfter) || 30);
       toast.error(errorMessage(e));
@@ -82,8 +83,8 @@ export function VerifyEmailView() {
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-pass/12 text-pass">
             <CheckCircle2 className="size-7" />
           </div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Email verified</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">Your workspace is ready. Let&apos;s set up your first project.</p>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Email verified")}</h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">{t("Your workspace is ready. Let's set up your first project.")}</p>
           <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push(next)}>
             Continue to Veriqa <ArrowRight />
           </Button>
@@ -96,21 +97,21 @@ export function VerifyEmailView() {
   if (!email) {
     return (
       <AuthShell>
-        <AuthHeader icon={<MailCheck />} title="Verify your email" description="Enter the email you signed up with and we'll send you a new 6-digit code." />
+        <AuthHeader icon={<MailCheck />} title={t("Verify your email")} description={t("Enter the email you signed up with and we'll send you a new 6-digit code.")} />
         <form
           noValidate
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!emailOk(emailDraft)) return setError("Enter a valid email address.");
+            if (!emailOk(emailDraft)) return setError(t("Enter a valid email address."));
             setError("");
             setEmail(emailDraft.trim().toLowerCase());
           }}
         >
-          <Field id="email" label="Work email" error={error}>
+          <Field id="email" label={t("Work email")} error={error}>
             <TextInput id="email" type="email" autoComplete="email" value={emailDraft} invalid={!!error} onChange={(e) => { setEmailDraft(e.target.value); setError(""); }} autoFocus />
           </Field>
-          <Button type="submit" size="lg" className="h-11 w-full text-[15px]">Continue</Button>
+          <Button type="submit" size="lg" className="h-11 w-full text-[15px]">{t("Continue")}</Button>
         </form>
       </AuthShell>
     );
@@ -121,8 +122,8 @@ export function VerifyEmailView() {
       <SignupSteps current={1} />
       <AuthHeader
         icon={<MailCheck />}
-        title="Check your email"
-        description={<>We sent a 6-digit code to <span className="font-medium text-foreground">{email}</span>. It expires in 10 minutes.</>}
+        title={t("Check your email")}
+        description={<>{t("We sent a 6-digit code to")} <span className="font-medium text-foreground">{email}</span>. {t("It expires in 10 minutes.")}</>}
       />
       <form
         onSubmit={(e) => { e.preventDefault(); void verify(code); }}
@@ -141,21 +142,21 @@ export function VerifyEmailView() {
         />
         {error && <p role="alert" className="text-[13px] text-fail">{error}</p>}
         <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={loading}>
-          {loading && <Loader2 className="animate-spin" />} {loading ? "Verifying…" : "Verify email"}
+          {loading && <Loader2 className="animate-spin" />} {loading ? t("Verifying…") : t("Verify email")}
         </Button>
       </form>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="text-muted-foreground">
-          Didn&apos;t get it?{" "}
+          {t("Didn't get it?")}{" "}
           {cooldown.left > 0 ? (
-            <span className="tabular text-faint">Resend in {cooldown.left}s</span>
+            <span className="tabular text-faint">{t("Resend in {n}s", { n: cooldown.left })}</span>
           ) : (
             <button className="font-medium text-primary hover:underline disabled:opacity-50" disabled={resending} onClick={resend}>
-              {resending ? "Sending…" : "Resend code"}
+              {resending ? t("Sending…") : t("Resend code")}
             </button>
           )}
         </span>
-        <Link href="/register" className="font-medium text-primary hover:underline">Change email</Link>
+        <Link href="/register" className="font-medium text-primary hover:underline">{t("Change email")}</Link>
       </div>
     </AuthShell>
   );

@@ -1,7 +1,9 @@
 "use client";
 import * as React from "react";
 import { isApiError } from "@/lib/api/client";
-import { authApi, meApi, type Me, type Profile, type WorkspaceSummary } from "@/lib/api/endpoints";
+import { authApi } from "@/lib/api/auth.api";
+import { type Me, type Profile, profileApi } from "@/lib/api/profile.api";
+import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
 
 type Status = "loading" | "authenticated" | "anonymous";
 
@@ -43,7 +45,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = React.useCallback(async () => {
     try {
-      const data = await meApi.get();
+      const data = await profileApi.me();
       setMe(data);
       setStatus("authenticated");
       setWsId((cur) => {

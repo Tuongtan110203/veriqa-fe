@@ -12,7 +12,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-surface px-3 text-sm text-foreground outline-none transition hover:border-border-strong focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 data-[placeholder]:text-faint aria-invalid:border-fail [&>span]:truncate [&_svg]:size-3.5",
+        "flex h-10 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-surface px-3.5 text-sm text-foreground shadow-xs outline-none transition hover:border-border-strong focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 data-[placeholder]:text-faint aria-invalid:border-fail [&>span]:truncate [&_svg]:size-3.5",
         className
       )}
       {...props}
@@ -31,7 +31,7 @@ function SelectContent({ className, children, position = "popper", ...props }: R
         position={position}
         sideOffset={4}
         className={cn(
-          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-md border border-border-strong bg-surface shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0",
           position === "popper" && "w-[var(--radix-select-trigger-width)]",
           className
         )}
@@ -61,7 +61,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
   );
 }
 function SelectLabel({ className, ...props }: React.ComponentProps<typeof SelectPrimitive.Label>) {
-  return <SelectPrimitive.Label className={cn("px-2 py-1.5 text-2xs uppercase tracking-wide text-faint", className)} {...props} />;
+  return <SelectPrimitive.Label className={cn("px-2 py-1.5 text-2xs font-medium text-faint", className)} {...props} />;
 }
 
 export { Select, SelectValue, SelectGroup, SelectTrigger, SelectContent, SelectItem, SelectLabel };

@@ -3,123 +3,136 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ───────────── Flight Deck v2 · tokens (UI/UX Pro Max: Dark Mode + Minimal Swiss, dev-tool palette) ───────────── */
+/* ─────────────  Veriqa "Calm" tokens · UI/UX Pro Max: Vietnamese Friendly (Be Vietnam Pro) + Micro-SaaS indigo ─────────────
+ * Rules applied: color-dark-mode (desaturated tonal dark, no pure black / pure white), color-accessible-pairs (text ≥ 4.5:1),
+ * elevation-consistent (one card + one pop shadow), spacing-scale (4/8 pt), line-height 1.6 for body text.
+ */
 
 :root {
-  /* Light — "SaaS general / Analytics" palette */
-  --background: #f8fafc;
+  /* Light — soft neutral canvas, white cards, slate text (not pure black) */
+  --background: #f5f6f8;
   --surface: #ffffff;
-  --elevated: #f1f5f9;
-  --foreground: #0f172a;
-  --muted-foreground: #475569;
-  --faint: #64748b; /* 4.7:1 on white */
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --input: #cbd5e1;
-  --ring: #2563eb;
+  --elevated: #f1f3f6;
+  --foreground: #1f2937;       /* 14.7:1 on white */
+  --muted-foreground: #4b5563; /* 7.6:1 */
+  --faint: #646b78;            /* 5.4:1 on white, 4.8:1 on elevated */
+  --border: #e6e8ec;
+  --border-strong: #d4d8df;
+  --input: #d4d8df;
+  --ring: #6366f1;
 
-  --primary: #2563eb; /* trust blue — 5.2:1 with white text */
+  --primary: #4f46e5;          /* indigo — 6.3:1 with white text */
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --hover: #f1f5f9;
+  --primary-soft: #eef0fe;
+  --secondary: #f1f3f6;
+  --secondary-foreground: #1f2937;
+  --hover: #f2f4f7;
+  --sidebar: #fbfbfc;
 
-  /* AI accent (reserved for AI-generated content) */
-  --ai: #7c3aed;
-  --ai-solid: #7c3aed;
-  --ai-soft: #7c3aed12;
-  --ai-border: #7c3aed40;
+  /* AI accent — unified with primary Indigo for a calmer, cohesive palette */
+  --ai: #4f46e5;
+  --ai-solid: #4f46e5;
+  --ai-soft: #eef0fe;
+  --ai-border: #c7d2fe;
 
-  /* Status (fixed meaning; always paired with icon + label) */
+  /* Status (semantic: Pass green, Fail red, Warn amber, Active indigo, Neutral slate) */
   --pass: #15803d;
   --fail: #dc2626;
   --fail-solid: #dc2626;
   --flaky: #b45309;
-  --run: #2563eb;
-  --skip: #64748b;
+  --run: #4f46e5;
+  --skip: #646b78;
+  --warn: #b45309;
 
-  /* Categorical chart slots (validated order) */
-  --chart-1: #2a78d6;
-  --chart-2: #eb6834;
-  --chart-3: #1baf7a;
-  --chart-4: #eda100;
-  --chart-5: #e87ba4;
-  --chart-6: #008300;
-  --chart-7: #6250d6;
-  --chart-8: #e34948;
-  --chart-grid: #e2e8f0;
-  --chart-axis: #64748b;
+  /* Cohesive chart slots — Indigo + Neutral + Semantic Pass/Warn/Fail */
+  --chart-1: #4f46e5;
+  --chart-2: #6366f1;
+  --chart-3: #818cf8;
+  --chart-4: #64748b;
+  --chart-5: #94a3b8;
+  --chart-6: #16a34a;
+  --chart-7: #d97706;
+  --chart-8: #dc2626;
+  --chart-pass: #4caf7d;
+  --chart-fail: #e47676;
+  --chart-grid: #eceef2;
+  --chart-axis: #646b78;
 
-  --code-bg: #f8fafc;
+  --code-bg: #f7f8fa;
   --tok-kw: #a626a4;
   --tok-str: #2b7a3b;
-  --tok-fn: #2a63c7;
+  --tok-fn: #3b5bc7;
   --tok-num: #b35e00;
-  --tok-com: #64748b;
+  --tok-com: #6b7280;
   --tok-type: #0f7c8c;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
-  --shadow-pop: 0 12px 32px -8px rgb(15 23 42 / 0.18), 0 0 0 1px rgb(15 23 42 / 0.05);
-  --glow: rgb(37 99 235 / 0.08);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.16), 0 0 0 1px rgb(16 24 40 / 0.04);
+  --glow: rgb(99 102 241 / 0.07);
 }
 
 .dark {
-  /* Dark — "Developer Tool / API portal" palette (slate navy) */
-  --background: #020617;
-  --surface: #0b1121;
-  --elevated: #131b2e;
-  --foreground: #f8fafc;
-  --muted-foreground: #a3b1c6; /* ~8:1 */
-  --faint: #7b8aa3; /* ~5:1 on surface */
-  --border: #1b2539;
-  --border-strong: #2c3a52;
-  --input: #2c3a52;
-  --ring: #60a5fa;
+  /* Dark — soft graphite (not navy-black), off-white text, desaturated status colours */
+  --background: #121419;
+  --surface: #181b21;
+  --elevated: #1f232a;
+  --foreground: #e4e7ec;       /* off-white: ~13:1, no halation */
+  --muted-foreground: #a4abb8; /* ~7.5:1 */
+  --faint: #838b99;            /* ~4.9:1 on surface */
+  --border: #272b33;
+  --border-strong: #343944;
+  --input: #343944;
+  --ring: #818cf8;
 
-  --primary: #2563eb;
+  --primary: #5b5bd6;          /* 5.3:1 with white text, calmer than electric blue */
   --primary-foreground: #ffffff;
-  --secondary: #1e293b;
-  --secondary-foreground: #f8fafc;
-  --hover: #141d31;
+  --primary-soft: #5b5bd622;
+  --secondary: #22262e;
+  --secondary-foreground: #e4e7ec;
+  --hover: #1f232a;
+  --sidebar: #15181d;
 
-  --ai: #a78bfa;
-  --ai-solid: #7c3aed;
-  --ai-soft: #a78bfa17;
-  --ai-border: #a78bfa52;
+  --ai: #818cf8;
+  --ai-solid: #5b5bd6;
+  --ai-soft: #5b5bd622;
+  --ai-border: #818cf840;
 
-  --pass: #22c55e;
-  --fail: #f87171;
-  --fail-solid: #dc2626;
-  --flaky: #fbbf24;
-  --run: #60a5fa;
-  --skip: #94a3b8;
+  --pass: #6cc993;
+  --fail: #f08585;
+  --fail-solid: #d64545;
+  --flaky: #e3b65c;
+  --run: #818cf8;
+  --skip: #9aa1ad;
+  --warn: #e3b65c;
 
-  --chart-1: #3987e5;
-  --chart-2: #d95926;
-  --chart-3: #199e70;
-  --chart-4: #c98500;
-  --chart-5: #d55181;
-  --chart-6: #0ca30c;
-  --chart-7: #9085e9;
-  --chart-8: #e66767;
-  --chart-grid: #18223a;
-  --chart-axis: #7b8aa3;
+  --chart-1: #818cf8;
+  --chart-2: #6366f1;
+  --chart-3: #a5b4fc;
+  --chart-4: #64748b;
+  --chart-5: #94a3b8;
+  --chart-6: #57b583;
+  --chart-7: #e3b65c;
+  --chart-8: #d97373;
+  --chart-pass: #57b583;
+  --chart-fail: #d97373;
+  --chart-grid: #22262d;
+  --chart-axis: #838b99;
 
-  --code-bg: #070d1c;
+  --code-bg: #14171c;
   --tok-kw: #c792ea;
   --tok-str: #a5d6a7;
-  --tok-fn: #82aaff;
-  --tok-num: #f78c6c;
-  --tok-com: #6b7a94;
+  --tok-fn: #8fb0ff;
+  --tok-num: #f2a07b;
+  --tok-com: #6f7787;
   --tok-type: #7fdbca;
 
-  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.5);
-  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(148 163 184 / 0.08);
-  --glow: rgb(37 99 235 / 0.16);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
+  --glow: rgb(99 102 241 / 0.10);
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
   --color-background: var(--background);
@@ -137,6 +150,9 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-hover: var(--hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-sidebar: var(--sidebar);
+  --color-warn: var(--warn);
   --color-ai: var(--ai);
   --color-ai-solid: var(--ai-solid);
   --color-ai-soft: var(--ai-soft);
@@ -153,17 +169,18 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-2xl: 20px;
 
   --shadow-pop: var(--shadow-pop);
   --shadow-card: var(--shadow-card);
 
-  /* Type scale — body 14/1.5, nothing below 12px for text */
+  /* Type scale — body 14/1.6, nothing below 12px for text */
   --text-2xs: 12px;
-  --text-2xs--line-height: 16px;
-  --text-xs: 12.5px;
-  --text-xs--line-height: 18px;
+  --text-2xs--line-height: 18px;
+  --text-xs: 13px;
+  --text-xs--line-height: 20px;
   --text-sm: 14px;
-  --text-sm--line-height: 21px;
+  --text-sm--line-height: 22px;
   --text-base: 15px;
   --text-base--line-height: 24px;
 
@@ -190,12 +207,12 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
-    font-feature-settings: "cv11", "ss01", "ss03";
+    text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { letter-spacing: -0.015em; }
-  ::selection { background: color-mix(in srgb, var(--primary) 35%, transparent); }
+  h1, h2, h3 { letter-spacing: -0.01em; }
+  ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
   .tabular { font-variant-numeric: tabular-nums; }
 
   /* Visible keyboard focus everywhere (2px, offset) */
@@ -203,8 +220,11 @@
 
   /* thin scrollbars */
   * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+
+  /* Grid items may shrink below their content width (otherwise wide rows push cards off-screen on phones) */
+  .grid > * { min-width: 0; }
 
   button:not(:disabled), [role="button"]:not(:disabled), a[href] { cursor: pointer; }
   :disabled { cursor: not-allowed; }
@@ -228,9 +248,14 @@
 .reveal-on-hover:focus-visible { opacity: 1; }
 @media (hover: none) { .reveal-on-hover { opacity: 1; } }
 
+@media (min-width: 768px) { [data-resizable-pane="md"] { width: var(--pane-w); } }
+@media (min-width: 1024px) { [data-resizable-pane="lg"] { width: var(--pane-w); } }
+@media (min-width: 1280px) { [data-resizable-pane="xl"] { width: var(--pane-w); } }
+
 /* Card elevation: every rounded surface panel gets the same subtle shadow */
 .rounded-lg.bg-surface,
-.rounded-xl.bg-surface { box-shadow: var(--shadow-card); }
+.rounded-xl.bg-surface,
+.rounded-2xl.bg-surface { box-shadow: var(--shadow-card); }
 
 /* ───────── Auth brand panel motion (transform/opacity only) ───────── */
 @keyframes fade-up {
@@ -259,6 +284,21 @@
 .anim-float { animation: float-y 6s ease-in-out infinite; }
 .anim-caret { animation: caret 900ms steps(1) infinite; }
 
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.96) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes flow-dash {
+  to { stroke-dashoffset: -28; }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.anim-scale-in { opacity: 0; animation: scale-in 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-pop-in { opacity: 0; animation: pop-in 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.anim-flow-dash { stroke-dasharray: 6 8; animation: flow-dash 1.2s linear infinite; }
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -267,7 +307,7 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .anim-fade-up { opacity: 1; transform: none; }
+  .anim-fade-up, .anim-scale-in, .anim-pop-in { opacity: 1; transform: none; }
 }
 
 /* Subtle grid backdrop used on hero surfaces */
@@ -277,6 +317,7 @@
     linear-gradient(to bottom, var(--border) 1px, transparent 1px);
   background-size: 24px 24px;
   mask-image: radial-gradient(ellipse at top left, black 10%, transparent 70%);
+  opacity: 0.5;
 }
 
 /* Soft brand glow behind page heroes (single, low-opacity — no loud gradients) */
@@ -298,3 +339,12 @@
 
 /* Recharts focus outline off */
 .recharts-wrapper *:focus { outline: none; }
+
+/* Settings → Table density: "compact" tightens every data table (set on <html data-density>). */
+html[data-density="compact"] table :is(td, th) {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+html[data-density="compact"] table td {
+  font-size: 0.8125rem;
+}

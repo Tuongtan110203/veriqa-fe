@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Clock, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { invitationsApi, type InvitationPreview } from "@/lib/api/endpoints";
+import { type InvitationPreview, invitationsApi } from "@/lib/api/workspaces.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { ROLE_LABEL, useSession } from "@/lib/session";
 import { AuthHeader, AuthShell } from "./auth-shell";
+import { t } from "@/lib/i18n";
 
 type State = { kind: "checking" } | { kind: "ok"; inv: InvitationPreview } | { kind: "invalid"; message: string };
 
@@ -22,14 +23,14 @@ export function InviteView() {
 
   React.useEffect(() => {
     if (!token) {
-      setState({ kind: "invalid", message: "This invitation link is incomplete. Open it again from the email." });
+      setState({ kind: "invalid", message: t("This invitation link is incomplete. Open it again from the email.") });
       return;
     }
     let live = true;
     invitationsApi
       .check(token)
       .then((inv) => live && setState({ kind: "ok", inv }))
-      .catch((e) => live && setState({ kind: "invalid", message: isApiError(e, "VALIDATION_FAILED") ? "This invitation link is invalid." : errorMessage(e) }));
+      .catch((e) => live && setState({ kind: "invalid", message: isApiError(e, "VALIDATION_FAILED") ? t("This invitation link is invalid.") : errorMessage(e) }));
     return () => {
       live = false;
     };
@@ -54,10 +55,10 @@ export function InviteView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Invitation unavailable</h1>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{state.message}</p>
-          <p className="mt-1 text-[13px] text-faint">Ask a workspace admin to send you a new invitation.</p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/dashboard">Go to Veriqa</Link></Button>
+          <p className="mt-1 text-[13px] text-faint">{t("Ask a workspace admin to send you a new invitation.")}</p>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/dashboard">{t("Go to Veriqa")}</Link></Button>
         </div>
       </AuthShell>
     );
@@ -72,7 +73,7 @@ export function InviteView() {
       const r = await invitationsApi.accept(token);
       await refresh();
       setWorkspaceId(r.workspaceId);
-      toast.success(`You joined ${r.workspaceName}`, { description: `Role: ${ROLE_LABEL[r.role]}` });
+      toast.success(t("You joined {name}", { name: r.workspaceName }), { description: t("Role: {role}", { role: t(ROLE_LABEL[r.role]!) }) });
       router.push("/dashboard");
     } catch (e) {
       if (isApiError(e, "ALREADY_MEMBER")) {
@@ -88,22 +89,22 @@ export function InviteView() {
     <AuthShell>
       <AuthHeader
         icon={<UserPlus />}
-        title={`Join ${inv.workspaceName}`}
+        title={t("Join {name}", { name: inv.workspaceName })}
         description={
           <>
-            {inv.invitedBy ?? "A teammate"} invited <span className="font-medium text-foreground">{inv.email}</span> to join as{" "}
-            <span className="font-medium text-foreground">{ROLE_LABEL[inv.role]}</span>.
+            {t("{name} invited", { name: inv.invitedBy ?? t("A teammate") })} <span className="font-medium text-foreground">{inv.email}</span> {t("to join as")}{" "}
+            <span className="font-medium text-foreground">{t(ROLE_LABEL[inv.role]!)}</span>.
           </>
         }
       />
       {status === "authenticated" && sameEmail ? (
         <Button size="lg" className="h-11 w-full text-[15px]" disabled={accepting} onClick={accept}>
-          {accepting && <Loader2 className="animate-spin" />} {accepting ? "Joining…" : "Accept invitation"}
+          {accepting && <Loader2 className="animate-spin" />} {accepting ? t("Joining…") : t("Accept invitation")}
         </Button>
       ) : status === "authenticated" ? (
         <div className="grid gap-3">
           <p role="alert" className="rounded-lg border border-flaky/30 bg-flaky/10 px-3.5 py-3 text-sm">
-            You&apos;re signed in as <span className="font-medium">{user?.email}</span>, but this invitation is for <span className="font-medium">{inv.email}</span>.
+            {t("You're signed in as")} <span className="font-medium">{user?.email}</span>, {t("but this invitation is for")} <span className="font-medium">{inv.email}</span>.
           </p>
           <Button
             size="lg"
@@ -113,7 +114,7 @@ export function InviteView() {
               router.push(`/login?email=${encodeURIComponent(inv.email)}&next=${encodeURIComponent(here)}`);
             }}
           >
-            Sign in as {inv.email}
+            {t("Sign in as {email}", { email: inv.email })}
           </Button>
           <Button
             variant="secondary"
@@ -124,16 +125,16 @@ export function InviteView() {
               router.push(registerHref);
             }}
           >
-            Create a new account for {inv.email}
+            {t("Create a new account for {email}", { email: inv.email })}
           </Button>
         </div>
       ) : (
         <div className="grid gap-3">
           <Button asChild size="lg" className="h-11 w-full text-[15px]">
-            <Link href={`/login?email=${encodeURIComponent(inv.email)}&next=${encodeURIComponent(here)}`}>Sign in to accept</Link>
+            <Link href={`/login?email=${encodeURIComponent(inv.email)}&next=${encodeURIComponent(here)}`}>{t("Sign in to accept")}</Link>
           </Button>
           <Button asChild variant="secondary" size="lg" className="h-11 w-full">
-            <Link href={registerHref}>New to Veriqa? Create an account</Link>
+            <Link href={registerHref}>{t("New to Veriqa? Create an account")}</Link>
           </Button>
         </div>
       )}

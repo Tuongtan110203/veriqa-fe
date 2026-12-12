@@ -34,11 +34,26 @@ import { EmptyState, Panel, ResultMeter, SearchInput } from "@/components/shared
 import { ChartFrame } from "@/components/shared/chart";
 import { CodeView } from "@/components/shared/code-view";
 import { EnvBadge, ResultBadge, ResultIcon, RunStatusBadge } from "@/components/shared/status";
-import { failures, projectById, resultsFor } from "@/lib/mock-data";
+import { failures, members, projectById, resultsFor } from "@/lib/mock-data";
 import type { Execution, TestResult } from "@/lib/types";
 import { cn, formatDuration } from "@/lib/utils";
-import { TriggeredBy } from "./executions-view";
 import { MockScreenshot } from "./mock-screenshot";
+import { Avatar } from "@/components/shared/primitives";
+import { Calendar, User, Webhook } from "lucide-react";
+
+/* Design reference for automated (Playwright) runs — phase 3b. Still on mock data. */
+const triggerIcon = { Manual: User, CI: GitBranch, Schedule: Calendar, API: Webhook } as const;
+
+function TriggeredBy({ e }: { e: Execution }) {
+  const isPerson = members.some((m) => m.name === e.triggeredBy);
+  const I = triggerIcon[e.trigger];
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+      {isPerson ? <Avatar name={e.triggeredBy} size={18} /> : <span className="flex size-[18px] items-center justify-center rounded-full bg-elevated"><I className="size-3" /></span>}
+      <span className="truncate">{e.triggeredBy}</span>
+    </span>
+  );
+}
 
 const LOGS = [
   { t: "09:42:01.114", l: "info", m: "Runner ubuntu-22.04 · Node 22.11 · Playwright 1.57.0" },
@@ -157,7 +172,7 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
 
         {/* Results */}
         <TabsContent value="results">
-          <div className="rounded-lg border border-border bg-surface">
+          <div className="rounded-xl border border-border bg-surface">
             <div className="flex flex-wrap items-center gap-1 border-b border-border p-2">
               {(["All", "Failed", "Flaky", "Passed", "Skipped"] as const).map((s) => (
                 <button key={s} onClick={() => setResultFilter(s)} className={cn("inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs transition", resultFilter === s ? "bg-hover text-foreground" : "text-muted-foreground hover:text-foreground")}>
@@ -174,7 +189,7 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
                 <div key={r.id} className="border-b border-border last:border-0">
                   <button
                     onClick={() => canExpand && setExpanded(open ? null : r.id)}
-                    className={cn("flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition", canExpand ? "hover:bg-hover/50" : "cursor-default", open && "bg-hover/40")}
+                    className={cn("flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm transition", canExpand ? "hover:bg-hover" : "cursor-default", open && "bg-hover/40")}
                   >
                     {canExpand ? (open ? <ChevronDown className="size-3.5 text-faint" /> : <ChevronRight className="size-3.5 text-faint" />) : <span className="w-3.5" />}
                     <ResultIcon result={r.status} />
@@ -183,7 +198,7 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
                       <span className="block truncate font-mono text-2xs text-faint">{r.file} · {r.caseId}</span>
                     </span>
                     <span className="hidden text-xs text-muted-foreground sm:inline">{r.browser}</span>
-                    {r.retries > 0 && <span className="rounded-[3px] bg-flaky/10 px-1.5 text-2xs text-flaky">{r.retries} {r.retries === 1 ? "retry" : "retries"}</span>}
+                    {r.retries > 0 && <span className="rounded-md bg-flaky/10 px-1.5 text-2xs text-flaky">{r.retries} {r.retries === 1 ? "retry" : "retries"}</span>}
                     <span className="tabular w-14 text-right font-mono text-xs text-muted-foreground">{r.duration}.{(r.duration * 7) % 10}s</span>
                   </button>
                   {open && (
@@ -191,7 +206,7 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
                       <div className="min-w-0 space-y-3">
                         {r.error ? (
                           <div className="rounded-md border border-fail/30 bg-fail/5 p-3">
-                            <div className="mb-1 text-2xs font-medium uppercase tracking-wide text-fail">Error</div>
+                            <div className="mb-1 text-2xs font-medium text-fail">Error</div>
                             <pre className="whitespace-pre-wrap font-mono text-xs leading-5 text-foreground">{r.error}</pre>
                           </div>
                         ) : (
@@ -254,9 +269,9 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
                 ].map((s) => (
                   <div key={s.label} className="grid grid-cols-[130px_1fr] items-center gap-3 py-1">
                     <span className="truncate text-xs text-muted-foreground">{s.label}</span>
-                    <div className="relative h-5 rounded-[3px] bg-elevated/50">
+                    <div className="relative h-5 rounded-md bg-elevated/50">
                       <Tooltip content={`${s.label} · ${Math.round((s.w / 100) * 214)}s`}>
-                        <div className={cn("absolute inset-y-0 rounded-[3px] transition hover:brightness-110", s.c)} style={{ left: `${s.start}%`, width: `${s.w}%` }} />
+                        <div className={cn("absolute inset-y-0 rounded-md transition hover:brightness-110", s.c)} style={{ left: `${s.start}%`, width: `${s.w}%` }} />
                       </Tooltip>
                       {s.fails?.map((f) => <span key={f} className="absolute inset-y-0 w-[3px] bg-fail" style={{ left: `${f}%` }} />)}
                       {s.flaky?.map((f) => <span key={f} className="absolute inset-y-0 w-[3px] bg-flaky" style={{ left: `${f}%` }} />)}
@@ -347,14 +362,14 @@ export function ExecutionDetail({ exec }: { exec: Execution }) {
 
 function AllurePreview({ exec }: { exec: Execution }) {
   const data = [
-    { name: "Passed", value: exec.passed, color: "var(--pass)" },
-    { name: "Failed", value: exec.failed, color: "var(--fail)" },
+    { name: "Passed", value: exec.passed, color: "var(--chart-pass)" },
+    { name: "Failed", value: exec.failed, color: "var(--chart-fail)" },
     { name: "Broken", value: exec.flaky, color: "var(--flaky)" },
     { name: "Skipped", value: exec.skipped, color: "var(--skip)" },
   ].filter((d) => d.value > 0);
   const total = data.reduce((a, d) => a + d.value, 0);
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-2 text-sm">
           <FileBarChart className="size-4 text-muted-foreground" />
@@ -365,7 +380,7 @@ function AllurePreview({ exec }: { exec: Execution }) {
       </div>
       <div className="grid gap-px bg-border md:grid-cols-3">
         <div className="bg-surface p-4">
-          <div className="mb-2 text-2xs font-medium uppercase tracking-wide text-faint">Overview</div>
+          <div className="mb-2 text-2xs font-medium text-faint">Overview</div>
           <div className="flex items-center gap-4">
             <div className="relative size-28">
               <ChartFrame height={112}>
@@ -393,7 +408,7 @@ function AllurePreview({ exec }: { exec: Execution }) {
           </div>
         </div>
         <div className="bg-surface p-4">
-          <div className="mb-2 text-2xs font-medium uppercase tracking-wide text-faint">Suites</div>
+          <div className="mb-2 text-2xs font-medium text-faint">Suites</div>
           <div className="space-y-2">
             {[
               { s: "payments", p: 18, f: exec.failed },
@@ -409,7 +424,7 @@ function AllurePreview({ exec }: { exec: Execution }) {
           </div>
         </div>
         <div className="bg-surface p-4">
-          <div className="mb-2 text-2xs font-medium uppercase tracking-wide text-faint">Categories</div>
+          <div className="mb-2 text-2xs font-medium text-faint">Categories</div>
           <div className="space-y-1.5 text-sm">
             {[
               { c: "Product defects", n: exec.failed, cls: "text-fail" },
@@ -423,7 +438,7 @@ function AllurePreview({ exec }: { exec: Execution }) {
               </div>
             ))}
           </div>
-          <div className="mt-3 text-2xs uppercase tracking-wide text-faint">Severity</div>
+          <div className="mt-3 text-2xs text-faint">Severity</div>
           <div className="mt-1.5 flex h-2 gap-[2px] overflow-hidden rounded-full">
             <span className="bg-fail" style={{ width: "20%" }} />
             <span className="bg-[#ec835a]" style={{ width: "35%" }} />

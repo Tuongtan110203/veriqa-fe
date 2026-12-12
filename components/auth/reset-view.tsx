@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, Clock, Loader2, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { authApi } from "@/lib/api/endpoints";
+import { authApi } from "@/lib/api/auth.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { AuthHeader, AuthShell } from "./auth-shell";
 import { Field, PasswordInput, PasswordStrength, passwordScore } from "./fields";
+import { t } from "@/lib/i18n";
 
 type LinkState = { kind: "checking" } | { kind: "valid"; email: string } | { kind: "invalid" } | { kind: "error"; message: string };
 
@@ -57,12 +58,12 @@ export function ResetView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{link.kind === "invalid" ? "This link has expired" : "Couldn't check this link"}</h1>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{link.kind === "invalid" ? t("This link has expired") : t("Couldn't check this link")}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">
-            {link.kind === "invalid" ? "Reset links are valid for 30 minutes and can be used once. Request a new one to continue." : link.message}
+            {link.kind === "invalid" ? t("Reset links are valid for 30 minutes and can be used once. Request a new one to continue.") : link.message}
           </p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/forgot-password">Request a new link</Link></Button>
-          <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">Back to sign in</Link>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/forgot-password">{t("Request a new link")}</Link></Button>
+          <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">{t("Back to sign in")}</Link>
         </div>
       </AuthShell>
     );
@@ -73,8 +74,8 @@ export function ResetView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-pass/12 text-pass"><CheckCircle2 className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Password updated</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">For your security, you&apos;ve been signed out of all devices.</p>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Password updated")}</h1>
+          <p className="mt-2 text-[15px] text-muted-foreground">{t("For your security, you've been signed out of all devices.")}</p>
           <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push("/login")}>Sign in with new password</Button>
         </div>
       </AuthShell>
@@ -84,10 +85,10 @@ export function ResetView() {
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const e: typeof errors = {};
-    if (password.length < 8) e.password = "Password must be at least 8 characters.";
-    else if (passwordScore(password) < 3) e.password = "Make the password stronger: meet at least 3 of the rules below.";
-    if (!confirm) e.confirm = "Re-enter the new password.";
-    else if (confirm !== password) e.confirm = "Passwords don't match.";
+    if (password.length < 8) e.password = t("Password must be at least 8 characters.");
+    else if (passwordScore(password) < 3) e.password = t("Make the password stronger: meet at least 3 of the rules below.");
+    if (!confirm) e.confirm = t("Re-enter the new password.");
+    else if (confirm !== password) e.confirm = t("Passwords don't match.");
     setErrors(e);
     if (Object.keys(e).length) {
       document.getElementById(Object.keys(e)[0])?.focus();
@@ -97,7 +98,7 @@ export function ResetView() {
     try {
       await authApi.resetPassword(token!, password);
       setDone(true);
-      toast.success("Password changed");
+      toast.success(t("Password changed"));
     } catch (err) {
       if (isApiError(err, "RESET_TOKEN_INVALID")) setLink({ kind: "invalid" });
       else if (isApiError(err, "VALIDATION_FAILED")) setErrors({ password: err.fields.password ?? err.message });
@@ -109,24 +110,24 @@ export function ResetView() {
 
   return (
     <AuthShell>
-      <AuthHeader icon={<LockKeyhole />} title="Set a new password" description={<>For <span className="font-medium text-foreground">{link.email}</span>. Don&apos;t reuse a password from another site.</>} />
+      <AuthHeader icon={<LockKeyhole />} title={t("Set a new password")} description={<>{t("For")} <span className="font-medium text-foreground">{link.email}</span>. {t("Don't reuse a password from another site.")}</>} />
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <Field id="password" label="New password" error={errors.password}>
+        <Field id="password" label={t("New password")} error={errors.password}>
           <PasswordInput id="password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })); }} autoFocus />
         </Field>
         <PasswordStrength value={password} />
-        <Field id="confirm" label="Confirm new password" error={errors.confirm} hint={confirm && confirm === password ? "Passwords match." : undefined}>
+        <Field id="confirm" label={t("Confirm new password")} error={errors.confirm} hint={confirm && confirm === password ? t("Passwords match.") : undefined}>
           <PasswordInput
             id="confirm"
             autoComplete="new-password"
             value={confirm}
             invalid={!!errors.confirm}
             onChange={(e) => { setConfirm(e.target.value); setErrors((x) => ({ ...x, confirm: undefined })); }}
-            onBlur={() => confirm && confirm !== password && setErrors((x) => ({ ...x, confirm: "Passwords don't match." }))}
+            onBlur={() => confirm && confirm !== password && setErrors((x) => ({ ...x, confirm: t("Passwords don't match.") }))}
           />
         </Field>
         <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
-          {loading && <Loader2 className="animate-spin" />} {loading ? "Updating…" : "Update password"}
+          {loading && <Loader2 className="animate-spin" />} {loading ? t("Updating…") : t("Update password")}
         </Button>
       </form>
     </AuthShell>

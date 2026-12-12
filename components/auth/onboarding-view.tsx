@@ -5,11 +5,12 @@ import { toast } from "sonner";
 import { Building2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { workspacesApi } from "@/lib/api/endpoints";
+import { workspacesApi } from "@/lib/api/workspaces.api";
 import { useSession } from "@/lib/session";
 import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Field, TextInput } from "./fields";
 import { safeNext } from "./login-view";
+import { t } from "@/lib/i18n";
 
 const FREE_MAIL = ["gmail", "yahoo", "outlook", "hotmail", "icloud", "live", "proton", "protonmail", "aol", "gmx", "yandex", "zoho"];
 
@@ -45,19 +46,19 @@ export function OnboardingView() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const n = name.trim();
-    if (n.length < 2) return setError("Give your workspace a name (2+ characters).");
-    if (n.length > 60) return setError("Keep the name under 60 characters.");
+    if (n.length < 2) return setError(t("Give your workspace a name (2+ characters)."));
+    if (n.length > 60) return setError(t("Keep the name under 60 characters."));
     setSaving(true);
     try {
       const ws = await workspacesApi.create(n);
       await refresh();
       setWorkspaceId(ws.id);
-      toast.success(`Welcome to ${ws.name}`, { description: "Create your first project to start organising tests." });
+      toast.success(t("Welcome to {name}", { name: ws.name }), { description: t("Create your first project to start organising tests.") });
       router.replace(next);
     } catch (err) {
       setSaving(false);
       if (isApiError(err, "VALIDATION_FAILED")) setError(err.fields.name ?? err.message);
-      else toast.error("Couldn't create the workspace", { description: errorMessage(err) });
+      else toast.error(t("Couldn't create the workspace"), { description: errorMessage(err) });
     }
   };
 
@@ -76,11 +77,11 @@ export function OnboardingView() {
       <SignupSteps current={2} />
       <AuthHeader
         icon={<Building2 />}
-        title="Name your workspace"
-        description={<>A workspace holds your team&apos;s projects and tests. You can rename it later in Settings.</>}
+        title={t("Name your workspace")}
+        description={<>{t("A workspace holds your team's projects and tests. You can rename it later in Settings.")}</>}
       />
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <Field id="workspace" label="Workspace name" error={error} hint={error ? undefined : "Usually your company or team name."}>
+        <Field id="workspace" label={t("Workspace name")} error={error} hint={error ? undefined : t("Usually your company or team name.")}>
           <TextInput
             id="workspace"
             autoComplete="organization"
@@ -93,7 +94,7 @@ export function OnboardingView() {
           />
         </Field>
         <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={saving}>
-          {saving && <Loader2 className="animate-spin" />} {saving ? "Creating workspace…" : "Create workspace"}
+          {saving && <Loader2 className="animate-spin" />} {saving ? t("Creating workspace…") : t("Create workspace")}
         </Button>
       </form>
       <p className="mt-5 text-center text-[13px] text-muted-foreground">

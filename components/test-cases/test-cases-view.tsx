@@ -3,8 +3,6 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
-  ChevronLeft,
-  ChevronRight,
   Code2,
   FileSpreadsheet,
   Filter,
@@ -25,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
+import { PaginationBar } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -44,39 +43,23 @@ import {
 import { Avatar, EmptyState, PageHeader, SearchInput, SortHeader, Th } from "@/components/shared/primitives";
 import { CaseStatusBadge, PriorityIndicator, ResultIcon, TypeTag } from "@/components/shared/status";
 import { errorMessage } from "@/lib/api/client";
-import {
-  suitesApi,
-  testCasesApi,
-  workspacesApi,
-  type ApiProject,
-  type ApiSuite,
-  type BulkPatch,
-  type CaseSort,
-  type ListCasesQuery,
-  type WorkspaceMember,
-} from "@/lib/api/endpoints";
+import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import type { ApiProject } from "@/lib/api/projects.api";
+import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { ManageTagsDialog } from "./manage-tags-dialog";
+import { type ApiSuite, type BulkPatch, type CaseSort, type ListCasesQuery, suitesApi, testCasesApi } from "@/lib/api/test-management.api";
 import { atLeast, useAuthed } from "@/lib/session";
-import {
-  buildSuiteTree,
-  flattenTree,
-  PRIORITY_LABEL,
-  PRIORITY_VALUE,
-  RESULT_LABEL,
-  RESULT_VALUE,
-  STATUS_LABEL,
-  STATUS_VALUE,
-  timeAgo,
-  toRow,
-  TYPE_LABEL,
-  TYPE_VALUE,
-  useTestProject,
-  type CaseRow,
-} from "@/lib/test-cases";
+import { timeAgo } from "@/lib/format";
+import { toRow, type CaseRow } from "@/lib/test-cases/case-row";
+import { PRIORITY_LABEL, PRIORITY_VALUE, RESULT_LABEL, RESULT_VALUE, STATUS_LABEL, STATUS_VALUE, TYPE_LABEL, TYPE_VALUE } from "@/lib/test-cases/labels";
+import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { CaseStatus, Priority, TestResult, TestType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CaseDrawer } from "./case-drawer";
 import { CreateCaseDialog } from "./create-case-dialog";
 import { ImportTestsDialog } from "./import-dialog";
+import { MoveSuiteDialog } from "./move-suite-dialog";
 import { SuitesWorkspace } from "./suites-workspace";
 
 type Filters = { priority: Priority[]; type: TestType[]; status: CaseStatus[]; result: TestResult[] };
@@ -149,6 +132,7 @@ export function TestCasesView() {
   const [createOpen, setCreateOpen] = React.useState(false);
   const [createSuite, setCreateSuite] = React.useState<string | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
+  const [tagsOpen, setTagsOpen] = React.useState(false);
   const [presetResult, setPresetResult] = React.useState<TestResult | null>(null);
 
   React.useEffect(() => {
@@ -188,7 +172,7 @@ export function TestCasesView() {
 
   React.useEffect(() => {
     if (!workspace) return;
-    workspacesApi.members(workspace.id).then(setMembers).catch(() => setMembers([]));
+    membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
   }, [workspace]);
 
   // Header numbers: totals from the API (failing / flaky fill in once runs arrive in phase 3).
@@ -254,6 +238,11 @@ export function TestCasesView() {
                 <TabsTrigger value="table"><Table2 /> Table</TabsTrigger>
               </TabsList>
             </Tabs>
+            {canEdit && (
+              <Button variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
+                <Tag /> Tags
+              </Button>
+            )}
             {canEdit && (
               <Button variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
                 <Import /> Import
@@ -342,6 +331,13 @@ export function TestCasesView() {
               toast.success(`${c.code} created`, { description: c.title, action: { label: "Open", onClick: () => setOpenId(c.id) } });
             }}
           />
+          <ManageTagsDialog
+            open={tagsOpen}
+            onOpenChange={setTagsOpen}
+            projectId={project.id}
+            projectName={project.name}
+            onChanged={changed}
+          />
         </>
       )}
     </PageContainer>
@@ -384,6 +380,8 @@ function CasesTable({
   const [loadError, setLoadError] = React.useState("");
   const [selected, setSelected] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
+  const [runCaseIds, setRunCaseIds] = React.useState<string[] | null>(null);
+  const [moveOpen, setMoveOpen] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
 
   React.useEffect(() => {
@@ -413,7 +411,6 @@ function CasesTable({
     void load();
   }, [load, version]);
 
-  const pages = Math.max(1, Math.ceil(total / PAGE));
   const activeFilters = (Object.keys(f) as (keyof Filters)[]).flatMap((k) => (f[k] as string[]).map((v) => ({ k, v })));
   const toggleFilter = (k: keyof Filters, v: string) =>
     setF((x) => ({ ...x, [k]: (x[k] as string[]).includes(v) ? (x[k] as string[]).filter((y) => y !== v) : [...(x[k] as string[]), v] }));
@@ -488,7 +485,7 @@ function CasesTable({
   const suiteOptions = flattenTree(buildSuiteTree(suites));
 
   return (
-    <div className="rounded-lg border border-border bg-surface">
+    <div className="rounded-xl border border-border bg-surface">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <SearchInput value={q} onChange={setQ} placeholder={`Search by ${project.key}-…, title or module…`} className="w-full sm:w-80" />
@@ -497,7 +494,7 @@ function CasesTable({
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={cn("border-dashed", f[k].length && "border-solid border-border-strong bg-elevated")}>
                 <Filter className="size-3" /> {LABEL[k]}
-                {f[k].length > 0 && <span className="rounded-[3px] bg-foreground px-1 font-mono text-2xs text-background">{f[k].length}</span>}
+                {f[k].length > 0 && <span className="rounded-md bg-foreground px-1 font-mono text-2xs text-background">{f[k].length}</span>}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
@@ -522,7 +519,7 @@ function CasesTable({
       {activeFilters.length > 0 && (
         <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
           {activeFilters.map(({ k, v }) => (
-            <span key={k + v} className="inline-flex h-6 items-center gap-1 rounded-[4px] border border-border-strong bg-elevated pl-2 pr-1 text-xs">
+            <span key={k + v} className="inline-flex h-6 items-center gap-1 rounded-md border border-border-strong bg-elevated pl-2 pr-1 text-xs">
               <span className="text-faint">{LABEL[k]}:</span> {v}
               <button onClick={() => toggleFilter(k, v)} className="rounded-sm p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label="Remove filter"><X className="size-3" /></button>
             </span>
@@ -536,11 +533,11 @@ function CasesTable({
           <span className="text-sm font-medium">{selected.length} selected</span>
           {busy && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
           <span className="h-4 w-px bg-border" />
-          <Button size="xs" variant="secondary" onClick={() => toast("Runs arrive in phase 3", { description: "Veriqa will receive results from your CI's Playwright reporter." })}>
-            <Play /> Run
-          </Button>
           {canEdit && (
             <>
+              <Button size="xs" variant="secondary" onClick={() => setRunCaseIds(selected)}>
+                <Play /> Run
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><Flag /> Priority</Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
@@ -567,18 +564,9 @@ function CasesTable({
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><FolderInput /> Move</Button></DropdownMenuTrigger>
-                <DropdownMenuContent className="max-h-72 overflow-y-auto">
-                  <DropdownMenuItem onSelect={() => void bulk({ suiteId: null }, "Removed from suite")}>No suite</DropdownMenuItem>
-                  {suiteOptions.length > 0 && <DropdownMenuSeparator />}
-                  {suiteOptions.map((s) => (
-                    <DropdownMenuItem key={s.id} onSelect={() => void bulk({ suiteId: s.id }, `Moved to ${s.name}`)}>
-                      <span style={{ paddingLeft: s.depth * 12 }}>{s.name}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button size="xs" variant="secondary" disabled={busy} onClick={() => setMoveOpen(true)}>
+                <FolderInput /> Move
+              </Button>
               <BulkTags disabled={busy} onApply={(addTags, removeTags) => bulk({ addTags, removeTags }, "Tags updated")} />
               <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void bulkDelete()} disabled={busy}>
                 <Trash2 /> Delete
@@ -610,20 +598,21 @@ function CasesTable({
               <SortHeader<SortKeys> label="Last result" k="lastResult" sort={sort} onSort={toggleSort} />
               <Th>Owner</Th>
               <SortHeader<SortKeys> label="Updated" k="updatedAt" sort={sort} onSort={toggleSort} />
+              {canEdit && <th className="w-20 px-3" aria-label="Actions" />}
             </tr>
           </thead>
           <tbody>
             {loading && !rows.length
               ? Array.from({ length: 8 }).map((_, i) => (
                   <tr key={i} className="border-b border-border">
-                    <td colSpan={10} className="px-3 py-3"><Skeleton className="h-5" /></td>
+                    <td colSpan={canEdit ? 11 : 10} className="px-3 py-3"><Skeleton className="h-5" /></td>
                   </tr>
                 ))
               : rows.map((r) => (
                   <tr
                     key={r.id}
                     onClick={() => onOpen(r.id)}
-                    className={cn("group cursor-pointer border-b border-border transition-colors last:border-0", selected.includes(r.id) ? "bg-hover/70" : "hover:bg-hover/50", loading && "opacity-60")}
+                    className={cn("group cursor-pointer border-b border-border transition-colors last:border-0", selected.includes(r.id) ? "bg-hover/70" : "hover:bg-hover", loading && "opacity-60")}
                   >
                     <td className="pl-3" onClick={(e) => e.stopPropagation()}>
                       <Checkbox checked={selected.includes(r.id)} onCheckedChange={(v) => setSelected((s) => (v ? [...s, r.id] : s.filter((x) => x !== r.id)))} aria-label={`Select ${r.code}`} />
@@ -653,6 +642,19 @@ function CasesTable({
                       <Tooltip content={r.owner}><span><Avatar name={r.owner} size={20} /></span></Tooltip>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-faint" suppressHydrationWarning>{timeAgo(r.updatedAt)}</td>
+                    {canEdit && (
+                      <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          onClick={() => setRunCaseIds([r.id])}
+                          aria-label={`Run ${r.code}`}
+                        >
+                          <Play /> Run
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 ))}
           </tbody>
@@ -680,24 +682,27 @@ function CasesTable({
         )}
       </div>
 
-      {/* Pagination */}
-      <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted-foreground">
-        <span>
-          {total ? `${(page - 1) * PAGE + 1}–${Math.min(total, page * PAGE)}` : 0} of {total}
-          {selected.length > 0 && ` · ${selected.length} selected`}
-        </span>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page"><ChevronLeft /></Button>
-          {pageList(page, pages).map((p, i) =>
-            p === null ? (
-              <span key={`gap${i}`} className="px-1 text-faint">…</span>
-            ) : (
-              <button key={p} onClick={() => setPage(p)} className={cn("h-6 min-w-6 rounded-sm px-1 font-mono transition", page === p ? "bg-foreground text-background" : "hover:bg-hover")}>{p}</button>
-            ),
-          )}
-          <Button variant="ghost" size="icon-xs" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page"><ChevronRight /></Button>
-        </div>
-      </div>
+      <PaginationBar
+        page={page}
+        pageSize={PAGE}
+        total={total}
+        onPageChange={setPage}
+        summaryExtra={selected.length > 0 ? ` · ${selected.length} selected` : undefined}
+      />
+      <RunSuiteDialog open={!!runCaseIds} onOpenChange={(v) => !v && setRunCaseIds(null)} defaultProject={project.id} caseIds={runCaseIds ?? []} />
+      <MoveSuiteDialog
+        open={moveOpen}
+        onOpenChange={setMoveOpen}
+        title={`Move ${selected.length} test case${selected.length === 1 ? "" : "s"}`}
+        description="Choose a suite or sub-suite from the tree."
+        suites={suites}
+        rootLabel="No suite"
+        accentColor={project.color}
+        onConfirm={async (suiteId) => {
+          const targetName = suiteId ? suites.find((s) => s.id === suiteId)?.name ?? "suite" : "No suite";
+          await bulk({ suiteId }, `Moved to ${targetName}`);
+        }}
+      />
     </div>
   );
 }
@@ -744,17 +749,4 @@ function BulkTags({ disabled, onApply }: { disabled: boolean; onApply: (add: str
       </PopoverContent>
     </Popover>
   );
-}
-
-/** 1 … 4 5 [6] 7 8 … 20 */
-function pageList(page: number, pages: number): (number | null)[] {
-  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-  const out: (number | null)[] = [1];
-  const from = Math.max(2, page - 1);
-  const to = Math.min(pages - 1, page + 1);
-  if (from > 2) out.push(null);
-  for (let p = from; p <= to; p++) out.push(p);
-  if (to < pages - 1) out.push(null);
-  out.push(pages);
-  return out;
 }

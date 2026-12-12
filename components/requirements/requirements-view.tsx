@@ -1,130 +1,195 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Circle,
   Download,
+  ExternalLink,
   FileSearch,
   FileText,
+  FolderKanban,
   Link2,
   Loader2,
   MoreHorizontal,
+  Plus,
   RefreshCw,
+  ShieldAlert,
   Sparkles,
   Trash2,
+  Unlink,
   Upload,
   XCircle,
-  ShieldAlert,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Progress, Skeleton } from "@/components/ui/controls";
+import { Checkbox, Progress, Skeleton } from "@/components/ui/controls";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Avatar, EmptyState, PageHeader, SearchInput, useMockLoading } from "@/components/shared/primitives";
+import { Avatar, EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { ResizableSplit } from "@/components/shared/resizable-split";
 import { AnalysisStatusBadge, ResultIcon } from "@/components/shared/status";
-import { projectById, requirements as seed, testCases } from "@/lib/mock-data";
-import type { AnalysisStatus, Requirement } from "@/lib/types";
+import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
+import { errorMessage, isApiError } from "@/lib/api/client";
+import type { ApiRequirement, ApiRequirementDetail, AnalysisStatusApi } from "@/lib/api/requirements.api";
+import { requirementsApi } from "@/lib/api/requirements.api";
+import { type ApiTestCase, testCasesApi } from "@/lib/api/test-management.api";
+import { timeAgo } from "@/lib/format";
+import { atLeast, useAuthed } from "@/lib/session";
+import { RESULT_LABEL } from "@/lib/test-cases/labels";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import type { AnalysisStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { FormatIcon, UploadDialog } from "./upload-dialog";
+import { fmtSize, FormatIcon, UploadDialog } from "./upload-dialog";
 import { NotionImportDialog, NotionMark } from "./notion-import-dialog";
-import { ExternalLink } from "lucide-react";
+import { NotionSyncDialog } from "./notion-sync-dialog";
 
-const FILTERS: (AnalysisStatus | "All")[] = ["All", "Analyzed", "Analyzing", "Pending", "Failed"];
-
-const generatedAC = [
-  { id: "AC1", text: "Driver captures at least one photo before marking a stop delivered.", covered: false },
-  { id: "AC2", text: "Recipient e-signature is mandatory for COD orders.", covered: false },
-  { id: "AC3", text: "Offline captures sync automatically within 60s of reconnect.", covered: false },
-];
+const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
+  pending: "Pending",
+  analyzing: "Analyzing",
+  analyzed: "Analyzed",
+  failed: "Failed",
+};
+const FILTERS: (AnalysisStatusApi | "all")[] = ["all", "analyzed", "analyzing", "pending", "failed"];
+const coverage = (r: Pick<ApiRequirement, "criteriaCount" | "coveredCount">) =>
+  r.criteriaCount ? Math.round((r.coveredCount / r.criteriaCount) * 100) : 0;
 
 export function RequirementsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const loading = useMockLoading(550);
-  const [list, setList] = React.useState<Requirement[]>(seed);
-  const [selectedId, setSelectedId] = React.useState(seed[0].id);
+  const { workspace } = useAuthed();
+  const canEdit = atLeast(workspace?.role, "member");
+  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const ai = useAiStatus();
+
+  const [list, setList] = React.useState<ApiRequirement[] | null>(null);
+  const [selectedId, setSelectedId] = React.useState<string | null>(params.get("req"));
+  const [detail, setDetail] = React.useState<ApiRequirementDetail | null>(null);
   const [q, setQ] = React.useState("");
-  const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>("All");
+  const [filter, setFilter] = React.useState<(typeof FILTERS)[number]>("all");
   const [uploadOpen, setUploadOpen] = React.useState(false);
   const [notionOpen, setNotionOpen] = React.useState(false);
-  const [notionConnected, setNotionConnected] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState<ApiRequirement | null>(null);
+  const projectId = project?.id ?? null;
 
   React.useEffect(() => {
     if (params.get("upload")) {
       setUploadOpen(true);
       router.replace("/requirements");
-    }
-    if (params.get("notion")) {
+    } else if (params.get("notion") === "connected") {
+      toast.success("Notion workspace connected");
       setNotionOpen(true);
+      router.replace("/requirements");
+    } else if (params.get("notion_error")) {
+      toast.error(`Notion authorization failed (${params.get("notion_error")})`);
       router.replace("/requirements");
     }
   }, [params, router]);
 
-  const resync = (id: string) => {
-    setList((xs) =>
-      xs.map((r) =>
-        r.id === id && r.source
-          ? { ...r, status: "Analyzing", progress: 4, source: { ...r.source, changed: undefined, lastSynced: "Just now" }, risks: undefined }
-          : r
-      )
-    );
-    toast("Pulled latest version from Notion", { description: "Re-analyzing changes and checking impacted test cases…" });
-  };
+  const loadList = React.useCallback(async () => {
+    if (!projectId) return;
+    try {
+      setList(await requirementsApi.list(projectId));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }, [projectId]);
 
-  // simulate analysis progress for "Analyzing" docs
-  const listRef = React.useRef(list);
-  listRef.current = list;
+  // Only ids of the current list: avoids asking for another project's requirement while the project switches.
+  const selectedInList = !!list?.some((r) => r.id === selectedId);
+  const loadDetail = React.useCallback(async () => {
+    if (!projectId || !selectedId || !selectedInList) return setDetail(null);
+    try {
+      setDetail(await requirementsApi.get(projectId, selectedId));
+    } catch (e) {
+      if (isApiError(e, "REQUIREMENT_NOT_FOUND")) setSelectedId(null);
+      else toast.error(errorMessage(e));
+    }
+  }, [projectId, selectedId, selectedInList]);
+
   React.useEffect(() => {
-    const iv = setInterval(() => {
-      const xs = listRef.current;
-      if (!xs.some((r) => r.status === "Analyzing")) return;
-      const finished: Requirement[] = [];
-      const next = xs.map((r) => {
-        if (r.status !== "Analyzing") return r;
-        const p = Math.min(100, (r.progress ?? 0) + 6);
-        if (p >= 100) {
-          const done: Requirement = {
-            ...r,
-            status: "Analyzed",
-            progress: 100,
-            acceptanceCriteria: r.acceptanceCriteria.length ? r.acceptanceCriteria : generatedAC,
-            summary: r.summary || "AI extracted 3 acceptance criteria and 2 risks from this document.",
-            risks: r.risks ?? ["No acceptance criteria cover photo quality", "Sync conflict resolution undefined"],
-          };
-          finished.push(done);
-          return done;
-        }
-        return { ...r, progress: p };
-      });
-      setList(next);
-      finished.forEach((f) =>
-        toast.success(`Analysis complete · ${f.id}`, { description: `${f.acceptanceCriteria.length} acceptance criteria extracted. Ready to generate tests.` })
-      );
-    }, 900);
-    return () => clearInterval(iv);
-  }, []);
+    setList(null);
+    void loadList();
+  }, [loadList]);
+  React.useEffect(() => void loadDetail(), [loadDetail]);
 
-  const filtered = list.filter(
-    (r) => (filter === "All" || r.status === filter) && (r.title + r.id + r.fileName).toLowerCase().includes(q.toLowerCase())
+  // Pick the first requirement when nothing (valid) is selected.
+  React.useEffect(() => {
+    if (list && list.length && !list.some((r) => r.id === selectedId)) setSelectedId(list[0].id);
+  }, [list, selectedId]);
+
+  // Analysis runs in the background: poll while any document is being analyzed; toast when one finishes.
+  const analyzing = !!list?.some((r) => r.status === "analyzing");
+  const prev = React.useRef<Map<string, AnalysisStatusApi>>(new Map());
+  usePoll(analyzing, async () => {
+    await loadList();
+    await loadDetail();
+  });
+  React.useEffect(() => {
+    for (const r of list ?? []) {
+      const was = prev.current.get(r.id);
+      if (was === "analyzing" && r.status === "analyzed")
+        toast.success(`Analysis complete · ${r.code}`, { description: `${r.criteriaCount} acceptance criteria extracted. Ready to generate tests.` });
+      if (was === "analyzing" && r.status === "failed") toast.error(`Analysis failed · ${r.code}`, { description: r.error ?? undefined });
+      prev.current.set(r.id, r.status);
+    }
+  }, [list]);
+
+  const filtered = (list ?? []).filter(
+    (r) => (filter === "all" || r.status === filter) && `${r.title} ${r.code} ${r.fileName ?? ""}`.toLowerCase().includes(q.toLowerCase())
   );
-  const selected = list.find((r) => r.id === selectedId) ?? filtered[0];
 
-  const analyze = (id: string) => {
-    setList((xs) => xs.map((r) => (r.id === id ? { ...r, status: "Analyzing", progress: 4, error: undefined } : r)));
-    toast("AI analysis started", { description: "Extracting features, acceptance criteria and risks…" });
+  const analyze = async (id: string) => {
+    if (!projectId) return;
+    try {
+      const r = await requirementsApi.analyze(projectId, id);
+      setDetail(r);
+      await loadList();
+      toast("AI analysis started", { description: "Extracting acceptance criteria and risks…" });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
   };
 
+  const remove = async (r: ApiRequirement) => {
+    if (!projectId) return;
+    try {
+      await requirementsApi.remove(projectId, r.id);
+      setConfirmDelete(null);
+      setSelectedId(null);
+      await loadList();
+      toast.success(`Deleted ${r.code}`, { description: "Its test cases were kept." });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
+  const analyzed = (list ?? []).filter((r) => r.status === "analyzed");
   const counts = {
-    total: list.length,
-    analyzed: list.filter((r) => r.status === "Analyzed").length,
-    coverage: Math.round(list.filter((r) => r.status === "Analyzed").reduce((a, r) => a + r.coverage, 0) / Math.max(1, list.filter((r) => r.status === "Analyzed").length)),
-    gaps: list.reduce((a, r) => a + r.acceptanceCriteria.filter((c) => !c.covered).length, 0),
+    total: list?.length ?? 0,
+    analyzed: analyzed.length,
+    coverage: Math.round(analyzed.reduce((a, r) => a + coverage(r), 0) / Math.max(1, analyzed.length)),
+    gaps: (list ?? []).reduce((a, r) => a + (r.criteriaCount - r.coveredCount), 0),
+    linked: (list ?? []).reduce((a, r) => a + r.linkedCaseCount, 0),
   };
+
+  if (!projectsLoading && projects.length === 0) {
+    return (
+      <PageContainer>
+        <PageHeader title="Requirements" description="Source documents that AI turns into acceptance criteria, risks and traceable test coverage." />
+        <div className="rounded-xl border border-dashed border-border-strong">
+          <EmptyState icon={<FolderKanban />} title="Create a project first" description="Requirements belong to a project." action={<Button onClick={() => router.push("/projects?new=1")}>Create project</Button>} />
+        </div>
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer wide>
@@ -133,37 +198,72 @@ export function RequirementsView() {
         description="Source documents that AI turns into acceptance criteria, risks and traceable test coverage."
         actions={
           <>
-            <Button variant="secondary" onClick={() => toast("Traceability matrix exported", { description: "requirements-traceability.xlsx (simulated)" })}>
-              <Download /> Export matrix
-            </Button>
-            <Button variant="secondary" onClick={() => setNotionOpen(true)}>
-              <NotionMark /> Import from Notion
-            </Button>
-            <Button onClick={() => setUploadOpen(true)}>
-              <Upload /> Upload document
-            </Button>
+            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setSelectedId(null); }} disabled={!project}>
+              <SelectTrigger className="w-[240px]" aria-label="Project">
+                <SelectValue placeholder="Loading projects…" />
+              </SelectTrigger>
+              <SelectContent>
+                {projects.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="size-2 rounded-full" style={{ background: p.color }} />
+                      {p.name}
+                      <span className="font-mono text-2xs text-faint">{p.key}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {canEdit && (
+              <>
+                <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>
+                  <NotionMark /> Import from Notion
+                </Button>
+                <Button onClick={() => setUploadOpen(true)} disabled={!project}>
+                  <Upload /> Upload document
+                </Button>
+              </>
+            )}
           </>
         }
       />
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
+      {!ai.loading && !ai.ready && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
+          <Sparkles className="size-4 shrink-0 text-ai" />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">AI is coming soon.</span>{" "}
+            <span className="text-muted-foreground">You can upload documents now — we’ll analyze them as soon as AI is switched on.</span>
+          </span>
+        </div>
+      )}
+
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
         {[
           { l: "Documents", v: counts.total, s: `${counts.analyzed} analyzed` },
           { l: "Avg. coverage", v: `${counts.coverage}%`, s: "of analyzed criteria" },
-          { l: "Coverage gaps", v: counts.gaps, s: "criteria without tests", warn: true },
-          { l: "Linked test cases", v: list.reduce((a, r) => a + r.linkedCases.length, 0), s: "across all documents" },
+          { l: "Coverage gaps", v: counts.gaps, s: "criteria without tests", warn: counts.gaps > 0 },
+          { l: "Linked test cases", v: counts.linked, s: "across all documents" },
         ].map((k) => (
           <div key={k.l} className="bg-surface px-4 py-3">
             <div className="text-xs text-muted-foreground">{k.l}</div>
-            <div className={cn("tabular mt-1 text-xl font-semibold", k.warn && "text-flaky")}>{k.v}</div>
+            <div className={cn("tabular mt-1 text-xl font-semibold", k.warn && "text-flaky")}>{list ? k.v : "—"}</div>
             <div className="text-2xs text-faint">{k.s}</div>
           </div>
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[400px_1fr]">
+      <ResizableSplit
+        storageKey="requirements"
+        breakpoint="lg"
+        gap={12}
+        panes={[
+          { defaultWidth: 400, minWidth: 260, maxWidth: 640 },
+          { minWidth: 360 },
+        ]}
+      >
         {/* List */}
-        <section className="flex min-h-[560px] flex-col rounded-lg border border-border bg-surface">
+        <section className="flex min-h-[560px] flex-col rounded-xl border border-border bg-surface">
           <div className="space-y-2 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder="Search documents…" />
             <div className="flex flex-wrap gap-1">
@@ -171,19 +271,25 @@ export function RequirementsView() {
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={cn("rounded-sm px-2 py-0.5 text-xs transition", filter === f ? "bg-foreground text-background" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
+                  aria-pressed={filter === f}
+                  className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
                 >
                   {f}
-                  <span className="ml-1 opacity-60">{f === "All" ? list.length : list.filter((r) => r.status === f).length}</span>
+                  <span className="ml-1 opacity-60">{f === "all" ? list?.length ?? 0 : (list ?? []).filter((r) => r.status === f).length}</span>
                 </button>
               ))}
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {loading ? (
+            {!list ? (
               <div className="space-y-px p-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
             ) : filtered.length === 0 ? (
-              <EmptyState icon={<FileSearch />} title="No documents found" description="Adjust the filter or upload a new requirement document." action={<Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload /> Upload</Button>} />
+              <EmptyState
+                icon={<FileSearch />}
+                title={list.length ? "No documents match" : "No requirements yet"}
+                description={list.length ? "Adjust the filter or search." : "Upload a PDF, DOCX, TXT or Markdown document to start."}
+                action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined}
+              />
             ) : (
               filtered.map((r) => (
                 <button
@@ -191,34 +297,31 @@ export function RequirementsView() {
                   onClick={() => setSelectedId(r.id)}
                   className={cn(
                     "flex w-full gap-3 border-b border-border px-3 py-3 text-left transition last:border-0",
-                    selected?.id === r.id ? "bg-hover" : "hover:bg-hover/50"
+                    selectedId === r.id ? "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover"
                   )}
                 >
                   <FormatIcon format={r.format} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-2xs text-faint">{r.id}</span>
-                      <span className="ml-auto"><AnalysisStatusBadge status={r.status} progress={r.progress} /></span>
+                      <span className="font-mono text-2xs text-faint">{r.code}</span>
+                      <span className="ml-auto"><AnalysisStatusBadge status={STATUS_LABEL[r.status]} /></span>
                     </div>
                     <div className="mt-0.5 truncate text-sm font-medium">{r.title}</div>
                     <div className="mt-1 flex items-center gap-2 text-2xs text-muted-foreground">
-                      <span className="size-1.5 rounded-full" style={{ background: projectById(r.projectId).color }} />
-                      {projectById(r.projectId).name}
-                      <span className="text-faint">·</span>
-                      {r.uploadedAt}
+                      {r.module && <><span>{r.module}</span><span className="text-faint">·</span></>}
+                      {timeAgo(r.createdAt)}
                     </div>
-                    {r.source?.changed && (
-                      <div className="mt-1.5 inline-flex items-center gap-1 rounded-[3px] bg-flaky/10 px-1.5 py-px text-2xs text-flaky">
-                        <RefreshCw className="size-3" /> Changed in Notion
+                    {r.status === "analyzing" && (
+                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-elevated" aria-hidden>
+                        <div className="h-full w-1/3 animate-pulse rounded-full bg-ai" />
                       </div>
                     )}
-                    {r.status === "Analyzing" && <Progress value={r.progress} className="mt-2 h-1" indicatorClassName="bg-ai" />}
-                    {r.status === "Analyzed" && r.acceptanceCriteria.length > 0 && (
+                    {r.status === "analyzed" && r.criteriaCount > 0 && (
                       <div className="mt-2 flex items-center gap-2">
-                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-elevated">
-                          <div className="h-full rounded-full bg-foreground/70" style={{ width: `${r.coverage}%` }} />
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${coverage(r)}%` }} />
                         </div>
-                        <span className="tabular text-2xs text-muted-foreground">{r.coverage}% covered</span>
+                        <span className="tabular text-2xs text-muted-foreground">{coverage(r)}% covered</span>
                       </div>
                     )}
                   </div>
@@ -229,342 +332,571 @@ export function RequirementsView() {
         </section>
 
         {/* Detail */}
-        {selected ? (
+        {detail && projectId ? (
           <RequirementDetail
-            key={selected.id}
-            r={selected}
-            onAnalyze={() => analyze(selected.id)}
-            onResync={() => resync(selected.id)}
-            onDelete={() => {
-              const removed = selected;
-              setList((xs) => xs.filter((x) => x.id !== removed.id));
-              toast(`Deleted ${removed.id}`, { action: { label: "Undo", onClick: () => setList((xs) => [removed, ...xs]) } });
+            key={detail.id}
+            r={detail}
+            projectId={projectId}
+            canEdit={canEdit}
+            aiReady={ai.ready}
+            onAnalyze={() => analyze(detail.id)}
+            onDelete={() => setConfirmDelete(detail)}
+            onChanged={async (next) => {
+              setDetail(next);
+              await loadList();
             }}
           />
         ) : (
-          <div className="rounded-lg border border-dashed border-border-strong">
-            <EmptyState icon={<FileText />} title="Select a document" description="Pick a requirement from the list to see its analysis." />
+          <div className="rounded-xl border border-dashed border-border-strong">
+            <EmptyState icon={<FileText />} title={list && !list.length ? "Nothing to show yet" : "Select a document"} description="Pick a requirement from the list to see its analysis." />
           </div>
         )}
-      </div>
+      </ResizableSplit>
+
+      <UploadDialog
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        projects={projects}
+        projectId={projectId}
+        canAnalyze={ai.ready}
+        onUploaded={(created) => {
+          if (created[0].projectId !== projectId) select(created[0].projectId);
+          setSelectedId(created[0].id);
+          setFilter("all");
+          void loadList();
+          const notStarted = created.find((c) => c.status === "pending" && c.error);
+          toast.success(`${created.length} document${created.length > 1 ? "s" : ""} uploaded`, {
+            description: notStarted?.error ?? (created.some((c) => c.status === "analyzing") ? "AI analysis is running…" : created[0].fileName ?? undefined),
+          });
+        }}
+      />
 
       <NotionImportDialog
         open={notionOpen}
         onOpenChange={setNotionOpen}
-        connected={notionConnected}
-        onConnectedChange={(v) => {
-          setNotionConnected(v);
-          if (v) toast.success("Notion connected via MCP", { description: "Aurora Labs workspace · read-only access" });
-          else toast("Notion disconnected");
-        }}
-        onImport={(items, opts) => {
-          const now = items.map((p, i): Requirement => ({
-            id: `REQ-${260 + i}`,
-            title: p.title.replace(/^PRD-\d+ · /, ""),
-            projectId: opts.projectId,
-            fileName: `${p.path} / ${p.title}`,
-            format: "NOTION",
-            size: "Notion page",
-            uploadedBy: "Linh Nguyen",
-            uploadedAt: "Just now",
-            status: opts.analyze ? "Analyzing" : "Pending",
-            progress: opts.analyze ? 3 : undefined,
-            module: p.path.split(" / ").pop() ?? "Notion",
-            summary: p.excerpt,
-            acceptanceCriteria: [],
-            linkedCases: [],
-            coverage: 0,
-            source: opts.sync ? { kind: "notion", path: `${p.path} / ${p.title}`, url: "https://www.notion.so/auroralabs", lastSynced: "Just now" } : undefined,
-          }));
-          setList((xs) => [...now, ...xs]);
-          setSelectedId(now[0].id);
-          setFilter("All");
-          toast.success(`Imported ${items.length} page${items.length > 1 ? "s" : ""} from Notion`, {
-            description: opts.sync ? "Sync is on: you'll be alerted when these pages change." : undefined,
+        workspaceId={workspace?.id ?? null}
+        canManageConnection={atLeast(workspace?.role, "admin")}
+        projects={projects}
+        projectId={projectId}
+        canAnalyze={ai.ready}
+        onImported={(created) => {
+          if (!created.length) return;
+          if (created[0].projectId !== projectId) select(created[0].projectId);
+          setSelectedId(created[0].id);
+          setFilter("all");
+          void loadList();
+          const notStarted = created.find((c) => c.status === "pending" && c.error);
+          toast.success(`Imported ${created.length} Notion page${created.length > 1 ? "s" : ""}`, {
+            description: notStarted?.error ?? (created.some((c) => c.status === "analyzing") ? "AI analysis is running…" : created[0].title),
           });
         }}
       />
-      <UploadDialog
-        open={uploadOpen}
-        onOpenChange={setUploadOpen}
-        onUploaded={(files) => {
-          const now = files.map((f, i): Requirement => ({
-            id: `REQ-${250 + list.length + i}`,
-            title: f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
-            projectId: f.projectId,
-            fileName: f.name,
-            format: (f.ext.toUpperCase() === "MD" ? "MD" : f.ext.toUpperCase()) as Requirement["format"],
-            size: f.size,
-            uploadedBy: "Linh Nguyen",
-            uploadedAt: "Just now",
-            status: f.autoAnalyze ? "Analyzing" : "Pending",
-            progress: f.autoAnalyze ? 3 : undefined,
-            module: "Unassigned",
-            summary: "",
-            acceptanceCriteria: [],
-            linkedCases: [],
-            coverage: 0,
-          }));
-          setList((xs) => [...now, ...xs]);
-          setSelectedId(now[0].id);
-          setFilter("All");
-          toast.success(`${files.length} document${files.length > 1 ? "s" : ""} uploaded`, { description: files[0].name });
-        }}
-      />
+
+      <Dialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
+        <DialogContent className="max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Delete {confirmDelete?.code}?</DialogTitle>
+            <DialogDescription>
+              “{confirmDelete?.title}”, its acceptance criteria and AI generations are deleted. Test cases created from it are kept, without the link. This can’t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => confirmDelete && remove(confirmDelete)}><Trash2 /> Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageContainer>
   );
 }
 
-function RequirementDetail({ r, onAnalyze, onDelete, onResync }: { r: Requirement; onAnalyze: () => void; onDelete: () => void; onResync: () => void }) {
+function RequirementDetail({
+  r,
+  projectId,
+  canEdit,
+  aiReady,
+  onAnalyze,
+  onDelete,
+  onChanged,
+}: {
+  r: ApiRequirementDetail;
+  projectId: string;
+  canEdit: boolean;
+  aiReady: boolean;
+  onAnalyze: () => void;
+  onDelete: () => void;
+  onChanged: (next: ApiRequirementDetail) => Promise<void>;
+}) {
   const router = useRouter();
-  const linked = testCases.filter((t) => r.linkedCases.includes(t.id));
-  const p = projectById(r.projectId);
+  const [linkOpen, setLinkOpen] = React.useState(false);
+  const [syncOpen, setSyncOpen] = React.useState(false);
+  const [promotingRisk, setPromotingRisk] = React.useState<string | null>(null);
+  const pct = coverage(r);
+  const generate = () => router.push(`/test-generator?project=${projectId}&req=${r.id}`);
+
+  const findMatchingAc = (riskText: string) =>
+    r.criteria.find((c) => c.text.trim().toLowerCase() === riskText.trim().toLowerCase());
+
+  const promoteRisksToAc = async (texts: string[], key: string) => {
+    if (!texts.length) return;
+    setPromotingRisk(key);
+    try {
+      const updated = await requirementsApi.addCriteria(projectId, r.id, texts);
+      await onChanged(updated);
+      toast.success(
+        texts.length === 1 ? "Added risk to Acceptance Criteria" : `Added ${texts.length} risks to Acceptance Criteria`,
+      );
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setPromotingRisk(null);
+    }
+  };
+
+  const unlink = async (caseId: string) => {
+    try {
+      await onChanged(await requirementsApi.unlinkCase(projectId, r.id, caseId));
+      toast.success("Test case unlinked");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
+  const exportMatrix = () => {
+    const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
+    const head = ["Criterion", "Text", "Covered", ...r.linkedCases.map((c) => c.code)];
+    const rows = r.criteria.map((c) => [c.code, c.text, c.covered ? "yes" : "no", ...r.linkedCases.map((t) => (c.testCaseIds.includes(t.id) ? "x" : ""))]);
+    const csv = [head, ...rows].map((row) => row.map((v) => esc(String(v))).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${r.code}-traceability.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <section className="flex min-w-0 flex-col rounded-lg border border-border bg-surface">
+    <section className="flex min-w-0 flex-col rounded-xl border border-border bg-surface">
       <header className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start">
         <FormatIcon format={r.format} className="h-10 w-9" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-mono">{r.id}</span>
-            <span className="text-faint">·</span>
-            <span>{p.name}</span>
-            <span className="text-faint">·</span>
-            <span>{r.module}</span>
+            <span className="font-mono">{r.code}</span>
+            {r.module && <><span className="text-faint">·</span><span>{r.module}</span></>}
           </div>
           <h2 className="mt-1 text-lg font-semibold tracking-tight">{r.title}</h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-mono">{r.fileName}</span>
-            <span className="text-faint">·</span>
-            {r.size}
-            <span className="text-faint">·</span>
-            <Avatar name={r.uploadedBy} size={16} /> {r.uploadedBy}, {r.uploadedAt}
+            {r.fileName && <span className="font-mono">{r.fileName}</span>}
+            {r.source === "notion" && (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
+                  <NotionMark className="size-3.5 text-[10px]" />
+                  {r.notionPath ?? "Notion"}
+                </span>
+                {r.notionUrl && (
+                  <a
+                    href={r.notionUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                  >
+                    Open in Notion <ExternalLink className="size-3" />
+                  </a>
+                )}
+                {r.lastSyncedAt && (
+                  <>
+                    <span className="text-faint">·</span>
+                    <span>Synced {timeAgo(r.lastSyncedAt)}</span>
+                  </>
+                )}
+              </>
+            )}
+            {r.fileSizeBytes != null && <><span className="text-faint">·</span>{fmtSize(r.fileSizeBytes)}</>}
+            {r.uploadedBy && (
+              <>
+                <span className="text-faint">·</span>
+                <Avatar name={r.uploadedBy.name} color={r.uploadedBy.color} size={16} /> {r.uploadedBy.name}, {timeAgo(r.createdAt)}
+              </>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {r.status === "Analyzed" && (
-            <Button variant="ai" size="sm" onClick={() => router.push(`/test-generator?req=${r.id}`)}>
+          {r.source === "notion" && canEdit && (
+            <Button variant="secondary" size="sm" onClick={() => setSyncOpen(true)} disabled={r.status === "analyzing"}>
+              <RefreshCw className="size-3.5" />
+              Sync Notion
+            </Button>
+          )}
+          {r.status === "analyzed" && canEdit && (
+            <Button variant="ai" size="sm" onClick={generate} disabled={!aiReady}>
               <Sparkles /> Generate tests
             </Button>
           )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="More"><MoreHorizontal /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={onAnalyze}><RefreshCw /> Re-analyze</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => toast("Downloading original", { description: r.fileName })}><Download /> Download original</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 /> Delete</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={r.status === "analyzing" || !aiReady} onSelect={onAnalyze}><RefreshCw /> Re-analyze</DropdownMenuItem>
+                <DropdownMenuItem disabled={!r.criteria.length} onSelect={exportMatrix}><Download /> Export traceability (CSV)</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 /> Delete</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
       </header>
 
-      {r.source && (
-        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border px-5 py-2.5 text-xs", r.source.changed ? "bg-flaky/5" : "bg-elevated/30")}>
-          <NotionMark />
-          <span className="text-muted-foreground">
-            Synced from Notion via MCP · last synced <span className="text-foreground">{r.source.lastSynced}</span>
-          </span>
-          {r.source.changed && (
-            <span className="inline-flex items-center gap-1 font-medium text-flaky">
-              <RefreshCw className="size-3" /> Page changed: {r.source.changed}
-            </span>
-          )}
-          <div className="ml-auto flex gap-1">
-            <Button size="xs" variant={r.source.changed ? "default" : "ghost"} onClick={onResync}>
-              <RefreshCw /> {r.source.changed ? "Pull changes & re-analyze" : "Sync now"}
-            </Button>
-            <Button size="xs" variant="ghost" onClick={() => toast("Opens the page in Notion", { description: r.source!.url })}>
-              <ExternalLink /> Open in Notion
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {r.status === "Analyzing" && (
-        <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
+      {r.status === "analyzing" && (
+        <div className="flex flex-1 flex-col items-center justify-center p-10 text-center" aria-live="polite">
           <div className="relative mb-5 flex size-14 items-center justify-center">
             <span className="absolute inset-0 animate-ping rounded-full bg-ai/10" />
             <span className="relative flex size-12 items-center justify-center rounded-full border border-ai-border bg-ai-soft text-ai">
               <Sparkles className="size-5" />
             </span>
           </div>
-          <h3 className="text-sm font-medium">Analyzing document… {r.progress}%</h3>
-          <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-            {(r.progress ?? 0) < 35 ? "Parsing document structure and tables" : (r.progress ?? 0) < 70 ? "Extracting features and acceptance criteria" : "Detecting ambiguities and risks"}
-          </p>
-          <Progress value={r.progress} className="mt-4 w-64" indicatorClassName="bg-ai" />
-          <div className="mt-6 grid w-full max-w-md gap-2">
-            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}
-          </div>
+          <h3 className="text-sm font-medium">Analyzing document…</h3>
+          <p className="mt-1 max-w-sm text-xs text-muted-foreground">Extracting acceptance criteria and detecting risks. This usually takes under a minute.</p>
+          <div className="mt-6 grid w-full max-w-md gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         </div>
       )}
 
-      {r.status === "Pending" && (
+      {r.status === "pending" && (
         <EmptyState
           className="flex-1"
           icon={<Circle />}
           title="Not analyzed yet"
-          description="Run AI analysis to extract acceptance criteria, detect risks and map coverage."
-          action={<Button variant="ai" onClick={onAnalyze}><Sparkles /> Analyze with AI</Button>}
+          description={r.error ?? "Run AI analysis to extract acceptance criteria, detect risks and map coverage."}
+          action={canEdit ? <Button variant="ai" onClick={onAnalyze} disabled={!aiReady}><Sparkles /> Analyze with AI</Button> : undefined}
         />
       )}
 
-      {r.status === "Failed" && (
+      {r.status === "failed" && (
         <div className="flex flex-1 flex-col items-center justify-center p-10 text-center">
-          <div className="mb-4 flex size-11 items-center justify-center rounded-lg border border-fail/30 bg-fail/10 text-fail">
+          <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-fail/10 text-fail">
             <XCircle className="size-5" />
           </div>
           <h3 className="text-sm font-medium">We couldn&apos;t analyze this document</h3>
           <p className="mt-1 max-w-md text-xs text-muted-foreground">{r.error}</p>
-          <div className="mt-4 flex gap-2">
-            <Button variant="secondary" onClick={onAnalyze}><RefreshCw /> Retry analysis</Button>
-            <Button variant="ghost" onClick={() => toast("Upload a new version", { description: "Use Upload document to replace this file." })}><Upload /> Replace file</Button>
-          </div>
+          {canEdit && (
+            <div className="mt-4 flex gap-2">
+              <Button variant="secondary" onClick={onAnalyze} disabled={!aiReady}><RefreshCw /> Retry analysis</Button>
+            </div>
+          )}
         </div>
       )}
 
-      {r.status === "Analyzed" && (
+      {r.status === "analyzed" && (
         <Tabs defaultValue="overview" className="flex flex-1 flex-col">
           <div className="px-5">
             <TabsList>
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="criteria">Acceptance criteria <span className="text-faint">{r.acceptanceCriteria.length}</span></TabsTrigger>
-              <TabsTrigger value="trace">Traceability</TabsTrigger>
+              <TabsTrigger value="criteria">Acceptance criteria <span className="text-faint">{r.criteria.length}</span></TabsTrigger>
+              <TabsTrigger value="trace">Traceability <span className="text-faint">{r.linkedCases.length}</span></TabsTrigger>
               <TabsTrigger value="source">Source</TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent value="overview" className="space-y-5 p-5">
-            <div className="ai-dashed rounded-md p-4">
+            <div className="ai-dashed rounded-lg p-4">
               <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ai">
                 <Sparkles className="size-3.5" /> AI summary
               </div>
               <p className="text-sm leading-6">{r.summary}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-md border border-border p-3">
+              <div className="rounded-lg border border-border p-3">
                 <div className="text-xs text-muted-foreground">Coverage</div>
-                <div className="tabular mt-1 text-xl font-semibold">{r.coverage}%</div>
-                <Progress value={r.coverage} className="mt-2 h-1" />
+                <div className="tabular mt-1 text-xl font-semibold">{pct}%</div>
+                <Progress value={pct} className="mt-2 h-1.5" />
               </div>
-              <div className="rounded-md border border-border p-3">
+              <div className="rounded-lg border border-border p-3">
                 <div className="text-xs text-muted-foreground">Acceptance criteria</div>
                 <div className="tabular mt-1 text-xl font-semibold">
-                  {r.acceptanceCriteria.filter((c) => c.covered).length}
-                  <span className="text-sm text-faint"> / {r.acceptanceCriteria.length} covered</span>
+                  {r.coveredCount}
+                  <span className="text-sm text-faint"> / {r.criteriaCount} covered</span>
                 </div>
               </div>
-              <div className="rounded-md border border-border p-3">
+              <div className="rounded-lg border border-border p-3">
                 <div className="text-xs text-muted-foreground">Linked test cases</div>
                 <div className="tabular mt-1 text-xl font-semibold">{r.linkedCases.length}</div>
               </div>
             </div>
-            {r.risks && r.risks.length > 0 && (
-              <div>
-                <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-faint">Risks & ambiguities detected</h4>
-                <div className="space-y-1.5">
-                  {r.risks.map((x) => (
-                    <div key={x} className="flex items-start gap-2 rounded-md border border-flaky/25 bg-flaky/5 px-3 py-2 text-sm">
-                      <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-flaky" />
-                      {x}
-                    </div>
-                  ))}
+            {r.risks.length > 0 && (() => {
+              const unaddedRisks = r.risks.filter((x) => !findMatchingAc(x));
+              return (
+                <div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-medium text-muted-foreground">Risks & ambiguities detected</h4>
+                    {canEdit && unaddedRisks.length > 1 && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="secondary"
+                        disabled={promotingRisk !== null}
+                        onClick={() => void promoteRisksToAc(unaddedRisks, "__all__")}
+                      >
+                        {promotingRisk === "__all__" ? (
+                          <Loader2 className="size-3 animate-spin" />
+                        ) : (
+                          <Plus className="size-3" />
+                        )}
+                        Add all ({unaddedRisks.length}) to AC
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    {r.risks.map((x) => {
+                      const matched = findMatchingAc(x);
+                      const busy = promotingRisk === x || promotingRisk === "__all__";
+                      return (
+                        <div key={x} className="flex items-start justify-between gap-3 rounded-lg bg-flaky/5 px-3 py-2 text-sm">
+                          <div className="flex min-w-0 flex-1 items-start gap-2">
+                            <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-flaky" />
+                            <span className="min-w-0 flex-1">{x}</span>
+                          </div>
+                          {matched ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-pass/10 px-2 py-0.5 font-mono text-2xs font-medium text-pass">
+                              <Check className="size-3" /> {matched.code}
+                            </span>
+                          ) : canEdit ? (
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="ghost"
+                              className="h-7 shrink-0 text-xs text-primary hover:bg-primary-soft hover:text-primary"
+                              disabled={promotingRisk !== null}
+                              onClick={() => void promoteRisksToAc([x], x)}
+                            >
+                              {busy ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                              Add to AC
+                            </Button>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </TabsContent>
 
           <TabsContent value="criteria" className="p-5">
-            <div className="divide-y divide-border rounded-md border border-border">
-              {r.acceptanceCriteria.map((c) => (
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {r.criteria.map((c) => (
                 <div key={c.id} className="flex items-start gap-3 px-4 py-3">
-                  <span className="mt-0.5 font-mono text-xs text-faint">{c.id}</span>
+                  <span className="mt-0.5 font-mono text-xs text-faint">{c.code}</span>
                   <p className="flex-1 text-sm">{c.text}</p>
                   {c.covered ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3.5" /> Covered</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3.5" /> Covered</span>
                   ) : (
-                    <Button size="xs" variant="secondary" className="border-ai-border text-ai" onClick={() => router.push(`/test-generator?req=${r.id}`)}>
-                      <Sparkles /> Generate
-                    </Button>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-flaky"><AlertTriangle className="size-3.5" /> No tests</span>
                   )}
                 </div>
               ))}
+              {r.criteria.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No acceptance criteria were found in this document.</p>}
             </div>
           </TabsContent>
 
           <TabsContent value="trace" className="overflow-x-auto p-5">
-            {linked.length === 0 ? (
-              <EmptyState icon={<Link2 />} title="No linked test cases" description="Generate tests to build a traceability matrix." />
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">Each mark shows the linked test’s latest result. Criteria without tests are labelled “No tests”.</p>
+              {canEdit && <Button size="sm" variant="secondary" onClick={() => setLinkOpen(true)}><Link2 /> Link test case</Button>}
+            </div>
+            {r.linkedCases.length === 0 ? (
+              <EmptyState icon={<Link2 />} title="No linked test cases" description="Generate tests with AI or link existing ones to build the traceability matrix." />
             ) : (
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
-                    <th className="h-9 border-b border-border pr-3 text-left text-2xs font-medium uppercase tracking-wide text-faint">Criteria</th>
-                    {linked.map((t) => (
-                      <th key={t.id} className="h-9 border-b border-border px-2 text-center">
+                    <th className="h-10 border-b border-border pr-3 text-left text-xs font-medium text-muted-foreground">Criteria</th>
+                    {r.linkedCases.map((t) => (
+                      <th key={t.id} className="h-10 border-b border-border px-2 text-center">
                         <Tooltip content={t.title}>
-                          <span className="cursor-default font-mono text-2xs font-normal text-muted-foreground">{t.id}</span>
+                          <Link href={`/test-cases?project=${projectId}&open=${t.id}`} className="font-mono text-2xs font-normal text-muted-foreground hover:text-foreground">{t.code}</Link>
                         </Tooltip>
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {r.acceptanceCriteria.map((c, ci) => (
+                  {r.criteria.map((c) => (
                     <tr key={c.id} className="hover:bg-hover/40">
                       <td className="max-w-[320px] border-b border-border py-2.5 pr-3">
-                        <span className="mr-2 font-mono text-xs text-faint">{c.id}</span>
+                        <span className="mr-2 font-mono text-xs text-faint">{c.code}</span>
                         <span className="text-sm">{c.text}</span>
+                        {!c.covered && <span className="ml-1.5 inline-flex rounded-full bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">No tests</span>}
                       </td>
-                      {linked.map((t, ti) => {
-                        const hit = c.covered && (ti === ci || ti === ci + 1 || (ci === 0 && ti === 0));
-                        return (
-                          <td key={t.id} className="border-b border-border px-2 text-center">
-                            {hit ? (
-                              <span className="inline-flex"><ResultIcon result={t.lastResult} /></span>
-                            ) : !c.covered && ti === 0 ? (
-                              <Tooltip content="Coverage gap"><AlertTriangle className="inline size-3.5 text-flaky" /></Tooltip>
-                            ) : (
-                              <span className="text-faint/50">·</span>
-                            )}
-                          </td>
-                        );
-                      })}
+                      {r.linkedCases.map((t) => (
+                        <td key={t.id} className="border-b border-border px-2 text-center">
+                          {c.testCaseIds.includes(t.id) ? (
+                            <Tooltip content={`${t.code} · ${RESULT_LABEL[t.lastResult]}`}>
+                              <span className="inline-flex"><ResultIcon result={RESULT_LABEL[t.lastResult]} /></span>
+                            </Tooltip>
+                          ) : (
+                            <span className="text-faint/50" aria-hidden>·</span>
+                          )}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-            <p className="mt-3 text-xs text-muted-foreground">Icons show each linked test&apos;s latest result. Amber marks criteria with no tests.</p>
+            {r.linkedCases.length > 0 && (
+              <div className="mt-5 divide-y divide-border rounded-lg border border-border">
+                {r.linkedCases.map((t) => (
+                  <div key={t.id} className="group flex items-center gap-3 px-3 py-2">
+                    <ResultIcon result={RESULT_LABEL[t.lastResult]} />
+                    <span className="font-mono text-2xs text-faint">{t.code}</span>
+                    <Link href={`/test-cases?project=${projectId}&open=${t.id}`} className="min-w-0 flex-1 truncate text-sm hover:underline">{t.title}</Link>
+                    {canEdit && (
+                      <Tooltip content="Unlink from this requirement">
+                        <Button size="icon-xs" variant="ghost" className="reveal-on-hover" onClick={() => unlink(t.id)} aria-label={`Unlink ${t.code}`}><Unlink /></Button>
+                      </Tooltip>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="source" className="p-5">
-            <div className="mx-auto max-w-2xl rounded-md border border-border bg-background p-8 font-serif text-[13px] leading-6 shadow-inner">
-              <div className="mb-4 border-b border-border pb-3 font-sans">
-                <div className="text-2xs uppercase tracking-wider text-faint">Software Requirements Specification</div>
+            <div className="mx-auto max-w-3xl rounded-lg border border-border bg-background p-6">
+              <div className="mb-3 border-b border-border pb-3">
+                <div className="text-2xs text-faint">Extracted text · {r.fileName ?? r.notionPath ?? "Notion"}</div>
                 <div className="text-base font-semibold">{r.title}</div>
               </div>
-              <p className="mb-3"><strong>1. Purpose.</strong> {r.summary}</p>
-              <p className="mb-2"><strong>2. Acceptance criteria.</strong></p>
-              <ol className="list-decimal space-y-1 pl-5">
-                {r.acceptanceCriteria.map((c) => (
-                  <li key={c.id}>
-                    <mark className="rounded-sm bg-ai-soft px-0.5 text-foreground">{c.text}</mark>
-                  </li>
-                ))}
-              </ol>
-              <p className="mt-4 font-sans text-2xs text-faint">Highlighted passages were extracted by AI.</p>
+              <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words font-sans text-[13px] leading-6">{r.contentText}</pre>
             </div>
           </TabsContent>
         </Tabs>
+      )}
+
+      {syncOpen && (
+        <NotionSyncDialog
+          open={syncOpen}
+          onOpenChange={setSyncOpen}
+          projectId={projectId}
+          requirement={r}
+          aiReady={aiReady}
+          onApplied={onChanged}
+        />
+      )}
+
+      {linkOpen && (
+        <LinkCaseDialog
+          projectId={projectId}
+          r={r}
+          onClose={() => setLinkOpen(false)}
+          onLinked={async (next) => {
+            await onChanged(next);
+            setLinkOpen(false);
+            toast.success("Test case linked");
+          }}
+        />
       )}
     </section>
   );
 }
 
-export function RequirementsLoading() {
-  return <Loader2 className="animate-spin" />;
+/** Pick an existing test case of the project and the criteria it covers. */
+function LinkCaseDialog({
+  projectId,
+  r,
+  onClose,
+  onLinked,
+}: {
+  projectId: string;
+  r: ApiRequirementDetail;
+  onClose: () => void;
+  onLinked: (next: ApiRequirementDetail) => Promise<void>;
+}) {
+  const [q, setQ] = React.useState("");
+  const [results, setResults] = React.useState<ApiTestCase[] | null>(null);
+  const [caseId, setCaseId] = React.useState<string | null>(null);
+  const [criteria, setCriteria] = React.useState<string[]>([]);
+  const [saving, setSaving] = React.useState(false);
+
+  React.useEffect(() => {
+    const t = setTimeout(async () => {
+      try {
+        setResults((await testCasesApi.list(projectId, { q: q || undefined, pageSize: 20, sort: "number", order: "asc" })).data);
+      } catch (e) {
+        toast.error(errorMessage(e));
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [projectId, q]);
+
+  const submit = async () => {
+    if (!caseId) return;
+    setSaving(true);
+    try {
+      await onLinked(await requirementsApi.linkCase(projectId, r.id, caseId, criteria));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>Link a test case to {r.code}</DialogTitle>
+          <DialogDescription>Choose an existing test case and the acceptance criteria it covers.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 p-6 pt-3">
+          <SearchInput value={q} onChange={setQ} placeholder="Search test cases by title or ID…" />
+          <div className="max-h-56 overflow-y-auto rounded-lg border border-border">
+            {!results ? (
+              <div className="flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="size-4 animate-spin" /></div>
+            ) : results.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">No test cases found.</p>
+            ) : (
+              results.map((t) => {
+                const linked = r.linkedCases.some((x) => x.id === t.id);
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => {
+                      setCaseId(t.id);
+                      setCriteria(r.criteria.filter((c) => c.testCaseIds.includes(t.id)).map((c) => c.code));
+                    }}
+                    className={cn("flex w-full items-center gap-3 border-b border-border px-3 py-2 text-left text-sm last:border-0", caseId === t.id ? "bg-primary-soft" : "hover:bg-hover")}
+                  >
+                    <span className="font-mono text-2xs text-faint">{t.code}</span>
+                    <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                    {linked && <span className="text-2xs text-muted-foreground">linked</span>}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          {caseId && r.criteria.length > 0 && (
+            <fieldset className="grid gap-1.5">
+              <legend className="mb-1 text-[13px] font-medium">Covers</legend>
+              {r.criteria.map((c) => (
+                <label key={c.id} className="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1 text-sm hover:bg-hover">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={criteria.includes(c.code)}
+                    onCheckedChange={(v) => setCriteria((xs) => (v ? [...xs, c.code] : xs.filter((x) => x !== c.code)))}
+                  />
+                  <span><span className="mr-1.5 font-mono text-xs text-faint">{c.code}</span>{c.text}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button onClick={submit} disabled={!caseId || saving}>{saving ? <Loader2 className="animate-spin" /> : <Link2 />} Link test case</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }

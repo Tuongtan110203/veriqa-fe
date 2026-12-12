@@ -11,15 +11,17 @@ import {
   Copy,
   Eye,
   FolderClosed,
+  FolderInput,
   FolderOpen,
+  FolderPlus,
   FolderX,
   Hand,
   Layers,
+  ListTree,
   Loader2,
   MoreHorizontal,
   Pencil,
   Play,
-  PlayCircle,
   Plus,
   Save,
   Sparkles,
@@ -45,28 +47,17 @@ import {
 import { Avatar, EmptyState, SearchInput } from "@/components/shared/primitives";
 import { CaseStatusBadge, PriorityIndicator, ResultIcon, TypeTag } from "@/components/shared/status";
 import { errorMessage } from "@/lib/api/client";
-import {
-  suitesApi,
-  testCasesApi,
-  type ApiPriority,
-  type ApiProject,
-  type ApiSuite,
-  type ApiTag,
-  type ApiTestCaseDetail,
-  type TestCaseInput,
-} from "@/lib/api/endpoints";
-import {
-  buildSuiteTree,
-  caseText,
-  parseMarkdownSteps,
-  PRIORITY_LABEL,
-  RESULT_LABEL,
-  STATUS_LABEL,
-  toRow,
-  TYPE_LABEL,
-  type CaseRow,
-  type SuiteNode,
-} from "@/lib/test-cases";
+import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
+import type { ApiProject } from "@/lib/api/projects.api";
+import { type ApiPriority, type ApiSuite, type ApiTag, type ApiTestCaseDetail, suitesApi, tagsApi, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
+import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { CaseRunsList } from "./case-runs-list";
+import { MoveSuiteDialog } from "./move-suite-dialog";
+import { ResizableSplit } from "@/components/shared/resizable-split";
+import { toRow, type CaseRow } from "@/lib/test-cases/case-row";
+import { caseText, parseMarkdownSteps } from "@/lib/test-cases/case-text";
+import { PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/test-cases/labels";
+import { buildSuiteTree, flattenTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 
 /* ───────── text views ───────── */
@@ -76,7 +67,7 @@ function inline(s: string) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/`(.+?)`/g, '<code class="rounded-[3px] bg-elevated px-1 font-mono text-[12px]">$1</code>')
+    .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 font-mono text-[12px]">$1</code>')
     .replace(/\*(.+?)\*/g, '<em class="text-muted-foreground">$1</em>');
 }
 
@@ -84,7 +75,7 @@ function Markdown({ text }: { text: string }) {
   return (
     <div className="space-y-1 text-sm leading-6">
       {text.split("\n").map((l, i) => {
-        if (/^###\s/.test(l)) return <h4 key={i} className="pt-2 text-2xs font-semibold uppercase tracking-wide text-faint first:pt-0">{l.replace(/^###\s/, "")}</h4>;
+        if (/^###\s/.test(l)) return <h4 key={i} className="pt-2 text-2xs font-semibold text-faint first:pt-0">{l.replace(/^###\s/, "")}</h4>;
         if (/^##\s/.test(l)) return <h3 key={i} className="pt-2 text-sm font-semibold">{l.replace(/^##\s/, "")}</h3>;
         const num = l.match(/^(\d+)\.\s(.*)/);
         if (num)
@@ -149,10 +140,16 @@ export function SuitesWorkspace({
   const tree = React.useMemo(() => buildSuiteTree(suites), [suites]);
   const [sel, setSel] = React.useState<Sel>({ kind: "all" });
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
-  const [adding, setAdding] = React.useState<{ parentId: string | null } | null>(null);
+  const [adding, setAdding] = React.useState<{ parentId: string | null; kind: "folder" | "suite" } | null>(null);
   const [suiteName, setSuiteName] = React.useState("");
+  const newTestInputRef = React.useRef<HTMLInputElement>(null);
   const [renaming, setRenaming] = React.useState<string | null>(null);
   const [toDelete, setToDelete] = React.useState<SuiteNode | null>(null);
+  const [moveTarget, setMoveTarget] = React.useState<
+    | { kind: "case"; id: string; title: string; suiteId: string | null }
+    | { kind: "suite"; node: SuiteNode }
+    | null
+  >(null);
 
   const [q, setQ] = React.useState("");
   const [dq, setDq] = React.useState("");
@@ -163,6 +160,8 @@ export function SuitesWorkspace({
 
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [active, setActive] = React.useState<ApiTestCaseDetail | null>(null);
+  const [runs, setRuns] = React.useState<ApiCaseRunEntry[] | null>(null);
+  const [runOpen, setRunOpen] = React.useState(false);
   const [format, setFormat] = React.useState<"classic" | "bdd">("classic");
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -191,7 +190,7 @@ export function SuitesWorkspace({
   }, [q]);
 
   React.useEffect(() => {
-    testCasesApi.tags(project.id).then((t) => setTags([...t].sort((a, b) => b.caseCount - a.caseCount))).catch(() => setTags([]));
+    tagsApi.list(project.id).then((t) => setTags([...t].sort((a, b) => b.caseCount - a.caseCount))).catch(() => setTags([]));
   }, [project.id, version]);
 
   // Cases of the selection (a suite includes its sub-suites).
@@ -220,13 +219,19 @@ export function SuitesWorkspace({
     };
   }, [project.id, sel, dq, tag, version]);
 
-  // Detail of the picked case.
+  // Detail and run history of the picked case.
   React.useEffect(() => {
     if (!activeId) {
       setActive(null);
+      setRuns(null);
       return;
     }
     let alive = true;
+    setRuns(null);
+    runsApi
+      .caseHistory(project.id, activeId)
+      .then((r) => alive && setRuns(r))
+      .catch(() => alive && setRuns([]));
     testCasesApi
       .get(project.id, activeId)
       .then((c) => alive && setActive(c))
@@ -261,15 +266,19 @@ export function SuitesWorkspace({
     const name = suiteName.trim();
     if (!adding || !name) return;
     try {
-      const s = await suitesApi.create(project.id, { name, parentId: adding.parentId });
+      const s = await suitesApi.create(project.id, {
+        name,
+        parentId: adding.parentId,
+        kind: adding.kind,
+      });
       setAdding(null);
       setSuiteName("");
       if (adding.parentId) setExpanded((x) => new Set(x).add(adding.parentId!));
       setSel({ kind: "suite", id: s.id });
       onChanged();
-      toast.success(`Suite “${s.name}” created`);
+      toast.success(`${adding.kind === "folder" ? "Folder" : adding.parentId ? "Sub-suite" : "Suite"} “${s.name}” created`);
     } catch (e) {
-      toast.error("Couldn't create the suite", { description: errorMessage(e) });
+      toast.error("Couldn't create", { description: errorMessage(e) });
     }
   };
 
@@ -428,7 +437,7 @@ export function SuitesWorkspace({
           onChange={(e) => setSuiteName(e.target.value)}
           onBlur={() => !suiteName && setAdding(null)}
           onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
-          placeholder="Suite name ↵"
+          placeholder={adding.kind === "folder" ? "Folder name ↵" : adding.parentId ? "Sub-suite name ↵" : "Suite name ↵"}
           maxLength={120}
           className="h-7 w-full rounded-sm border border-ring bg-surface px-2 text-xs outline-none"
         />
@@ -462,7 +471,15 @@ export function SuitesWorkspace({
             </form>
           ) : (
             <button onClick={() => setSel({ kind: "suite", id: n.id })} className="flex min-w-0 flex-1 items-center gap-1.5">
-              {open && n.children.length ? <FolderOpen className="size-3.5 shrink-0" style={{ color: project.color }} /> : <FolderClosed className="size-3.5 shrink-0" style={{ color: project.color }} />}
+              {n.kind === "folder" ? (
+                open && n.children.length ? (
+                  <FolderOpen className="size-3.5 shrink-0" style={{ color: project.color }} />
+                ) : (
+                  <FolderClosed className="size-3.5 shrink-0" style={{ color: project.color }} />
+                )
+              ) : (
+                <ListTree className="size-3.5 shrink-0" style={{ color: project.color }} />
+              )}
               <span className="truncate">{n.name}</span>
             </button>
           )}
@@ -474,8 +491,20 @@ export function SuitesWorkspace({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><Plus /> New sub-suite</DropdownMenuItem>
+                {n.kind === "folder" ? (
+                  <>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree /> New suite</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "folder" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><FolderPlus /> New sub-folder</DropdownMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree /> New sub-suite</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setSel({ kind: "suite", id: n.id }); setTimeout(() => newTestInputRef.current?.focus(), 0); }}><Plus /> New test case</DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => { setRenaming(n.id); setSuiteName(n.name); }}><Pencil /> Rename</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setMoveTarget({ kind: "suite", node: n })}><FolderInput /> Move to…</DropdownMenuItem>
                 {n.parentId && (
                   <DropdownMenuItem onSelect={() => void suitesApi.update(project.id, n.id, { parentId: null }).then(onChanged, (e) => toast.error("Couldn't move", { description: errorMessage(e) }))}>
                     <FolderOpen /> Move to top level
@@ -512,16 +541,38 @@ export function SuitesWorkspace({
   const listTitle = sel.kind === "all" ? "All tests" : sel.kind === "none" ? "No suite" : (selectedSuite?.name ?? "Suite");
 
   return (
-    <div className="grid h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-[240px_1fr] xl:grid-cols-[240px_minmax(320px,1fr)_minmax(420px,1.25fr)]">
+    <div className="h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
+      <ResizableSplit
+        storageKey="suites-workspace"
+        breakpoint="md"
+        className="h-full"
+        panes={[
+          { defaultWidth: 250, minWidth: 180, maxWidth: 480, className: "hidden min-h-0 flex-col md:flex" },
+          { defaultWidth: 380, minWidth: 260, maxWidth: 700, className: cn("flex min-h-0 flex-1 flex-col md:flex-none", activeId && "hidden xl:flex") },
+          { minWidth: 320, className: cn("flex min-h-0 flex-col", !activeId && "hidden xl:flex") },
+        ]}
+      >
       {/* ── Tree ── */}
-      <aside className="hidden min-h-0 flex-col border-r border-border md:flex">
+      <aside className="flex h-full min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-2xs font-semibold uppercase tracking-wider text-faint">Suites</span>
+          <span className="text-2xs font-semibold text-faint">Suites</span>
           <div className="flex items-center gap-0.5">
             {canEdit && (
-              <Tooltip content="New suite">
-                <Button size="icon-xs" variant="ghost" onClick={() => { setAdding({ parentId: null }); setSuiteName(""); }} aria-label="New suite"><Plus /></Button>
-              </Tooltip>
+              <DropdownMenu>
+                <Tooltip content="New folder or suite">
+                  <DropdownMenuTrigger asChild>
+                    <Button size="icon-xs" variant="ghost" aria-label="New folder or suite"><Plus /></Button>
+                  </DropdownMenuTrigger>
+                </Tooltip>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => { setAdding({ parentId: null, kind: "folder" }); setSuiteName(""); }}>
+                    <FolderPlus /> New folder
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}>
+                    <ListTree /> New suite
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <Tooltip content="Expand all">
               <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(suites.map((s) => s.id)))} aria-label="Expand all"><Layers /></Button>
@@ -539,7 +590,7 @@ export function SuitesWorkspace({
           </button>
           {!tree.length && !adding && (
             <p className="px-2 pt-3 text-xs text-faint">
-              No suites yet.{canEdit && <> <button className="underline underline-offset-2 hover:text-foreground" onClick={() => { setAdding({ parentId: null }); setSuiteName(""); }}>Create one</button> to group tests.</>}
+              No suites yet.{canEdit && <> <button className="underline underline-offset-2 hover:text-foreground" onClick={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}>Create one</button> to group tests.</>}
             </p>
           )}
           {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases} tests in suites</p>}
@@ -547,13 +598,13 @@ export function SuitesWorkspace({
       </aside>
 
       {/* ── Test list ── */}
-      <section className={cn("flex min-h-0 min-w-0 flex-col border-r border-border", activeId && "hidden xl:flex")}>
+      <section className="flex h-full min-h-0 min-w-0 flex-col">
         <div className="space-y-2 border-b border-border p-2.5">
           <div className="flex gap-2">
             <SearchInput value={q} onChange={setQ} placeholder={`Search ${listTitle.toLowerCase()}…`} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="secondary" className="font-mono">{format === "classic" ? "Classic" : "BDD"} <ChevronDown /></Button>
+                <Button size="sm" variant="secondary">{format === "classic" ? "Classic" : "BDD"} <ChevronDown /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Test description format</DropdownMenuLabel>
@@ -567,7 +618,7 @@ export function SuitesWorkspace({
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {tags.slice(0, 10).map((t) => (
-                <button key={t.id} onClick={() => setTag(tag === t.name ? null : t.name)} className={cn("rounded-[3px] px-1.5 py-px font-mono text-[10.5px] transition", tag === t.name ? "bg-foreground text-background" : "bg-elevated text-muted-foreground hover:text-foreground")}>
+                <button key={t.id} onClick={() => setTag(tag === t.name ? null : t.name)} className={cn("rounded-full px-2.5 py-0.5 text-2xs font-medium transition", tag === t.name ? "bg-primary text-primary-foreground" : "bg-elevated text-muted-foreground hover:text-foreground")}>
                   @{t.name}
                 </button>
               ))}
@@ -596,17 +647,17 @@ export function SuitesWorkspace({
                   <div
                     key={r.id}
                     onClick={() => pick(r.id)}
-                    className={cn("group flex cursor-pointer items-center gap-2 border-b border-border px-3 py-2 transition", activeId === r.id ? "bg-hover shadow-[inset_2px_0_0_var(--foreground)]" : "hover:bg-hover/50")}
+                    className={cn("group flex cursor-pointer items-center gap-2.5 border-b border-border px-4 py-2.5 transition", activeId === r.id ? "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover")}
                   >
                     <ResultIcon result={r.lastResult} />
                     <Tooltip content={r.automated ? "Automated" : "Manual"}>
                       {r.automated ? <Code2 className="size-3.5 shrink-0 text-run" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
                     </Tooltip>
                     <div className="min-w-0 flex-1">
-                      <div className={cn("truncate text-[13px]", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
-                      <div className="mt-0.5 flex items-center gap-1.5 overflow-hidden">
-                        <span className="font-mono text-2xs text-faint">@{r.code}</span>
-                        {r.tags.slice(0, 3).map((t) => <span key={t} className="font-mono text-2xs text-muted-foreground">@{t}</span>)}
+                      <div className={cn("truncate text-sm font-medium", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
+                      <div className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
+                        <span className="shrink-0 font-mono text-2xs text-faint">@{r.code}</span>
+                        {r.tags.slice(0, 3).map((t) => <span key={t} className="shrink-0 rounded-full bg-elevated px-2 text-2xs leading-5 text-muted-foreground">{t}</span>)}
                       </div>
                     </div>
                     <PriorityIndicator priority={r.priority} showLabel={false} />
@@ -633,6 +684,7 @@ export function SuitesWorkspace({
           <form onSubmit={(e) => { e.preventDefault(); void addTest(); }} className="flex items-center gap-2 border-t border-border p-2">
             {creating ? <Loader2 className="ml-1 size-3.5 animate-spin text-faint" /> : <Plus className="ml-1 size-3.5 text-faint" />}
             <input
+              ref={newTestInputRef}
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               disabled={creating}
@@ -646,7 +698,7 @@ export function SuitesWorkspace({
       </section>
 
       {/* ── Detail ── */}
-      <section className={cn("min-h-0 min-w-0 flex-col", activeId ? "flex" : "hidden xl:flex")}>
+      <section className="flex h-full min-h-0 min-w-0 flex-col">
         {!activeId ? (
           <EmptyState icon={<Eye />} title="Select a test" description="Pick a test from the list to read or edit its steps." className="m-auto" />
         ) : !active ? (
@@ -668,7 +720,23 @@ export function SuitesWorkspace({
                   ) : (
                     <>
                       {canEdit && <Button size="xs" variant="ghost" onClick={() => startEdit(active)}><Pencil /> Edit</Button>}
-                      <Button size="xs" variant="secondary" onClick={() => toast("Runs arrive in phase 3", { description: "Results will come from your CI's Playwright reporter." })}><Play /> Run</Button>
+                      {canEdit && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() =>
+                            setMoveTarget({
+                              kind: "case",
+                              id: active.id,
+                              title: active.title,
+                              suiteId: active.suite?.id ?? null,
+                            })
+                          }
+                        >
+                          <FolderInput /> Move
+                        </Button>
+                      )}
+                      {canEdit && <Button size="xs" variant="secondary" onClick={() => setRunOpen(true)}><Play /> Run</Button>}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label="More"><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
@@ -721,7 +789,7 @@ export function SuitesWorkspace({
                 <TabsList>
                   <TabsTrigger value="desc">Description</TabsTrigger>
                   <TabsTrigger value="code">Code {active.automated && <span className="size-1.5 rounded-full bg-run" />}</TabsTrigger>
-                  <TabsTrigger value="runs">Runs</TabsTrigger>
+                  <TabsTrigger value="runs">Runs {runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                 </TabsList>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
@@ -736,7 +804,7 @@ export function SuitesWorkspace({
                         </span>
                         <div className="flex shrink-0 gap-0.5 rounded-md border border-border bg-elevated p-0.5 text-xs">
                           {([["Write", false], ["Preview", true]] as const).map(([l, v]) => (
-                            <button key={l} onClick={() => setPreview(v)} className={cn("rounded-[4px] px-2 py-0.5", preview === v ? "bg-surface text-foreground" : "text-muted-foreground")}>{l}</button>
+                            <button key={l} onClick={() => setPreview(v)} className={cn("rounded-md px-2 py-0.5", preview === v ? "bg-surface text-foreground" : "text-muted-foreground")}>{l}</button>
                           ))}
                         </div>
                       </div>
@@ -763,11 +831,7 @@ export function SuitesWorkspace({
                 </TabsContent>
 
                 <TabsContent value="runs" className="p-5">
-                  <EmptyState
-                    icon={<PlayCircle />}
-                    title={active.lastResult === "not_run" ? "Not run yet" : `Last result: ${RESULT_LABEL[active.lastResult]}`}
-                    description="Run history arrives in phase 3, when Veriqa receives results from your CI."
-                  />
+                  <CaseRunsList projectId={project.id} runs={runs} />
                 </TabsContent>
               </div>
             </Tabs>
@@ -779,6 +843,7 @@ export function SuitesWorkspace({
           </>
         )}
       </section>
+      </ResizableSplit>
 
       <Dialog open={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
         <DialogContent>
@@ -797,6 +862,45 @@ export function SuitesWorkspace({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {active && <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} caseIds={[active.id]} />}
+      <MoveSuiteDialog
+        open={!!moveTarget}
+        onOpenChange={(v) => !v && setMoveTarget(null)}
+        title={
+          moveTarget?.kind === "suite"
+            ? `Move suite “${moveTarget.node.name}”`
+            : `Move “${moveTarget?.title ?? "test case"}”`
+        }
+        description={
+          moveTarget?.kind === "suite"
+            ? "Choose a parent suite or move it to top level."
+            : "Choose a suite or sub-suite from the tree."
+        }
+        suites={suites}
+        rootLabel={moveTarget?.kind === "suite" ? "Top level (root suite)" : "No suite"}
+        currentSuiteId={moveTarget?.kind === "suite" ? moveTarget.node.parentId : moveTarget?.suiteId}
+        disabledSuiteIds={
+          moveTarget?.kind === "suite"
+            ? new Set(flattenTree([moveTarget.node]).map((x) => x.id))
+            : undefined
+        }
+        accentColor={project.color}
+        onConfirm={async (targetSuiteId) => {
+          if (!moveTarget) return;
+          try {
+            if (moveTarget.kind === "suite") {
+              await suitesApi.update(project.id, moveTarget.node.id, { parentId: targetSuiteId });
+              toast.success(`Moved suite “${moveTarget.node.name}”`);
+            } else {
+              await testCasesApi.update(project.id, moveTarget.id, { suiteId: targetSuiteId });
+              toast.success("Test case moved");
+            }
+            onChanged();
+          } catch (e) {
+            toast.error("Couldn't move", { description: errorMessage(e) });
+          }
+        }}
+      />
     </div>
   );
 }

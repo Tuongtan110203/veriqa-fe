@@ -1,16 +1,19 @@
 "use client";
 import * as React from "react";
-import { useSearchParams } from "next/navigation";
+import { SlackCard } from "./slack-card";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
   Bell,
   Building2,
   Check,
+  ChevronsUpDown,
   Copy,
   CreditCard,
   Eye,
   EyeOff,
+  ExternalLink,
   KeyRound,
   Plug,
   Loader2,
@@ -23,8 +26,6 @@ import {
   User,
   GitBranch as Github,
   GitMerge as Gitlab,
-  MessageSquare,
-  Ticket,
   Sparkles,
   BookOpenText,
 } from "lucide-react";
@@ -36,12 +37,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, PageHeader } from "@/components/shared/primitives";
+import { ResizableSplit } from "@/components/shared/resizable-split";
 import { ZoomableAvatar } from "@/components/shared/image-viewer";
-import { meApi, workspacesApi, type AssignableRole, type Invitation, type WorkspaceMember } from "@/lib/api/endpoints";
+import type { AssignableRole } from "@/lib/api/types";
+import { profileApi } from "@/lib/api/profile.api";
+import { type Invitation, invitationsApi, membersApi, type WorkspaceMember, workspacesApi } from "@/lib/api/workspaces.api";
+import { type ApiTokenItem, type ApiTokenScope, apiTokensApi } from "@/lib/api/api-tokens.api";
+import { type ApiWorkspaceGithubStatus, workspaceGithubApi } from "@/lib/api/executions.api";
+import { type ApiWorkspaceNotionStatus, notionApi } from "@/lib/api/requirements.api";
+import { PaginationBar } from "@/components/shared/pagination";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { logoSrc } from "@/lib/api/workspaces.api";
+import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
+import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
 
 const SECTIONS = [
   { id: "general", label: "General", icon: SlidersHorizontal },
@@ -55,7 +69,7 @@ const SECTIONS = [
 
 function Section({ title, description, children, footer }: { title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-border bg-surface">
+    <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-5 py-4">
         <h2 className="text-sm font-semibold">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
@@ -88,27 +102,42 @@ function SaveButton({ onSave, disabled }: { onSave: () => boolean | void; disabl
         setSaving(true);
         setTimeout(() => {
           setSaving(false);
-          toast.success("Settings saved");
+          toast.success(t("Settings saved"));
         }, 700);
       }}
     >
-      {saving && <Loader2 className="animate-spin" />} Save changes
+      {saving && <Loader2 className="animate-spin" />} {t("Save changes")}
     </Button>
   );
 }
 
 export function SettingsView() {
   const params = useSearchParams();
-  const [tab, setTab] = React.useState(params.get("tab") ?? "general");
+  const router = useRouter();
+  const pathname = usePathname();
+  const [tab, setTabState] = React.useState(params.get("tab") ?? "general");
+  // Keep the tab in the URL: changing language or time zone re-mounts the page and must land on the same tab.
+  const setTab = (id: string) => {
+    setTabState(id);
+    router.replace(`${pathname}?tab=${id}`, { scroll: false });
+  };
   React.useEffect(() => {
-    const t = params.get("tab");
-    if (t) setTab(t);
+    const q = params.get("tab");
+    if (q) setTabState(q);
   }, [params]);
 
   return (
     <PageContainer>
-      <PageHeader title="Settings" description="Manage your workspace, profile, integrations and subscription." />
-      <div className="grid gap-6 md:grid-cols-[200px_1fr]">
+      <PageHeader title={t("Settings")} description={t("Manage your workspace, profile, integrations and subscription.")} />
+      <ResizableSplit
+        storageKey="settings"
+        breakpoint="md"
+        gap={20}
+        panes={[
+          { defaultWidth: 200, minWidth: 160, maxWidth: 360 },
+          { minWidth: 320 },
+        ]}
+      >
         <nav className="flex gap-1 overflow-x-auto md:flex-col">
           {SECTIONS.map((s) => (
             <button
@@ -117,7 +146,7 @@ export function SettingsView() {
               className={cn("flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm transition", tab === s.id ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground")}
             >
               <s.icon className="size-4" strokeWidth={1.75} />
-              {s.label}
+              {t(s.label)}
             </button>
           ))}
         </nav>
@@ -130,7 +159,7 @@ export function SettingsView() {
           {tab === "notifications" && <Notifications />}
           {tab === "billing" && <Billing />}
         </div>
-      </div>
+      </ResizableSplit>
     </PageContainer>
   );
 }
@@ -139,78 +168,39 @@ function General() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
-  const [lang, setLang] = React.useState("en");
-  const [tz, setTz] = React.useState("Asia/Ho_Chi_Minh");
-  const [density, setDensity] = React.useState("comfortable");
   return (
     <>
-      <Section title="Appearance" description="Dark is the default theme. Your choice is saved on this device and on your account.">
+      <Section title={t("Appearance")} description={t("Light is the default theme. Your choice is saved on this device and on your account.")}>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
             { id: "dark", label: "Dark", icon: Moon },
             { id: "light", label: "Light", icon: Sun },
             { id: "system", label: "System", icon: Monitor },
-          ].map((t) => (
+          ].map((th) => (
             <button
-              key={t.id}
+              key={th.id}
               onClick={() => {
-                setTheme(t.id);
+                setTheme(th.id);
                 // Also remember it on the account.
-                meApi.update({ theme: t.id as "dark" | "light" | "system" }).catch(() => undefined);
+                profileApi.update({ theme: th.id as "dark" | "light" | "system" }).catch(() => undefined);
               }}
-              className={cn("overflow-hidden rounded-lg border text-left transition", mounted && theme === t.id ? "border-foreground/60 ring-1 ring-foreground/30" : "border-border hover:border-border-strong")}>
-              <div className={cn("flex h-20 gap-1.5 p-2", t.id === "light" ? "bg-[#f4f4f3]" : t.id === "dark" ? "bg-[#0a0b0d]" : "bg-gradient-to-r from-[#f4f4f3] from-50% to-[#0a0b0d] to-50%")}>
-                <div className={cn("w-1/4 rounded-[3px]", t.id === "light" ? "bg-white" : "bg-[#17181b]")} />
+              className={cn("overflow-hidden rounded-lg border text-left transition", mounted && theme === th.id ? "border-foreground/60 ring-1 ring-foreground/30" : "border-border hover:border-border-strong")}>
+              <div className={cn("flex h-20 gap-1.5 p-2", th.id === "light" ? "bg-[#f5f6f8]" : th.id === "dark" ? "bg-[#121419]" : "bg-gradient-to-r from-[#f5f6f8] from-50% to-[#121419] to-50%")}>
+                <div className={cn("w-1/4 rounded-md", th.id === "light" ? "bg-white" : "bg-[#181b21]")} />
                 <div className="flex flex-1 flex-col gap-1.5">
-                  <div className={cn("h-2 w-2/3 rounded-sm", t.id === "light" ? "bg-[#dcdcd8]" : "bg-[#2a2b30]")} />
-                  <div className={cn("flex-1 rounded-[3px]", t.id === "light" ? "bg-white" : "bg-[#17181b]")} />
+                  <div className={cn("h-2 w-2/3 rounded-sm", th.id === "light" ? "bg-[#e6e8ec]" : "bg-[#272b33]")} />
+                  <div className={cn("flex-1 rounded-md", th.id === "light" ? "bg-white" : "bg-[#181b21]")} />
                 </div>
               </div>
               <div className="flex items-center gap-2 border-t border-border px-3 py-2 text-sm">
-                <t.icon className="size-3.5 text-muted-foreground" /> {t.label}
-                {mounted && theme === t.id && <Check className="ml-auto size-3.5" />}
+                <th.icon className="size-3.5 text-muted-foreground" /> {t(th.label)}
+                {mounted && theme === th.id && <Check className="ml-auto size-3.5" />}
               </div>
             </button>
           ))}
         </div>
       </Section>
-      <Section title="Regional & display" footer={<SaveButton onSave={() => {}} />}>
-        <div className="divide-y divide-border">
-          <Row label="Language" hint="Interface language">
-            <Select value={lang} onValueChange={setLang}>
-              <SelectTrigger className="w-60"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="vi">Tiếng Việt</SelectItem>
-                <SelectItem value="ja">日本語</SelectItem>
-              </SelectContent>
-            </Select>
-          </Row>
-          <Row label="Time zone">
-            <Select value={tz} onValueChange={setTz}>
-              <SelectTrigger className="w-60"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Asia/Ho_Chi_Minh">(GMT+7) Ho Chi Minh City</SelectItem>
-                <SelectItem value="Asia/Singapore">(GMT+8) Singapore</SelectItem>
-                <SelectItem value="Asia/Tokyo">(GMT+9) Tokyo</SelectItem>
-                <SelectItem value="Europe/London">(GMT+0) London</SelectItem>
-                <SelectItem value="America/Los_Angeles">(GMT−8) San Francisco</SelectItem>
-              </SelectContent>
-            </Select>
-          </Row>
-          <Row label="Table density">
-            <Tabs value={density} onValueChange={setDensity}>
-              <TabsList variant="segmented">
-                <TabsTrigger value="compact">Compact</TabsTrigger>
-                <TabsTrigger value="comfortable">Comfortable</TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </Row>
-          <Row label="Keyboard shortcuts" hint="⌘K search · ⌘J assistant · [ sidebar">
-            <Switch defaultChecked />
-          </Row>
-        </div>
-      </Section>
+      <RegionalSettings />
     </>
   );
 }
@@ -245,6 +235,7 @@ function Workspace() {
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [confirm, setConfirm] = React.useState("");
   const [deleting, setDeleting] = React.useState(false);
+  const [lastLink, setLastLink] = React.useState<{ email: string; url: string } | null>(null);
   const save = useAsyncSave();
 
   const load = React.useCallback(async () => {
@@ -252,8 +243,8 @@ function Workspace() {
     setLoadErr("");
     try {
       const [m, inv] = await Promise.all([
-        workspacesApi.members(workspace.id),
-        atLeast(workspace.role, "admin") ? workspacesApi.invitations(workspace.id) : Promise.resolve([]),
+        membersApi.list(workspace.id),
+        atLeast(workspace.role, "admin") ? invitationsApi.list(workspace.id) : Promise.resolve([]),
       ]);
       setMembers(m);
       setInvites(inv);
@@ -269,7 +260,7 @@ function Workspace() {
   }, [workspace, load]);
 
   if (!workspace) {
-    return <Section title="Workspace"><p className="text-sm text-muted-foreground">You don&apos;t belong to a workspace yet. Create one from the workspace switcher in the sidebar.</p></Section>;
+    return <Section title={t("Workspace")}><p className="text-sm text-muted-foreground">{t("You don't belong to a workspace yet. Create one from the workspace switcher in the sidebar.")}</p></Section>;
   }
 
   /** Roles I may hand out: strictly below mine (owner → admin/member/viewer, admin → member/viewer). */
@@ -279,30 +270,40 @@ function Workspace() {
   const rename = () =>
     save.run(async () => {
       if (name.trim().length < 2) {
-        setErr({ name: "Name must be at least 2 characters." });
+        setErr({ name: t("Name must be at least 2 characters.") });
         return;
       }
       setErr({});
       try {
         await workspacesApi.update(workspace.id, { name: name.trim() });
         await refresh();
-        toast.success("Workspace renamed");
+        toast.success(t("Workspace renamed"));
       } catch (e) {
         if (isApiError(e, "VALIDATION_FAILED")) setErr({ name: e.fields.name ?? e.message });
         else toast.error(errorMessage(e));
       }
     });
 
+  const copyLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(t("Invite link copied"));
+    } catch {
+      toast.error(t("Couldn't copy — select the link and copy it by hand"));
+    }
+  };
+
   const sendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
     const email = invite.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setInviteErr("Enter a valid email address.");
-    if (members?.some((m) => m.email.toLowerCase() === email)) return setInviteErr("This person is already a member.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setInviteErr(t("Enter a valid email address."));
+    if (members?.some((m) => m.email.toLowerCase() === email)) return setInviteErr(t("This person is already a member."));
     setInviteErr("");
     setInviting(true);
     try {
-      await workspacesApi.invite(workspace.id, email, inviteRole);
-      toast.success(`Invitation sent to ${email}`, { description: `They'll join as ${ROLE_LABEL[inviteRole]}.` });
+      const created = await invitationsApi.create(workspace.id, email, inviteRole);
+      setLastLink({ email, url: created.inviteUrl });
+      toast.success(t("Invitation sent to {email}", { email }), { description: t("They'll join as {role}.", { role: ROLE_LABEL[inviteRole] }) });
       setInvite("");
       void load();
     } catch (err) {
@@ -314,9 +315,9 @@ function Workspace() {
 
   const changeRole = async (m: WorkspaceMember, r: AssignableRole) => {
     try {
-      await workspacesApi.changeRole(workspace.id, m.userId, r);
+      await membersApi.changeRole(workspace.id, m.userId, r);
       setMembers((xs) => xs?.map((x) => (x.userId === m.userId ? { ...x, role: r } : x)) ?? null);
-      toast.success(`${m.name} is now ${ROLE_LABEL[r]}`);
+      toast.success(t("{name} is now {role}", { name: m.name, role: t(ROLE_LABEL[r]!) }));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -324,9 +325,9 @@ function Workspace() {
 
   const removeMember = async (m: WorkspaceMember) => {
     try {
-      await workspacesApi.removeMember(workspace.id, m.userId);
+      await membersApi.remove(workspace.id, m.userId);
       setMembers((xs) => xs?.filter((x) => x.userId !== m.userId) ?? null);
-      toast.success(`${m.name} was removed from ${workspace.name}`);
+      toast.success(t("{name} was removed from {workspace}", { name: m.name, workspace: workspace.name }));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -334,11 +335,22 @@ function Workspace() {
 
   const leave = async () => {
     try {
-      await workspacesApi.removeMember(workspace.id, user.id);
+      await membersApi.remove(workspace.id, user.id);
       const fresh = await refresh();
       const nextWs = fresh?.workspaces[0];
       if (nextWs) setWorkspaceId(nextWs.id);
-      toast.success(`You left ${workspace.name}`);
+      toast.success(t("You left {workspace}", { workspace: workspace.name }));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
+  const resend = async (inv: Invitation) => {
+    try {
+      const created = await invitationsApi.create(workspace.id, inv.email, inv.role);
+      setLastLink({ email: inv.email, url: created.inviteUrl });
+      toast.success(t("Invitation sent to {email}", { email: inv.email }));
+      void load();
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -346,9 +358,9 @@ function Workspace() {
 
   const revoke = async (inv: Invitation) => {
     try {
-      await workspacesApi.revokeInvitation(workspace.id, inv.id);
+      await invitationsApi.revoke(workspace.id, inv.id);
       setInvites((xs) => xs.filter((x) => x.id !== inv.id));
-      toast.success(`Invitation to ${inv.email} revoked`);
+      toast.success(t("Invitation to {email} revoked", { email: inv.email }));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -362,7 +374,7 @@ function Workspace() {
       const fresh = await refresh();
       const nextWs = fresh?.workspaces[0];
       if (nextWs) setWorkspaceId(nextWs.id);
-      toast.success(`${workspace.name} was deleted`);
+      toast.success(t("{workspace} was deleted", { workspace: workspace.name }));
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -373,61 +385,71 @@ function Workspace() {
   return (
     <>
       <Section
-        title="Workspace"
-        description={isAdmin ? undefined : "Only admins and the owner can change workspace settings."}
+        title={t("Workspace")}
+        description={isAdmin ? undefined : t("Only admins and the owner can change workspace settings.")}
         footer={
           isAdmin && (
             <Button disabled={save.saving || name.trim() === workspace.name} onClick={rename}>
-              {save.saving && <Loader2 className="animate-spin" />} Save changes
+              {save.saving && <Loader2 className="animate-spin" />} {t("Save changes")}
             </Button>
           )
         }
       >
         <div className="divide-y divide-border">
-          <Row label="Logo">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-md text-sm font-bold text-white" style={{ background: workspace.color }}>{initials(workspace.name)}</span>
-              <span className="text-xs text-faint">Logo upload arrives in a later phase.</span>
-            </div>
+          <Row label={t("Logo")} hint={t("Square image, shown in the sidebar and workspace switcher")}>
+            <LogoPicker workspace={workspace} canEdit={isAdmin} onChanged={() => void refresh()} />
           </Row>
-          <Row label="Workspace name">
+          <Row label={t("Workspace name")}>
             <Input value={name} disabled={!isAdmin} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
             {err.name && <p className="mt-1 text-xs text-fail">{err.name}</p>}
           </Row>
-          <Row label="Workspace URL" hint="Set when the workspace is created">
+          <Row label={t("Workspace URL")} hint={t("Set when the workspace is created")}>
             <div className="flex max-w-sm items-center rounded-md border border-input bg-elevated/40">
               <span className="pl-2.5 font-mono text-xs text-faint">app.veriqa.ai/</span>
               <input value={workspace.slug} readOnly className="h-8 min-w-0 flex-1 bg-transparent pr-2.5 font-mono text-xs text-muted-foreground outline-none" />
             </div>
           </Row>
-          <Row label="Plan">
-            <span className="text-sm">{PLAN_LABEL[workspace.plan]}</span>
+          <Row label={t("Plan")}>
+            <span className="text-sm">{t(PLAN_LABEL[workspace.plan]!)}</span>
           </Row>
         </div>
       </Section>
 
-      <Section title="Members" description={members ? `${members.length} member${members.length === 1 ? "" : "s"} · you are ${ROLE_LABEL[workspace.role]}` : "Loading…"}>
+      <Section title={t("Members")} description={members ? t(members.length === 1 ? "{n} member · you are {role}" : "{n} members · you are {role}", { n: members.length, role: t(ROLE_LABEL[workspace.role]!) }) : t("Loading…")}>
         {isAdmin && (
           <form className="mb-4 flex flex-wrap gap-2" onSubmit={sendInvite} noValidate>
             <div className="min-w-[200px] flex-1">
-              <Input value={invite} onChange={(e) => { setInvite(e.target.value); setInviteErr(""); }} placeholder="name@company.com" aria-invalid={!!inviteErr} aria-label="Email to invite" />
+              <Input value={invite} onChange={(e) => { setInvite(e.target.value); setInviteErr(""); }} placeholder="name@company.com" aria-invalid={!!inviteErr} aria-label={t("Email to invite")} />
               {inviteErr && <p role="alert" className="mt-1 text-xs text-fail">{inviteErr}</p>}
             </div>
             <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as AssignableRole)}>
-              <SelectTrigger className="w-28" aria-label="Role"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-36" aria-label={t("Role")}><SelectValue /></SelectTrigger>
               <SelectContent>
-                {assignable.map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
+                {assignable.map((r) => <SelectItem key={r} value={r}>{t(ROLE_LABEL[r]!)}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Button type="submit" disabled={inviting}>{inviting ? <Loader2 className="animate-spin" /> : <Plus />} Invite</Button>
+            <Button type="submit" disabled={inviting}>{inviting ? <Loader2 className="animate-spin" /> : <Plus />} {t("Invite")}</Button>
           </form>
+        )}
+        {isAdmin && lastLink && (
+          <div className="mb-4 rounded-lg border border-border bg-elevated/40 p-3">
+            <p className="text-xs text-muted-foreground">
+              {t("Email sent to {email}. If it doesn't arrive (school and company mail often lands in Junk/Quarantine), send them this link another way:", { email: lastLink.email })}
+            </p>
+            <div className="mt-2 flex gap-2">
+              <Input readOnly value={lastLink.url} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label={t("Invite link")} />
+              <Button size="sm" variant="secondary" onClick={() => void copyLink(lastLink.url)}>{t("Copy link")}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setLastLink(null)}>{t("Hide")}</Button>
+            </div>
+            <p className="mt-1.5 text-2xs text-faint">{t("Only {email} can use it. The link is shown once — invite again to get a new one.", { email: lastLink.email })}</p>
+          </div>
         )}
         {loadErr ? (
           <div className="flex items-center justify-between rounded-md border border-fail/30 bg-fail/10 px-3 py-2 text-sm text-fail">
-            {loadErr} <Button size="sm" variant="secondary" onClick={() => void load()}>Retry</Button>
+            {loadErr} <Button size="sm" variant="secondary" onClick={() => void load()}>{t("Retry")}</Button>
           </div>
         ) : !members ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Loading members…</div>
+          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> {t("Loading members…")}</div>
         ) : (
           <div className="divide-y divide-border rounded-md border border-border">
             {members.map((m) => (
@@ -436,21 +458,21 @@ function Workspace() {
                   <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={28} className="ring-0" />
                 </ZoomableAvatar>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">(you)</span>}</div>
+                  <div className="text-sm font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">{t("(you)")}</span>}</div>
                   <div className="truncate text-xs text-muted-foreground">{m.email}{m.title ? ` · ${m.title}` : ""}</div>
                 </div>
                 {canManage(m) ? (
                   <>
                     <Select value={m.role} onValueChange={(v) => void changeRole(m, v as AssignableRole)}>
-                      <SelectTrigger className="h-7 w-28 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {assignable.map((r) => <SelectItem key={r} value={r}>{ROLE_LABEL[r]}</SelectItem>)}
+                        {assignable.map((r) => <SelectItem key={r} value={r}>{t(ROLE_LABEL[r]!)}</SelectItem>)}
                       </SelectContent>
                     </Select>
-                    <Button size="icon-xs" variant="ghost" aria-label={`Remove ${m.name}`} onClick={() => void removeMember(m)}><Trash2 /></Button>
+                    <Button size="icon-xs" variant="ghost" aria-label={t("Remove {name}", { name: m.name })} onClick={() => void removeMember(m)}><Trash2 /></Button>
                   </>
                 ) : (
-                  <span className="w-28 text-right text-xs text-muted-foreground">{ROLE_LABEL[m.role]}</span>
+                  <span className="w-32 text-right text-xs text-muted-foreground">{t(ROLE_LABEL[m.role]!)}</span>
                 )}
               </div>
             ))}
@@ -459,17 +481,18 @@ function Workspace() {
 
         {isAdmin && invites.length > 0 && (
           <div className="mt-5">
-            <div className="mb-2 text-xs font-medium uppercase tracking-wide text-faint">Pending invitations</div>
+            <div className="mb-2 text-xs font-medium text-faint">{t("Pending invitations")}</div>
             <div className="divide-y divide-border rounded-md border border-border">
               {invites.map((inv) => (
                 <div key={inv.id} className="flex items-center gap-3 px-3 py-2.5">
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm">{inv.email}</div>
                     <div className="text-xs text-muted-foreground">
-                      {ROLE_LABEL[inv.role]} · invited{inv.invitedBy ? ` by ${inv.invitedBy.name}` : ""} · expires {new Date(inv.expiresAt).toLocaleDateString()}
+                      {t(ROLE_LABEL[inv.role]!)} · {inv.invitedBy ? t("invited by {name}", { name: inv.invitedBy.name }) : t("invited")} · {t("expires {date}", { date: formatDate(inv.expiresAt) })}
                     </div>
                   </div>
-                  <Button size="sm" variant="ghost" onClick={() => void revoke(inv)}>Revoke</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void resend(inv)} title={t("Send the email again and get a new link to copy")}>{t("Resend / new link")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => void revoke(inv)}>{t("Revoke")}</Button>
                 </div>
               ))}
             </div>
@@ -481,10 +504,10 @@ function Workspace() {
         <section className="rounded-lg border border-border">
           <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
             <div className="flex-1">
-              <h2 className="text-sm font-semibold">Leave workspace</h2>
-              <p className="text-xs text-muted-foreground">You&apos;ll lose access to {workspace.name} until someone invites you again.</p>
+              <h2 className="text-sm font-semibold">{t("Leave workspace")}</h2>
+              <p className="text-xs text-muted-foreground">{t("You'll lose access to {workspace} until someone invites you again.", { workspace: workspace.name })}</p>
             </div>
-            <Button variant="secondary" onClick={() => void leave()} disabled={workspaces.length <= 1}>Leave {workspace.name}</Button>
+            <Button variant="secondary" onClick={() => void leave()} disabled={workspaces.length <= 1}>{t("Leave {workspace}", { workspace: workspace.name })}</Button>
           </div>
         </section>
       )}
@@ -493,26 +516,26 @@ function Workspace() {
         <section className="rounded-lg border border-fail/30">
           <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
             <div className="flex-1">
-              <h2 className="text-sm font-semibold text-fail">Delete workspace</h2>
-              <p className="text-xs text-muted-foreground">Permanently removes all projects, test cases, scripts and execution history.</p>
+              <h2 className="text-sm font-semibold text-fail">{t("Delete workspace")}</h2>
+              <p className="text-xs text-muted-foreground">{t("Permanently removes all projects, test cases, scripts and execution history.")}</p>
             </div>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}><Trash2 /> Delete workspace</Button>
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)}><Trash2 /> {t("Delete workspace")}</Button>
           </div>
         </section>
       )}
       <Dialog open={deleteOpen} onOpenChange={(v) => { setDeleteOpen(v); setConfirm(""); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {workspace.name}?</DialogTitle>
-            <DialogDescription>This cannot be undone. Type the workspace name to confirm.</DialogDescription>
+            <DialogTitle>{t("Delete {workspace}?", { workspace: workspace.name })}</DialogTitle>
+            <DialogDescription>{t("This cannot be undone. Type the workspace name to confirm.")}</DialogDescription>
           </DialogHeader>
           <div className="p-5">
             <Input value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder={workspace.name} />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>{t("Cancel")}</Button>
             <Button variant="destructive" disabled={confirm !== workspace.name || deleting} onClick={() => void destroy()}>
-              {deleting && <Loader2 className="animate-spin" />} Delete permanently
+              {deleting && <Loader2 className="animate-spin" />} {t("Delete permanently")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -565,11 +588,11 @@ function AvatarPicker() {
   const save = async (avatarUrl: string | null, done: string) => {
     setBusy(true);
     try {
-      await meApi.update({ avatarUrl });
+      await profileApi.update({ avatarUrl });
       await refresh();
       toast.success(done);
     } catch (e) {
-      toast.error("Couldn't update your avatar", { description: isApiError(e, "VALIDATION_FAILED") ? (e.fields.avatarUrl ?? e.message) : errorMessage(e) });
+      toast.error(t("Couldn't update your avatar"), { description: isApiError(e, "VALIDATION_FAILED") ? (e.fields.avatarUrl ?? e.message) : errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -577,7 +600,7 @@ function AvatarPicker() {
 
   return (
     <div className="flex items-center gap-3">
-      <ZoomableAvatar src={user.avatarUrl} name={user.name} caption="Your profile photo">
+      <ZoomableAvatar src={user.avatarUrl} name={user.name} caption={t("Your profile photo")}>
         <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={44} className="ring-0" />
       </ZoomableAvatar>
       <input
@@ -585,20 +608,20 @@ function AvatarPicker() {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="sr-only"
-        aria-label="Upload avatar"
+        aria-label={t("Upload avatar")}
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = ""; // allow choosing the same file again
           if (!file) return;
           try {
-            await save(await toAvatarDataUrl(file), "Avatar updated");
+            await save(await toAvatarDataUrl(file), t("Avatar updated"));
           } catch (err) {
             toast.error(errorMessage(err));
           }
         }}
       />
       <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy && <Loader2 className="animate-spin" />} {user.avatarUrl ? "Change" : "Upload"}
+        {busy && <Loader2 className="animate-spin" />} {user.avatarUrl ? t("Change") : t("Upload")}
       </Button>
       {user.avatarUrl && (
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(null, "Avatar removed")}>
@@ -624,14 +647,14 @@ function Profile() {
   const saveProfile = () =>
     profileSave.run(async () => {
       if (name.trim().length < 2) {
-        setErr({ name: "Name must be at least 2 characters." });
+        setErr({ name: t("Name must be at least 2 characters.") });
         return;
       }
       setErr({});
       try {
-        await meApi.update({ name: name.trim() });
+        await profileApi.update({ name: name.trim() });
         await refresh();
-        toast.success("Profile saved");
+        toast.success(t("Profile saved"));
       } catch (e) {
         if (isApiError(e, "VALIDATION_FAILED")) setErr({ name: e.fields.name ?? e.message });
         else toast.error(errorMessage(e));
@@ -641,16 +664,16 @@ function Profile() {
   const savePassword = () =>
     pwSave.run(async () => {
       const e: Record<string, string> = {};
-      if (user.hasPassword && !cur) e.cur = "Enter your current password.";
-      if (pw.length < 8) e.pw = "Password must be at least 8 characters.";
-      else if (strength < 3) e.pw = "Use 8+ characters with upper & lower case, numbers or symbols.";
-      if (pw !== pw2) e.pw2 = "Passwords don't match.";
+      if (user.hasPassword && !cur) e.cur = t("Enter your current password.");
+      if (pw.length < 8) e.pw = t("Password must be at least 8 characters.");
+      else if (strength < 3) e.pw = t("Use 8+ characters with upper & lower case, numbers or symbols.");
+      if (pw !== pw2) e.pw2 = t("Passwords don't match.");
       setErr(e);
       if (Object.keys(e).length) return;
       try {
-        await meApi.changePassword(pw, user.hasPassword ? cur : undefined);
+        await profileApi.changePassword(pw, user.hasPassword ? cur : undefined);
         setCur(""); setPw(""); setPw2("");
-        toast.success("Password changed", { description: "Other devices have been signed out." });
+        toast.success(t("Password changed"), { description: t("Other devices have been signed out.") });
       } catch (ex) {
         if (isApiError(ex, "CURRENT_PASSWORD_INVALID")) setErr({ cur: ex.message });
         else if (isApiError(ex, "VALIDATION_FAILED")) setErr({ pw: ex.fields.newPassword ?? ex.message, cur: ex.fields.currentPassword ?? "" });
@@ -661,53 +684,53 @@ function Profile() {
   return (
     <>
       <Section
-        title="Profile"
+        title={t("Profile")}
         footer={
           <Button disabled={profileSave.saving || name.trim() === user.name} onClick={saveProfile}>
-            {profileSave.saving && <Loader2 className="animate-spin" />} Save changes
+            {profileSave.saving && <Loader2 className="animate-spin" />} {t("Save changes")}
           </Button>
         }
       >
         <div className="divide-y divide-border">
-          <Row label="Avatar" hint="PNG, JPEG or WebP. Resized to 256 px.">
+          <Row label={t("Avatar")} hint={t("PNG, JPEG or WebP. Resized to 256 px.")}>
             <AvatarPicker />
           </Row>
-          <Row label="Full name">
+          <Row label={t("Full name")}>
             <Input value={name} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
             {err.name && <p className="mt-1 text-xs text-fail">{err.name}</p>}
           </Row>
-          <Row label="Email" hint={user.emailVerifiedAt ? "Verified" : "Not verified yet"}>
+          <Row label={t("Email")} hint={user.emailVerifiedAt ? t("Verified") : t("Not verified yet")}>
             <Input value={user.email} disabled className="max-w-sm" />
           </Row>
           {workspace && (
-            <Row label="Role" hint={`In ${workspace.name}`}>
-              <span className="text-sm">{ROLE_LABEL[workspace.role]}</span>
+            <Row label={t("Role")} hint={t("In {workspace}", { workspace: workspace.name })}>
+              <span className="text-sm">{t(ROLE_LABEL[workspace.role]!)}</span>
             </Row>
           )}
         </div>
       </Section>
       <Section
-        title="Password"
-        description="Changing it keeps this device signed in and signs out all others."
+        title={t("Password")}
+        description={t("Changing it keeps this device signed in and signs out all others.")}
         footer={
           <Button disabled={pwSave.saving} onClick={savePassword}>
-            {pwSave.saving && <Loader2 className="animate-spin" />} Update password
+            {pwSave.saving && <Loader2 className="animate-spin" />} {t("Update password")}
           </Button>
         }
       >
         <div className="grid max-w-sm gap-3">
           {user.hasPassword && (
             <div className="grid gap-1.5">
-              <Label>Current password</Label>
+              <Label>{t("Current password")}</Label>
               <Input type="password" value={cur} onChange={(e) => setCur(e.target.value)} aria-invalid={!!err.cur} autoComplete="current-password" />
               {err.cur && <p className="text-xs text-fail">{err.cur}</p>}
             </div>
           )}
           <div className="grid gap-1.5">
-            <Label>New password</Label>
+            <Label>{t("New password")}</Label>
             <div className="relative">
               <Input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={!!err.pw} autoComplete="new-password" />
-              <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-faint hover:text-foreground" aria-label="Toggle visibility">
+              <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 text-faint hover:text-foreground" aria-label={t("Toggle visibility")}>
                 {show ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
               </button>
             </div>
@@ -719,7 +742,7 @@ function Profile() {
             {err.pw && <p className="text-xs text-fail">{err.pw}</p>}
           </div>
           <div className="grid gap-1.5">
-            <Label>Confirm new password</Label>
+            <Label>{t("Confirm new password")}</Label>
             <Input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} aria-invalid={!!err.pw2} autoComplete="new-password" />
             {err.pw2 && <p className="text-xs text-fail">{err.pw2}</p>}
           </div>
@@ -730,114 +753,372 @@ function Profile() {
 }
 
 function Api() {
-  const [keys, setKeys] = React.useState([
-    { id: "k1", name: "GitHub Actions – vinapay-e2e", prefix: "tp_test_8f2a", created: "Oct 12, 2026", last: "11 min ago", scopes: ["runs:write", "results:write"] },
-    { id: "k2", name: "Jira sync", prefix: "tp_test_c41d", created: "Sep 03, 2026", last: "2 days ago", scopes: ["cases:read"] },
-  ]);
+  const { workspace } = useAuthed();
+  const canManage = workspace ? atLeast(workspace.role, "admin") : false;
+  const [keys, setKeys] = React.useState<ApiTokenItem[]>([]);
+  const [page, setPage] = React.useState(1);
+  const [total, setTotal] = React.useState(0);
+  const PAGE_SIZE = 10;
+  const [loading, setLoading] = React.useState(true);
   const [open, setOpen] = React.useState(false);
   const [keyName, setKeyName] = React.useState("");
-  const [scopes, setScopes] = React.useState<string[]>(["runs:write"]);
+  const [scopes, setScopes] = React.useState<ApiTokenScope[]>(["results:write"]);
   const [created, setCreated] = React.useState<string | null>(null);
   const [nameErr, setNameErr] = React.useState("");
-  const [provider, setProvider] = React.useState("managed");
-  const [integrations, setIntegrations] = React.useState<Record<string, boolean>>({ github: true, gitlab: false, jira: true, slack: true, notion: false });
+  const [busy, setBusy] = React.useState(false);
+  const [ghStatus, setGhStatus] = React.useState<ApiWorkspaceGithubStatus | null>(null);
+  const [ghDialogOpen, setGhDialogOpen] = React.useState(false);
+  const [ghToken, setGhToken] = React.useState("");
+  const [ghBusy, setGhBusy] = React.useState(false);
+
+  const [notionStatus, setNotionStatus] = React.useState<ApiWorkspaceNotionStatus | null>(null);
+  const [notionDialogOpen, setNotionDialogOpen] = React.useState(false);
+  const [notionToken, setNotionToken] = React.useState("");
+  const [notionBusy, setNotionBusy] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    if (!workspace) return;
+    setLoading(true);
+    try {
+      const [res, gh, notion] = await Promise.all([
+        apiTokensApi.list(workspace.id, { page, pageSize: PAGE_SIZE }),
+        workspaceGithubApi.get(workspace.id).catch(() => null),
+        notionApi.get(workspace.id).catch(() => null),
+      ]);
+      setKeys(res.data);
+      setTotal(res.meta.total);
+      setGhStatus(gh);
+      setNotionStatus(notion);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [workspace, page]);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleGithubConnectClick = async () => {
+    if (!workspace) return;
+    if (ghStatus?.oauthEnabled) {
+      setGhBusy(true);
+      try {
+        const { url } = await workspaceGithubApi.oauthStart(workspace.id, "/settings?tab=api");
+        window.location.href = url;
+        return;
+      } catch (e) {
+        toast.error(errorMessage(e));
+      } finally {
+        setGhBusy(false);
+      }
+    }
+    setGhDialogOpen(true);
+  };
+
+  const handleGithubTokenSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspace || !ghToken.trim()) return;
+    setGhBusy(true);
+    try {
+      const next = await workspaceGithubApi.connectToken(workspace.id, ghToken.trim());
+      setGhStatus(next);
+      setGhToken("");
+      setGhDialogOpen(false);
+      toast.success(t("GitHub account connected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  const handleGithubDisconnect = async () => {
+    if (!workspace) return;
+    setGhBusy(true);
+    try {
+      await workspaceGithubApi.disconnect(workspace.id);
+      setGhStatus((s) => (s ? { ...s, connected: false, connection: null } : null));
+      toast.success(t("GitHub account disconnected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  const handleNotionConnectClick = async () => {
+    if (!workspace) return;
+    if (notionStatus?.oauthEnabled) {
+      setNotionBusy(true);
+      try {
+        const { url } = await notionApi.oauthStart(workspace.id, "/settings?tab=api");
+        window.location.href = url;
+        return;
+      } catch (e) {
+        toast.error(errorMessage(e));
+      } finally {
+        setNotionBusy(false);
+      }
+    }
+    setNotionDialogOpen(true);
+  };
+
+  const handleNotionTokenSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspace || !notionToken.trim()) return;
+    setNotionBusy(true);
+    try {
+      const next = await notionApi.connectToken(workspace.id, notionToken.trim());
+      setNotionStatus(next);
+      setNotionToken("");
+      setNotionDialogOpen(false);
+      toast.success(t("Notion workspace connected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setNotionBusy(false);
+    }
+  };
+
+  const handleNotionDisconnect = async () => {
+    if (!workspace) return;
+    setNotionBusy(true);
+    try {
+      await notionApi.disconnect(workspace.id);
+      setNotionStatus((s) => (s ? { ...s, connected: false, connection: null } : null));
+      toast.success(t("Notion disconnected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setNotionBusy(false);
+    }
+  };
+
+  const handleCreate = async () => {
+    if (!workspace) return;
+    if (keyName.trim().length < 1) { setNameErr("Give the key a descriptive name."); return; }
+    if (!scopes.length) { setNameErr("Select at least one scope."); return; }
+    setBusy(true);
+    try {
+      const res = await apiTokensApi.create(workspace.id, { name: keyName.trim(), scopes });
+      setCreated(res.token);
+      setPage(1);
+      setKeys((xs) => [res.apiToken, ...xs].slice(0, PAGE_SIZE));
+      setTotal((n) => n + 1);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevoke = async (k: ApiTokenItem) => {
+    if (!workspace) return;
+    try {
+      await apiTokensApi.revoke(workspace.id, k.id);
+      setKeys((xs) => xs.filter((x) => x.id !== k.id));
+      setTotal((n) => Math.max(0, n - 1));
+      toast.success(`Revoked “${k.name}”`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
 
   return (
     <>
-      <Section title="API keys" description="Use keys to trigger runs and upload results from CI. Visual only — keys are mock values.">
-        <div className="mb-3 flex justify-end">
-          <Button size="sm" onClick={() => setOpen(true)}><Plus /> Create key</Button>
-        </div>
+      <Section title="API keys" description="Use keys to upload Playwright test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).">
+        {canManage && (
+          <div className="mb-3 flex justify-end">
+            <Button size="sm" onClick={() => setOpen(true)}><Plus /> Create key</Button>
+          </div>
+        )}
         <div className="divide-y divide-border rounded-md border border-border">
-          {keys.map((k) => (
+          {loading ? (
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">Loading API keys…</p>
+          ) : keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
               <KeyRound className="size-4 text-muted-foreground" />
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">{k.name}</div>
+                <div className="text-sm font-medium">
+                  {k.name}
+                  {k.projectKey && <span className="ml-2 rounded bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{k.projectKey}</span>}
+                </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-mono">{k.prefix}••••••••••••</span>
-                  <span className="text-faint">·</span> Created {k.created}
-                  <span className="text-faint">·</span> Last used {k.last}
+                  <span className="text-faint">·</span> Created {formatDate(k.createdAt)}
+                  <span className="text-faint">·</span> Last used {k.lastUsedAt ? formatDate(k.lastUsedAt) : "Never"}
                 </div>
-                <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-[3px] bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{s}</span>)}</div>
+                <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{s}</span>)}</div>
               </div>
-              <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => { setKeys((xs) => xs.filter((x) => x.id !== k.id)); toast(`Revoked “${k.name}”`); }}>Revoke</Button>
+              {canManage && (
+                <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void handleRevoke(k)}>Revoke</Button>
+              )}
             </div>
           ))}
-          {keys.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No API keys yet.</p>}
-        </div>
-      </Section>
-
-      <Section title="AI model configuration" description="Choose how Veriqa runs AI generation and analysis." footer={<SaveButton onSave={() => {}} />}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[
-            { id: "managed", t: "Veriqa managed", d: "Best quality, data never used for training. Included in your plan." },
-            { id: "byok", t: "Bring your own key", d: "Route requests through your own model provider account." },
-          ].map((p) => (
-            <button key={p.id} onClick={() => setProvider(p.id)} className={cn("rounded-md border p-3 text-left transition", provider === p.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong")}>
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <span className={cn("flex size-3.5 items-center justify-center rounded-full border", provider === p.id ? "border-foreground" : "border-border-strong")}>
-                  {provider === p.id && <span className="size-1.5 rounded-full bg-foreground" />}
-                </span>
-                {p.t}
-              </div>
-              <p className="mt-1 pl-5.5 text-xs text-muted-foreground">{p.d}</p>
-            </button>
-          ))}
-        </div>
-        {provider === "byok" && (
-          <div className="mt-4 grid max-w-md gap-3 animate-in fade-in-0">
-            <div className="grid gap-1.5">
-              <Label>Provider endpoint</Label>
-              <Input placeholder="https://api.your-provider.com/v1" className="font-mono text-xs" />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>API key</Label>
-              <Input type="password" placeholder="Paste key (stored encrypted)" autoComplete="off" />
-            </div>
-          </div>
-        )}
-        <div className="mt-4 divide-y divide-border border-t border-border pt-3">
-          <Row label="Redact PII in prompts" hint="Masks emails, phone numbers and IDs"><Switch defaultChecked /></Row>
-          <Row label="Auto-analyze failed runs"><Switch defaultChecked /></Row>
+          {!loading && keys.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No API keys yet.</p>}
+          <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </div>
       </Section>
 
       <Section title="Integrations">
         <div className="grid gap-2 sm:grid-cols-2">
-          {[
-            { id: "github", n: "GitHub Actions", d: "Trigger runs on PRs, post status checks", I: Github },
-            { id: "gitlab", n: "GitLab CI", d: "Pipelines and merge request comments", I: Gitlab },
-            { id: "jira", n: "Jira", d: "Create issues from failures, sync test cases", I: Ticket },
-            { id: "slack", n: "Slack", d: "Run summaries and AI alerts to channels", I: MessageSquare },
-            { id: "notion", n: "Notion (MCP)", d: "Import requirement pages & databases, keep them in sync", I: BookOpenText },
-          ].map((x) => (
-            <div key={x.id} className="flex items-center gap-3 rounded-md border border-border p-3">
-              <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><x.I className="size-4" /></span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  {x.n}
-                  {integrations[x.id] && <span className="inline-flex items-center gap-1 text-2xs font-normal text-pass"><span className="size-1.5 rounded-full bg-pass" />Connected</span>}
-                </div>
-                <div className="truncate text-xs text-muted-foreground">{x.d}</div>
+          <div className="flex items-center gap-3 rounded-md border border-border p-3">
+            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Github className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                GitHub Actions
+                {ghStatus?.connected && ghStatus.connection && (
+                  <span className="inline-flex items-center gap-1 text-2xs font-normal text-pass">
+                    <span className="size-1.5 rounded-full bg-pass" />@{ghStatus.connection.githubLogin}
+                  </span>
+                )}
               </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {ghStatus?.connected && ghStatus.connection
+                  ? `Connected · Token ••••${ghStatus.connection.tokenLast4}`
+                  : "Trigger runs on PRs, auto-fill repos & workflows"}
+              </div>
+            </div>
+            {canManage && (
               <Button
                 size="xs"
-                variant={integrations[x.id] ? "ghost" : "secondary"}
-                onClick={() => { setIntegrations((s) => ({ ...s, [x.id]: !s[x.id] })); toast.success(`${x.n} ${integrations[x.id] ? "disconnected" : "connected"} (simulated)`); }}
+                variant={ghStatus?.connected ? "ghost" : "secondary"}
+                disabled={ghBusy}
+                onClick={() => (ghStatus?.connected ? void handleGithubDisconnect() : void handleGithubConnectClick())}
               >
-                {integrations[x.id] ? "Disconnect" : "Connect"}
+                {ghStatus?.connected ? t("Disconnect") : t("Connect")}
               </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-3 rounded-md border border-border p-3">
+            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><BookOpenText className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                Notion
+                {notionStatus?.connected && notionStatus.connection && (
+                  <span className="inline-flex items-center gap-1 text-2xs font-normal text-pass">
+                    <span className="size-1.5 rounded-full bg-pass" />{notionStatus.connection.notionWorkspaceName}
+                  </span>
+                )}
+              </div>
+              <div className="truncate text-xs text-muted-foreground">
+                {notionStatus?.connected && notionStatus.connection
+                  ? `Connected · Token ••••${notionStatus.connection.tokenLast4}`
+                  : "Import requirement pages & databases, keep them in sync"}
+              </div>
             </div>
-          ))}
+            {canManage && (
+              <Button
+                size="xs"
+                variant={notionStatus?.connected ? "ghost" : "secondary"}
+                disabled={notionBusy}
+                onClick={() => (notionStatus?.connected ? void handleNotionDisconnect() : void handleNotionConnectClick())}
+              >
+                {notionStatus?.connected ? t("Disconnect") : t("Connect")}
+              </Button>
+            )}
+          </div>
+          {workspace && <SlackCard workspaceId={workspace.id} canManage={canManage} />}
+          <div className="flex items-center gap-3 rounded-md border border-border p-3">
+            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Gitlab className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">GitLab CI</div>
+              <div className="truncate text-xs text-muted-foreground">{t("Pipelines and merge request comments")}</div>
+            </div>
+            <span className="text-xs text-faint">{t("Coming soon")}</span>
+          </div>
         </div>
       </Section>
+
+      <Dialog open={ghDialogOpen} onOpenChange={setGhDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Connect directly to GitHub")}</DialogTitle>
+            <DialogDescription>
+              {t("Authorize GitHub once for this workspace to auto-fill Owners, Repositories, Workflows, and Branches.")}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleGithubTokenSave} className="space-y-4 p-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">{t("Authorize on GitHub and paste your token (repo + workflow scopes):")}</span>
+              <a
+                href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=Veriqa+CI"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                {t("Open GitHub to authorize")} <ExternalLink className="size-3" />
+              </a>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t("GitHub Personal Access Token")}</Label>
+              <Input
+                type="password"
+                value={ghToken}
+                onChange={(e) => setGhToken(e.target.value)}
+                placeholder="ghp_... or github_pat_..."
+                required
+                autoFocus
+              />
+            </div>
+            <DialogFooter className="p-0">
+              <Button type="button" variant="ghost" onClick={() => setGhDialogOpen(false)}>{t("Cancel")}</Button>
+              <Button type="submit" disabled={ghBusy || !ghToken.trim()}>
+                {ghBusy ? t("Connecting…") : t("Connect GitHub")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={notionDialogOpen} onOpenChange={setNotionDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Connect Notion workspace")}</DialogTitle>
+            <DialogDescription>
+              {t("Paste an Internal Integration Token so members can browse and import shared Notion spec pages.")}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleNotionTokenSave} className="space-y-4 p-5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">{t("Create an internal integration & share your spec pages:")}</span>
+              <a
+                href="https://www.notion.so/profile/integrations"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                {t("Open Notion integrations")} <ExternalLink className="size-3" />
+              </a>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t("Notion Integration Token")}</Label>
+              <Input
+                type="password"
+                value={notionToken}
+                onChange={(e) => setNotionToken(e.target.value)}
+                placeholder="ntn_... or secret_..."
+                required
+                autoFocus
+              />
+            </div>
+            <DialogFooter className="p-0">
+              <Button type="button" variant="ghost" onClick={() => setNotionDialogOpen(false)}>{t("Cancel")}</Button>
+              <Button type="submit" disabled={notionBusy || !notionToken.trim()}>
+                {notionBusy ? t("Connecting…") : t("Connect Notion")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setCreated(null); setKeyName(""); setNameErr(""); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{created ? "Copy your API key" : "Create API key"}</DialogTitle>
-            <DialogDescription>{created ? "This is the only time the full key is shown." : "Keys inherit your workspace permissions."}</DialogDescription>
+            <DialogDescription>{created ? "This is the only time the full key is shown." : "Keys are scoped to this workspace."}</DialogDescription>
           </DialogHeader>
           {created ? (
             <div className="p-5">
@@ -845,7 +1126,7 @@ function Api() {
                 <code className="flex-1 truncate font-mono text-xs">{created}</code>
                 <Button size="icon-xs" variant="ghost" aria-label="Copy API key" onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Mock key for UI review — it doesn&apos;t authenticate anything.</p>
+              <p className="mt-2 text-xs text-muted-foreground">Store this key in your CI secrets (e.g. VERIQA_API_TOKEN).</p>
             </div>
           ) : (
             <div className="grid gap-4 p-5">
@@ -856,7 +1137,7 @@ function Api() {
               </div>
               <div className="grid gap-1.5">
                 <Label>Scopes</Label>
-                {["runs:write", "results:write", "cases:read", "cases:write"].map((s) => (
+                {(["results:write", "runs:write", "cases:read", "mcp:read", "mcp:run", "mcp:write"] as const).map((s) => (
                   <label key={s} className="flex items-center gap-2 text-sm">
                     <Checkbox checked={scopes.includes(s)} onCheckedChange={(v) => setScopes((xs) => (v ? [...xs, s] : xs.filter((x) => x !== s)))} />
                     <span className="font-mono text-xs">{s}</span>
@@ -871,16 +1152,8 @@ function Api() {
             ) : (
               <>
                 <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button
-                  onClick={() => {
-                    if (keyName.trim().length < 3) { setNameErr("Give the key a descriptive name (3+ characters)."); return; }
-                    if (!scopes.length) { setNameErr("Select at least one scope."); return; }
-                    const prefix = "tp_test_" + Math.random().toString(16).slice(2, 6);
-                    setKeys((xs) => [{ id: prefix, name: keyName.trim(), prefix, created: "Just now", last: "Never", scopes }, ...xs]);
-                    setCreated(prefix + "_mock_" + Math.random().toString(36).slice(2, 14));
-                  }}
-                >
-                  Create key
+                <Button disabled={busy} onClick={() => void handleCreate()}>
+                  {busy ? "Creating…" : "Create key"}
                 </Button>
               </>
             )}
@@ -910,7 +1183,7 @@ function Notifications() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
-            <tr className="text-2xs uppercase tracking-wide text-faint">
+            <tr className="text-2xs text-faint">
               <th className="pb-2 text-left font-medium">Event</th>
               {["Email", "Slack", "In-app"].map((c) => <th key={c} className="w-20 pb-2 text-center font-medium">{c}</th>)}
             </tr>
@@ -951,7 +1224,7 @@ function Billing() {
   const fmt = (usd: number) => (cur === "usd" ? `$${usd}` : `${(usd * 25_400).toLocaleString("vi-VN")} ₫`);
   const plans = [
     { id: "starter", n: "Starter", p: 0, d: "For individuals exploring AI testing", f: ["1 project", "200 AI generations / mo", "500 execution minutes", "Community support"] },
-    { id: "team", n: "Team", p: 29, d: "For small QA teams", f: ["10 projects", "2,000 AI generations / mo", "5,000 execution minutes", "Jira & Slack"] },
+    { id: "team", n: "Team", p: 29, d: "For small QA teams", f: ["10 projects", "2,000 AI generations / mo", "5,000 execution minutes", "Bug tracking & Slack"] },
     { id: "business", n: "Business", p: 79, d: "For scaling engineering orgs", f: ["Unlimited projects", "5,000 AI generations / mo", "20,000 execution minutes", "SSO, audit log, AI failure analysis"], current: true },
     { id: "enterprise", n: "Enterprise", p: -1, d: "Custom security & deployment", f: ["Vietnam data residency", "Private model deployment", "Dedicated success manager", "99.9% SLA"] },
   ];
@@ -962,7 +1235,7 @@ function Billing() {
           <div className="flex-1">
             <div className="flex items-center gap-2">
               <span className="text-lg font-semibold">Business</span>
-              <span className="rounded-[3px] bg-ai-soft px-1.5 py-px text-2xs font-medium text-ai">Annual</span>
+              <span className="rounded-md bg-ai-soft px-1.5 py-px text-2xs font-medium text-ai">Annual</span>
             </div>
             <p className="mt-0.5 text-sm text-muted-foreground">{fmt(79)} per seat / month · renews Mar 1, 2027</p>
             <div className="mt-3 flex gap-2">
@@ -1005,7 +1278,7 @@ function Billing() {
               <div key={p.id} className={cn("flex flex-col rounded-lg border bg-surface p-4", p.current ? "border-foreground/50" : "border-border")}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">{p.n}</span>
-                  {p.current && <span className="rounded-[3px] bg-foreground px-1.5 py-px text-2xs font-medium text-background">Current</span>}
+                  {p.current && <span className="rounded-full bg-primary-soft px-2 py-px text-2xs font-semibold text-primary">Current</span>}
                 </div>
                 <p className="mt-0.5 text-xs text-muted-foreground">{p.d}</p>
                 <div className="mt-4 flex items-baseline gap-1">
@@ -1032,5 +1305,190 @@ function Billing() {
         </div>
       </section>
     </>
+  );
+}
+
+/** Upload (cropped to 256 px) / remove the workspace logo — admins only. */
+function LogoPicker({ workspace, canEdit, onChanged }: { workspace: WorkspaceSummary; canEdit: boolean; onChanged: () => void }) {
+  const input = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      toast.error(t("Use a PNG, JPEG or WebP image"));
+      return;
+    }
+    setBusy(true);
+    try {
+      await workspacesApi.uploadLogo(workspace.id, await squareImage(file));
+      onChanged();
+      toast.success(t("Logo updated"));
+    } catch (e) {
+      toast.error(isApiError(e, "UNSUPPORTED_IMAGE") ? t("Use a PNG, JPEG or WebP image") : errorMessage(e));
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await workspacesApi.removeLogo(workspace.id);
+      onChanged();
+      toast.success(t("Logo removed"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="flex items-center gap-3">
+      <ZoomableAvatar src={logoSrc(workspace.logoUrl)} name={workspace.name} caption={workspace.name} className="rounded-xl">
+        <WorkspaceLogo ws={workspace} size={44} />
+      </ZoomableAvatar>
+      {canEdit ? (
+        <>
+          <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
+            {busy && <Loader2 className="animate-spin" />} {workspace.logoUrl ? t("Change") : t("Upload logo")}
+          </Button>
+          {workspace.logoUrl && (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove()}>
+              {t("Remove")}
+            </Button>
+          )}
+          <span className="text-2xs text-faint">{t("PNG, JPEG or WebP · cropped to a square")}</span>
+        </>
+      ) : (
+        <span className="text-xs text-faint">{t("Only admins can change the logo.")}</span>
+      )}
+    </div>
+  );
+}
+
+/** "(GMT+07:00) Asia/Ho Chi Minh" for a zone, with its current offset. */
+function zoneLabel(zone: string) {
+  try {
+    const off = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+    return `(${off === "GMT" ? "GMT+00:00" : off}) ${zone.replace(/_/g, " ")}`;
+  } catch {
+    return zone;
+  }
+}
+function allZones(): string[] {
+  try {
+    return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone");
+  } catch {
+    return ["UTC", "Asia/Ho_Chi_Minh", "Asia/Singapore", "Asia/Tokyo", "Europe/London", "America/New_York", "America/Los_Angeles"];
+  }
+}
+
+/** Language, time zone (saved on the account, applied at once) and table density (this device). */
+function RegionalSettings() {
+  const { user, refresh } = useAuthed();
+  const { locale, setLocale, density, setDensity } = usePreferences();
+  const [saving, setSaving] = React.useState(false);
+  const zones = React.useMemo(() => {
+    const list = allZones();
+    if (user.timezone && !list.includes(user.timezone)) list.push(user.timezone);
+    return list.map((z) => ({ z, label: zoneLabel(z) })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [user.timezone]);
+  const setZone = async (v: string) => {
+    setSaving(true);
+    try {
+      await profileApi.update({ timezone: v === "auto" ? null : v });
+      await refresh();
+      toast.success(t("Time zone saved"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Section title={t("Regional & display")} description={t("Language and time zone are saved on your account; table density on this device.")}>
+      <div className="divide-y divide-border">
+        <Row label={t("Language")} hint={t("Interface language")}>
+          <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
+            <SelectTrigger className="w-60"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en">English</SelectItem>
+              <SelectItem value="vi">Tiếng Việt</SelectItem>
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row label={t("Time zone")} hint={t("Dates and times in the app and in exported reports")}>
+          <TimeZonePicker value={user.timezone} zones={zones} disabled={saving} onChange={(v) => void setZone(v ?? "auto")} />
+        </Row>
+        <Row label={t("Table density")} hint={t("Compact fits more rows on screen; Comfortable is easier to read")}>
+          <Tabs value={density} onValueChange={(v) => setDensity(v as Density)}>
+            <TabsList variant="segmented">
+              <TabsTrigger value="compact">{t("Compact")}</TabsTrigger>
+              <TabsTrigger value="comfortable">{t("Comfortable")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </Row>
+      </div>
+    </Section>
+  );
+}
+
+/** Searchable time-zone picker: one line per zone, wide enough for long names. */
+function TimeZonePicker({
+  value,
+  zones,
+  disabled,
+  onChange,
+}: {
+  value: string | null;
+  zones: { z: string; label: string }[];
+  disabled?: boolean;
+  /** null = automatic (the browser's zone) */
+  onChange: (zone: string | null) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const auto = t("Automatic — {zone}", { zone: zoneLabel(browserTimeZone()) });
+  const current = value ? zoneLabel(value) : auto;
+  const pick = (z: string | null) => {
+    setOpen(false);
+    if (z !== value) onChange(z);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          role="combobox"
+          aria-expanded={open}
+          aria-label={t("Time zone")}
+          className="flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-input bg-surface px-3 text-left text-sm shadow-xs transition hover:border-border-strong disabled:opacity-60"
+        >
+          <span className="min-w-0 flex-1 truncate" title={current}>{current}</span>
+          <ChevronsUpDown className="size-4 shrink-0 text-faint" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(440px,calc(100vw-32px))] p-0">
+        <Command>
+          <CommandInput placeholder={t("Search a city or offset, e.g. Ho Chi Minh, +07:00")} />
+          <CommandList className="max-h-72">
+            <CommandEmpty>{t("No time zone matches.")}</CommandEmpty>
+            <CommandGroup>
+              <CommandItem value={`auto ${auto}`} onSelect={() => pick(null)} className="whitespace-nowrap">
+                <span className="min-w-0 flex-1 truncate">{auto}</span>
+                {!value && <Check className="size-4 shrink-0" />}
+              </CommandItem>
+              {zones.map(({ z, label }) => (
+                <CommandItem key={z} value={label} onSelect={() => pick(z)} className="whitespace-nowrap">
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {value === z && <Check className="size-4 shrink-0" />}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

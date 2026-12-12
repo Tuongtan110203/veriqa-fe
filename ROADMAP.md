@@ -17,43 +17,61 @@
 
 **Mục tiêu:** có database, đăng nhập, project thật.
 
-- [ ] Khởi tạo git repo, môi trường `.env`, Docker Postgres chạy local
-- [ ] Schema lõi: `workspace`, `user`, `member`, `project`, `suite`, `test_case`, `test_step`, `tag`
-- [ ] Đăng nhập (email magic link hoặc Google) bằng Auth.js
-- [ ] Màn **Projects** + **Settings → Workspace/Profile** đọc/ghi DB thật
-- [ ] Seed dữ liệu mẫu (dùng lại mock data hiện có)
+- [x] Khởi tạo git repo, môi trường `.env`, Postgres chạy local
+- [x] Schema lõi: `workspace`, `user`, `member`, `project`, `suite`, `test_case`, `test_step`, `tag`
+- [x] Đăng nhập — **đã đổi**: tự làm email + mật khẩu, xác thực email bằng OTP, session cookie (không dùng Auth.js; Google/magic link để sau)
+- [x] Màn **Projects** + **Settings → Workspace/Profile** đọc/ghi DB thật
+- [x] Seed dữ liệu mẫu (dùng lại mock data hiện có)
 
 **Xong khi:** đăng nhập được, tạo/sửa/xoá project và lưu thật sau khi tải lại trang.
+**Trạng thái:** ✅ Hoàn thành 2026-11-27.
 **Chi phí:** 0 ₫ (chạy local).
 
 ## Giai đoạn 1 — Quản lý Test Case ⭐ (dễ) · ~2–3 tuần
 
 **Mục tiêu:** dùng Veriqa thay Excel/Testomat cho việc quản lý test hằng ngày — **chưa cần AI**.
 
-- [ ] Suites view: cây suite, thêm/sửa/xoá test, Markdown & BDD (Gherkin), tag, priority
-- [ ] Bảng Test Cases: search, filter, sort, bulk actions, phân trang ở server
-- [ ] Export CSV/Excel (đã có) + **Import CSV/Excel**
-- [ ] Lịch sử chỉnh sửa (ai sửa gì, khi nào)
+- [x] Suites view: cây suite, thêm/sửa/xoá test, Markdown & BDD (Gherkin), tag, priority
+- [x] Bảng Test Cases: search, filter, sort, bulk actions, phân trang ở server
+- [x] Export CSV/Excel (đã có) + **Import CSV/Excel**
+- [x] Lịch sử chỉnh sửa (ai sửa gì, khi nào)
 
 **Xong khi:** bạn tự quản lý được 100+ test case của một dự án thật.
+**Trạng thái:** ✅ Code xong 2026-11-27 (BE + FE). Còn lại: bạn dùng thử với 100+ test case thật.
 **Chi phí:** 0 ₫.
 
 ## Giai đoạn 2 — Requirement + AI sinh test ⭐⭐ (dễ–vừa) · ~2–3 tuần
 
 **Mục tiêu:** tính năng "wow" đầu tiên, dùng AI thật.
 
-- [ ] Upload PDF/DOCX/TXT/MD → trích text (`pdf-parse`, `mammoth`)
-- [ ] Claude phân tích: tóm tắt, acceptance criteria, rủi ro (structured output JSON)
-- [ ] **AI Test Generator** thật: sinh scenarios + test cases, Accept/Reject → lưu vào suite
-- [ ] Traceability requirement ↔ test case, tính coverage
-- [ ] Settings → AI: nhập API key (BYOK), giới hạn chi tiêu/tháng, chọn model rẻ cho việc nhẹ
+- [x] Upload PDF/DOCX/TXT/MD → trích text (`pdf-parse`, `mammoth`)
+- [x] Claude phân tích: tóm tắt, acceptance criteria, rủi ro (structured output JSON)
+- [x] **AI Test Generator** thật: sinh scenarios + test cases, Accept/Reject → lưu vào suite
+- [x] Traceability requirement ↔ test case, tính coverage
+- [x] ~~Settings → AI: nhập API key (BYOK), giới hạn chi tiêu/tháng, chọn model rẻ cho việc nhẹ~~ → **đã đổi**: AI do platform cấu hình trên server (key Anthropic/OpenAI/Gemini, `AI_MODEL`, `AI_MONTHLY_BUDGET_USD` mỗi workspace, `AI_CASES_PER_CALL`); client không chọn gì
 
 **Xong khi:** từ 1 file SRS sinh ra test case dùng được, chi phí < 2.000 ₫/lần.
+**Trạng thái:** ✅ Hoàn thành 2026-11-28 (BE + FE, 70 e2e với AI giả lập). Chạy thật với **Gemini 3 Flash**: phân tích 9 s ($0,006) + sinh test 76 s ($0,066) ≈ **1.900 ₫/lần** theo giá trả phí (key free = 0 ₫, nhưng chỉ 20 lượt gọi/ngày). Sinh test chia 2 bước (dàn ý → viết case song song theo lô), tối đa 100 case/lần. Còn lại: bạn đánh giá chất lượng case trên SRS thật của dự án. Notion import để Phase 5.
 **Chi phí:** tiền API theo lượng dùng (vài chục–vài trăm nghìn ₫/tháng cho 1 người).
 
-## Giai đoạn 3 — Nhận kết quả Playwright ⭐⭐ (vừa) · ~3–4 tuần
+## Giai đoạn 3 — Chạy test: thủ công (3a) + nhận kết quả Playwright (3b) ⭐⭐ (vừa) · ~4–5 tuần
 
 **Mục tiêu:** dashboard và executions chạy bằng số liệu thật → **MVP bán thử được**.
+
+### 3a — Manual Test Run (làm trước)
+
+- [x] Tạo test run: chọn tất cả / theo suite / case đã chọn, môi trường, build, người thực hiện
+- [x] Màn thực thi: đánh dấu **từng bước và cả case** — Passed / Failed / Blocked / Skipped / Retest / Untested (phím 1–5, J/K, tự chuyển case)
+- [x] Bằng chứng: upload ảnh/video/log (≤ 25 MB, lưu **Cloudflare R2**), kết quả thực tế theo bước và theo case
+- [x] Comment trên từng kết quả; giao case cho người test; bulk đổi trạng thái/người test
+- [x] Hoàn thành / mở lại run, **Rerun** các case Failed/Blocked/Retest, tab "Runs" trong test case
+- [x] Tài khoản Cloudflare R2 + bucket `veriqa` (đã chạy 2026-11-28)
+- [x] Xuất báo cáo run: Excel (.xlsx: Summary, Results, Steps) + PDF (bấm là tải file, tạo ngay trên trình duyệt)
+- [x] Select all + đổi trạng thái/người test hàng loạt trong run
+
+**Trạng thái 3a:** ✅ Xong 2026-11-28 (BE + FE, 92 e2e, file lưu trên R2).
+
+### 3b — Nhận kết quả Playwright từ CI
 
 - [ ] Gói npm `@veriqa/playwright-reporter`: gửi kết quả, log, screenshot, trace về Veriqa bằng API token
 - [ ] API nhận kết quả + lưu file lên R2/Supabase Storage
@@ -76,11 +94,11 @@
 
 ## Giai đoạn 5 — Tích hợp: Notion, Jira, Testomat, MCP Server ⭐⭐⭐ (vừa) · ~3–4 tuần
 
-- [ ] Import từ **Notion** (Notion API/MCP) vào Requirements, có đồng bộ khi trang đổi
-- [ ] Import test từ **Jira (Xray/Zephyr)** và **Testomat** (API/MCP) + map trường + phát hiện trùng
-- [ ] Tạo bug sang **Jira**, thông báo **Slack**
-- [ ] **Veriqa MCP Server**: bắt đầu với tool chỉ-đọc (`search_test_cases`, `get_execution`, `analyze_failure`), sau đó `run_tests`
-- [ ] Màn Settings → MCP Server & Integrations thật
+- [x] Import từ **Notion** (Notion API/MCP) vào Requirements, có đồng bộ khi trang đổi
+- [x] ~~Import test từ **Testomat**~~ → **bỏ** (2026-12-11, không cần)
+- [x] ~~Tạo bug sang Jira~~ → **đã đổi** (2026-12-11): quản lý bug ngay trong Veriqa; thông báo **Slack** khi run fail
+- [x] **Veriqa MCP Server**: bắt đầu với tool chỉ-đọc (`search_test_cases`, `get_execution`, `analyze_failure`), sau đó `run_tests`
+- [x] Màn Settings → MCP Server & Integrations thật
 
 **Xong khi:** dev hỏi được Veriqa ngay trong Claude Code/Cursor.
 
@@ -93,7 +111,7 @@
 ## Giai đoạn 7 — PR Impact Analysis ⭐⭐⭐⭐ (khó) · ~3–5 tuần
 
 - [ ] GitHub App webhook: nhận PR, lấy diff
-- [ ] Bản 1 (dễ hơn): map file → test bằng tag/đường dẫn + lịch sử fail
+- [x] Bản 1 (dễ hơn): map file → test bằng tag/đường dẫn + lịch sử fail
 - [ ] Bản 2: map bằng **code coverage** thật từ các lần chạy
 - [ ] Điểm rủi ro PR + bot comment + check trên GitHub
 
@@ -105,9 +123,9 @@
 
 ## Giai đoạn 9 — Visual Regression AI ⭐⭐⭐⭐ (khó) · ~3–4 tuần
 
-- [ ] Lưu baseline screenshot, so pixel (`pixelmatch`) — phần này dễ
-- [ ] AI phân loại vùng khác biệt (regression / chủ đích / nhiễu) — phần này khó
-- [ ] Approve baseline, mask vùng động
+- [x] Lưu baseline screenshot, so pixel (`pixelmatch`) — phần này dễ
+- [x] AI phân loại vùng khác biệt (regression / chủ đích / nhiễu) — phần này khó
+- [x] Approve baseline, mask vùng động
 
 ## Giai đoạn 10 — AI Explorer + chạy test hộ khách ⭐⭐⭐⭐⭐ (khó nhất) · 1–2 tháng
 

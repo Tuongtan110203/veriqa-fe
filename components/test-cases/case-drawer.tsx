@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bot, Code2, Copy, FileText, History, Link2, Loader2, Play, Trash2 } from "lucide-react";
+import { Bot, Code2, Copy, FileText, History, Loader2, Play, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
@@ -16,17 +16,15 @@ import {
 import { Avatar, EmptyState } from "@/components/shared/primitives";
 import { CaseStatusBadge, PriorityIndicator, ResultBadge, TypeTag } from "@/components/shared/status";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import {
-  testCasesApi,
-  type ApiCaseStatus,
-  type ApiPriority,
-  type ApiRevision,
-  type ApiSuite,
-  type ApiTestCaseDetail,
-  type WorkspaceMember,
-} from "@/lib/api/endpoints";
-import { diffRevision, PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, STATUSES, timeAgo, TYPE_LABEL } from "@/lib/test-cases";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
+import { type ApiCaseStatus, type ApiPriority, type ApiRevision, type ApiSuite, type ApiTestCaseDetail, testCasesApi } from "@/lib/api/test-management.api";
+import { timeAgo } from "@/lib/format";
+import { PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, STATUSES, TYPE_LABEL } from "@/lib/test-cases/labels";
+import { diffRevision } from "@/lib/test-cases/revisions";
 import { CaseProperties } from "./case-properties";
+import { CaseRunsList } from "./case-runs-list";
+import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
 
 const FIELD_LABEL: Record<string, string> = {
   created: "Created",
@@ -83,6 +81,8 @@ export function CaseDrawer({
   const [tc, setTc] = React.useState<ApiTestCaseDetail | null>(null);
   const [revisions, setRevisions] = React.useState<ApiRevision[] | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [runs, setRuns] = React.useState<ApiCaseRunEntry[] | null>(null);
+  const [runOpen, setRunOpen] = React.useState(false);
   // Parents pass inline callbacks; keep the latest without re-fetching on every parent render.
   const closeRef = React.useRef(onOpenChange);
   React.useEffect(() => {
@@ -101,8 +101,13 @@ export function CaseDrawer({
   React.useEffect(() => {
     setTc(null);
     setRevisions(null);
+    setRuns(null);
     if (!caseId) return;
     let alive = true;
+    runsApi
+      .caseHistory(projectId, caseId)
+      .then((r) => alive && setRuns(r))
+      .catch(() => alive && setRuns([]));
     testCasesApi
       .get(projectId, caseId)
       .then((c) => {
@@ -260,9 +265,11 @@ export function CaseDrawer({
                 )}
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5">
-                <Button size="sm" onClick={() => toast("Runs arrive in phase 3", { description: "Results will come from your CI's Playwright reporter." })}>
-                  <Play /> Run
-                </Button>
+                {canEdit && (
+                  <Button size="sm" onClick={() => setRunOpen(true)}>
+                    <Play /> Run
+                  </Button>
+                )}
                 <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/automation")}>
                   <Bot /> Automate with AI
                 </Button>
@@ -283,6 +290,7 @@ export function CaseDrawer({
               <div className="px-5">
                 <TabsList>
                   <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="runs">Runs {runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                   <TabsTrigger value="history">History {revisions && <span className="text-faint">{revisions.length}</span>}</TabsTrigger>
                   <TabsTrigger value="links">Traceability</TabsTrigger>
                 </TabsList>
@@ -290,22 +298,22 @@ export function CaseDrawer({
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <TabsContent value="details" className="space-y-5 p-5">
                   <div>
-                    <h4 className="mb-1.5 text-2xs font-medium uppercase tracking-wide text-faint">Preconditions</h4>
+                    <h4 className="mb-1.5 text-2xs font-medium text-faint">Preconditions</h4>
                     <p className="whitespace-pre-wrap text-sm text-muted-foreground">{tc.preconditions || "—"}</p>
                   </div>
                   {tc.format !== "steps" && tc.body ? (
                     <div>
-                      <h4 className="mb-2 text-2xs font-medium uppercase tracking-wide text-faint">{tc.format === "gherkin" ? "Scenario (Gherkin)" : "Description (Markdown)"}</h4>
+                      <h4 className="mb-2 text-2xs font-medium text-faint">{tc.format === "gherkin" ? "Scenario (Gherkin)" : "Description (Markdown)"}</h4>
                       <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-code p-3 font-mono text-[12.5px] leading-5">{tc.body}</pre>
                     </div>
                   ) : (
                     <div>
-                      <h4 className="mb-2 text-2xs font-medium uppercase tracking-wide text-faint">Steps</h4>
+                      <h4 className="mb-2 text-2xs font-medium text-faint">Steps</h4>
                       {tc.steps.length ? (
                         <div className="overflow-hidden rounded-md border border-border">
                           <table className="w-full text-sm">
                             <thead className="bg-elevated/50">
-                              <tr className="text-left text-2xs uppercase tracking-wide text-faint">
+                              <tr className="text-left text-2xs text-faint">
                                 <th className="w-8 px-3 py-2 font-medium">#</th>
                                 <th className="px-3 py-2 font-medium">Action</th>
                                 <th className="px-3 py-2 font-medium">Expected result</th>
@@ -342,6 +350,10 @@ export function CaseDrawer({
                       onChanged();
                     }}
                   />
+                </TabsContent>
+
+                <TabsContent value="runs" className="p-5">
+                  <CaseRunsList projectId={projectId} runs={runs} />
                 </TabsContent>
 
                 <TabsContent value="history" className="p-5">
@@ -388,7 +400,6 @@ export function CaseDrawer({
                   {[
                     { icon: FileText, label: "Requirement", value: "Linking requirements arrives in phase 2", href: "/requirements" },
                     { icon: Code2, label: "Automation script", value: tc.automated ? "Script linking arrives in phase 6" : "Manual test", href: "/automation" },
-                    { icon: Link2, label: "Jira issue", value: "Jira integration arrives in phase 5", href: "" },
                   ].map((l) => (
                     <button
                       key={l.label}
@@ -397,7 +408,7 @@ export function CaseDrawer({
                     >
                       <span className="flex size-8 items-center justify-center rounded-md bg-elevated text-muted-foreground"><l.icon className="size-4" /></span>
                       <span className="min-w-0">
-                        <span className="block text-2xs uppercase tracking-wide text-faint">{l.label}</span>
+                        <span className="block text-2xs text-faint">{l.label}</span>
                         <span className="block truncate text-sm text-muted-foreground">{l.value}</span>
                       </span>
                     </button>
@@ -408,6 +419,7 @@ export function CaseDrawer({
           </>
         )}
       </SheetContent>
+      {tc && <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={projectId} caseIds={[tc.id]} />}
     </Sheet>
   );
 }

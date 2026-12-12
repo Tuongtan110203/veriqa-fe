@@ -1,11 +1,12 @@
 "use client";
 import * as React from "react";
-import { Check, Globe, Loader2, Server, Smartphone } from "lucide-react";
+import { Check, Globe, ImagePlus, Loader2, Server, Smartphone, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { projectsApi, workspacesApi, type ApiEnvironment, type ApiProject, type WorkspaceMember } from "@/lib/api/endpoints";
+import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import { type ApiEnvironment, type ApiProject, projectAvatarSrc, projectsApi } from "@/lib/api/projects.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useAuthed } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,9 @@ export const ENV_OPTIONS: { value: ApiEnvironment; label: string }[] = [
 ];
 
 const KEY_RE = /^[A-Z][A-Z0-9]{1,9}$/;
-type Errors = Partial<Record<"name" | "key" | "url" | "description" | "form", string>>;
+type Errors = Partial<Record<"name" | "key" | "url" | "description" | "avatar" | "form", string>>;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_AVATAR_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 
 /** Create a project, or edit one when `project` is given. */
 export function CreateProjectDialog({
@@ -51,6 +54,10 @@ export function CreateProjectDialog({
   const [template, setTemplate] = React.useState("web");
   const [ownerId, setOwnerId] = React.useState(user.id);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
+  const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
+  const [avatarRemoved, setAvatarRemoved] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [errors, setErrors] = React.useState<Errors>({});
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -65,8 +72,14 @@ export function CreateProjectDialog({
     setEnv(project?.defaultEnvironment ?? "staging");
     setUrl(project?.appUrl ?? "");
     setOwnerId(project?.owner?.id ?? user.id);
+    setAvatarFile(null);
+    setAvatarRemoved(false);
+    setAvatarPreview((prev) => {
+      if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return projectAvatarSrc(project?.avatarUrl) ?? null;
+    });
     if (workspace) {
-      workspacesApi.members(workspace.id).then(setMembers).catch(() => setMembers([]));
+      membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
     }
   }, [open, project, editing, user.id, workspace]);
 
@@ -86,6 +99,45 @@ export function CreateProjectDialog({
     return e;
   };
 
+  React.useEffect(() => {
+    return () => {
+      if (avatarPreview && avatarPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(avatarPreview);
+      }
+    };
+  }, [avatarPreview]);
+
+  const onPickAvatar = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const file = ev.target.files?.[0];
+    ev.target.value = "";
+    if (!file) return;
+    if (!ALLOWED_AVATAR_TYPES.has(file.type)) {
+      setErrors((x) => ({ ...x, avatar: "Upload a PNG, JPG, WEBP, or GIF image." }));
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setErrors((x) => ({ ...x, avatar: "Image must be 5 MB or smaller." }));
+      return;
+    }
+    if (avatarPreview && avatarPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+    setAvatarFile(file);
+    setAvatarRemoved(false);
+    setAvatarPreview(URL.createObjectURL(file));
+    setErrors((x) => ({ ...x, avatar: undefined }));
+  };
+
+  const onClearAvatar = () => {
+    if (avatarPreview && avatarPreview.startsWith("blob:")) {
+      URL.revokeObjectURL(avatarPreview);
+    }
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setAvatarRemoved(true);
+    setErrors((x) => ({ ...x, avatar: undefined }));
+  };
+
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const e = validate();
@@ -101,9 +153,14 @@ export function CreateProjectDialog({
       ownerId,
     };
     try {
-      const saved = editing
+      let saved = editing
         ? await projectsApi.update(project!.id, body)
         : await projectsApi.create(workspace.id, { ...body, stack: templates.find((t) => t.id === template)?.stack });
+      if (avatarFile) {
+        saved = await projectsApi.uploadAvatar(saved.id, avatarFile);
+      } else if (editing && avatarRemoved && project?.avatarUrl) {
+        saved = await projectsApi.removeAvatar(saved.id);
+      }
       onSaved(saved, editing ? "edit" : "create");
       onOpenChange(false);
     } catch (err) {
@@ -137,6 +194,44 @@ export function CreateProjectDialog({
           </DialogHeader>
           <div className="grid gap-4 p-5">
             {errors.form && <p role="alert" className="rounded-md border border-fail/30 bg-fail/10 px-3 py-2 text-xs text-fail">{errors.form}</p>}
+            <div className="flex items-center gap-4 rounded-lg border border-border bg-elevated/40 p-3">
+              <div
+                className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border font-mono text-xs font-bold text-white"
+                style={{ background: avatarPreview ? "transparent" : project?.color ?? "#6366f1" }}
+              >
+                {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarPreview} alt={name || "Project image"} className="size-full object-cover" />
+                ) : (
+                  (key || "PR").slice(0, 4)
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <Label>Project image</Label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="hidden"
+                    onChange={onPickAvatar}
+                  />
+                  <Button type="button" size="xs" variant="secondary" onClick={() => fileInputRef.current?.click()}>
+                    <ImagePlus /> {avatarPreview ? "Change image" : "Upload image"}
+                  </Button>
+                  {avatarPreview && (
+                    <Button type="button" size="xs" variant="ghost" onClick={onClearAvatar} className="text-muted-foreground hover:text-fail">
+                      <Trash2 /> Remove
+                    </Button>
+                  )}
+                </div>
+                {errors.avatar ? (
+                  <p className="text-xs text-fail">{errors.avatar}</p>
+                ) : (
+                  <p className="text-2xs text-faint">PNG, JPG, WEBP or GIF up to 5 MB.</p>
+                )}
+              </div>
+            </div>
             <div className="grid grid-cols-[1fr_130px] gap-3">
               {field(
                 "Project name",
@@ -179,7 +274,7 @@ export function CreateProjectDialog({
                       onClick={() => setTemplate(t.id)}
                       className={cn(
                         "relative flex flex-col items-start gap-2 rounded-md border p-3 text-left transition",
-                        template === t.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong hover:bg-hover/50"
+                        template === t.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong hover:bg-hover"
                       )}
                     >
                       <t.icon className="size-4 text-muted-foreground" />
@@ -188,7 +283,7 @@ export function CreateProjectDialog({
                         <span className="block text-2xs text-faint">{t.desc}</span>
                       </span>
                       {template === t.id && (
-                        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
+                        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
                           <Check className="size-2.5" strokeWidth={3} />
                         </span>
                       )}

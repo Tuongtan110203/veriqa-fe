@@ -1,0 +1,119 @@
+/* BE module: pr-impact — pull requests and what they may break, under `/projects/:projectId/pull-requests`. */
+import { api } from "./client";
+
+export type RiskLevel = "low" | "medium" | "high";
+
+export interface PrListItem {
+  id: string;
+  number: number;
+  title: string;
+  branch: string;
+  baseBranch: string;
+  author: string;
+  url: string;
+  state: "open" | "closed" | "merged";
+  additions: number;
+  deletions: number;
+  openedByVeriqa: boolean;
+  updatedAt: string;
+  analysis: { riskScore: number; riskLevel: RiskLevel; selectedTests: number; totalTests: number; outdated: boolean } | null;
+}
+
+export type PrList = { connected: false; items: [] } | { connected: true; repo: string; items: PrListItem[] };
+
+export interface ImpactedTest {
+  testCaseId: string;
+  code: string;
+  title: string;
+  automated: boolean;
+  /** a script written in Veriqa covers it, so CI can run it */
+  hasScript: boolean;
+  lastResult: string;
+  area: string;
+  kind: "direct" | "indirect";
+  reason: string;
+}
+
+export interface PrChange {
+  id: string;
+  title: string;
+  kind: "new_feature" | "behavior_change" | "bug_fix" | "security" | "config" | string;
+  description: string;
+  files: string[];
+  /** existing tests that check this change */
+  covered: { code: string; reason: string }[];
+}
+
+export interface ProposedTest {
+  id: string;
+  changeId: string;
+  changeTitle: string;
+  title: string;
+  preconditions: string;
+  steps: { action: string; expected: string }[];
+  priority: "critical" | "high" | "medium" | "low";
+  type: string;
+  status: "proposed" | "accepted";
+  /** the test case it became, once accepted */
+  testCaseId: string | null;
+}
+
+export interface PrAnalysis {
+  /** done = the AI read the change; otherwise the tests are a rough match by words */
+  aiStatus: "done" | "skipped" | "failed" | null;
+  aiNote: string | null;
+  changes: PrChange[];
+  proposed: ProposedTest[];
+  riskScore: number;
+  riskLevel: RiskLevel;
+  factors: { label: string; weight: number }[];
+  areas: { id: string; label: string; tests: number }[];
+  selectedTests: number;
+  totalTests: number;
+  smartDurationMs: number | null;
+  fullDurationMs: number | null;
+  summary: string | null;
+  commentPosted: boolean;
+  /** the pull request has new commits since */
+  outdated: boolean;
+  analyzedAt: string;
+  files: { path: string; additions: number; deletions: number; areas: string[]; covered: boolean; kind: "source" | "test" | "config" | "docs" }[];
+  tests: ImpactedTest[];
+}
+
+export interface PrDetail {
+  id: string;
+  number: number;
+  title: string;
+  branch: string;
+  baseBranch: string;
+  author: string;
+  url: string;
+  state: "open" | "closed" | "merged";
+  additions: number;
+  deletions: number;
+  analysis: PrAnalysis | null;
+}
+
+export interface PrRun {
+  triggered: boolean;
+  scripts: number;
+  testsWithoutScript: number;
+  runId: string;
+  actionsUrl: string;
+}
+
+const base = (projectId: string) => `/projects/${projectId}/pull-requests`;
+
+export const pullRequestsApi = {
+  list: (projectId: string, state: "open" | "all" = "open") => api<PrList>(base(projectId), { query: { state } }),
+  sync: (projectId: string) => api<PrList>(`${base(projectId)}/sync`, { method: "POST" }),
+  get: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}`),
+  analyze: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/analyze`, { method: "POST" }),
+  /** a proposed test becomes a draft test case tagged "new" */
+  acceptProposed: (projectId: string, id: string, proposedId: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/${proposedId}/accept`, { method: "POST" }),
+  acceptAllProposed: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/accept-all`, { method: "POST" }),
+  rejectProposed: (projectId: string, id: string, proposedId: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/${proposedId}/reject`, { method: "POST" }),
+  run: (projectId: string, id: string) => api<PrRun>(`${base(projectId)}/${id}/run`, { method: "POST" }),
+  comment: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/comment`, { method: "POST" }),
+};

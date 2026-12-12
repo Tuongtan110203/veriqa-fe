@@ -1,81 +1,1025 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Bot, Calendar, CheckCircle2, Clock, GitBranch, Play, PlayCircle, Timer, User, Webhook, AlertTriangle, ArrowRight } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Copy,
+  ExternalLink,
+  GitBranch,
+  Hand,
+  KeyRound,
+  Layers,
+  Loader2,
+  Play,
+  PlayCircle,
+  Plug,
+  RefreshCw,
+  Unplug,
+  Zap,
+} from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Progress, Skeleton } from "@/components/ui/controls";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip } from "@/components/ui/tooltip";
-import { Avatar, EmptyState, PageHeader, ResultMeter, SearchInput, SortHeader, Th, useMockLoading, useSort } from "@/components/shared/primitives";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, EmptyState, PageHeader, ResultMeter, SearchInput, Th } from "@/components/shared/primitives";
+import { PaginationBar } from "@/components/shared/pagination";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { executions, members, projectById } from "@/lib/mock-data";
-import type { Execution, RunStatus } from "@/lib/types";
-import { cn, formatDuration } from "@/lib/utils";
+import { API_URL, errorMessage } from "@/lib/api/client";
+import {
+  type ApiCiConnection,
+  type ApiGithubBranch,
+  type ApiGithubRepo,
+  type ApiGithubWorkflow,
+  type ApiGithubWorkflowRun,
+  type ApiRun,
+  type ApiRunKind,
+  type ApiWorkspaceGithubStatus,
+  ciConnectionApi,
+  runsApi,
+  userOf,
+  workspaceGithubApi,
+} from "@/lib/api/executions.api";
+import type { ApiEnvironment } from "@/lib/api/projects.api";
+import type { PageMeta } from "@/lib/api/types";
+import { formatCiSource, formatMs, formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
+import { timeAgo } from "@/lib/format";
+import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
+import { atLeast, useSession } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { t } from "@/lib/i18n";
 
-const triggerIcon = { Manual: User, CI: GitBranch, Schedule: Calendar, API: Webhook } as const;
+const KIND_TABS = [
+  { v: "all", l: "All runs", I: Layers },
+  { v: "manual", l: "Manual", I: Hand },
+  { v: "automated", l: "CI (Automated)", I: Zap },
+] as const;
+type KindTab = (typeof KIND_TABS)[number]["v"];
 
-export function TriggeredBy({ e }: { e: Execution }) {
-  const isPerson = members.some((m) => m.name === e.triggeredBy);
-  const I = triggerIcon[e.trigger];
+const STATUS_TABS = [
+  { v: "all", l: "All" },
+  { v: "queued", l: "Queued" },
+  { v: "running", l: "In progress" },
+  { v: "failed", l: "Failed" },
+  { v: "passed", l: "Passed" },
+] as const;
+type StatusTab = (typeof STATUS_TABS)[number]["v"];
+
+export const runHref = (run: Pick<ApiRun, "id" | "projectId">) => `/executions/${run.id}?project=${run.projectId}`;
+
+function GitHubIcon({ className = "size-4" }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-      {isPerson ? <Avatar name={e.triggeredBy} size={18} /> : <span className="flex size-[18px] items-center justify-center rounded-full bg-elevated"><I className="size-3" /></span>}
-      <span className="truncate">{e.triggeredBy}</span>
-    </span>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+    </svg>
+  );
+}
+
+function CopySnippet({ label, code }: { label: string; code: string }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+        <span>{label}</span>
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() => {
+            navigator.clipboard?.writeText(code);
+            toast.success(t("Copied to clipboard"));
+          }}
+        >
+          <Copy className="size-3" /> {t("Copy")}
+        </Button>
+      </div>
+      <pre className="overflow-x-auto rounded-md border border-border bg-code p-3 font-mono text-xs leading-5">{code}</pre>
+    </div>
+  );
+}
+
+function ConnectCiDialog({
+  open,
+  onOpenChange,
+  workspaceId,
+  projectId,
+  projectKey,
+  connection,
+  canAdmin,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  workspaceId: string | undefined;
+  projectId: string;
+  projectKey: string;
+  connection: ApiCiConnection | null;
+  canAdmin: boolean;
+  onSaved: (next: ApiCiConnection | null) => void;
+}) {
+  const [ghStatus, setGhStatus] = React.useState<ApiWorkspaceGithubStatus | null>(null);
+  const [ghTokenInput, setGhTokenInput] = React.useState("");
+  const [showPatFallback, setShowPatFallback] = React.useState(false);
+  const [ghBusy, setGhBusy] = React.useState(false);
+
+  const [repos, setRepos] = React.useState<ApiGithubRepo[]>([]);
+  const [reposLoading, setReposLoading] = React.useState(false);
+  const [branches, setBranches] = React.useState<ApiGithubBranch[]>([]);
+  const [workflows, setWorkflows] = React.useState<ApiGithubWorkflow[]>([]);
+  const [metaLoading, setMetaLoading] = React.useState(false);
+
+  const [owner, setOwner] = React.useState(connection?.repoOwner ?? "");
+  const [repo, setRepo] = React.useState(connection?.repoName ?? "");
+  const [workflowId, setWorkflowId] = React.useState(connection?.workflowId ?? "playwright.yml");
+  const [branch, setBranch] = React.useState(connection?.defaultBranch ?? "main");
+  const [busy, setBusy] = React.useState(false);
+  const [ciTab, setCiTab] = React.useState<"reporter" | "github">(connection ? "github" : "reporter");
+
+  const loadRepoDetails = React.useCallback(
+    async (wsId: string, nextOwner: string, nextRepo: string, preferBranch?: string, preferWorkflow?: string) => {
+      if (!nextOwner || !nextRepo) {
+        setWorkflows([]);
+        setBranches([]);
+        return;
+      }
+      setMetaLoading(true);
+      try {
+        const [wfList, brList] = await Promise.all([
+          workspaceGithubApi.repoWorkflows(wsId, nextOwner, nextRepo).catch(() => []),
+          workspaceGithubApi.repoBranches(wsId, nextOwner, nextRepo).catch(() => []),
+        ]);
+        setWorkflows(wfList);
+        setBranches(brList);
+
+        if (wfList.length > 0) {
+          const files = wfList.map((w) => w.path.split("/").pop() ?? String(w.id));
+          if (preferWorkflow && files.includes(preferWorkflow)) {
+            setWorkflowId(preferWorkflow);
+          } else {
+            const pw = files.find((f) => /playwright|e2e|test/i.test(f));
+            setWorkflowId(pw ?? files[0]);
+          }
+        }
+        if (brList.length > 0) {
+          const names = brList.map((b) => b.name);
+          if (preferBranch && names.includes(preferBranch)) {
+            setBranch(preferBranch);
+          } else if (names.includes("main")) {
+            setBranch("main");
+          } else if (names.includes("master")) {
+            setBranch("master");
+          } else {
+            setBranch(names[0]);
+          }
+        }
+      } finally {
+        setMetaLoading(false);
+      }
+    },
+    [],
+  );
+
+  const loadGithubWorkspace = React.useCallback(
+    async (wsId: string) => {
+      setReposLoading(true);
+      try {
+        const status = await workspaceGithubApi.get(wsId);
+        setGhStatus(status);
+        setShowPatFallback(!status.oauthEnabled);
+        if (!status.connected) {
+          setRepos([]);
+          return;
+        }
+        const repoList = await workspaceGithubApi.repos(wsId).catch(() => []);
+        setRepos(repoList);
+
+        const initialOwner =
+          connection?.repoOwner ||
+          status.connection?.githubLogin ||
+          repoList[0]?.owner ||
+          "";
+        const ownerRepos = repoList.filter((r) => r.owner === initialOwner);
+        const pickedRepo =
+          repoList.find((r) => r.owner === connection?.repoOwner && r.name === connection?.repoName) ??
+          ownerRepos[0] ??
+          repoList[0];
+
+        const nextOwner = pickedRepo?.owner ?? initialOwner;
+        const nextRepo = connection?.repoName || pickedRepo?.name || "";
+        const nextBranch = connection?.defaultBranch || pickedRepo?.defaultBranch || "main";
+        const nextWorkflow = connection?.workflowId || "playwright.yml";
+
+        setOwner(nextOwner);
+        setRepo(nextRepo);
+        setBranch(nextBranch);
+        setWorkflowId(nextWorkflow);
+
+        if (nextOwner && nextRepo) {
+          void loadRepoDetails(wsId, nextOwner, nextRepo, nextBranch, nextWorkflow);
+        }
+      } catch {
+        setGhStatus(null);
+      } finally {
+        setReposLoading(false);
+      }
+    },
+    [connection, loadRepoDetails],
+  );
+
+  React.useEffect(() => {
+    if (!open) return;
+    setCiTab(connection ? "github" : "reporter");
+    setOwner(connection?.repoOwner ?? "");
+    setRepo(connection?.repoName ?? "");
+    setWorkflowId(connection?.workflowId ?? "playwright.yml");
+    setBranch(connection?.defaultBranch ?? "main");
+    setGhTokenInput("");
+    if (workspaceId) {
+      void loadGithubWorkspace(workspaceId);
+    }
+  }, [open, workspaceId, connection, loadGithubWorkspace]);
+
+  const startOAuth = async () => {
+    if (!workspaceId) return;
+    setGhBusy(true);
+    try {
+      const { url } = await workspaceGithubApi.oauthStart(
+        workspaceId,
+        `/executions?project=${projectId}&openCi=1`,
+      );
+      window.location.href = url;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      setGhBusy(false);
+    }
+  };
+
+  const connectWithPat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspaceId || !ghTokenInput.trim()) return;
+    setGhBusy(true);
+    try {
+      const status = await workspaceGithubApi.connectToken(workspaceId, ghTokenInput.trim());
+      setGhStatus(status);
+      setGhTokenInput("");
+      toast.success(t("GitHub account connected"));
+      await loadGithubWorkspace(workspaceId);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  const disconnectWorkspaceGithub = async () => {
+    if (!workspaceId) return;
+    setGhBusy(true);
+    try {
+      await workspaceGithubApi.disconnect(workspaceId);
+      setGhStatus((s) => (s ? { ...s, connected: false, connection: null } : null));
+      setRepos([]);
+      setWorkflows([]);
+      setBranches([]);
+      toast.success(t("GitHub account disconnected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setGhBusy(false);
+    }
+  };
+
+  const handleOwnerChange = (nextOwner: string) => {
+    setOwner(nextOwner);
+    const matching = repos.filter((r) => r.owner === nextOwner);
+    const first = matching[0];
+    if (first && workspaceId) {
+      setRepo(first.name);
+      setBranch(first.defaultBranch);
+      void loadRepoDetails(workspaceId, nextOwner, first.name, first.defaultBranch);
+    } else {
+      setRepo("");
+      setWorkflows([]);
+      setBranches([]);
+    }
+  };
+
+  const handleRepoChange = (nextRepo: string) => {
+    setRepo(nextRepo);
+    const picked = repos.find((r) => r.owner === owner && r.name === nextRepo);
+    const nextBranch = picked?.defaultBranch ?? "main";
+    setBranch(nextBranch);
+    if (workspaceId && owner && nextRepo) {
+      void loadRepoDetails(workspaceId, owner, nextRepo, nextBranch);
+    }
+  };
+
+  const saveGithub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await ciConnectionApi.upsert(projectId, {
+        repoOwner: owner.trim(),
+        repoName: repo.trim(),
+        workflowId: workflowId.trim() || "playwright.yml",
+        defaultBranch: branch.trim() || "main",
+      });
+      setWorkflows(res.workflows);
+      onSaved(res.connection);
+      toast.success(t("GitHub CI connected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disconnectGithub = async () => {
+    setBusy(true);
+    try {
+      await ciConnectionApi.remove(projectId);
+      onSaved(null);
+      toast.success(t("GitHub CI disconnected"));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const owners = React.useMemo(() => {
+    const set = new Set<string>();
+    if (ghStatus?.connection?.githubLogin) set.add(ghStatus.connection.githubLogin);
+    for (const r of repos) set.add(r.owner);
+    if (owner) set.add(owner);
+    return Array.from(set);
+  }, [ghStatus, repos, owner]);
+
+  const ownerRepos = React.useMemo(() => {
+    const list = owner ? repos.filter((r) => r.owner === owner) : repos;
+    return list;
+  }, [repos, owner]);
+
+  const pwConfig = `import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  use: {
+    screenshot: 'on',
+    trace: 'retain-on-failure',
+  },
+  reporter: [
+    ['list'],
+    ['@veriqa-digiex/playwright-reporter'],
+  ],
+});`;
+
+  const ghAction = `name: Playwright Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: Run only this spec file
+        required: false
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test "\$SPEC"
+        env:
+          SPEC: \${{ inputs.spec }}
+          VERIQA_API_URL: \${{ secrets.VERIQA_API_URL }}
+          VERIQA_API_TOKEN: \${{ secrets.VERIQA_API_TOKEN }}
+          VERIQA_PROJECT_ID: \${{ secrets.VERIQA_PROJECT_ID }}`;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>
+            {t("Connect Playwright CI")} · {projectKey}
+          </DialogTitle>
+          <DialogDescription>
+            {t("Link a GitHub repository to trigger Playwright runs from Veriqa, and configure the reporter to stream results back.")}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs value={ciTab} onValueChange={(v) => setCiTab(v as "reporter" | "github")} className="px-5">
+          <TabsList className="mb-3">
+            <TabsTrigger value="reporter">
+              <Plug className="size-3.5" /> {t("1. Reporter & YAML Setup")}
+            </TabsTrigger>
+            <TabsTrigger value="github">
+              <GitHubIcon className="size-3.5" /> {t("2. Connect GitHub & Run CI")}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="github" className="max-h-[58vh] space-y-4 overflow-y-auto py-1">
+            {ghStatus?.connected && ghStatus.connection ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-elevated/40 px-3 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  {ghStatus.connection.avatarUrl ? (
+                    <img
+                      src={ghStatus.connection.avatarUrl}
+                      alt={ghStatus.connection.githubLogin}
+                      className="size-7 rounded-full border border-border"
+                    />
+                  ) : (
+                    <GitHubIcon className="size-6" />
+                  )}
+                  <div>
+                    <div className="flex items-center gap-1.5 text-sm font-medium">
+                      <span>@{ghStatus.connection.githubLogin}</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
+                        <span className="size-1.5 rounded-full bg-pass" />
+                        {t("Connected")}
+                      </span>
+                    </div>
+                    <p className="text-2xs text-muted-foreground">
+                      {t("Token")} ••••{ghStatus.connection.tokenLast4} · {t("Repositories loaded automatically")}
+                    </p>
+                  </div>
+                </div>
+                {canAdmin && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-fail"
+                    disabled={ghBusy}
+                    onClick={() => void disconnectWorkspaceGithub()}
+                  >
+                    <Unplug className="size-3" /> {t("Switch / Disconnect")}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3 rounded-lg border border-dashed border-border bg-elevated/30 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface">
+                    <GitHubIcon className="size-5" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-sm font-medium">{t("Connect directly to GitHub")}</div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("Authorize GitHub once for this workspace to auto-fill Owners, Repositories, Workflows, and Branches.")}
+                    </p>
+                  </div>
+                </div>
+
+                {ghStatus?.oauthEnabled && canAdmin && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <Button type="button" onClick={() => void startOAuth()} disabled={ghBusy}>
+                      <GitHubIcon className="size-4" />
+                      {ghBusy ? t("Redirecting to GitHub…") : t("Connect with GitHub")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={showPatFallback ? "secondary" : "outline"}
+                      onClick={() => setShowPatFallback((v) => !v)}
+                    >
+                      <KeyRound className="size-3.5" />
+                      {t("Use personal token")}
+                    </Button>
+                  </div>
+                )}
+
+                {(!ghStatus?.oauthEnabled || showPatFallback) && (
+                  <form
+                    onSubmit={connectWithPat}
+                    className={ghStatus?.oauthEnabled ? "space-y-2.5 border-t border-border/70 pt-3" : "space-y-2.5 pt-1"}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-muted-foreground">
+                        {t("Authorize on GitHub and paste your token (repo + workflow scopes):")}
+                      </span>
+                      <a
+                        href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=Veriqa+CI"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                      >
+                        {t("Open GitHub to authorize")} <ExternalLink className="size-3" />
+                      </a>
+                    </div>
+                    <div className="flex gap-2">
+                      <Input
+                        type="password"
+                        value={ghTokenInput}
+                        onChange={(e) => setGhTokenInput(e.target.value)}
+                        placeholder="ghp_... or github_pat_..."
+                        disabled={!canAdmin || ghBusy}
+                        required
+                      />
+                      <Button type="submit" disabled={!canAdmin || ghBusy || !ghTokenInput.trim()}>
+                        <GitHubIcon className="size-3.5" />
+                        {ghBusy ? t("Connecting…") : t("Connect GitHub")}
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {ghStatus?.connected && (
+              <form onSubmit={saveGithub} className="space-y-3.5">
+                {reposLoading ? (
+                  <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" /> {t("Loading repositories from GitHub…")}
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid gap-1.5">
+                        <Label>{t("GitHub Owner / Org")}</Label>
+                        {owners.length > 0 ? (
+                          <Select value={owner} onValueChange={handleOwnerChange} disabled={!canAdmin}>
+                            <SelectTrigger>
+                              <SelectValue placeholder={t("Select owner")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {owners.map((o) => (
+                                <SelectItem key={o} value={o}>
+                                  {o}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input
+                            value={owner}
+                            onChange={(e) => setOwner(e.target.value)}
+                            placeholder="e.g. Tuongtan110203"
+                            disabled={!canAdmin}
+                            required
+                          />
+                        )}
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label>{t("Repository Name")}</Label>
+                        {ownerRepos.length > 0 ? (
+                          <Select value={repo} onValueChange={handleRepoChange} disabled={!canAdmin}>
+                            <SelectTrigger>
+                              <SelectValue placeholder={t("Select repository")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {ownerRepos.map((r) => (
+                                <SelectItem key={r.id} value={r.name}>
+                                  {r.name} {r.private ? "· private" : ""}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input
+                            value={repo}
+                            onChange={(e) => setRepo(e.target.value)}
+                            placeholder="e.g. veriqa-pw-demo"
+                            disabled={!canAdmin}
+                            required
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="grid gap-1.5">
+                        <Label className="flex items-center gap-1.5">
+                          {t("Workflow File or ID")}
+                          {metaLoading && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+                        </Label>
+                        {workflows.length > 0 ? (
+                          <Select value={workflowId} onValueChange={setWorkflowId} disabled={!canAdmin}>
+                            <SelectTrigger>
+                              <SelectValue placeholder={t("Select workflow")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {workflows.map((w) => {
+                                const file = w.path.split("/").pop() ?? String(w.id);
+                                return (
+                                  <SelectItem key={w.id} value={file}>
+                                    {w.name} ({file})
+                                  </SelectItem>
+                                );
+                              })}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input
+                            value={workflowId}
+                            onChange={(e) => setWorkflowId(e.target.value)}
+                            placeholder="playwright.yml"
+                            disabled={!canAdmin}
+                          />
+                        )}
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label>{t("Default Branch")}</Label>
+                        {branches.length > 0 ? (
+                          <Select value={branch} onValueChange={setBranch} disabled={!canAdmin}>
+                            <SelectTrigger>
+                              <SelectValue placeholder={t("Select branch")} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {branches.map((b) => (
+                                <SelectItem key={b.name} value={b.name}>
+                                  {b.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input
+                            value={branch}
+                            onChange={(e) => setBranch(e.target.value)}
+                            placeholder="main"
+                            disabled={!canAdmin}
+                          />
+                        )}
+                      </div>
+                    </div>
+                    {ghStatus?.connected && repo && !metaLoading && workflows.length === 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-flaky/40 bg-flaky/10 px-3 py-2 text-xs text-foreground">
+                        <span>{t("No workflow files found in this repo yet. Add .github/workflows/playwright.yml in Step 1 first.")}</span>
+                        <Button type="button" size="xs" variant="outline" onClick={() => setCiTab("reporter")}>
+                          {t("View Step 1")}
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {canAdmin && (
+                  <div className="flex items-center justify-between pt-1">
+                    {connection ? (
+                      <Button type="button" variant="ghost" className="text-fail hover:text-fail" disabled={busy} onClick={() => void disconnectGithub()}>
+                        <Unplug className="size-3.5" /> {t("Disconnect project")}
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
+                    <Button type="submit" disabled={busy || !owner.trim() || !repo.trim()}>
+                      {busy ? t("Saving…") : connection ? t("Save connection") : t("Link repository")}
+                    </Button>
+                  </div>
+                )}
+              </form>
+            )}
+          </TabsContent>
+
+          <TabsContent value="reporter" className="max-h-[58vh] space-y-4 overflow-y-auto py-1">
+            <div className="rounded-lg border border-border bg-elevated/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{t("Start here:")}</span>{" "}
+              {t("Configure the Veriqa reporter and GitHub Actions workflow in your test repository first, then switch to Step 2 to connect GitHub and trigger runs.")}
+            </div>
+            <CopySnippet label={t("1. Install reporter in your test repo")} code="npm install -D @veriqa-digiex/playwright-reporter" />
+            <CopySnippet label={t("2. Add reporter to playwright.config.ts")} code={pwConfig} />
+            <CopySnippet label={t("3. Add workflow file (.github/workflows/playwright.yml)")} code={ghAction} />
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-muted-foreground">
+                {t("4. Add GitHub Actions Secrets (Repo → Settings → Secrets and variables → Actions → Secrets)")}
+              </div>
+              <div className="space-y-2">
+                {[
+                  { name: "VERIQA_API_URL", value: ghStatus?.apiUrl || API_URL, canCopyValue: true },
+                  { name: "VERIQA_API_TOKEN", value: "vq_live_...", hint: t("Create in Manage API keys"), canCopyValue: false },
+                  { name: "VERIQA_PROJECT_ID", value: projectId, canCopyValue: true },
+                ].map((s) => (
+                  <div key={s.name} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-code px-3 py-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-foreground">{s.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(s.name);
+                            toast.success(t("Copied to clipboard"));
+                          }}
+                          className="text-2xs text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          {t("Copy name")}
+                        </button>
+                      </div>
+                      <div className="truncate font-mono text-xs text-muted-foreground">
+                        {s.value}
+                        {s.hint ? <span className="ml-2 font-sans text-2xs text-faint">({s.hint})</span> : null}
+                      </div>
+                    </div>
+                    {s.canCopyValue ? (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(s.value);
+                          toast.success(t("Copied to clipboard"));
+                        }}
+                      >
+                        <Copy className="size-3" /> {t("Copy")}
+                      </Button>
+                    ) : (
+                      <Button type="button" size="xs" variant="outline" asChild>
+                        <Link href="/settings?tab=api">
+                          <KeyRound className="size-3" /> {t("Create key")}
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="text-2xs text-muted-foreground">
+                {t("Note: GitHub cloud runners cannot reach localhost — use your public API URL (or a tunnel like cloudflared / ngrok in dev) for VERIQA_API_URL.")}
+              </p>
+            </div>
+            <div className="space-y-2 rounded-lg border border-border bg-elevated/30 p-3">
+              <div className="text-xs font-medium text-foreground">
+                {t("5. Or run directly from Local CLI (optional)")}
+              </div>
+              <p className="text-2xs text-muted-foreground">
+                {t("To upload runs from your own machine with `npx playwright test`, load a `.env` file via `dotenv` (Step 1: `npm i -D dotenv`, add `import 'dotenv/config'` to line 1 of `playwright.config.ts`) or pass the variables inline:")}
+              </p>
+              <CopySnippet
+                label={t("Create .env in your test repo & run")}
+                code={`# .env (keep out of git!)\nVERIQA_API_URL=${ghStatus?.apiUrl || API_URL}\nVERIQA_API_TOKEN=vq_live_...\nVERIQA_PROJECT_ID=${projectId}\nVERIQA_ENVIRONMENT=staging\n\n# Then run:\nnpx playwright test`}
+              />
+            </div>
+            <div className="flex justify-end pt-1">
+              <Button type="button" onClick={() => setCiTab("github")}>
+                {t("Next: Connect GitHub")} <ArrowRight className="size-3.5" />
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        <DialogFooter className="justify-between sm:justify-between">
+          <Button variant="secondary" asChild>
+            <Link href="/settings?tab=api">
+              <KeyRound /> {t("Manage API keys")}
+            </Link>
+          </Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("Done")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export function ExecutionsView() {
   const router = useRouter();
-  const loading = useMockLoading(600);
-  const [status, setStatus] = React.useState<"All" | RunStatus>("All");
+  const params = useSearchParams();
+  const { workspace } = useSession();
+  const canRun = atLeast(workspace?.role, "member");
+  const canAdmin = atLeast(workspace?.role, "admin");
+  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+
+  const initialKind = params.get("kind");
+  const [kind, setKind] = React.useState<KindTab>(
+    initialKind === "manual" || initialKind === "automated" ? initialKind : "all",
+  );
+  const [tab, setTab] = React.useState<StatusTab>("all");
   const [env, setEnv] = React.useState("all");
-  const [trigger, setTrigger] = React.useState("all");
   const [q, setQ] = React.useState("");
+  const [query, setQuery] = React.useState("");
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(25);
+  const [runs, setRuns] = React.useState<ApiRun[] | null>(null);
+  const [meta, setMeta] = React.useState<PageMeta | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
   const [runOpen, setRunOpen] = React.useState(false);
-  const [live, setLive] = React.useState(executions[0].progress ?? 0);
+  const [ciOpen, setCiOpen] = React.useState(false);
+  const [ciConn, setCiConn] = React.useState<ApiCiConnection | null>(null);
+  const [ghRuns, setGhRuns] = React.useState<ApiGithubWorkflowRun[]>([]);
+  const [triggering, setTriggering] = React.useState(false);
+
+  const changeKind = (next: KindTab) => {
+    setKind(next);
+    const sp = new URLSearchParams(params.toString());
+    if (next === "all") sp.delete("kind");
+    else sp.set("kind", next);
+    const qs = sp.toString();
+    router.replace(qs ? `/executions?${qs}` : "/executions", { scroll: false });
+  };
 
   React.useEffect(() => {
-    const t = setInterval(() => setLive((p) => (p >= 99 ? 99 : p + 1)), 1500);
-    return () => clearInterval(t);
-  }, []);
+    const tmr = setTimeout(() => setQuery(q.trim()), 300);
+    return () => clearTimeout(tmr);
+  }, [q]);
+  React.useEffect(() => setPage(1), [kind, tab, env, query, pageSize, project?.id]);
 
-  const rows = executions
-    .map((e) => (e.status === "Running" ? { ...e, progress: live } : e))
-    .filter(
-      (e) =>
-        (status === "All" || e.status === status) &&
-        (env === "all" || e.environment === env) &&
-        (trigger === "all" || e.trigger === trigger) &&
-        (e.id + e.name + e.branch).toLowerCase().includes(q.toLowerCase())
-    );
-  const { sorted, sort, toggle } = useSort(rows, { key: "id", dir: "desc" });
+  const load = React.useCallback(async () => {
+    if (!project) return;
+    try {
+      const res = await runsApi.list(project.id, {
+        kind: kind === "all" ? undefined : (kind as ApiRunKind),
+        status: tab === "all" ? undefined : tab,
+        environment: env === "all" ? undefined : (env as ApiEnvironment),
+        q: query || undefined,
+        page,
+        pageSize,
+      });
+      setRuns(res.data);
+      setMeta(res.meta);
+      setError(null);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [project, kind, tab, env, query, page, pageSize]);
 
-  const done = executions.filter((e) => e.status === "Passed" || e.status === "Failed");
-  const totals = done.reduce((a, e) => ({ p: a.p + e.passed, t: a.t + e.passed + e.failed + e.flaky }), { p: 0, t: 0 });
+  const loadCi = React.useCallback(async () => {
+    if (!project) return;
+    try {
+      const conn = await ciConnectionApi.get(project.id);
+      setCiConn(conn);
+      if (conn) {
+        setGhRuns(await ciConnectionApi.runs(project.id).catch(() => []));
+      } else {
+        setGhRuns([]);
+      }
+    } catch {
+      setCiConn(null);
+      setGhRuns([]);
+    }
+  }, [project]);
+
+  React.useEffect(() => {
+    const gh = params.get("github");
+    const ghErr = params.get("github_error");
+    const openCi = params.get("openCi");
+    if (!gh && !ghErr && !openCi) return;
+    if (gh === "connected") toast.success(t("GitHub account connected"));
+    if (ghErr) toast.error(t("Could not connect GitHub ({err})", { err: ghErr }));
+    if (openCi === "1") setCiOpen(true);
+    const sp = new URLSearchParams(params.toString());
+    sp.delete("github");
+    sp.delete("github_error");
+    sp.delete("openCi");
+    const qs = sp.toString();
+    router.replace(qs ? `/executions?${qs}` : "/executions", { scroll: false });
+  }, [params, router]);
+
+  React.useEffect(() => {
+    setRuns(null);
+    void load();
+  }, [load]);
+
+  React.useEffect(() => {
+    void loadCi();
+  }, [loadCi]);
+
+  const openCount = (runs ?? []).filter((r) => r.status === "running" || r.status === "queued").length;
+  React.useEffect(() => {
+    if (openCount === 0) return;
+    const id = setInterval(() => {
+      void load();
+      void loadCi();
+    }, 5000);
+    return () => clearInterval(id);
+  }, [openCount, load, loadCi]);
+
+  const triggerCi = async () => {
+    if (!project || !ciConn) return;
+    setTriggering(true);
+    try {
+      const res = await ciConnectionApi.trigger(project.id, { branch: ciConn.defaultBranch });
+      toast.success(t("GitHub Actions workflow dispatched"), {
+        description: `${ciConn.repoOwner}/${ciConn.repoName} · ${res.branch}`,
+      });
+      void load();
+      setTimeout(() => void loadCi(), 2500);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setTriggering(false);
+    }
+  };
+
+  const done = (runs ?? []).filter((r) => r.status === "passed" || r.status === "failed");
+  const executed = done.reduce((a, r) => ({ p: a.p + r.passed, t: a.t + r.total - r.untested }), { p: 0, t: 0 });
+  const open = (runs ?? []).filter((r) => r.status === "running" || r.status === "queued");
+  const flakyTotal = (runs ?? []).reduce((a, r) => a + r.flaky, 0);
 
   return (
     <PageContainer wide>
       <PageHeader
-        title="Test Executions"
-        description="Every Playwright run across environments, with results, artifacts and AI triage."
+        className="pb-2"
+        title={t("Test Executions")}
+        description={t("Manual test runs and automated Playwright runs from CI — progress, evidence and history.")}
         actions={
-          <Button onClick={() => setRunOpen(true)}>
-            <Play /> Run tests
-          </Button>
+          <>
+            <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
+              <SelectTrigger className="w-[220px]" aria-label="Project">
+                <SelectValue placeholder={projectsLoading ? t("Loading projects…") : t("No projects")} />
+              </SelectTrigger>
+              <SelectContent>
+                {projects.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    <span className="inline-flex items-center gap-2">
+                      <span className="size-2 rounded-full" style={{ background: p.color }} />
+                      {p.name}
+                      <span className="font-mono text-2xs text-faint">{p.key}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
+              <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
+            </Button>
+            {ciConn && (
+              <Button onClick={() => void triggerCi()} disabled={!canRun || triggering}>
+                {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
+                {t("Run on GitHub CI")}
+              </Button>
+            )}
+            {kind !== "automated" && (
+              <Button onClick={() => setRunOpen(true)} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
+                <Play /> {t("New test run")}
+              </Button>
+            )}
+          </>
         }
       />
 
+      {/* Primary Manual vs CI (Automated) switcher */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <Tabs value={kind} onValueChange={(v) => changeKind(v as KindTab)}>
+          <TabsList>
+            {KIND_TABS.map((k) => (
+              <TabsTrigger key={k.v} value={k.v}>
+                <k.I className="size-3.5" /> {t(k.l)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
+        {ciConn && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs">
+            <GitHubIcon className="size-3.5 text-muted-foreground" />
+            <span className="font-mono font-medium">
+              {ciConn.repoOwner}/{ciConn.repoName}
+            </span>
+            <span className="text-faint">·</span>
+            <span className="font-mono text-muted-foreground">{ciConn.workflowId}</span>
+            {ghRuns[0] && (
+              <>
+                <span className="text-faint">·</span>
+                <a
+                  href={ghRuns[0].url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  #{ghRuns[0].runNumber} ({ghRuns[0].conclusion ?? ghRuns[0].status})
+                  <ExternalLink className="size-3" />
+                </a>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadCi()}
+              className="rounded p-1 text-muted-foreground hover:bg-hover hover:text-foreground"
+              aria-label="Refresh GitHub status"
+            >
+              <RefreshCw className="size-3" />
+            </button>
+          </div>
+        )}
+      </div>
+
       <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
         {[
-          { l: "Runs (24h)", v: "38", s: "12 manual · 26 automated", I: PlayCircle },
-          { l: "Pass rate", v: `${((totals.p / totals.t) * 100).toFixed(1)}%`, s: "completed runs", I: CheckCircle2 },
-          { l: "Median duration", v: "6m 28s", s: "−42s vs last week", I: Timer },
-          { l: "Flaky retries", v: "14", s: "across 6 tests", I: AlertTriangle },
+          {
+            l: kind === "automated" ? t("CI Runs") : kind === "manual" ? t("Manual Runs") : t("Runs"),
+            v: meta ? String(meta.total) : "—",
+            s: tab === "all" ? t("in this project") : t("matching the filter"),
+            I: PlayCircle,
+          },
+          { l: t("In progress"), v: runs ? String(open.length) : "—", s: t("on this page"), I: Loader2 },
+          {
+            l: t("Pass rate"),
+            v: executed.t ? `${((executed.p / executed.t) * 100).toFixed(1)}%` : "—",
+            s: t("executed tests of completed runs"),
+            I: CheckCircle2,
+          },
+          kind === "automated"
+            ? { l: t("Flaky tests"), v: runs ? String(flakyTotal) : "—", s: t("passed on retry"), I: AlertTriangle }
+            : { l: t("Left to test"), v: runs ? String(open.reduce((a, r) => a + r.untested, 0)) : "—", s: t("untested in open runs"), I: ClipboardCheck },
         ].map((k) => (
           <div key={k.l} className="bg-surface px-4 py-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><k.I className="size-3.5" /> {k.l}</div>
@@ -85,104 +1029,112 @@ export function ExecutionsView() {
         ))}
       </div>
 
-      <div className="rounded-lg border border-border bg-surface">
+      <div className="rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-          <Tabs value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+          <Tabs value={tab} onValueChange={(v) => setTab(v as StatusTab)}>
             <TabsList variant="segmented">
-              {(["All", "Running", "Failed", "Passed", "Cancelled", "Queued"] as const).map((s) => (
-                <TabsTrigger key={s} value={s}>
-                  {s}
-                  <span className="text-faint">{s === "All" ? executions.length : executions.filter((e) => e.status === s).length}</span>
-                </TabsTrigger>
-              ))}
+              {STATUS_TABS.map((x) => <TabsTrigger key={x.v} value={x.v}>{t(x.l)}</TabsTrigger>)}
             </TabsList>
           </Tabs>
           <div className="ml-auto flex flex-wrap gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder="Run ID, name, branch…" className="w-56" />
+            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-60" />
             <Select value={env} onValueChange={setEnv}>
-              <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All environments</SelectItem>
-                {["Production", "Staging", "UAT", "Development"].map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Select value={trigger} onValueChange={setTrigger}>
-              <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Any trigger</SelectItem>
-                {["Manual", "CI", "Schedule", "API"].map((e) => <SelectItem key={e} value={e}>{e}</SelectItem>)}
+                <SelectItem value="all">{t("All environments")}</SelectItem>
+                {(Object.keys(ENV_LABEL) as ApiEnvironment[]).map((e) => <SelectItem key={e} value={e}>{t(ENV_LABEL[e])}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead className="border-b border-border bg-elevated/30">
               <tr>
-                <SortHeader label="Execution" k="id" sort={sort} onSort={toggle} />
-                <SortHeader label="Status" k="status" sort={sort} onSort={toggle} />
-                <Th>Passed / Failed / Skipped</Th>
-                <SortHeader label="Duration" k="duration" sort={sort} onSort={toggle} />
-                <SortHeader label="Environment" k="environment" sort={sort} onSort={toggle} />
-                <SortHeader label="Triggered by" k="triggeredBy" sort={sort} onSort={toggle} />
-                <Th>Started</Th>
+                <Th>{t("Run")}</Th>
+                <Th>{t("Status")}</Th>
+                <Th>{t("Results")}</Th>
+                <Th>{t("Duration")}</Th>
+                <Th>{t("Environment")}</Th>
+                <Th>{kind === "automated" ? t("Source / CI") : t("Started by")}</Th>
+                <Th>{t("Started")}</Th>
                 <Th />
               </tr>
             </thead>
             <tbody>
-              {loading
-                ? Array.from({ length: 8 }).map((_, i) => (
+              {runs === null && !error
+                ? Array.from({ length: 6 }).map((_, i) => (
                     <tr key={i} className="border-b border-border"><td colSpan={8} className="px-3 py-3.5"><Skeleton className="h-6" /></td></tr>
                   ))
-                : sorted.map((e) => {
-                    const total = e.passed + e.failed + e.skipped + e.flaky;
+                : (runs ?? []).map((r) => {
+                    const by = userOf(r.createdBy);
+                    const openRun = r.status === "running" || r.status === "queued";
                     return (
-                      <tr key={e.id} onClick={() => router.push(`/executions/${e.id}`)} className="group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover/50">
+                      <tr key={r.id} onClick={() => router.push(runHref(r))} className="group cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover">
                         <td className="px-3 py-3">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-xs text-muted-foreground">{e.id}</span>
-                            <Link href={`/executions/${e.id}`} onClick={(ev) => ev.stopPropagation()} className="rounded-sm font-medium hover:underline">{e.name}</Link>
+                            <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
+                            <Link href={runHref(r)} onClick={(ev) => ev.stopPropagation()} className="truncate rounded-sm font-medium hover:underline">{formatRunTitle(r)}</Link>
                           </div>
-                          <div className="mt-1 flex items-center gap-2 text-xs text-faint">
-                            <span className="inline-flex items-center gap-1"><span className="size-1.5 rounded-full" style={{ background: projectById(e.projectId).color }} />{projectById(e.projectId).name}</span>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1 font-mono"><GitBranch className="size-3" />{e.branch}</span>
-                            <span className="font-mono">{e.commit}</span>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 whitespace-nowrap text-xs text-faint">
+                            <span className={r.kind === "automated" ? "inline-flex items-center gap-1 text-primary" : "inline-flex items-center gap-1"}>
+                              {r.kind === "manual" ? <Hand className="size-3" /> : <GitBranch className="size-3" />}
+                              {r.kind === "manual" ? t("Manual") : "CI"}
+                            </span>
+                            {r.build && <><span>·</span><span className="font-mono">{r.build}</span></>}
+                            {r.branch && <><span>·</span><span className="font-mono">{r.branch}</span></>}
+                            {r.commitSha && <><span>·</span><span className="font-mono">{r.commitSha.slice(0, 7)}</span></>}
+                            {r.browsers.length > 0 && <><span>·</span><span>{r.browsers.join(", ")}</span></>}
+                            {r.rerunOfId && <><span>·</span><span>{t("rerun")}</span></>}
                           </div>
                         </td>
-                        <td className="px-3 py-3"><RunStatusBadge status={e.status} /></td>
                         <td className="px-3 py-3">
-                          {e.status === "Queued" ? (
-                            <span className="text-xs text-faint">Waiting for runner…</span>
-                          ) : e.status === "Running" ? (
-                            <div className="w-44">
-                              <Progress value={e.progress} indicatorClassName="bg-run" className="h-1" />
-                              <div className="tabular mt-1 text-2xs text-muted-foreground">{e.progress}% · {e.passed} passed · <span className="text-fail">{e.failed} failed</span></div>
-                            </div>
+                          {openRun && r.kind === "manual" ? (
+                            <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
                           ) : (
-                            <div className="w-44">
-                              <ResultMeter passed={e.passed} failed={e.failed} skipped={e.skipped} flaky={e.flaky} />
-                              <div className="tabular mt-1 flex gap-2.5 text-2xs">
-                                <span className="text-pass">{e.passed}</span>
-                                <span className={e.failed ? "text-fail" : "text-faint"}>{e.failed}</span>
-                                <span className="text-faint">{e.skipped}</span>
-                                {e.flaky > 0 && <span className="text-flaky">{e.flaky} flaky</span>}
-                                <span className="ml-auto text-faint">{total}</span>
-                              </div>
-                            </div>
+                            <RunStatusBadge status={RUN_STATUS_LABEL[r.status]} />
                           )}
                         </td>
-                        <td className="tabular px-3 py-3 font-mono text-xs">{e.duration ? formatDuration(e.duration) : "—"}</td>
-                        <td className="px-3 py-3"><EnvBadge env={e.environment} /></td>
-                        <td className="max-w-[160px] px-3 py-3"><TriggeredBy e={e} /></td>
-                        <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">
-                          <span className="inline-flex items-center gap-1"><Clock className="size-3 text-faint" />{e.startedAt}</span>
+                        <td className="px-3 py-3">
+                          <div className="w-48">
+                            {openRun ? (
+                              <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
+                            ) : (
+                              <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+                            )}
+                            <div className="tabular mt-1 flex gap-2.5 text-2xs">
+                              <span className="text-pass" title={t("Passed")}>{r.passed}</span>
+                              <span className={r.failed ? "text-fail" : "text-faint"} title={t("Failed")}>{r.failed}</span>
+                              {r.flaky > 0 && <span className="text-flaky" title={t("Flaky")}>{r.flaky} {t("flaky")}</span>}
+                              {r.blocked > 0 && <span className="text-flaky" title={t("Blocked")}>{t("{n} blocked", { n: r.blocked })}</span>}
+                              {r.untested > 0 && <span className="text-faint" title={t("Untested")}>{t("{n} left", { n: r.untested })}</span>}
+                              <span className="ml-auto text-faint">{openRun ? `${r.progress ?? 0}%` : r.total}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="tabular px-3 py-3 font-mono text-xs">{formatMs(r.durationMs)}</td>
+                        <td className="px-3 py-3"><EnvBadge env={ENV_LABEL[r.environment]} /></td>
+                        <td className="max-w-[160px] px-3 py-3">
+                          {by ? (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <Avatar name={by.name} color={by.color} size={18} />
+                              <span className="truncate">{by.name}</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 text-xs text-faint">
+                              {r.ciProvider === "github_actions" ? <GitHubIcon className="size-3.5" /> : <Zap className="size-3.5" />}
+                              {formatCiSource(r.ciProvider, r.trigger)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground" title={r.startedAt ?? r.createdAt}>
+                          {timeAgo(r.startedAt ?? r.createdAt)}
                         </td>
                         <td className="px-3 py-3 text-right">
                           <Button size="xs" variant="ghost" asChild onClick={(ev) => ev.stopPropagation()}>
-                            <Link href={`/executions/${e.id}`}>
-                              View details <ArrowRight className="transition group-hover:translate-x-0.5" />
+                            <Link href={runHref(r)}>
+                              {openRun && r.kind === "manual" ? t("Continue") : t("View")} <ArrowRight className="transition group-hover:translate-x-0.5" />
                             </Link>
                           </Button>
                         </td>
@@ -191,17 +1143,73 @@ export function ExecutionsView() {
                   })}
             </tbody>
           </table>
-          {!loading && sorted.length === 0 && (
-            <EmptyState icon={<PlayCircle />} title="No executions match" description="Try another status or environment." action={<Button variant="secondary" onClick={() => { setStatus("All"); setEnv("all"); setTrigger("all"); setQ(""); }}>Reset filters</Button>} />
+          {error && (
+            <EmptyState icon={<PlayCircle />} title={t("Couldn't load runs")} description={error} action={<Button variant="secondary" onClick={() => void load()}>{t("Try again")}</Button>} />
+          )}
+          {!error && runs && runs.length === 0 && (
+            tab === "all" && env === "all" && !query ? (
+              kind === "automated" ? (
+                <EmptyState
+                  icon={<Zap />}
+                  title={t("No CI runs yet")}
+                  description={t("Connect Playwright in GitHub Actions or GitLab CI to stream automated results, logs, and screenshots.")}
+                  action={<Button onClick={() => setCiOpen(true)}><Plug /> {t("Connect Playwright CI")}</Button>}
+                />
+              ) : (
+                <EmptyState
+                  icon={<ClipboardCheck />}
+                  title={kind === "manual" ? t("No manual test runs yet") : t("No test runs yet")}
+                  description={t("Start a run to execute test cases by hand: mark each step, attach screenshots and discuss failures.")}
+                  action={canRun ? <Button onClick={() => setRunOpen(true)}><Play /> {t("New test run")}</Button> : undefined}
+                />
+              )
+            ) : (
+              <EmptyState
+                icon={<PlayCircle />}
+                title={t("No runs match")}
+                description={t("Try another status, environment or search.")}
+                action={
+                  <Button variant="secondary" onClick={() => { setTab("all"); setEnv("all"); setQ(""); }}>
+                    {t("Clear filters")}
+                  </Button>
+                }
+              />
+            )
           )}
         </div>
+
+        {meta && (
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            total={meta.total}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => {
+              setPageSize(n);
+              setPage(1);
+            }}
+          />
+        )}
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-faint"><Bot className="size-3.5" /> Failed runs are automatically triaged by AI Failure Analysis.</p>
-      <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} />
+
+      {project && (
+        <>
+          <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} />
+          <ConnectCiDialog
+            open={ciOpen}
+            onOpenChange={setCiOpen}
+            workspaceId={workspace?.id}
+            projectId={project.id}
+            projectKey={project.key}
+            connection={ciConn}
+            canAdmin={canAdmin}
+            onSaved={(next) => {
+              setCiConn(next);
+              void loadCi();
+            }}
+          />
+        </>
+      )}
     </PageContainer>
   );
-}
-
-export function cnStatus(s: RunStatus) {
-  return cn(s === "Failed" && "text-fail", s === "Passed" && "text-pass");
 }

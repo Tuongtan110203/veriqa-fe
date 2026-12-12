@@ -17,6 +17,7 @@ import {
   FileCheck2,
   Eye,
   PenLine,
+  RotateCcw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ import type {
   TestResult,
   TestType,
 } from "@/lib/types";
+import { t } from "@/lib/i18n";
 
 export function ResultBadge({ result, className }: { result: TestResult; className?: string }) {
   const map = {
@@ -38,13 +40,15 @@ export function ResultBadge({ result, className }: { result: TestResult; classNa
     Failed: { v: "fail", I: XCircle },
     Flaky: { v: "flaky", I: AlertTriangle },
     Skipped: { v: "skip", I: MinusCircle },
+    Blocked: { v: "flaky", I: Ban },
+    Retest: { v: "run", I: RotateCcw },
     "Not run": { v: "outline", I: CircleDashed },
   } as const;
   const { v, I } = map[result];
   return (
     <Badge variant={v} className={className}>
       <I />
-      {result}
+      {t(result === "Not run" ? "Untested" : result)}
     </Badge>
   );
 }
@@ -56,6 +60,8 @@ export function ResultIcon({ result, className }: { result: TestResult; classNam
     case "Failed": return <XCircle className={cn(cls, "text-fail")} />;
     case "Flaky": return <AlertTriangle className={cn(cls, "text-flaky")} />;
     case "Skipped": return <MinusCircle className={cn(cls, "text-skip")} />;
+    case "Blocked": return <Ban className={cn(cls, "text-flaky")} />;
+    case "Retest": return <RotateCcw className={cn(cls, "text-run")} />;
     default: return <CircleDashed className={cn(cls, "text-faint")} />;
   }
 }
@@ -72,7 +78,7 @@ export function RunStatusBadge({ status, className }: { status: RunStatus; class
   return (
     <Badge variant={v} className={className}>
       <I className={status === "Running" ? "animate-spin" : undefined} />
-      {status}
+      {t(status)}
     </Badge>
   );
 }
@@ -80,7 +86,7 @@ export function RunStatusBadge({ status, className }: { status: RunStatus; class
 const priorityBars: Record<Priority, number> = { Critical: 4, High: 3, Medium: 2, Low: 1 };
 const priorityColor: Record<Priority, string> = {
   Critical: "bg-fail",
-  High: "bg-[#ec835a]",
+  High: "bg-warn",
   Medium: "bg-flaky",
   Low: "bg-skip",
 };
@@ -116,7 +122,7 @@ const typeDot: Record<TestType, string> = {
 
 export function TypeTag({ type }: { type: TestType }) {
   return (
-    <span className="inline-flex h-5 items-center gap-1.5 rounded-sm border border-border px-1.5 text-2xs font-medium text-muted-foreground">
+    <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-elevated px-2 text-2xs font-medium text-muted-foreground">
       <span className="size-1.5 rounded-full" style={{ background: typeDot[type] }} />
       {type}
     </span>
@@ -171,7 +177,7 @@ export function AnalysisStatusBadge({ status, progress }: { status: AnalysisStat
       return (
         <Badge variant="fail">
           <XCircle />
-          Parse failed
+          Failed
         </Badge>
       );
   }
@@ -188,7 +194,7 @@ export function ScriptStatusBadge({ status }: { status: ScriptStatus }) {
   return (
     <Badge variant={v}>
       <I />
-      {status}
+      {t(status)}
     </Badge>
   );
 }
@@ -201,24 +207,24 @@ const envStyle: Record<Environment, string> = {
 };
 export function EnvBadge({ env, className }: { env: Environment; className?: string }) {
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 font-mono text-[10.5px] uppercase tracking-wide", envStyle[env], className)}>
+    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full border px-2 text-2xs font-medium", envStyle[env], className)}>
       <CircleDot className="size-2.5" />
-      {env === "Development" ? "Dev" : env}
+      {env === "Development" ? t("Dev") : t(env)}
     </span>
   );
 }
 
 export function ClassificationBadge({ c }: { c: FailureClass }) {
   const map: Record<FailureClass, { I: typeof Bug; cls: string }> = {
-    "Product Bug": { I: Bug, cls: "text-fail border-fail/30 bg-fail/10" },
-    "Test Script Issue": { I: Wrench, cls: "text-run border-run/30 bg-run/10" },
-    Environment: { I: Server, cls: "text-[#ec835a] border-[#ec835a]/30 bg-[#ec835a]/10" },
-    "Flaky / Timing": { I: Timer, cls: "text-flaky border-flaky/30 bg-flaky/10" },
-    "Test Data": { I: Database, cls: "text-muted-foreground border-border-strong bg-elevated" },
+    "Product Bug": { I: Bug, cls: "text-fail border-transparent bg-fail/10" },
+    "Test Script Issue": { I: Wrench, cls: "text-run border-transparent bg-run/10" },
+    Environment: { I: Server, cls: "text-warn border-transparent bg-warn/10" },
+    "Flaky / Timing": { I: Timer, cls: "text-flaky border-transparent bg-flaky/10" },
+    "Test Data": { I: Database, cls: "text-muted-foreground border-transparent bg-elevated" },
   };
   const { I, cls } = map[c];
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs font-medium", cls)}>
+    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full border px-2 text-2xs font-medium", cls)}>
       <I className="size-3" />
       {c}
     </span>

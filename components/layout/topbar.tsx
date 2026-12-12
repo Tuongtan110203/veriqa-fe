@@ -41,6 +41,7 @@ import { notifications as seed } from "@/lib/mock-data";
 import { useAuthed } from "@/lib/session";
 import { titleFor, allNav } from "./nav";
 import { useUI } from "./ui-store";
+import { t } from "@/lib/i18n";
 
 function Breadcrumbs() {
   const pathname = usePathname();
@@ -55,7 +56,7 @@ function Breadcrumbs() {
       </Link>
       <ChevronRight className="hidden size-3.5 text-faint sm:inline" />
       <Link href={base} className={cn("truncate transition hover:text-foreground", parts.length > 1 ? "text-muted-foreground" : "font-medium text-foreground")}>
-        {section}
+        {t(section)}
       </Link>
       {parts.length > 1 && (
         <>
@@ -83,48 +84,46 @@ function Notifications() {
     })[k];
   return (
     <Popover>
-      <Tooltip content="Notifications">
+      <Tooltip content={t("Notifications")}>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon-sm" className="relative" aria-label="Notifications">
+          <Button variant="ghost" size="icon-sm" className="relative" aria-label={unread ? t("Notifications ({n} unread)", { n: unread }) : t("Notifications")}>
             <Bell className="size-4" />
             {unread > 0 && (
-              <span className="absolute right-1 top-1 flex size-3.5 items-center justify-center rounded-full bg-fail font-mono text-[9px] font-semibold text-white ring-2 ring-background">
-                {unread}
-              </span>
+              <span className="absolute right-2 top-2 size-2 rounded-full bg-fail ring-2 ring-surface" aria-hidden />
             )}
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent className="w-[380px] p-0">
+      <PopoverContent className="w-[380px] overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <div className="flex items-center gap-1">
-            {(["all", "unread"] as const).map((t) => (
+            {(["all", "unread"] as const).map((k) => (
               <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={cn("rounded-sm px-2 py-1 text-xs font-medium capitalize transition", tab === t ? "bg-hover text-foreground" : "text-muted-foreground hover:text-foreground")}
+                key={k}
+                onClick={() => setTab(k)}
+                className={cn("rounded-sm px-2 py-1 text-xs font-medium transition", tab === k ? "bg-hover text-foreground" : "text-muted-foreground hover:text-foreground")}
               >
-                {t} {t === "unread" && unread > 0 && <span className="ml-0.5 text-faint">{unread}</span>}
+                {k === "all" ? t("All") : t("Unread")} {k === "unread" && unread > 0 && <span className="ml-0.5 text-faint">{unread}</span>}
               </button>
             ))}
           </div>
           <button
             onClick={() => {
               setItems((xs) => xs.map((x) => ({ ...x, unread: false })));
-              toast.success("All notifications marked as read");
+              toast.success(t("All notifications marked as read"));
             }}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground transition hover:text-foreground disabled:opacity-40"
             disabled={!unread}
           >
-            <CheckCheck className="size-3.5" /> Mark all read
+            <CheckCheck className="size-3.5" /> {t("Mark all read")}
           </button>
         </div>
         <div className="max-h-[380px] overflow-y-auto">
           {list.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <CheckCheck className="mx-auto mb-2 size-5 text-faint" />
-              <div className="text-sm font-medium">You&apos;re all caught up</div>
-              <div className="text-xs text-muted-foreground">New alerts about runs and AI analyses appear here.</div>
+              <div className="text-sm font-medium">{t("You're all caught up")}</div>
+              <div className="text-xs text-muted-foreground">{t("New alerts about runs and AI analyses appear here.")}</div>
             </div>
           ) : (
             list.map((n) => (
@@ -161,9 +160,9 @@ function ThemeSwitcher() {
   const Icon = !mounted ? Moon : resolvedTheme === "dark" ? Moon : Sun;
   return (
     <DropdownMenu>
-      <Tooltip content="Theme">
+      <Tooltip content={t("Theme")}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="Switch theme">
+          <Button variant="ghost" size="icon-sm" aria-label={t("Switch theme")}>
             <Icon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -171,13 +170,13 @@ function ThemeSwitcher() {
       <DropdownMenuContent align="end" className="w-40">
         <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
           <DropdownMenuRadioItem value="dark">
-            <Moon className="size-3.5 text-muted-foreground" /> Dark
+            <Moon className="size-3.5 text-muted-foreground" /> {t("Dark")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="light">
-            <Sun className="size-3.5 text-muted-foreground" /> Light
+            <Sun className="size-3.5 text-muted-foreground" /> {t("Light")}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="system">
-            <Monitor className="size-3.5 text-muted-foreground" /> System
+            <Monitor className="size-3.5 text-muted-foreground" /> {t("System")}
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
@@ -190,8 +189,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { user } = useAuthed();
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur-md sm:px-5">
-      <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label="Open navigation">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur-md sm:px-6">
+      <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
         <Menu className="size-4" />
       </Button>
       <div className="min-w-0 flex-1">
@@ -200,20 +199,20 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="hidden h-8 w-[280px] items-center gap-2 rounded-md border border-border bg-surface px-2.5 text-sm text-faint transition hover:border-border-strong hover:text-muted-foreground md:flex"
+        className="hidden h-10 w-[300px] items-center gap-2.5 rounded-lg border border-transparent bg-elevated px-3.5 text-sm text-faint transition hover:border-border hover:text-muted-foreground md:flex"
       >
-        <Search className="size-3.5" />
-        <span className="flex-1 text-left">Search tests, runs, projects…</span>
+        <Search className="size-4" />
+        <span className="flex-1 text-left">{t("Search tests, runs, projects…")}</span>
         <Kbd>⌘K</Kbd>
       </button>
-      <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setCommandOpen(true)} aria-label="Search">
+      <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setCommandOpen(true)} aria-label={t("Search")}>
         <Search className="size-4" />
       </Button>
 
-      <Tooltip content="AI Assistant" shortcut="⌘J">
-        <Button variant="secondary" size="sm" className="gap-1.5 border-ai-border text-ai hover:bg-ai-soft" onClick={() => openAssistant()}>
+      <Tooltip content={t("AI Assistant")} shortcut="⌘J">
+        <Button variant="ghost" size="sm" className="gap-1.5 bg-ai-soft text-ai hover:bg-ai-soft hover:text-ai hover:brightness-95" onClick={() => openAssistant()}>
           <Sparkles className="size-3.5" />
-          <span className="hidden sm:inline">Ask AI</span>
+          <span className="hidden sm:inline">{t("Ask AI")}</span>
         </Button>
       </Tooltip>
 
@@ -222,8 +221,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
-            <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={26} className="ring-0" />
+          <button className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t("Account menu")}>
+            <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={32} className="ring-0" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -233,14 +232,14 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </div>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => router.push("/settings?tab=profile")}>
-            <User /> Profile
+            <User /> {t("Profile")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => router.push("/settings")}>
-            <Settings /> Settings
+            <Settings /> {t("Settings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => router.push("/logout")}>
-            <LogOut /> Sign out
+            <LogOut /> {t("Sign out")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

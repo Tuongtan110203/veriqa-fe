@@ -4,6 +4,7 @@ import { Check, Eye, EyeOff, X } from "lucide-react";
 import { toast } from "sonner";
 import { Input, Label } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
@@ -69,9 +70,9 @@ export function PasswordInput({ id, invalid, ...rest }: React.ComponentProps<typ
       <button
         type="button"
         onClick={() => setShow((s) => !s)}
-        aria-label={show ? "Hide password" : "Show password"}
+        aria-label={show ? t("Hide password") : t("Show password")}
         aria-pressed={show}
-        className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+        className="absolute right-1.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
       >
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
       </button>
@@ -89,7 +90,7 @@ export const passwordScore = (p: string) => passwordRules.filter((r) => r.test(p
 
 export function PasswordStrength({ value }: { value: string }) {
   const score = passwordScore(value);
-  const label = ["Too weak", "Weak", "Fair", "Good", "Strong"][score];
+  const label = t(["Too weak", "Weak", "Fair", "Good", "Strong"][score]!);
   const color = score <= 1 ? "bg-fail" : score === 2 ? "bg-flaky" : score === 3 ? "bg-run" : "bg-pass";
   return (
     <div className="space-y-2" aria-live="polite">
@@ -107,7 +108,7 @@ export function PasswordStrength({ value }: { value: string }) {
           return (
             <li key={r.id} className={cn("flex items-center gap-1.5 text-[12.5px]", ok ? "text-pass" : "text-faint")}>
               {ok ? <Check className="size-3.5" /> : <span className="mx-[5px] size-1 rounded-full bg-current" />}
-              {r.label}
+              {t(r.label)}
             </li>
           );
         })}
@@ -118,17 +119,17 @@ export function PasswordStrength({ value }: { value: string }) {
 
 /** SSO buttons (visual only in the prototype). */
 export function SsoButtons({ verb = "Continue" }: { verb?: string }) {
-  const go = (p: string) => toast(`${verb} with ${p}`, { description: "OAuth sign-in is wired up in Phase 2." });
+  const go = (p: string) => toast(t("{verb} with {provider}", { verb: t(verb), provider: p }), { description: t("Google / Microsoft sign-in is coming soon.") });
   return (
     <div className="grid gap-2.5">
       <div className="grid grid-cols-2 gap-2.5">
-        <button type="button" onClick={() => go("Google")} className="flex h-11 items-center justify-center gap-2.5 rounded-md border border-border-strong bg-surface text-sm font-medium transition-colors hover:bg-hover">
+        <button type="button" onClick={() => go("Google")} className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-sm font-semibold shadow-xs transition-colors hover:border-border-strong hover:bg-hover">
           <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
             <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.6 6.7 2.6 12s4.2 9.5 9.4 9.5c5.4 0 9-3.8 9-9.2 0-.6-.07-1.1-.16-1.6H12z" />
           </svg>
           Google
         </button>
-        <button type="button" onClick={() => go("Microsoft")} className="flex h-11 items-center justify-center gap-2.5 rounded-md border border-border-strong bg-surface text-sm font-medium transition-colors hover:bg-hover">
+        <button type="button" onClick={() => go("Microsoft")} className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-sm font-semibold shadow-xs transition-colors hover:border-border-strong hover:bg-hover">
           <svg viewBox="0 0 24 24" className="size-[17px]" aria-hidden>
             <rect x="2" y="2" width="9.5" height="9.5" fill="#F25022" />
             <rect x="12.5" y="2" width="9.5" height="9.5" fill="#7FBA00" />
@@ -144,7 +145,7 @@ export function SsoButtons({ verb = "Continue" }: { verb?: string }) {
 
 export function Divider({ children }: { children: React.ReactNode }) {
   return (
-    <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wider text-faint">
+    <div className="my-6 flex items-center gap-3 text-xs text-faint">
       <span className="h-px flex-1 bg-border" />
       {children}
       <span className="h-px flex-1 bg-border" />
@@ -171,7 +172,7 @@ export function OtpInput({ value, onChange, invalid, disabled }: { value: string
           disabled={disabled}
           inputMode="numeric"
           autoComplete={i === 0 ? "one-time-code" : "off"}
-          aria-label={`Digit ${i + 1}`}
+          aria-label={t("Digit {n}", { n: i + 1 })}
           aria-invalid={invalid || undefined}
           onChange={(e) => {
             const raw = e.target.value.replace(/\D/g, "");

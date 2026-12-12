@@ -8,18 +8,14 @@ import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, Meta } from "@/components/shared/primitives";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import {
-  testCasesApi,
-  type ApiSuite,
-  type ApiTestCaseDetail,
-  type ApiTestType,
-  type TestCaseInput,
-  type WorkspaceMember,
-} from "@/lib/api/endpoints";
-import { buildSuiteTree, flattenTree, timeAgo, TYPE_LABEL, TYPES } from "@/lib/test-cases";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
+import { type ApiSuite, type ApiTestCaseDetail, type ApiTestType, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
+import { timeAgo } from "@/lib/format";
+import { TYPE_LABEL, TYPES } from "@/lib/test-cases/labels";
+import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
+import { TagSelectDropdown } from "./tag-select-dropdown";
 
 const NONE = "__none";
-const parseTags = (s: string) => [...new Set(s.split(/[,\s]+/).map((t) => t.replace(/^[#@]/, "").trim()).filter(Boolean))];
 
 /** Suite, type, module, owner, automation and tags of one case — read view, plus an edit form for members. */
 export function CaseProperties({
@@ -43,7 +39,7 @@ export function CaseProperties({
   const [module, setModule] = React.useState("");
   const [ownerId, setOwnerId] = React.useState(NONE);
   const [automated, setAutomated] = React.useState(false);
-  const [tags, setTags] = React.useState("");
+  const [tags, setTags] = React.useState<string[]>([]);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const options = flattenTree(buildSuiteTree(suites));
@@ -54,14 +50,14 @@ export function CaseProperties({
     setModule(tc.module ?? "");
     setOwnerId(tc.owner?.id ?? NONE);
     setAutomated(tc.automated);
-    setTags(tc.tags.join(", "));
+    setTags(tc.tags);
     setErrors({});
     setEditing(true);
   };
   React.useEffect(() => setEditing(false), [tc.id]);
 
   const save = async () => {
-    const tagList = parseTags(tags);
+    const tagList = [...new Set(tags.map((t) => t.replace(/^[#@]/, "").trim()).filter(Boolean))];
     const err: Record<string, string> = {};
     if (tagList.length > 20) err.tags = "Use at most 20 tags.";
     if (tagList.some((t) => t.length > 40)) err.tags = "Each tag must be 40 characters or fewer.";
@@ -107,7 +103,7 @@ export function CaseProperties({
     return (
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <h4 className="text-2xs font-medium uppercase tracking-wide text-faint">Properties</h4>
+          <h4 className="text-2xs font-medium text-faint">Properties</h4>
           {canEdit && (
             <Button size="xs" variant="ghost" onClick={start}>
               <Pencil /> Edit
@@ -132,7 +128,7 @@ export function CaseProperties({
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {tc.tags.length ? (
-            tc.tags.map((t) => <span key={t} className="rounded-[3px] bg-elevated px-1.5 py-px text-2xs text-muted-foreground">#{t}</span>)
+            tc.tags.map((t) => <span key={t} className="rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">#{t}</span>)
           ) : (
             <span className="text-xs text-faint">No tags</span>
           )}
@@ -147,7 +143,7 @@ export function CaseProperties({
       noValidate
     >
       <div className="flex items-center justify-between">
-        <h4 className="text-2xs font-medium uppercase tracking-wide text-faint">Edit properties</h4>
+        <h4 className="text-2xs font-medium text-faint">Edit properties</h4>
         <Button type="button" size="icon-xs" variant="ghost" onClick={() => setEditing(false)} aria-label="Cancel editing" disabled={saving}><X /></Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -186,8 +182,8 @@ export function CaseProperties({
           {errors.owner && <p className="text-xs text-fail">{errors.owner}</p>}
         </div>
         <div className="grid gap-1.5 sm:col-span-2">
-          <Label htmlFor="prop-tags">Tags</Label>
-          <Input id="prop-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="smoke, payments" aria-invalid={!!errors.tags} />
+          <Label>Tags</Label>
+          <TagSelectDropdown projectId={projectId} value={tags} onChange={setTags} invalid={!!errors.tags} />
           {errors.tags && <p className="text-xs text-fail">{errors.tags}</p>}
         </div>
         <label className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 sm:col-span-2">

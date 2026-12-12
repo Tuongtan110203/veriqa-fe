@@ -69,7 +69,7 @@ export function BrandDemo() {
         <Chip><GitPullRequest className="size-3.5 text-[#60a5fa]" /> PR #1185 · 38 tests · <b className="text-[#22c55e]">CI −92%</b></Chip>
       </div>
 
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] backdrop-blur">
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] shadow-[0_24px_60px_-20px_rgba(15,10,60,0.5)] backdrop-blur">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
 
         {/* Step tabs */}
@@ -83,7 +83,7 @@ export function BrandDemo() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => go(i)}
-                className={cn("relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-medium transition-colors duration-200", active ? "text-white" : "text-slate-400 hover:text-slate-200")}
+                className={cn("relative flex items-center justify-center gap-1.5 px-2 py-2.5 text-xs font-medium transition-colors duration-200", active ? "text-white" : "text-indigo-200/70 hover:text-indigo-50")}
               >
                 <span className={cn("flex size-5 items-center justify-center rounded-md text-[10px]", active ? "bg-gradient-to-br from-[#2563eb] to-[#7c3aed] text-white" : "bg-white/10")}>{i + 1}</span>
                 <span className="truncate">{s.label}</span>
@@ -107,7 +107,7 @@ export function BrandDemo() {
 
 function Chip({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#0b1121]/90 px-3 py-2 text-xs text-slate-200 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur [&_b]:font-semibold">
+    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#0b1121]/90 px-3 py-2 text-xs text-indigo-50 shadow-[0_12px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur [&_b]:font-semibold">
       {children}
     </div>
   );
@@ -120,9 +120,9 @@ function GenScene({ t }: { t: number }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-2 text-xs">
-        <span className="flex size-6 items-center justify-center rounded-md bg-white/10"><FileText className="size-3.5 text-slate-300" /></span>
-        <span className="font-mono text-slate-400">REQ-241</span>
-        <span className="truncate text-slate-200">QR payment at merchant</span>
+        <span className="flex size-6 items-center justify-center rounded-md bg-white/10"><FileText className="size-3.5 text-indigo-100/85" /></span>
+        <span className="font-mono text-indigo-200/70">REQ-241</span>
+        <span className="truncate text-indigo-50">QR payment at merchant</span>
         <span className={cn("ml-auto inline-flex items-center gap-1 text-[11.5px]", done ? "text-[#22c55e]" : "text-[#c4b5fd]")}>
           {done ? <><CheckCircle2 className="size-3.5" /> 11 cases · 5/5 criteria</> : <><Sparkles className="size-3.5 animate-pulse" /> Generating…</>}
         </span>
@@ -130,18 +130,18 @@ function GenScene({ t }: { t: number }) {
       <div className="mt-3 space-y-1.5">
         {CASES.slice(0, shown).map((c) => (
           <div key={c.id} className="anim-fade-up flex items-center gap-2.5 rounded-md border border-white/[0.07] bg-white/[0.03] px-2.5 py-[7px] text-[12.5px]" style={{ animationDuration: "320ms" }}>
-            <span className="font-mono text-[11px] text-slate-500">{c.id}</span>
-            <span className="min-w-0 flex-1 truncate text-slate-200">{c.t}</span>
+            <span className="font-mono text-[11px] text-indigo-200/60">{c.id}</span>
+            <span className="min-w-0 flex-1 truncate text-indigo-50">{c.t}</span>
             <span className="flex h-3 items-end gap-[2px]" aria-hidden>
               {[1, 2, 3, 4].map((i) => (
                 <span key={i} className={cn("w-[3px] rounded-[1px]", i <= c.p ? (c.p === 4 ? "bg-[#f87171]" : "bg-[#fbbf24]") : "bg-white/15")} style={{ height: 4 + i * 2 }} />
               ))}
             </span>
-            <span className="w-[68px] text-right text-[11px] text-slate-400">{c.type}</span>
+            <span className="w-[68px] text-right text-[11px] text-indigo-200/70">{c.type}</span>
           </div>
         ))}
         {!done && (
-          <div className="flex items-center gap-2 px-1 pt-1 text-[12px] text-slate-500">
+          <div className="flex items-center gap-2 px-1 pt-1 text-[12px] text-indigo-200/60">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="size-1 animate-pulse-dot rounded-full bg-[#a78bfa]" style={{ animationDelay: `${i * 0.15}s` }} />)}</span>
             {t < 900 ? "Reading 5 acceptance criteria" : "Writing test cases"}
           </div>
@@ -160,7 +160,7 @@ function CodeScene({ t }: { t: number }) {
     <div className="flex h-full flex-col overflow-hidden rounded-lg border border-white/10 bg-[#070d1c]">
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1.5 text-[11.5px]">
         <Code2 className="size-3.5 text-[#60a5fa]" />
-        <span className="font-mono text-slate-300">qr-payment.spec.ts</span>
+        <span className="font-mono text-indigo-100/85">qr-payment.spec.ts</span>
         <span className={cn("ml-auto inline-flex items-center gap-1", done ? "text-[#22c55e]" : "text-[#c4b5fd]")}>
           {done ? <><CheckCircle2 className="size-3.5" /> Ready for review</> : <><Sparkles className="size-3.5 animate-pulse" /> AI writing Playwright…</>}
         </span>
@@ -177,7 +177,7 @@ function CodeScene({ t }: { t: number }) {
           const typingHere = !done && left <= 0 && out.length > 0 && (li === CODE.length - 1 || charsBefore(li + 1) > chars);
           return (
             <div key={li} className="flex">
-              <span className="mr-3 w-4 select-none text-right text-slate-600">{li + 1}</span>
+              <span className="mr-3 w-4 select-none text-right text-indigo-200/40">{li + 1}</span>
               <span className="whitespace-pre">
                 {out}
                 {typingHere && <span className="anim-caret ml-px inline-block h-3 w-[2px] translate-y-0.5 bg-[#c4b5fd]" />}
@@ -204,28 +204,28 @@ function RunScene({ t }: { t: number }) {
   const passedNow = Math.round((progress / 100) * (TOTAL - FAILS));
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-2 text-xs text-slate-400">
+      <div className="flex items-center gap-2 text-xs text-indigo-200/70">
         {phase === "running" ? <Loader2 className="size-3.5 animate-spin text-[#60a5fa]" /> : <span className="size-2 rounded-full bg-[#22c55e]" />}
         <span className="font-mono">RUN-2481</span> · Nightly regression · Payments
-        <span className="ml-auto font-mono tabular text-slate-300">{Math.round(progress)}%</span>
+        <span className="ml-auto font-mono tabular text-indigo-100/85">{Math.round(progress)}%</span>
       </div>
       <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-white/10" aria-hidden>
         <span className="h-full rounded-l-full bg-[#22c55e] transition-[width] duration-100 ease-linear" style={{ width: `${(passedNow / TOTAL) * 100}%` }} />
         {failedNow > 0 && <span className="h-full bg-[#f87171]" style={{ width: `${(failedNow / TOTAL) * 600}%` }} />}
       </div>
       <div className="mt-2.5 flex items-center gap-4 text-xs">
-        <span className="inline-flex items-center gap-1 text-slate-300"><CheckCircle2 className="size-3.5 text-[#22c55e]" /><span className="tabular">{passedNow}</span> passed</span>
-        <span className="inline-flex items-center gap-1 text-slate-300"><XCircle className="size-3.5 text-[#f87171]" /><span className="tabular">{failedNow}</span> failed</span>
-        <span className="ml-auto text-slate-500">Chromium · WebKit</span>
+        <span className="inline-flex items-center gap-1 text-indigo-100/85"><CheckCircle2 className="size-3.5 text-[#22c55e]" /><span className="tabular">{passedNow}</span> passed</span>
+        <span className="inline-flex items-center gap-1 text-indigo-100/85"><XCircle className="size-3.5 text-[#f87171]" /><span className="tabular">{failedNow}</span> failed</span>
+        <span className="ml-auto text-indigo-200/60">Chromium · WebKit</span>
       </div>
       <div
         className={cn(
           "mt-auto flex min-h-[86px] items-start gap-2.5 rounded-lg border border-dashed p-3 text-[13px] leading-5 transition-colors duration-300",
-          phase === "running" ? "border-white/10 text-slate-500" : "border-[#a78bfa]/50 bg-[#a78bfa]/10 text-slate-200"
+          phase === "running" ? "border-white/10 text-indigo-200/60" : "border-[#a78bfa]/50 bg-[#a78bfa]/10 text-indigo-50"
         )}
         aria-live="polite"
       >
-        <Bot className={cn("mt-0.5 size-4 shrink-0", phase === "running" ? "text-slate-500" : "text-[#c4b5fd]")} />
+        <Bot className={cn("mt-0.5 size-4 shrink-0", phase === "running" ? "text-indigo-200/60" : "text-[#c4b5fd]")} />
         {phase === "running" && <span>AI is watching this run…</span>}
         {phase === "analyzing" && (
           <span className="inline-flex items-center gap-2">

@@ -7,15 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import {
-  testCasesApi,
-  type ApiPriority,
-  type ApiProject,
-  type ApiSuite,
-  type ApiTestCaseDetail,
-  type ApiTestType,
-} from "@/lib/api/endpoints";
-import { buildSuiteTree, flattenTree, PRIORITIES, PRIORITY_LABEL, TYPE_LABEL, TYPES } from "@/lib/test-cases";
+import type { ApiProject } from "@/lib/api/projects.api";
+import { type ApiPriority, type ApiSuite, type ApiTestCaseDetail, type ApiTestType, testCasesApi } from "@/lib/api/test-management.api";
+import { PRIORITIES, PRIORITY_LABEL, TYPE_LABEL, TYPES } from "@/lib/test-cases/labels";
+import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
+import { TagSelectDropdown } from "./tag-select-dropdown";
 
 const NO_SUITE = "__none";
 const blankStep = () => ({ action: "", data: "", expected: "" });
@@ -41,7 +37,7 @@ export function CreateCaseDialog({
   const [priority, setPriority] = React.useState<ApiPriority>("medium");
   const [type, setType] = React.useState<ApiTestType>("functional");
   const [pre, setPre] = React.useState("");
-  const [tags, setTags] = React.useState("");
+  const [tags, setTags] = React.useState<string[]>([]);
   const [steps, setSteps] = React.useState([blankStep()]);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
@@ -49,7 +45,7 @@ export function CreateCaseDialog({
 
   React.useEffect(() => {
     if (open) {
-      setTitle(""); setModule(""); setPre(""); setTags(""); setSteps([blankStep()]); setErrors({});
+      setTitle(""); setModule(""); setPre(""); setTags([]); setSteps([blankStep()]); setErrors({});
       setPriority("medium"); setType("functional");
       setSuiteId(defaultSuiteId ?? NO_SUITE);
     }
@@ -64,7 +60,7 @@ export function CreateCaseDialog({
     filled.forEach((s) => {
       if (!s.action.trim()) err[`a${steps.indexOf(s)}`] = "Required";
     });
-    const tagList = tags.split(/[,\s]+/).map((t) => t.replace(/^[#@]/, "")).filter(Boolean);
+    const tagList = tags.map((t) => t.replace(/^[#@]/, "").trim()).filter(Boolean);
     if (tagList.length > 20) err.tags = "Use at most 20 tags.";
     if (tagList.some((t) => t.length > 40)) err.tags = "Each tag must be 40 characters or fewer.";
     setErrors(err);
@@ -155,8 +151,8 @@ export function CreateCaseDialog({
                 {errors.module && <p className="text-xs text-fail">{errors.module}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="tc-tags">Tags</Label>
-                <Input id="tc-tags" value={tags} onChange={(e) => setTags(e.target.value)} aria-invalid={!!errors.tags} placeholder="smoke, payments" />
+                <Label>Tags</Label>
+                <TagSelectDropdown projectId={project.id} value={tags} onChange={setTags} invalid={!!errors.tags} />
                 {errors.tags && <p className="text-xs text-fail">{errors.tags}</p>}
               </div>
             </div>

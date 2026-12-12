@@ -19,29 +19,17 @@ import { Label } from "@/components/ui/input";
 import { Progress } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { suitesApi, testCasesApi, type ApiProject, type ApiSuite, type TestCaseInput } from "@/lib/api/endpoints";
-import {
-  buildSuiteTree,
-  flattenTree,
-  guessField,
-  IMPORT_FIELD_LABEL,
-  IMPORT_FIELDS,
-  isBlocking,
-  mapImportRows,
-  readSpreadsheet,
-  type ImportField,
-  type ImportRow,
-} from "@/lib/test-cases";
+import type { ApiProject } from "@/lib/api/projects.api";
+import { type ApiSuite, suitesApi, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
+import { guessField, IMPORT_FIELD_LABEL, IMPORT_FIELDS, isBlocking, mapImportRows, readSpreadsheet, type ImportField, type ImportRow } from "@/lib/test-cases/import-rows";
+import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 
 /* ───────── sources ───────── */
 
 const MCP_SOURCES = [
   { id: "testomat", name: "Testomat.io", mark: "T", color: "#6e56cf", desc: "Suites, tests (classic & BDD), tags and automation status" },
-  { id: "jira", name: "Jira (Xray / Zephyr)", mark: "J", color: "#2684ff", desc: "Test issues, test repository folders and linked stories" },
   { id: "testrail", name: "TestRail", mark: "TR", color: "#65c179", desc: "Projects, sections, cases with custom fields" },
-  { id: "qase", name: "Qase", mark: "Q", color: "#ff7f50", desc: "Suites and cases with steps, severity and layers" },
-  { id: "azure", name: "Azure Test Plans", mark: "Az", color: "#0078d4", desc: "Test plans, suites and test case work items" },
 ];
 const CSV = { id: "csv", name: "CSV / Excel file", mark: "", color: "#199e70", desc: "An export from any tool, or our template" };
 
@@ -249,7 +237,7 @@ export function ImportTestsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
                       <span className="block text-xs text-muted-foreground">{s.desc}</span>
-                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-[3px] bg-elevated px-1.5 py-px text-2xs text-muted-foreground">Phase 5 · via MCP</span>}
+                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">Phase 5 · via MCP</span>}
                     </span>
                   </button>
                 ))}

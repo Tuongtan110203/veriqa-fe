@@ -39,10 +39,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Avatar, EmptyState, PageHeader, SearchInput, SortHeader, Sparkline, Th, useSort } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { projectsApi, type ApiProject } from "@/lib/api/endpoints";
+import { type ApiProject, projectAvatarSrc, projectsApi } from "@/lib/api/projects.api";
 import { errorMessage } from "@/lib/api/client";
 import { atLeast, useAuthed } from "@/lib/session";
-import { ENV_LABEL } from "@/lib/use-projects";
+import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import type { Environment, Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "./create-project-dialog";
@@ -300,7 +300,7 @@ export function ProjectsView() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="default">
               <SlidersHorizontal /> Environment
-              {envs.length > 0 && <span className="rounded-sm bg-foreground px-1 font-mono text-2xs text-background">{envs.length}</span>}
+              {envs.length > 0 && <span className="rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground">{envs.length}</span>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -339,7 +339,7 @@ export function ProjectsView() {
           <div className="flex rounded-md border border-border bg-elevated p-0.5">
             {([["grid", LayoutGrid], ["table", List]] as const).map(([v, I]) => (
               <Tooltip key={v} content={v === "grid" ? "Card view" : "Table view"}>
-                <button onClick={() => setView(v)} className={cn("rounded-[4px] p-1 transition", view === v ? "bg-surface text-foreground shadow-sm" : "text-faint hover:text-foreground")}>
+                <button onClick={() => setView(v)} className={cn("rounded-md p-1 transition", view === v ? "bg-surface text-foreground shadow-sm" : "text-faint hover:text-foreground")}>
                   <I className="size-3.5" />
                 </button>
               </Tooltip>
@@ -395,15 +395,24 @@ export function ProjectsView() {
               key={p.id}
               onClick={() => openProject(p.id)}
               className={cn(
-                "group relative flex flex-col rounded-lg border border-border bg-surface transition-all",
+                "group relative flex flex-col rounded-xl border border-border bg-surface transition-all",
                 archived ? "opacity-80" : "cursor-pointer hover:-translate-y-px hover:border-border-strong hover:shadow-pop",
                 highlight === p.id && "ring-2 ring-ai"
               )}
             >
               <div className="flex items-start gap-3 p-4 pb-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] font-bold text-white" style={{ background: p.color }}>
-                  {p.key}
-                </span>
+                {p.api.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={projectAvatarSrc(p.api.avatarUrl)!}
+                    alt={p.name}
+                    className="size-9 shrink-0 rounded-md border border-border object-cover"
+                  />
+                ) : (
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] font-bold text-white" style={{ background: p.color }}>
+                    {p.key}
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <h3 className="truncate text-sm font-semibold">
@@ -438,15 +447,15 @@ export function ProjectsView() {
 
               <div className="mt-3 grid grid-cols-3 border-t border-border">
                 <div className="px-4 py-3">
-                  <div className="text-2xs uppercase tracking-wide text-faint">Test cases</div>
+                  <div className="text-2xs text-faint">Test cases</div>
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases.toLocaleString()}</div>
                 </div>
                 <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs uppercase tracking-wide text-faint">Automated</div>
+                  <div className="text-2xs text-faint">Automated</div>
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases ? Math.round((p.automated / p.testCases) * 100) : 0}%</div>
                 </div>
                 <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs uppercase tracking-wide text-faint">Pass rate</div>
+                  <div className="text-2xs text-faint">Pass rate</div>
                   <div className="mt-0.5 flex items-center gap-2">
                     <span className="tabular text-sm font-medium" style={{ color: p.passRate < 90 && p.passRate > 0 ? rateColor(p.passRate) : undefined }}>
                       {p.passRate ? `${p.passRate}%` : "—"}
@@ -478,7 +487,7 @@ export function ProjectsView() {
           </button>}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-border bg-elevated/40">
               <tr>
@@ -496,7 +505,16 @@ export function ProjectsView() {
                 <tr key={p.id} onClick={() => openProject(p.id)} className={cn("border-b border-border transition last:border-0", archived ? "opacity-80" : "cursor-pointer hover:bg-hover/60")}>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-6 items-center justify-center rounded-[5px] font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
+                      {p.api.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={projectAvatarSrc(p.api.avatarUrl)!}
+                          alt={p.name}
+                          className="size-6 shrink-0 rounded-md border border-border object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-6 items-center justify-center rounded-md font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
+                      )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-medium">
                           {archived ? p.name : <button type="button" onClick={(e) => { e.stopPropagation(); openProject(p.id); }} className="rounded-sm text-left hover:underline">{p.name}</button>}

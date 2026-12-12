@@ -8,7 +8,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CB.Root>)
   return (
     <CB.Root
       className={cn(
-        "peer flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-border-strong bg-surface transition-colors duration-150 hover:border-faint data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-white",
+        "peer flex size-4 shrink-0 items-center justify-center rounded-md border border-border-strong bg-surface transition-colors duration-150 hover:border-faint data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-white",
         className
       )}
       {...props}
@@ -45,7 +45,7 @@ function Progress({
   ...props
 }: React.ComponentProps<typeof PR.Root> & { indicatorClassName?: string }) {
   return (
-    <PR.Root className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-elevated", className)} value={value} {...props}>
+    <PR.Root className={cn("relative h-2 w-full overflow-hidden rounded-full bg-elevated", className)} value={value} {...props}>
       <PR.Indicator
         className={cn("h-full rounded-full bg-primary transition-[width] duration-500 ease-out", indicatorClassName)}
         style={{ width: `${value ?? 0}%` }}
@@ -55,7 +55,7 @@ function Progress({
 }
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("skeleton rounded-md", className)} {...props} />;
+  return <div className={cn("skeleton rounded-lg", className)} {...props} />;
 }
 
 function Separator({ className, vertical, ...props }: React.ComponentProps<"div"> & { vertical?: boolean }) {

@@ -30,6 +30,7 @@ import { Progress, Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { ResizableSplit } from "@/components/shared/resizable-split";
 import { MockPage, ScaledFrame } from "@/components/visual-regression/mock-page";
 import type { Scenario } from "@/components/visual-regression/visual-data";
 import { cn } from "@/lib/utils";
@@ -132,8 +133,16 @@ export function AiExplorerView() {
           title="AI Explorer"
           description="An autonomous agent explores your app like a real user, tries edge cases, and reports bugs, accessibility and performance issues — each one with evidence and a one-click test case."
         />
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <section className="rounded-lg border border-border bg-surface">
+        <ResizableSplit
+          storageKey="ai-explorer-setup"
+          breakpoint="lg"
+          gap={12}
+          panes={[
+            { minWidth: 360 },
+            { defaultWidth: 340, minWidth: 240, maxWidth: 540 },
+          ]}
+        >
+          <section className="rounded-xl border border-border bg-surface">
             <header className="border-b border-border px-5 py-4">
               <h2 className="text-base font-semibold">New exploration session</h2>
               <p className="text-sm text-muted-foreground">The agent only uses the test account and guardrails you set here.</p>
@@ -213,7 +222,7 @@ export function AiExplorerView() {
           </section>
 
           <aside className="space-y-4">
-            <section className="rounded-lg border border-border bg-surface p-4">
+            <section className="rounded-xl border border-border bg-surface p-4">
               <h3 className="mb-3 text-sm font-semibold">What the agent checks</h3>
               <ul className="space-y-2.5 text-sm">
                 {[
@@ -227,7 +236,7 @@ export function AiExplorerView() {
                 ))}
               </ul>
             </section>
-            <section className="rounded-lg border border-border bg-surface">
+            <section className="rounded-xl border border-border bg-surface">
               <h3 className="border-b border-border px-4 py-3 text-sm font-semibold">Recent sessions</h3>
               {PAST.map((p) => (
                 <button key={p.id} onClick={() => toast(`${p.id} replay`, { description: "Session replay opens here (simulated)." })} className="block w-full border-b border-border px-4 py-3 text-left transition-colors last:border-0 hover:bg-hover">
@@ -237,7 +246,7 @@ export function AiExplorerView() {
               ))}
             </section>
           </aside>
-        </div>
+        </ResizableSplit>
       </PageContainer>
     );
   }
@@ -281,7 +290,7 @@ export function AiExplorerView() {
           { l: "Findings", v: String(findings.length), s: `${findings.filter((f) => f.severity === "Critical" || f.severity === "High").length} high or critical`, tone: findings.some((f) => f.severity === "Critical") ? "text-fail" : undefined },
           { l: "Time", v: `${Math.round(((idx + 1) / STEPS.length) * Number(budget))} / ${budget} min`, s: "time budget" },
         ].map((k) => (
-          <div key={k.l} className="rounded-lg border border-border bg-surface p-3.5">
+          <div key={k.l} className="rounded-xl border border-border bg-surface p-3.5">
             <div className="text-xs text-muted-foreground">{k.l}</div>
             <div className={cn("tabular mt-1 text-xl font-semibold", k.tone)}>{k.v}</div>
             <div className="truncate font-mono text-2xs text-faint">{k.s}</div>
@@ -290,9 +299,18 @@ export function AiExplorerView() {
       </div>
       <Progress value={((idx + 1) / STEPS.length) * 100} className="mb-4 h-1" indicatorClassName={phase === "done" ? "bg-pass" : "bg-ai"} />
 
-      <div className="grid gap-4 xl:grid-cols-[300px_1fr_360px]">
+      <ResizableSplit
+        storageKey="ai-explorer-live"
+        breakpoint="xl"
+        gap={12}
+        panes={[
+          { defaultWidth: 300, minWidth: 220, maxWidth: 520 },
+          { minWidth: 360 },
+          { defaultWidth: 360, minWidth: 240, maxWidth: 560 },
+        ]}
+      >
         {/* Step log */}
-        <section className="flex max-h-[560px] flex-col rounded-lg border border-border bg-surface xl:order-1">
+        <section className="flex max-h-[560px] flex-col rounded-xl border border-border bg-surface xl:order-1">
           <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Agent steps</h2>
           <div ref={logRef} className="flex-1 overflow-y-auto p-2" aria-live="polite">
             {visible.map((s, i) => (
@@ -309,7 +327,7 @@ export function AiExplorerView() {
         </section>
 
         {/* Live view */}
-        <section className="overflow-hidden rounded-lg border border-border bg-surface xl:order-2">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface xl:order-2">
           <div className="flex items-center gap-2 border-b border-border bg-elevated/50 px-3 py-2">
             <span className="flex gap-1.5" aria-hidden><span className="size-2.5 rounded-full bg-fail/60" /><span className="size-2.5 rounded-full bg-flaky/60" /><span className="size-2.5 rounded-full bg-pass/60" /></span>
             <span className="flex-1 truncate rounded-md bg-surface px-3 py-1 font-mono text-xs text-muted-foreground">{url.replace(/\/$/, "")}{step.url}</span>
@@ -333,7 +351,7 @@ export function AiExplorerView() {
         </section>
 
         {/* Findings */}
-        <section className="flex max-h-[560px] flex-col rounded-lg border border-border bg-surface xl:order-3">
+        <section className="flex max-h-[560px] flex-col rounded-xl border border-border bg-surface xl:order-3">
           <Tabs defaultValue="findings" className="flex min-h-0 flex-1 flex-col">
             <div className="border-b border-border px-4">
               <TabsList className="border-0">
@@ -378,7 +396,7 @@ export function AiExplorerView() {
             </TabsContent>
           </Tabs>
         </section>
-      </div>
+      </ResizableSplit>
     </PageContainer>
   );
 }

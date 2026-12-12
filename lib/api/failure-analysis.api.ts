@@ -1,0 +1,207 @@
+import { api, apiWithMeta } from "./client";
+
+export type FailureClassApi =
+  | "product_bug"
+  | "test_script_issue"
+  | "environment"
+  | "flaky_timing"
+  | "test_data";
+
+export type FailureStatusApi = "new" | "investigating" | "resolved" | "ignored";
+
+export interface FailureClusterItem {
+  id: string;
+  projectId: string;
+  number: number;
+  code: string;
+  title: string;
+  errorMessage: string;
+  stackTrace: string;
+  classification: FailureClassApi | null;
+  classifiedBy: "ai" | "user" | null;
+  confidence: number | null;
+  status: FailureStatusApi;
+  evidence: Array<{ label: string; detail: string; source: string }>;
+  hypotheses: Array<{ title: string; detail: string; confidence: number }>;
+  investigationSteps: string[];
+  fixes: Array<{ title: string; detail: string; code?: string; target: string }>;
+  aiJobId: string | null;
+  occurrences: number;
+  affectedTests: number;
+  testCaseId: string | null;
+  caseCode: string | null;
+  testTitle: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  assignee: { id: string; name: string; email: string } | null;
+  resolvedBy: string | null;
+  resolvedAt: string | null;
+  updatedAt: string;
+}
+
+export interface RelatedRunItem {
+  runId: string;
+  number: number;
+  code: string;
+  name: string;
+  status: string;
+  environment: string;
+  branch: string | null;
+  createdAt: string;
+}
+
+export interface FailureClusterDetail extends FailureClusterItem {
+  relatedRuns: RelatedRunItem[];
+}
+
+export interface FlakyTestItem {
+  id: string;
+  number: number;
+  code: string;
+  title: string;
+  priority: string;
+  lastResult: string;
+  flakyScore: number | null;
+  quarantinedAt: string | null;
+  quarantinedBy: string | null;
+  lastRunAt: string | null;
+}
+
+export interface AssistantMessageItem {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string;
+}
+
+export interface AssistantConversationSummary {
+  id: string;
+  title: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssistantChatResponse {
+  conversationId: string;
+  userMessage: AssistantMessageItem;
+  assistantMessage: AssistantMessageItem;
+  followUps: string[];
+}
+
+export const failureAnalysisApi = {
+  list: (
+    projectId: string,
+    params?: {
+      q?: string;
+      classification?: FailureClassApi;
+      status?: FailureStatusApi;
+      page?: number;
+      pageSize?: number;
+    },
+  ) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set("q", params.q);
+    if (params?.classification) sp.set("classification", params.classification);
+    if (params?.status) sp.set("status", params.status);
+    if (params?.page) sp.set("page", String(params.page));
+    if (params?.pageSize) sp.set("pageSize", String(params.pageSize));
+    const qs = sp.toString();
+    return apiWithMeta<FailureClusterItem[]>(
+      `/projects/${projectId}/failures${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  get: (projectId: string, clusterId: string) =>
+    api<FailureClusterDetail>(`/projects/${projectId}/failures/${clusterId}`),
+
+  analyzeRun: (projectId: string, runId: string, reanalyze = false) =>
+    api<{
+      clusteredCount: number;
+      analyzedCount: number;
+      clusters: FailureClusterDetail[];
+    }>(`/projects/${projectId}/runs/${runId}/analyze-failures`, {
+      method: "POST",
+      body: { reanalyze },
+    }),
+
+  analyzeCluster: (projectId: string, clusterId: string) =>
+    api<FailureClusterDetail>(
+      `/projects/${projectId}/failures/${clusterId}/analyze`,
+      { method: "POST" },
+    ),
+
+  update: (
+    projectId: string,
+    clusterId: string,
+    patch: {
+      status?: FailureStatusApi;
+      classification?: FailureClassApi;
+      assigneeId?: string | null;
+    },
+  ) =>
+    api<FailureClusterDetail>(`/projects/${projectId}/failures/${clusterId}`, {
+      method: "PATCH",
+      body: patch,
+    }),
+};
+
+export const flakyApi = {
+  list: (
+    projectId: string,
+    params?: {
+      minScore?: number;
+      quarantinedOnly?: boolean;
+      page?: number;
+      pageSize?: number;
+    },
+  ) => {
+    const sp = new URLSearchParams();
+    if (params?.minScore !== undefined)
+      sp.set("minScore", String(params.minScore));
+    if (params?.quarantinedOnly) sp.set("quarantinedOnly", "true");
+    if (params?.page) sp.set("page", String(params.page));
+    if (params?.pageSize) sp.set("pageSize", String(params.pageSize));
+    const qs = sp.toString();
+    return apiWithMeta<FlakyTestItem[]>(
+      `/projects/${projectId}/flaky-tests${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  recompute: (projectId: string) =>
+    api<{ updated: number }>(`/projects/${projectId}/flaky-tests/recompute`, {
+      method: "POST",
+    }),
+
+  quarantine: (projectId: string, caseId: string, quarantined: boolean) =>
+    api<{
+      id: string;
+      flakyScore: number | null;
+      quarantinedAt: string | null;
+      quarantinedBy: string | null;
+    }>(`/projects/${projectId}/test-cases/${caseId}/quarantine`, {
+      method: "POST",
+      body: { quarantined },
+    }),
+};
+
+export const assistantApi = {
+  listConversations: (workspaceId: string) =>
+    api<AssistantConversationSummary[]>(
+      `/workspaces/${workspaceId}/assistant/conversations`,
+    ),
+
+  getConversation: (workspaceId: string, conversationId: string) =>
+    api<{
+      conversation: AssistantConversationSummary;
+      messages: AssistantMessageItem[];
+    }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`),
+
+  chat: (
+    workspaceId: string,
+    body: { message: string; conversationId?: string; pathname?: string },
+  ) =>
+    api<AssistantChatResponse>(`/workspaces/${workspaceId}/assistant/chat`, {
+      method: "POST",
+      body,
+    }),
+};

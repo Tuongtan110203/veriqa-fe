@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import { PublicPage } from "@/components/legal/public-page";
-import { StatusView } from "@/components/legal/status-view";
+import { StatusPageContent } from "@/components/legal/status-view";
 
-export const metadata: Metadata = { title: "System status" };
+export const metadata: Metadata = {
+  title: "System status",
+  description: "Live health telemetry of the Veriqa web app, NestJS API, PostgreSQL database, and SMTP email delivery.",
+};
 
 export default function StatusPage() {
-  return (
-    <PublicPage
-      eyebrow="Status"
-      title="System status"
-      description="Live health of the Veriqa web app, API, database and email delivery."
-    >
-      <div className="max-w-4xl">
-        <StatusView />
-      </div>
-    </PublicPage>
-  );
+  return <StatusPageContent />;
 }

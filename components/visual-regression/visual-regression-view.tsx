@@ -1,492 +1,320 @@
 "use client";
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import {
-  BadgeCheck,
-  Bug,
-  Check,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  Columns2,
-  EyeOff,
-  ImageOff,
-  Layers,
-  Loader2,
-  Monitor,
-  Play,
-  ScanEye,
-  Smartphone,
-  Sparkles,
-  SplitSquareHorizontal,
-  X,
-  CircleCheck,
-  CirclePlus,
-} from "lucide-react";
+import { Check, Copy, EyeOff, ImageIcon, Loader2, Sparkles, X } from "lucide-react";
+import { ReportBug } from "@/components/bugs/report-bug";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/input";
-import { Progress, Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip } from "@/components/ui/tooltip";
-import { EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { PaginationBar } from "@/components/shared/pagination";
+import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { useAiStatus } from "@/lib/ai/use-ai-status";
+import { errorMessage } from "@/lib/api/client";
+import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotStatus } from "@/lib/api/visual.api";
+import { atLeast, useSession } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { MockPage, ScaledFrame } from "./mock-page";
-import { snapshots as seed, type DiffRegion, type RegionKind, type Snapshot, type VStatus } from "./visual-data";
+import { OverlayCompare, SnapshotCanvas } from "./snapshot-canvas";
+import { SitePanel } from "./site-panel";
 
-const kindStyle: Record<RegionKind, { box: string; badge: string; label: string }> = {
-  Regression: { box: "border-fail bg-fail/10", badge: "border-fail/30 bg-fail/10 text-fail", label: "Likely regression" },
-  Intentional: { box: "border-run bg-run/10", badge: "border-run/30 bg-run/10 text-run", label: "Intentional change" },
-  Noise: { box: "border-dashed border-skip bg-skip/5", badge: "border-border-strong bg-elevated text-muted-foreground", label: "Noise · auto-ignored" },
+const PAGE_SIZE = 30;
+const STATUS: Record<SnapshotStatus, { label: string; cls: string }> = {
+  new: { label: "New", cls: "border-run/30 text-run" },
+  changed: { label: "Changed", cls: "border-flaky/40 text-flaky" },
+  passed: { label: "Passed", cls: "border-pass/30 text-pass" },
+  approved: { label: "Approved", cls: "border-pass/30 bg-pass/10 text-pass" },
+  rejected: { label: "Rejected", cls: "border-fail/30 text-fail" },
 };
-
-const statusStyle: Record<VStatus, string> = {
-  Changed: "text-flaky",
-  New: "text-ai",
-  Passed: "text-pass",
-  Approved: "text-pass",
-  Rejected: "text-fail",
+const FILTERS: [SnapshotFilter, string][] = [["review", "Needs review"], ["all", "All"], ["approved", "Approved"], ["rejected", "Rejected"], ["passed", "Passed"]];
+const KIND: Record<RegionKind, { label: string; cls: string }> = {
+  regression: { label: "Regression", cls: "border-fail/30 text-fail" },
+  intentional: { label: "Intentional", cls: "border-run/30 text-run" },
+  noise: { label: "Noise", cls: "border-border text-muted-foreground" },
 };
+type View = "side" | "overlay" | "diff";
 
-function StatusDot({ s }: { s: VStatus }) {
-  const Icon = s === "Changed" ? Layers : s === "New" ? CirclePlus : s === "Rejected" ? X : s === "Approved" ? BadgeCheck : CircleCheck;
-  return (
-    <span className={cn("inline-flex items-center gap-1 text-2xs font-medium", statusStyle[s])}>
-      <Icon className="size-3" /> {s}
-    </span>
-  );
-}
+export const VISUAL_SNIPPET = `// in a Playwright test: the file name must end with .visual.png
+await testInfo.attach('home.visual.png', {
+  body: await page.screenshot({ fullPage: true }),
+  contentType: 'image/png',
+});`;
 
-function Regions({ regions, active, onPick, show }: { regions: DiffRegion[]; active: string | null; onPick: (id: string) => void; show: boolean }) {
-  if (!show) return null;
-  return (
-    <>
-      {regions.map((r) => (
-        <button
-          key={r.id}
-          onClick={(e) => { e.stopPropagation(); onPick(r.id); }}
-          className={cn(
-            "absolute z-10 rounded-[3px] border-2 transition",
-            kindStyle[r.kind].box,
-            active === r.id ? "ring-2 ring-foreground/70 ring-offset-1 ring-offset-transparent" : "opacity-80 hover:opacity-100"
-          )}
-          style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
-          aria-label={`Region ${r.id}: ${r.title}`}
-        >
-          <span className={cn("absolute -top-4 left-0 rounded-[3px] px-1 font-mono text-[9px] font-semibold leading-4 text-white", r.kind === "Regression" ? "bg-fail" : r.kind === "Intentional" ? "bg-run" : "bg-skip")}>
-            {r.id}
-          </span>
-        </button>
-      ))}
-    </>
-  );
-}
-
-function FrameLabel({ children }: { children: React.ReactNode }) {
-  return <div className="mb-1.5 flex items-center justify-between text-2xs uppercase tracking-wide text-faint">{children}</div>;
-}
-
-function Viewer({ snap, mode, showRegions, active, onPick }: { snap: Snapshot; mode: string; showRegions: boolean; active: string | null; onPick: (id: string) => void }) {
-  const [pos, setPos] = React.useState(50);
-  const noBaseline = snap.status === "New";
-  const frameCls = cn("rounded-md border border-border-strong shadow-sm", snap.device === "mobile" && "mx-auto");
-  const maxW = snap.device === "mobile" ? "max-w-[280px]" : "";
-
-  const baselineFrame = noBaseline ? (
-    <div className={cn(frameCls, maxW, "flex flex-col items-center justify-center bg-elevated/40 text-center")} style={{ aspectRatio: snap.device === "mobile" ? "260/520" : "640/400" }}>
-      <ImageOff className="mb-2 size-5 text-faint" />
-      <div className="text-xs font-medium">No baseline yet</div>
-      <div className="mt-0.5 px-6 text-2xs text-muted-foreground">Approve this snapshot to make it the baseline.</div>
-    </div>
-  ) : (
-    <ScaledFrame device={snap.device} className={cn(frameCls, maxW)}>
-      <MockPage scenario={snap.scenario} version="baseline" />
-    </ScaledFrame>
-  );
-
-  if (mode === "side" || noBaseline) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <FrameLabel><span>Baseline</span><span className="normal-case tracking-normal">{snap.baseline}</span></FrameLabel>
-          {baselineFrame}
-        </div>
-        <div>
-          <FrameLabel><span>Current</span><span className="normal-case tracking-normal">RUN-2481 · release/3.14</span></FrameLabel>
-          <div className={cn("relative", maxW, snap.device === "mobile" && "mx-auto")}>
-            <ScaledFrame device={snap.device} className={frameCls}>
-              <MockPage scenario={snap.scenario} version="current" />
-            </ScaledFrame>
-            <Regions regions={snap.regions} active={active} onPick={onPick} show={showRegions} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (mode === "slider") {
-    return (
-      <div className={cn("mx-auto", snap.device === "mobile" ? "max-w-[320px]" : "max-w-[820px]")}>
-        <FrameLabel><span>← Baseline</span><span>Current →</span></FrameLabel>
-        <div className="relative">
-          <ScaledFrame device={snap.device} className={frameCls}>
-            <MockPage scenario={snap.scenario} version="current" />
-          </ScaledFrame>
-          <div className="pointer-events-none absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-            <ScaledFrame device={snap.device} className={frameCls}>
-              <MockPage scenario={snap.scenario} version="baseline" />
-            </ScaledFrame>
-          </div>
-          <div className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-ai shadow-[0_0_0_1px_rgb(0_0_0/0.2)]" style={{ left: `${pos}%` }}>
-            <span className="absolute top-1/2 left-1/2 flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ai text-white shadow">
-              <SplitSquareHorizontal className="size-3.5" />
-            </span>
-          </div>
-          <Regions regions={snap.regions} active={active} onPick={onPick} show={showRegions} />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={pos}
-            onChange={(e) => setPos(Number(e.target.value))}
-            className="absolute inset-0 z-[5] h-full w-full cursor-ew-resize opacity-0"
-            aria-label="Compare slider"
-          />
-        </div>
-      </div>
-    );
-  }
-
-  // diff overlay
-  return (
-    <div className={cn("mx-auto", snap.device === "mobile" ? "max-w-[320px]" : "max-w-[820px]")}>
-      <FrameLabel><span>Pixel diff overlay</span><span className="normal-case tracking-normal">{snap.diff}% changed</span></FrameLabel>
-      <div className="relative">
-        <ScaledFrame device={snap.device} className={cn(frameCls, "[&>div]:opacity-30 [&>div]:grayscale")}>
-          <MockPage scenario={snap.scenario} version="current" />
-        </ScaledFrame>
-        {snap.regions.map((r) => (
-          <span
-            key={r.id}
-            className={cn("pointer-events-none absolute", r.kind === "Noise" ? "bg-skip/30" : "bg-[#ff00e6]/45 mix-blend-normal")}
-            style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
-          />
-        ))}
-        <Regions regions={snap.regions} active={active} onPick={onPick} show={showRegions} />
-      </div>
-    </div>
-  );
-}
+const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
+  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", className)}>{children}</span>
+);
 
 export function VisualRegressionView() {
   const router = useRouter();
-  const [list, setList] = React.useState<Snapshot[]>(seed);
-  const [activeId, setActiveId] = React.useState(seed[0].id);
-  const [filter, setFilter] = React.useState<"Review" | "All" | VStatus>("Review");
-  const [q, setQ] = React.useState("");
-  const [mode, setMode] = React.useState("side");
-  const [showRegions, setShowRegions] = React.useState(true);
-  const [activeRegion, setActiveRegion] = React.useState<string | null>("R1");
-  const [threshold, setThreshold] = React.useState("0.1");
-  const [running, setRunning] = React.useState<number | null>(null);
-  const [ignored, setIgnored] = React.useState<Record<string, string[]>>({});
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const { workspace } = useSession();
+  const canEdit = atLeast(workspace?.role, "member");
+  const isAdmin = atLeast(workspace?.role, "admin");
+  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const projectId = project?.id ?? null;
+  const ai = useAiStatus();
 
-  const needsReview = (s: Snapshot) => s.status === "Changed" || s.status === "New";
-  const filtered = list.filter(
-    (s) =>
-      (filter === "All" || (filter === "Review" ? needsReview(s) : s.status === filter)) &&
-      (s.name + s.id + s.browser + s.route).toLowerCase().includes(q.toLowerCase())
-  );
-  const snap = list.find((s) => s.id === activeId) ?? list[0];
-  const visibleRegions = snap.regions.filter((r) => !(ignored[snap.id] ?? []).includes(r.id));
-  const region = visibleRegions.find((r) => r.id === activeRegion) ?? null;
-  const idx = filtered.findIndex((s) => s.id === snap.id);
+  const [tab, setTab] = React.useState<"review" | "site">(params.get("tab") === "site" ? "site" : "review");
+  const [filter, setFilter] = React.useState<SnapshotFilter>("review");
+  const [page, setPage] = React.useState(1);
+  const [rows, setRows] = React.useState<SnapshotItem[] | null>(null);
+  const [meta, setMeta] = React.useState({ total: 0, pending: 0 });
+  const [activeId, setActiveId] = React.useState<string | null>(params.get("snapshot"));
+  const [shot, setShot] = React.useState<SnapshotDetail | null>(null);
+  const [view, setView] = React.useState<View>("side");
+  const [drawing, setDrawing] = React.useState(false);
+  const [busy, setBusy] = React.useState("");
+  const [version, setVersion] = React.useState(0);
 
-  const counts = {
-    total: list.length,
-    review: list.filter(needsReview).length,
-    regressions: list.filter((s) => s.status === "Changed").reduce((a, s) => a + s.regions.filter((r) => r.kind === "Regression").length, 0),
-    noise: list.reduce((a, s) => a + s.regions.filter((r) => r.kind === "Noise").length, 0),
-  };
-
-  const select = (id: string) => {
-    setActiveId(id);
-    const s = list.find((x) => x.id === id);
-    setActiveRegion(s?.regions.find((r) => r.kind !== "Noise")?.id ?? s?.regions[0]?.id ?? null);
-  };
-  const go = (d: 1 | -1) => {
-    if (!filtered.length) return;
-    const n = filtered[(Math.max(idx, 0) + d + filtered.length) % filtered.length];
-    select(n.id);
-  };
-
-  const setStatus = React.useCallback((id: string, status: VStatus) => {
-    setList((xs) => xs.map((s) => (s.id === id ? { ...s, status } : s)));
-  }, []);
-
-  const approve = React.useCallback(() => {
-    if (!needsReview(snap)) return;
-    setStatus(snap.id, "Approved");
-    toast.success(`${snap.id} approved as new baseline`, { description: `${snap.name} · ${snap.browser}`, action: { label: "Undo", onClick: () => setStatus(snap.id, snap.status) } });
-  }, [snap, setStatus]);
-  const reject = React.useCallback(() => {
-    if (!needsReview(snap)) return;
-    setStatus(snap.id, "Rejected");
-    toast.success("Marked as visual bug · VPW-2304 created", { description: "Baseline, current, diff and AI notes attached (simulated)." });
-  }, [snap, setStatus]);
+  React.useEffect(() => setPage(1), [projectId, filter]);
+  React.useEffect(() => {
+    setRows(null);
+    setShot(null);
+  }, [projectId]);
 
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input, textarea, [role=dialog]")) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === "a") approve();
-      else if (k === "r") reject();
-      else if (k === "j") go(1);
-      else if (k === "k") go(-1);
-      else if (k === "1") setMode("side");
-      else if (k === "2") setMode("slider");
-      else if (k === "3") setMode("diff");
+    if (!projectId) return;
+    let stale = false;
+    visualApi
+      .list(projectId, { filter, page, pageSize: PAGE_SIZE })
+      .then((res) => {
+        if (stale) return;
+        setRows(res.data);
+        setMeta({ total: res.meta.total, pending: res.meta.pending });
+        setActiveId((cur) => (cur && res.data.some((r) => r.id === cur) ? cur : (res.data[0]?.id ?? null)));
+      })
+      .catch((e) => !stale && toast.error(errorMessage(e)));
+    return () => {
+      stale = true;
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  }, [projectId, filter, page, version]);
 
-  const runCheck = () => {
-    setRunning(0);
-    let n = 0;
-    const iv = setInterval(() => {
-      n = Math.min(100, n + 9);
-      setRunning(n);
-      if (n >= 100) {
-        clearInterval(iv);
-        setTimeout(() => {
-          setRunning(null);
-          toast.success("Visual check complete · 48 snapshots", { description: "3 changed · 1 new · 5 noise regions auto-ignored by AI" });
-        }, 200);
-      }
-    }, 220);
+  React.useEffect(() => {
+    setDrawing(false);
+    setShot(null);
+    if (!projectId || !activeId) return;
+    let stale = false;
+    visualApi
+      .get(projectId, activeId)
+      .then((s) => !stale && setShot(s))
+      .catch(() => undefined); // the list no longer holds it
+    return () => {
+      stale = true;
+    };
+  }, [projectId, activeId]);
+
+  const run = async (name: string, work: () => Promise<SnapshotDetail>) => {
+    setBusy(name);
+    try {
+      const next = await work();
+      // an ignored area can turn "changed" into "passed" and back
+      const waiting = (s?: SnapshotStatus) => (s === "new" || s === "changed" ? 1 : 0);
+      setMeta((m) => ({ ...m, pending: m.pending + waiting(next.status) - waiting(shot?.status) }));
+      setShot(next);
+      setRows((r) => r?.map((x) => (x.id === next.id ? next : x)) ?? null);
+      return next;
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
   };
+
+  /** After a decision the queue moves on to the next screenshot. */
+  const decide = async (what: "approve" | "reject") => {
+    if (!(await run(what, () => visualApi[what](projectId!, shot!.id)))) return;
+    toast.success(what === "approve" ? t("Approved — this is the new baseline") : t("Rejected — the baseline is unchanged"));
+    if (filter === "review") setVersion((v) => v + 1);
+  };
+
+  const image = (which: "current" | "baseline" | "diff") => visualApi.imageUrl(projectId!, shot!.id, which, which === "diff" ? `${shot!.diffRatio}-${shot!.masks.length}` : "");
+  const reviewable = !!shot && (shot.status === "new" || shot.status === "changed" || shot.status === "rejected");
+  const compare = !!shot && shot.hasBaseline;
+  const shownView: View = !compare ? "side" : view === "diff" && !shot!.hasDiff ? "side" : view;
 
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-1.5 rounded-sm bg-ai-soft px-1.5 py-0.5 text-2xs font-medium text-ai"><Sparkles className="size-3" /> AI workspace</span>}
-        title="Visual Regression AI"
-        description="Pixel-compare every screen against its approved baseline. AI separates real regressions from intended design changes and dynamic-content noise."
+        title={t("Visual Regression")}
+        description={t("Screenshots from your CI runs or taken by Veriqa on your website, compared with the approved ones.")}
         actions={
-          <>
-            <Select value={threshold} onValueChange={setThreshold}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="0">Threshold: exact</SelectItem>
-                <SelectItem value="0.1">Threshold: 0.1%</SelectItem>
-                <SelectItem value="0.5">Threshold: 0.5%</SelectItem>
-                <SelectItem value="1">Threshold: 1%</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="secondary" onClick={() => {
-              const ids = list.filter((s) => s.status === "Changed" && s.regions.every((r) => r.kind !== "Regression")).map((s) => s.id);
-              if (!ids.length) { toast("Nothing to auto-approve", { description: "Every changed snapshot contains a likely regression — review them manually." }); return; }
-              ids.forEach((id) => setStatus(id, "Approved"));
-              toast.success(`Approved ${ids.length} snapshots`);
-            }}>
-              <CheckCheck /> Approve safe changes
-            </Button>
-            <Button onClick={runCheck} disabled={running !== null}>
-              {running !== null ? <Loader2 className="animate-spin" /> : <Play />}
-              {running !== null ? `Capturing… ${running}%` : "Run visual check"}
-            </Button>
-          </>
+          <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project}>
+            <SelectTrigger className="w-[240px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
+            <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+          </Select>
         }
       />
 
-      {running !== null && <Progress value={running} className="mb-4 h-1" indicatorClassName="bg-ai" />}
-
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
-        {[
-          { l: "Snapshots in RUN-2481", v: "48", s: `${list.length} shown · 3 browsers` },
-          { l: "Needs review", v: counts.review, s: "changed or new", tone: counts.review ? "text-flaky" : "text-pass" },
-          { l: "Likely regressions", v: counts.regressions, s: "flagged by AI", tone: counts.regressions ? "text-fail" : undefined },
-          { l: "Noise auto-ignored", v: counts.noise, s: "timestamps, banners, dates" },
-        ].map((k) => (
-          <div key={k.l} className="bg-surface px-4 py-3">
-            <div className="text-xs text-muted-foreground">{k.l}</div>
-            <div className={cn("tabular mt-1 text-xl font-semibold", k.tone)}>{k.v}</div>
-            <div className="text-2xs text-faint">{k.s}</div>
-          </div>
+      <div className="mb-4 inline-flex rounded-lg bg-elevated p-1 text-sm" role="group" aria-label={t("View")}>
+        {([["review", "Review"], ["site", "Monitored website"]] as const).map(([v, l]) => (
+          <button key={v} aria-pressed={tab === v} onClick={() => { setTab(v); if (v === "review") setVersion((n) => n + 1); }} className={cn("rounded-md px-3 py-1.5 font-medium", tab === v ? "bg-surface shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+            {t(l)}{v === "review" && meta.pending > 0 && <span className="ml-1.5 rounded-full bg-flaky/15 px-1.5 text-2xs text-flaky">{meta.pending}</span>}
+          </button>
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        {/* Snapshot list */}
-        <aside className="h-fit overflow-hidden rounded-lg border border-border bg-surface lg:sticky lg:top-4">
-          <div className="space-y-2 border-b border-border p-3">
-            <SearchInput value={q} onChange={setQ} placeholder="Search screens…" />
-            <div className="flex flex-wrap gap-1">
-              {(["Review", "All", "Changed", "New", "Passed", "Approved", "Rejected"] as const).map((f) => (
-                <button key={f} onClick={() => setFilter(f)} className={cn("rounded-sm px-1.5 py-0.5 text-2xs transition", filter === f ? "bg-foreground text-background" : "text-muted-foreground hover:bg-hover hover:text-foreground")}>
-                  {f === "Review" ? `To review ${counts.review}` : f}
-                </button>
-              ))}
+      {tab === "site" && projectId ? (
+        <SitePanel projectId={projectId} canEdit={canEdit} isAdmin={isAdmin} onReview={() => { setTab("review"); setFilter("review"); setVersion((n) => n + 1); }} />
+      ) : !projectsLoading && !projects.length ? (
+        <EmptyState icon={<ImageIcon />} title={t("Create a project first")} description={t("Screenshots belong to a project.")} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+          <section className="self-start rounded-xl border border-border bg-surface">
+            <div className="flex items-center gap-2 border-b border-border p-2">
+              <Select value={filter} onValueChange={(v) => { setFilter(v as SnapshotFilter); setActiveId(null); }}>
+                <SelectTrigger className="h-9 flex-1" aria-label={t("Status")}><SelectValue /></SelectTrigger>
+                <SelectContent>{FILTERS.map(([v, l]) => <SelectItem key={v} value={v}>{t(l)}</SelectItem>)}</SelectContent>
+              </Select>
+              {meta.pending > 0 && <Pill className="border-flaky/40 text-flaky">{meta.pending}</Pill>}
             </div>
-          </div>
-          <div className="max-h-[62vh] overflow-y-auto">
-            {filtered.length === 0 ? (
-              <EmptyState icon={<CheckCheck />} title="All caught up" description="No snapshots match this filter." className="py-10" />
-            ) : (
-              filtered.map((s) => (
-                <button key={s.id} onClick={() => select(s.id)} className={cn("flex w-full gap-3 border-b border-border px-3 py-2.5 text-left transition last:border-0", snap.id === s.id ? "bg-hover" : "hover:bg-hover/50")}>
-                  <div className={cn("relative shrink-0 self-start overflow-hidden rounded-[3px] border border-border-strong", s.device === "mobile" ? "w-7" : "w-12")}>
-                    <ScaledFrame device={s.device}><MockPage scenario={s.scenario} version="current" /></ScaledFrame>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium">{s.name}</span>
+            <div className="max-h-[60vh] overflow-y-auto p-1.5">
+              {rows === null ? (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
+              ) : !rows.length ? (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{filter === "review" ? t("Nothing to review.") : t("No screenshots here.")}</p>
+              ) : (
+                rows.map((r) => (
+                  <button key={r.id} onClick={() => setActiveId(r.id)} aria-current={r.id === activeId} className={cn("mb-0.5 w-full rounded-md px-2 py-2 text-left", r.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60")}>
+                    <div className="truncate text-sm font-medium">{r.name}</div>
+                    <div className="truncate text-2xs text-faint">{r.browser} · {r.viewport}px · {r.runId ? t("Run #{n}", { n: r.runNumber ?? "" }) : t("Website check")} · {timeAgo(r.createdAt)}</div>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <Pill className={STATUS[r.status].cls}>{t(STATUS[r.status].label)}</Pill>
+                      {r.status !== "new" && r.diffRatio > 0 && <span className="text-2xs text-faint">{(r.diffRatio * 100).toFixed(2)}%</span>}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted-foreground">
-                      {s.device === "mobile" ? <Smartphone className="size-3" /> : <Monitor className="size-3" />}
-                      {s.browser}
-                      <span className="text-faint">·</span>
-                      <span className="tabular">{s.diff}%</span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <StatusDot s={s.status} />
-                      {s.regions.some((r) => r.kind === "Regression") && needsReview(s) && (
-                        <span className="inline-flex items-center gap-0.5 text-2xs text-fail"><Bug className="size-3" /> AI flagged</span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </aside>
-
-        {/* Workspace */}
-        <div className="min-w-0 space-y-4">
-          <section className="rounded-lg border border-border bg-surface">
-            <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-muted-foreground">{snap.id}</span>
-                  <h2 className="text-sm font-semibold">{snap.name}</h2>
-                  <StatusDot s={snap.status} />
-                </div>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="font-mono">{snap.route}</span>
-                  <span className="text-faint">·</span>{snap.browser}
-                  <span className="text-faint">·</span>{snap.viewport}
-                  <span className="text-faint">·</span><span className="tabular">{snap.diff}% pixels changed</span>
-                </div>
-              </div>
-              <Tabs value={mode} onValueChange={setMode}>
-                <TabsList variant="segmented">
-                  <TabsTrigger value="side"><Columns2 /> Side by side</TabsTrigger>
-                  <TabsTrigger value="slider" disabled={snap.status === "New"}><SplitSquareHorizontal /> Slider</TabsTrigger>
-                  <TabsTrigger value="diff" disabled={snap.status === "New"}><Layers /> Diff</TabsTrigger>
-                </TabsList>
-              </Tabs>
-              <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                Regions <Switch checked={showRegions} onCheckedChange={setShowRegions} />
-              </label>
-            </header>
-
-            <div className="bg-[radial-gradient(var(--border)_1px,transparent_1px)] p-5 [background-size:16px_16px]">
-              <Viewer key={snap.id + mode} snap={{ ...snap, regions: visibleRegions }} mode={mode} showRegions={showRegions} active={activeRegion} onPick={setActiveRegion} />
+                  </button>
+                ))
+              )}
             </div>
-
-            <footer className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
-              <div className="flex items-center gap-1">
-                <Tooltip content="Previous" shortcut="K"><Button size="icon-sm" variant="ghost" onClick={() => go(-1)} aria-label="Previous snapshot"><ChevronLeft /></Button></Tooltip>
-                <span className="tabular text-xs text-muted-foreground">{idx >= 0 ? idx + 1 : "–"} / {filtered.length}</span>
-                <Tooltip content="Next" shortcut="J"><Button size="icon-sm" variant="ghost" onClick={() => go(1)} aria-label="Next snapshot"><ChevronRight /></Button></Tooltip>
-              </div>
-              <span className="hidden items-center gap-1 text-2xs text-faint md:flex"><Kbd>1</Kbd><Kbd>2</Kbd><Kbd>3</Kbd> views</span>
-              <div className="ml-auto flex gap-2">
-                <Button variant="secondary" disabled={!needsReview(snap)} onClick={reject} className="hover:text-fail">
-                  <Bug /> Reject &amp; report bug <Kbd className="ml-1">R</Kbd>
-                </Button>
-                <Button disabled={!needsReview(snap)} onClick={approve}>
-                  <Check /> {snap.status === "New" ? "Approve as baseline" : "Accept as new baseline"} <Kbd className="ml-1 border-white/20 bg-black/10 text-current">A</Kbd>
-                </Button>
-              </div>
-            </footer>
+            <PaginationBar page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />
           </section>
 
-          <div className="grid gap-4 2xl:grid-cols-[1.2fr_1fr]">
-            {/* AI analysis */}
-            <section className="ai-dashed rounded-lg p-4">
-              <div className="mb-2 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-ai">
-                <Sparkles className="size-3.5" /> AI visual analysis
-              </div>
-              <p className="mb-3 text-sm">{snap.verdict}</p>
-              {visibleRegions.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No diff regions to classify.</p>
+          <section className="min-w-0">
+            {!shot ? (
+              rows?.length ? (
+                <p className="py-16 text-center text-sm text-muted-foreground">{t("Loading…")}</p>
               ) : (
-                <div className="space-y-2">
-                  {visibleRegions.map((r) => (
-                    <button
-                      key={r.id}
-                      onClick={() => setActiveRegion(r.id)}
-                      className={cn("block w-full rounded-md border bg-surface/70 p-3 text-left transition", activeRegion === r.id ? "border-ai-border ring-1 ring-ai/40" : "border-transparent hover:border-ai-border/60")}
-                    >
-                      <div className="flex items-start gap-2">
-                        <span className="mt-px rounded-[3px] bg-elevated px-1 font-mono text-2xs text-muted-foreground">{r.id}</span>
-                        <span className="flex-1 text-sm font-medium">{r.title}</span>
-                        <span className={cn("inline-flex h-5 shrink-0 items-center rounded-sm border px-1.5 text-2xs font-medium", kindStyle[r.kind].badge)}>{kindStyle[r.kind].label}</span>
-                      </div>
-                      {activeRegion === r.id && <p className="mt-1.5 pl-7 text-xs leading-5 text-muted-foreground">{r.reasoning}</p>}
-                      <div className="mt-1.5 flex items-center gap-2 pl-7 text-2xs text-ai">
-                        <span className="h-1 w-16 overflow-hidden rounded-full bg-ai/15"><span className="block h-full rounded-full bg-ai" style={{ width: `${r.confidence}%` }} /></span>
-                        {r.confidence}% confidence
-                      </div>
-                    </button>
-                  ))}
+                <div className="rounded-xl border border-border bg-surface p-5 text-sm">
+                  <h3 className="font-semibold">{t("Send screenshots from your tests")}</h3>
+                  <p className="mt-1 text-muted-foreground">{t("With the Veriqa reporter configured, attach a screenshot like this. The first one becomes the baseline once you approve it.")}</p>
+                  <pre className="mt-3 overflow-x-auto rounded-lg border border-border bg-code p-3 font-mono text-xs">{VISUAL_SNIPPET}</pre>
+                  <Button size="xs" variant="secondary" className="mt-2" onClick={() => void navigator.clipboard?.writeText(VISUAL_SNIPPET).then(() => toast.success(t("Code copied")))}>
+                    <Copy /> {t("Copy")}
+                  </Button>
                 </div>
-              )}
-            </section>
+              )
+            ) : (
+              <div className="grid gap-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
+                  <div className="min-w-60 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="truncate font-semibold">{shot.name}</h2>
+                      <Pill className={STATUS[shot.status].cls}>{t(STATUS[shot.status].label)}</Pill>
+                    </div>
+                    <p className="text-2xs text-faint">
+                      {shot.browser} · {shot.viewport}px ·{" "}
+                      {shot.runId ? (
+                        <Link className="text-primary hover:underline" href={`/executions/${shot.runId}?project=${shot.projectId}`}>{t("Run #{n}", { n: shot.runNumber ?? "" })}</Link>
+                      ) : (
+                        t("Website check")
+                      )}
+                      {shot.testTitle && ` · ${shot.testTitle}`}
+                    </p>
+                  </div>
+                  {compare && (
+                    <div className="flex rounded-lg bg-elevated p-1 text-xs" role="group" aria-label={t("View")}>
+                      {([["side", "Side by side"], ["overlay", "Overlay"], ["diff", "Diff"]] as const).map(([v, l]) => (
+                        <button key={v} aria-pressed={shownView === v} disabled={v === "diff" && !shot.hasDiff} onClick={() => setView(v)} className={cn("rounded-md px-2.5 py-1 font-medium disabled:opacity-40", shownView === v ? "bg-surface shadow-sm" : "text-muted-foreground")}>
+                          {t(l)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {canEdit && (
+                    <>
+                      {compare && (
+                        <Button size="xs" variant={drawing ? "default" : "secondary"} aria-pressed={drawing} onClick={() => { setDrawing((d) => !d); setView("side"); }}>
+                          <EyeOff /> {drawing ? t("Drag over the area") : t("Ignore an area")}
+                        </Button>
+                      )}
+                      {shot.regions.length > 0 && (
+                        <Button size="xs" variant="ai" disabled={!ai.ready || !!busy} onClick={() => void run("ai", () => visualApi.analyze(projectId!, shot.id))}>
+                          {busy === "ai" ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("Explain with AI")}
+                        </Button>
+                      )}
+                      {reviewable && (
+                        <>
+                          {shot.status !== "rejected" && shot.status !== "new" && (
+                            <Button size="xs" variant="secondary" disabled={!!busy} onClick={() => void decide("reject")}><X /> {t("Reject")}</Button>
+                          )}
+                          <Button size="xs" disabled={!!busy} onClick={() => void decide("approve")}>
+                            {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {shot.status === "new" ? t("Approve as baseline") : t("Approve")}
+                          </Button>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
 
-            {/* Evidence + region actions */}
-            <section className="rounded-lg border border-border-strong bg-surface p-4">
-              <div className="mb-2 flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider">
-                <BadgeCheck className="size-3.5" /> Measured evidence {region && <span className="font-mono normal-case tracking-normal text-muted-foreground">· {region.id}</span>}
-              </div>
-              {region ? (
-                <>
-                  <ul className="space-y-1.5">
-                    {region.evidence.map((e) => (
-                      <li key={e} className="flex items-start gap-2 rounded-md border border-border px-2.5 py-1.5 font-mono text-[12px]">
-                        <Check className="mt-0.5 size-3 shrink-0 text-pass" /> {e}
+                {shot.verdict && (
+                  <div className="ai-dashed flex items-start gap-2 rounded-lg p-3 text-sm">
+                    <Sparkles className="mt-0.5 size-4 shrink-0 text-ai" /> {shot.verdict}
+                  </div>
+                )}
+
+                {shownView === "overlay" ? (
+                  <OverlayCompare before={image("baseline")} after={image("current")} />
+                ) : shownView === "diff" ? (
+                  <SnapshotCanvas src={image("diff")} alt={t("Differences")} regions={shot.regions} />
+                ) : (
+                  <div className={cn("grid items-start gap-3", compare && shot.device === "desktop" ? "xl:grid-cols-2" : compare && "sm:grid-cols-2")}>
+                    {compare && (
+                      <figure className="grid gap-1">
+                        <figcaption className="text-xs font-medium text-muted-foreground">{t("Baseline")}</figcaption>
+                        <SnapshotCanvas src={image("baseline")} alt={t("Baseline")} />
+                      </figure>
+                    )}
+                    <figure className="grid gap-1">
+                      <figcaption className="text-xs font-medium text-muted-foreground">{t("Current")}</figcaption>
+                      <SnapshotCanvas
+                        src={image("current")}
+                        alt={t("Current")}
+                        regions={shot.regions}
+                        masks={shot.masks}
+                        drawing={drawing}
+                        onDraw={(rect) => { setDrawing(false); void run("mask", () => visualApi.addMask(projectId!, shot.id, rect)); }}
+                        onRemoveMask={canEdit ? (id) => void run("mask", () => visualApi.removeMask(projectId!, shot.id, id)) : undefined}
+                      />
+                    </figure>
+                  </div>
+                )}
+
+                {shot.regions.length > 0 && (
+                  <ul className="grid gap-2">
+                    {shot.regions.map((r) => (
+                      <li key={r.code} className="rounded-lg border border-border bg-surface p-3 text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold">{r.code}</span>
+                          {r.kind ? <Pill className={KIND[r.kind].cls}>{t(KIND[r.kind].label)}</Pill> : <span className="text-2xs text-faint">{t("Not classified")}</span>}
+                          <span className="font-medium">{r.title}</span>
+                          <span className="ml-auto text-2xs text-faint">{t("{n} pixels", { n: r.pixels })}{r.confidence !== null && ` · ${Math.round(r.confidence * 100)}%`}</span>
+                        </div>
+                        {r.reasoning && <p className="mt-1 text-xs text-muted-foreground">{t("AI hypothesis")}: {r.reasoning}</p>}
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-3 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border text-center">
-                    <div className="bg-surface p-2"><div className="text-2xs text-faint">Pixels</div><div className="tabular text-sm font-medium">{region.pixels.toLocaleString()}</div></div>
-                    <div className="bg-surface p-2"><div className="text-2xs text-faint">Area</div><div className="tabular text-sm font-medium">{((region.w * region.h) / 100).toFixed(1)}%</div></div>
-                    <div className="bg-surface p-2"><div className="text-2xs text-faint">Bounds</div><div className="tabular font-mono text-xs">{region.x}%,{region.y}%</div></div>
-                  </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Button size="xs" variant="secondary" onClick={() => toast.success(`${region.id} marked intentional`, { description: "AI will learn this pattern for future runs." })}>
-                      <Check /> Mark intentional
-                    </Button>
-                    <Button size="xs" variant="secondary" onClick={() => { setIgnored((m) => ({ ...m, [snap.id]: [...(m[snap.id] ?? []), region.id] })); setActiveRegion(null); toast(`Mask added for ${region.id}`, { description: "This area will be ignored in future comparisons." }); }}>
-                      <EyeOff /> Ignore area (mask)
-                    </Button>
-                    <Button size="xs" variant="ghost" onClick={() => router.push("/failure-analysis")}>
-                      <ScanEye /> Open in Failure Analysis
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-muted-foreground">{visibleRegions.length ? "Select a region on the screenshot to see its measured changes." : "Nothing changed above the threshold."}</p>
-              )}
-            </section>
-          </div>
+                )}
+
+                {shot.status === "rejected" && shot.resultId && (
+                  <ReportBug projectId={shot.projectId} source={{ resultId: shot.resultId }} defaultTitle={`${t("Visual regression")}: ${shot.name}`} />
+                )}
+              </div>
+            )}
+          </section>
         </div>
-      </div>
+      )}
     </PageContainer>
   );
 }

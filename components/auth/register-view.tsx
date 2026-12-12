@@ -2,7 +2,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { authApi, invitationsApi, type InvitationPreview } from "@/lib/api/endpoints";
+import { authApi } from "@/lib/api/auth.api";
+import { type InvitationPreview, invitationsApi } from "@/lib/api/workspaces.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { ROLE_LABEL, useSession } from "@/lib/session";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Divider, Field, PasswordInput, PasswordStrength, SsoButtons, TextInput, emailOk, passwordScore } from "./fields";
+import { t } from "@/lib/i18n";
 
 type Errors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
 
@@ -37,7 +39,7 @@ export function RegisterView() {
         setInvite({ state: "ok", inv });
         setEmail(inv.email);
       })
-      .catch((e) => live && setInvite({ state: "invalid", message: isApiError(e, "VALIDATION_FAILED") ? "This invitation link is invalid." : errorMessage(e) }));
+      .catch((e) => live && setInvite({ state: "invalid", message: isApiError(e, "VALIDATION_FAILED") ? t("This invitation link is invalid.") : errorMessage(e) }));
     return () => {
       live = false;
     };
@@ -59,13 +61,13 @@ export function RegisterView() {
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const e: Errors = {};
-    if (name.trim().length < 2) e.name = "Enter your full name.";
-    if (!emailOk(email)) e.email = "Enter a valid work email.";
-    if (password.length < 8) e.password = "Password must be at least 8 characters.";
-    else if (passwordScore(password) < 3) e.password = "Make the password stronger: meet at least 3 of the rules below.";
-    if (!confirm) e.confirm = "Re-enter your password.";
-    else if (confirm !== password) e.confirm = "Passwords don't match.";
-    if (!terms) e.terms = "Please accept the Terms and Privacy Policy to continue.";
+    if (name.trim().length < 2) e.name = t("Enter your full name.");
+    if (!emailOk(email)) e.email = t("Enter a valid work email.");
+    if (password.length < 8) e.password = t("Password must be at least 8 characters.");
+    else if (passwordScore(password) < 3) e.password = t("Make the password stronger: meet at least 3 of the rules below.");
+    if (!confirm) e.confirm = t("Re-enter your password.");
+    else if (confirm !== password) e.confirm = t("Passwords don't match.");
+    if (!terms) e.terms = t("Please accept the Terms and Privacy Policy to continue.");
     setErrors(e);
     if (Object.keys(e).length) {
       focusFirst(e);
@@ -82,11 +84,11 @@ export function RegisterView() {
         // Invited sign-up: already verified, signed in and a member of the inviting workspace.
         await refresh();
         setWorkspaceId(res.workspaceId);
-        toast.success(`Welcome to ${invited?.workspaceName ?? "Veriqa"}`, { description: invited ? `You joined as ${ROLE_LABEL[invited.role]}.` : undefined });
+        toast.success(t("Welcome to {name}", { name: invited?.workspaceName ?? "Veriqa" }), { description: invited ? t("You joined as {role}.", { role: t(ROLE_LABEL[invited.role]!) }) : undefined });
         router.push("/dashboard");
         return;
       }
-      toast.success("Account created", { description: `We sent a 6-digit code to ${res.email}.` });
+      toast.success(t("Account created"), { description: t("We sent a 6-digit code to {email}.", { email: res.email }) });
       const q = new URLSearchParams({ email: res.email, sent: "1" });
       if (next) q.set("next", next);
       router.push(`/verify-email?${q}`);
@@ -101,7 +103,7 @@ export function RegisterView() {
       if (Object.keys(fe).length) {
         setErrors(fe);
         focusFirst(fe);
-      } else toast.error("Couldn't create your account", { description: errorMessage(err) });
+      } else toast.error(t("Couldn't create your account"), { description: errorMessage(err) });
     } finally {
       setLoading(false);
     }
@@ -123,11 +125,11 @@ export function RegisterView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Invitation unavailable</h1>
+          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{invite.message}</p>
-          <p className="mt-1 text-[13px] text-faint">Ask a workspace admin to send you a new invitation, or create your own workspace.</p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/register">Create your own account</Link></Button>
-          <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">Back to sign in</Link>
+          <p className="mt-1 text-[13px] text-faint">{t("Ask a workspace admin to send you a new invitation, or create your own workspace.")}</p>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/register">{t("Create your own account")}</Link></Button>
+          <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">{t("Back to sign in")}</Link>
         </div>
       </AuthShell>
     );
@@ -137,30 +139,30 @@ export function RegisterView() {
     <AuthShell wide>
       {invited ? (
         <AuthHeader
-          title={`Join ${invited.workspaceName}`}
-          description={<>{invited.invitedBy ?? "A teammate"} invited you as <span className="font-medium text-foreground">{ROLE_LABEL[invited.role]}</span>. Create your account to join. Already have one? <Link href={loginHref} className="font-medium text-primary hover:underline">Sign in</Link></>}
+          title={t("Join {name}", { name: invited.workspaceName })}
+          description={<>{t("{name} invited you as", { name: invited.invitedBy ?? t("A teammate") })} <span className="font-medium text-foreground">{t(ROLE_LABEL[invited.role]!)}</span>. {t("Create your account to join. Already have one?")} <Link href={loginHref} className="font-medium text-primary hover:underline">{t("Sign in")}</Link></>}
         />
       ) : (
         <>
           <SignupSteps current={0} />
           <AuthHeader
-            title="Create your account"
-            description={<>Free for up to 3 members. You&apos;ll name your workspace after verifying your email. Already have an account? <Link href={loginHref} className="font-medium text-primary hover:underline">Sign in</Link></>}
+            title={t("Create your account")}
+            description={<>{t("Free for up to 3 members. You'll name your workspace after verifying your email. Already have an account?")} <Link href={loginHref} className="font-medium text-primary hover:underline">{t("Sign in")}</Link></>}
           />
           <SsoButtons verb="Sign up" />
-          <Divider>or with email</Divider>
+          <Divider>{t("or with email")}</Divider>
         </>
       )}
 
       <form onSubmit={submit} noValidate className="grid gap-4">
-        <Field id="name" label="Full name" error={errors.name}>
+        <Field id="name" label={t("Full name")} error={errors.name}>
           <TextInput id="name" autoComplete="name" placeholder="Nguyễn Minh Anh" value={name} invalid={!!errors.name} onChange={(e) => { setName(e.target.value); clear("name"); }} autoFocus />
         </Field>
         <Field
           id="email"
-          label="Work email"
+          label={t("Work email")}
           error={errors.email}
-          hint={errors.email ? undefined : invited ? "The invitation was sent to this address." : "Use your company email to invite teammates automatically."}
+          hint={errors.email ? undefined : invited ? t("The invitation was sent to this address.") : t("Use your company email to invite teammates automatically.")}
         >
           <TextInput
             id="email"
@@ -172,40 +174,40 @@ export function RegisterView() {
             disabled={!!invited}
             invalid={!!errors.email}
             onChange={(e) => { setEmail(e.target.value); clear("email"); }}
-            onBlur={() => email && !emailOk(email) && setErrors((x) => ({ ...x, email: "Enter a valid work email." }))}
+            onBlur={() => email && !emailOk(email) && setErrors((x) => ({ ...x, email: t("Enter a valid work email.") }))}
           />
         </Field>
         {errors.email?.includes("already exists") && (
           <Link href={loginHref} className="-mt-2 text-[13px] font-medium text-primary hover:underline">Go to sign in →</Link>
         )}
-        <Field id="password" label="Password" error={errors.password}>
+        <Field id="password" label={t("Password")} error={errors.password}>
           <PasswordInput id="password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} />
         </Field>
         <PasswordStrength value={password} />
-        <Field id="confirm" label="Confirm password" error={errors.confirm}>
+        <Field id="confirm" label={t("Confirm password")} error={errors.confirm}>
           <PasswordInput
             id="confirm"
             autoComplete="new-password"
             value={confirm}
             invalid={!!errors.confirm}
             onChange={(e) => { setConfirm(e.target.value); clear("confirm"); }}
-            onBlur={() => confirm && confirm !== password && setErrors((x) => ({ ...x, confirm: "Passwords don't match." }))}
+            onBlur={() => confirm && confirm !== password && setErrors((x) => ({ ...x, confirm: t("Passwords don't match.") }))}
           />
         </Field>
         <div className="grid gap-1.5">
           <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
-            <Checkbox id="terms" aria-label="I agree to the Terms and Privacy Policy" className="mt-0.5" checked={terms} aria-invalid={!!errors.terms || undefined} aria-describedby={errors.terms ? "terms-err" : undefined} onCheckedChange={(v) => { setTerms(!!v); clear("terms"); }} />
+            <Checkbox id="terms" aria-label={t("I agree to the Terms and Privacy Policy")} className="mt-0.5" checked={terms} aria-invalid={!!errors.terms || undefined} aria-describedby={errors.terms ? "terms-err" : undefined} onCheckedChange={(v) => { setTerms(!!v); clear("terms"); }} />
             <span>
-              I agree to the{" "}
+              {t("I agree to the")}{" "}
               {/* New tab keeps the half-filled form. */}
-              <Link href="/terms" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">Terms</Link> and{" "}
-              <Link href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">Privacy Policy</Link>.
+              <Link href="/terms" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">{t("Terms")}</Link> {t("and")}{" "}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">{t("Privacy Policy")}</Link>.
             </span>
           </label>
           {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[13px] text-fail">{errors.terms}</p>}
         </div>
         <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
-          {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? "Joining…" : "Creating account…") : invited ? `Create account & join ${invited.workspaceName}` : "Create account"}
+          {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? t("Joining…") : t("Creating account…")) : invited ? t("Create account & join {name}", { name: invited.workspaceName }) : t("Create account")}
         </Button>
       </form>
     </AuthShell>

@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ExecutionDetail } from "@/components/executions/execution-detail";
-import { executionById, executions } from "@/lib/mock-data";
+import { RunView } from "@/components/executions/run-view";
+import { executionById } from "@/lib/mock-data";
 
-export function generateStaticParams() {
-  return executions.map((e) => ({ id: e.id }));
-}
+export const metadata: Metadata = { title: "Test run" };
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const { id } = await params;
-  return { title: id };
-}
-
+/** Real runs are addressed by id (?project=<projectId>); RUN-xxxx ids still show the CI design mock (phase 3b). */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const exec = executionById(id);
-  if (!exec) notFound();
-  return <ExecutionDetail exec={exec} />;
+  const mock = executionById(id);
+  if (mock) return <ExecutionDetail exec={mock} />;
+  return (
+    <Suspense>
+      <RunView runId={id} />
+    </Suspense>
+  );
 }

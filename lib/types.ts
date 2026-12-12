@@ -1,7 +1,7 @@
 export type Environment = "Production" | "Staging" | "UAT" | "Development";
 export type Priority = "Critical" | "High" | "Medium" | "Low";
 export type TestType = "Functional" | "Regression" | "Smoke" | "API" | "UI" | "E2E" | "Performance" | "Security";
-export type TestResult = "Passed" | "Failed" | "Flaky" | "Skipped" | "Not run";
+export type TestResult = "Passed" | "Failed" | "Flaky" | "Skipped" | "Blocked" | "Retest" | "Not run";
 export type CaseStatus = "Active" | "Draft" | "In Review" | "Deprecated";
 export type RunStatus = "Passed" | "Failed" | "Running" | "Cancelled" | "Queued";
 export type AnalysisStatus = "Analyzed" | "Analyzing" | "Pending" | "Failed";
