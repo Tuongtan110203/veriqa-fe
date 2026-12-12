@@ -50,6 +50,7 @@ import { cn } from "@/lib/utils";
 import { fmtSize, FormatIcon, UploadDialog } from "./upload-dialog";
 import { NotionImportDialog, NotionMark } from "./notion-import-dialog";
 import { NotionSyncDialog } from "./notion-sync-dialog";
+import { t } from "@/lib/i18n";
 
 const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
   pending: "Pending",
@@ -84,7 +85,7 @@ export function RequirementsView() {
       setUploadOpen(true);
       router.replace("/requirements");
     } else if (params.get("notion") === "connected") {
-      toast.success("Notion workspace connected");
+      toast.success(t("Notion workspace connected"));
       setNotionOpen(true);
       router.replace("/requirements");
     } else if (params.get("notion_error")) {
@@ -183,9 +184,9 @@ export function RequirementsView() {
   if (!projectsLoading && projects.length === 0) {
     return (
       <PageContainer>
-        <PageHeader title="Requirements" description="Source documents that AI turns into acceptance criteria, risks and traceable test coverage." />
+        <PageHeader title={t("Requirements")} description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")} />
         <div className="rounded-xl border border-dashed border-border-strong">
-          <EmptyState icon={<FolderKanban />} title="Create a project first" description="Requirements belong to a project." action={<Button onClick={() => router.push("/projects?new=1")}>Create project</Button>} />
+          <EmptyState icon={<FolderKanban />} title={t("Create a project first")} description={t("Requirements belong to a project.")} action={<Button onClick={() => router.push("/projects?new=1")}>{t("Create project")}</Button>} />
         </div>
       </PageContainer>
     );
@@ -194,13 +195,13 @@ export function RequirementsView() {
   return (
     <PageContainer wide>
       <PageHeader
-        title="Requirements"
-        description="Source documents that AI turns into acceptance criteria, risks and traceable test coverage."
+        title={t("Requirements")}
+        description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")}
         actions={
           <>
             <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setSelectedId(null); }} disabled={!project}>
-              <SelectTrigger className="w-[240px]" aria-label="Project">
-                <SelectValue placeholder="Loading projects…" />
+              <SelectTrigger className="w-[240px]" aria-label={t("Project")}>
+                <SelectValue placeholder={t("Loading projects…")} />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((p) => (
@@ -217,10 +218,10 @@ export function RequirementsView() {
             {canEdit && (
               <>
                 <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>
-                  <NotionMark /> Import from Notion
+                  <NotionMark />{" "}{t("Import from Notion")}
                 </Button>
                 <Button onClick={() => setUploadOpen(true)} disabled={!project}>
-                  <Upload /> Upload document
+                  <Upload />{" "}{t("Upload document")}
                 </Button>
               </>
             )}
@@ -232,18 +233,18 @@ export function RequirementsView() {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
           <Sparkles className="size-4 shrink-0 text-ai" />
           <span className="min-w-0 flex-1">
-            <span className="font-medium">AI is coming soon.</span>{" "}
-            <span className="text-muted-foreground">You can upload documents now — we’ll analyze them as soon as AI is switched on.</span>
+            <span className="font-medium">{t("AI is coming soon.")}</span>{" "}
+            <span className="text-muted-foreground">{t("You can upload documents now — we’ll analyze them as soon as AI is switched on.")}</span>
           </span>
         </div>
       )}
 
       <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
         {[
-          { l: "Documents", v: counts.total, s: `${counts.analyzed} analyzed` },
-          { l: "Avg. coverage", v: `${counts.coverage}%`, s: "of analyzed criteria" },
-          { l: "Coverage gaps", v: counts.gaps, s: "criteria without tests", warn: counts.gaps > 0 },
-          { l: "Linked test cases", v: counts.linked, s: "across all documents" },
+          { l: t("Documents"), v: counts.total, s: t("{n} analyzed", { n: counts.analyzed }) },
+          { l: t("Avg. coverage"), v: `${counts.coverage}%`, s: t("of analyzed criteria") },
+          { l: t("Coverage gaps"), v: counts.gaps, s: t("criteria without tests"), warn: counts.gaps > 0 },
+          { l: t("Linked test cases"), v: counts.linked, s: t("across all documents") },
         ].map((k) => (
           <div key={k.l} className="bg-surface px-4 py-3">
             <div className="text-xs text-muted-foreground">{k.l}</div>
@@ -265,7 +266,7 @@ export function RequirementsView() {
         {/* List */}
         <section className="flex min-h-[560px] flex-col rounded-xl border border-border bg-surface">
           <div className="space-y-2 border-b border-border p-3">
-            <SearchInput value={q} onChange={setQ} placeholder="Search documents…" />
+            <SearchInput value={q} onChange={setQ} placeholder={t("Search documents…")} />
             <div className="flex flex-wrap gap-1">
               {FILTERS.map((f) => (
                 <button
@@ -288,7 +289,7 @@ export function RequirementsView() {
                 icon={<FileSearch />}
                 title={list.length ? "No documents match" : "No requirements yet"}
                 description={list.length ? "Adjust the filter or search." : "Upload a PDF, DOCX, TXT or Markdown document to start."}
-                action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload /> Upload</Button> : undefined}
+                action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload />{" "}{t("Upload")}</Button> : undefined}
               />
             ) : (
               filtered.map((r) => (
@@ -321,7 +322,7 @@ export function RequirementsView() {
                         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
                           <div className="h-full rounded-full bg-primary" style={{ width: `${coverage(r)}%` }} />
                         </div>
-                        <span className="tabular text-2xs text-muted-foreground">{coverage(r)}% covered</span>
+                        <span className="tabular text-2xs text-muted-foreground">{coverage(r)}{t("% covered")}</span>
                       </div>
                     )}
                   </div>
@@ -348,7 +349,7 @@ export function RequirementsView() {
           />
         ) : (
           <div className="rounded-xl border border-dashed border-border-strong">
-            <EmptyState icon={<FileText />} title={list && !list.length ? "Nothing to show yet" : "Select a document"} description="Pick a requirement from the list to see its analysis." />
+            <EmptyState icon={<FileText />} title={list && !list.length ? "Nothing to show yet" : "Select a document"} description={t("Pick a requirement from the list to see its analysis.")} />
           </div>
         )}
       </ResizableSplit>
@@ -395,14 +396,14 @@ export function RequirementsView() {
       <Dialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
         <DialogContent className="max-w-[440px]">
           <DialogHeader>
-            <DialogTitle>Delete {confirmDelete?.code}?</DialogTitle>
+            <DialogTitle>{t("Delete")}{" "}{confirmDelete?.code}?</DialogTitle>
             <DialogDescription>
-              “{confirmDelete?.title}”, its acceptance criteria and AI generations are deleted. Test cases created from it are kept, without the link. This can’t be undone.
+              “{confirmDelete?.title}{t("”, its acceptance criteria and AI generations are deleted. Test cases created from it are kept, without the link. This can’t be undone.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => confirmDelete && remove(confirmDelete)}><Trash2 /> Delete</Button>
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>{t("Cancel")}</Button>
+            <Button variant="destructive" onClick={() => confirmDelete && remove(confirmDelete)}><Trash2 />{" "}{t("Delete")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -456,7 +457,7 @@ function RequirementDetail({
   const unlink = async (caseId: string) => {
     try {
       await onChanged(await requirementsApi.unlinkCase(projectId, r.id, caseId));
-      toast.success("Test case unlinked");
+      toast.success(t("Test case unlinked"));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -500,13 +501,13 @@ function RequirementDetail({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-primary hover:underline"
                   >
-                    Open in Notion <ExternalLink className="size-3" />
+                    {t("Open in Notion")}{" "}<ExternalLink className="size-3" />
                   </a>
                 )}
                 {r.lastSyncedAt && (
                   <>
                     <span className="text-faint">·</span>
-                    <span>Synced {timeAgo(r.lastSyncedAt)}</span>
+                    <span>{t("Synced")}{" "}{timeAgo(r.lastSyncedAt)}</span>
                   </>
                 )}
               </>
@@ -524,24 +525,24 @@ function RequirementDetail({
           {r.source === "notion" && canEdit && (
             <Button variant="secondary" size="sm" onClick={() => setSyncOpen(true)} disabled={r.status === "analyzing"}>
               <RefreshCw className="size-3.5" />
-              Sync Notion
+              {t("Sync Notion")}
             </Button>
           )}
           {r.status === "analyzed" && canEdit && (
             <Button variant="ai" size="sm" onClick={generate} disabled={!aiReady}>
-              <Sparkles /> Generate tests
+              <Sparkles />{" "}{t("Generate tests")}
             </Button>
           )}
           {canEdit && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="More actions"><MoreHorizontal /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label={t("More actions")}><MoreHorizontal /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={r.status === "analyzing" || !aiReady} onSelect={onAnalyze}><RefreshCw /> Re-analyze</DropdownMenuItem>
-                <DropdownMenuItem disabled={!r.criteria.length} onSelect={exportMatrix}><Download /> Export traceability (CSV)</DropdownMenuItem>
+                <DropdownMenuItem disabled={r.status === "analyzing" || !aiReady} onSelect={onAnalyze}><RefreshCw />{" "}{t("Re-analyze")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!r.criteria.length} onSelect={exportMatrix}><Download />{" "}{t("Export traceability (CSV)")}</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 /> Delete</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />{" "}{t("Delete")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -556,8 +557,8 @@ function RequirementDetail({
               <Sparkles className="size-5" />
             </span>
           </div>
-          <h3 className="text-sm font-medium">Analyzing document…</h3>
-          <p className="mt-1 max-w-sm text-xs text-muted-foreground">Extracting acceptance criteria and detecting risks. This usually takes under a minute.</p>
+          <h3 className="text-sm font-medium">{t("Analyzing document…")}</h3>
+          <p className="mt-1 max-w-sm text-xs text-muted-foreground">{t("Extracting acceptance criteria and detecting risks. This usually takes under a minute.")}</p>
           <div className="mt-6 grid w-full max-w-md gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)}</div>
         </div>
       )}
@@ -566,9 +567,9 @@ function RequirementDetail({
         <EmptyState
           className="flex-1"
           icon={<Circle />}
-          title="Not analyzed yet"
+          title={t("Not analyzed yet")}
           description={r.error ?? "Run AI analysis to extract acceptance criteria, detect risks and map coverage."}
-          action={canEdit ? <Button variant="ai" onClick={onAnalyze} disabled={!aiReady}><Sparkles /> Analyze with AI</Button> : undefined}
+          action={canEdit ? <Button variant="ai" onClick={onAnalyze} disabled={!aiReady}><Sparkles />{" "}{t("Analyze with AI")}</Button> : undefined}
         />
       )}
 
@@ -577,11 +578,11 @@ function RequirementDetail({
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-fail/10 text-fail">
             <XCircle className="size-5" />
           </div>
-          <h3 className="text-sm font-medium">We couldn&apos;t analyze this document</h3>
+          <h3 className="text-sm font-medium">{t("We couldn't analyze this document")}</h3>
           <p className="mt-1 max-w-md text-xs text-muted-foreground">{r.error}</p>
           {canEdit && (
             <div className="mt-4 flex gap-2">
-              <Button variant="secondary" onClick={onAnalyze} disabled={!aiReady}><RefreshCw /> Retry analysis</Button>
+              <Button variant="secondary" onClick={onAnalyze} disabled={!aiReady}><RefreshCw />{" "}{t("Retry analysis")}</Button>
             </div>
           )}
         </div>
@@ -591,35 +592,35 @@ function RequirementDetail({
         <Tabs defaultValue="overview" className="flex flex-1 flex-col">
           <div className="px-5">
             <TabsList>
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="criteria">Acceptance criteria <span className="text-faint">{r.criteria.length}</span></TabsTrigger>
-              <TabsTrigger value="trace">Traceability <span className="text-faint">{r.linkedCases.length}</span></TabsTrigger>
-              <TabsTrigger value="source">Source</TabsTrigger>
+              <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
+              <TabsTrigger value="criteria">{t("Acceptance criteria")}{" "}<span className="text-faint">{r.criteria.length}</span></TabsTrigger>
+              <TabsTrigger value="trace">{t("Traceability")}{" "}<span className="text-faint">{r.linkedCases.length}</span></TabsTrigger>
+              <TabsTrigger value="source">{t("Source")}</TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent value="overview" className="space-y-5 p-5">
             <div className="ai-dashed rounded-lg p-4">
               <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ai">
-                <Sparkles className="size-3.5" /> AI summary
+                <Sparkles className="size-3.5" />{" "}{t("AI summary")}
               </div>
               <p className="text-sm leading-6">{r.summary}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-border p-3">
-                <div className="text-xs text-muted-foreground">Coverage</div>
+                <div className="text-xs text-muted-foreground">{t("Coverage")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">{pct}%</div>
                 <Progress value={pct} className="mt-2 h-1.5" />
               </div>
               <div className="rounded-lg border border-border p-3">
-                <div className="text-xs text-muted-foreground">Acceptance criteria</div>
+                <div className="text-xs text-muted-foreground">{t("Acceptance criteria")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">
                   {r.coveredCount}
-                  <span className="text-sm text-faint"> / {r.criteriaCount} covered</span>
+                  <span className="text-sm text-faint"> / {r.criteriaCount}{" "}{t("covered")}</span>
                 </div>
               </div>
               <div className="rounded-lg border border-border p-3">
-                <div className="text-xs text-muted-foreground">Linked test cases</div>
+                <div className="text-xs text-muted-foreground">{t("Linked test cases")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">{r.linkedCases.length}</div>
               </div>
             </div>
@@ -628,7 +629,7 @@ function RequirementDetail({
               return (
                 <div>
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-xs font-medium text-muted-foreground">Risks & ambiguities detected</h4>
+                    <h4 className="text-xs font-medium text-muted-foreground">{t("Risks & ambiguities detected")}</h4>
                     {canEdit && unaddedRisks.length > 1 && (
                       <Button
                         type="button"
@@ -642,7 +643,7 @@ function RequirementDetail({
                         ) : (
                           <Plus className="size-3" />
                         )}
-                        Add all ({unaddedRisks.length}) to AC
+                        {t("Add all (")}{unaddedRisks.length}{t(") to AC")}
                       </Button>
                     )}
                   </div>
@@ -670,7 +671,7 @@ function RequirementDetail({
                               onClick={() => void promoteRisksToAc([x], x)}
                             >
                               {busy ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
-                              Add to AC
+                              {t("Add to AC")}
                             </Button>
                           ) : null}
                         </div>
@@ -689,28 +690,28 @@ function RequirementDetail({
                   <span className="mt-0.5 font-mono text-xs text-faint">{c.code}</span>
                   <p className="flex-1 text-sm">{c.text}</p>
                   {c.covered ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3.5" /> Covered</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3.5" />{" "}{t("Covered")}</span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-flaky"><AlertTriangle className="size-3.5" /> No tests</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-flaky"><AlertTriangle className="size-3.5" />{" "}{t("No tests")}</span>
                   )}
                 </div>
               ))}
-              {r.criteria.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No acceptance criteria were found in this document.</p>}
+              {r.criteria.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("No acceptance criteria were found in this document.")}</p>}
             </div>
           </TabsContent>
 
           <TabsContent value="trace" className="overflow-x-auto p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Each mark shows the linked test’s latest result. Criteria without tests are labelled “No tests”.</p>
-              {canEdit && <Button size="sm" variant="secondary" onClick={() => setLinkOpen(true)}><Link2 /> Link test case</Button>}
+              <p className="text-xs text-muted-foreground">{t("Each mark shows the linked test’s latest result. Criteria without tests are labelled “No tests”.")}</p>
+              {canEdit && <Button size="sm" variant="secondary" onClick={() => setLinkOpen(true)}><Link2 />{" "}{t("Link test case")}</Button>}
             </div>
             {r.linkedCases.length === 0 ? (
-              <EmptyState icon={<Link2 />} title="No linked test cases" description="Generate tests with AI or link existing ones to build the traceability matrix." />
+              <EmptyState icon={<Link2 />} title={t("No linked test cases")} description={t("Generate tests with AI or link existing ones to build the traceability matrix.")} />
             ) : (
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
-                    <th className="h-10 border-b border-border pr-3 text-left text-xs font-medium text-muted-foreground">Criteria</th>
+                    <th className="h-10 border-b border-border pr-3 text-left text-xs font-medium text-muted-foreground">{t("Criteria")}</th>
                     {r.linkedCases.map((t) => (
                       <th key={t.id} className="h-10 border-b border-border px-2 text-center">
                         <Tooltip content={t.title}>
@@ -726,7 +727,7 @@ function RequirementDetail({
                       <td className="max-w-[320px] border-b border-border py-2.5 pr-3">
                         <span className="mr-2 font-mono text-xs text-faint">{c.code}</span>
                         <span className="text-sm">{c.text}</span>
-                        {!c.covered && <span className="ml-1.5 inline-flex rounded-full bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">No tests</span>}
+                        {!c.covered && <span className="ml-1.5 inline-flex rounded-full bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">{t("No tests")}</span>}
                       </td>
                       {r.linkedCases.map((t) => (
                         <td key={t.id} className="border-b border-border px-2 text-center">
@@ -765,7 +766,7 @@ function RequirementDetail({
           <TabsContent value="source" className="p-5">
             <div className="mx-auto max-w-3xl rounded-lg border border-border bg-background p-6">
               <div className="mb-3 border-b border-border pb-3">
-                <div className="text-2xs text-faint">Extracted text · {r.fileName ?? r.notionPath ?? "Notion"}</div>
+                <div className="text-2xs text-faint">{t("Extracted text ·")}{" "}{r.fileName ?? r.notionPath ?? "Notion"}</div>
                 <div className="text-base font-semibold">{r.title}</div>
               </div>
               <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words font-sans text-[13px] leading-6">{r.contentText}</pre>
@@ -793,7 +794,7 @@ function RequirementDetail({
           onLinked={async (next) => {
             await onChanged(next);
             setLinkOpen(false);
-            toast.success("Test case linked");
+            toast.success(t("Test case linked"));
           }}
         />
       )}
@@ -846,16 +847,16 @@ function LinkCaseDialog({
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Link a test case to {r.code}</DialogTitle>
-          <DialogDescription>Choose an existing test case and the acceptance criteria it covers.</DialogDescription>
+          <DialogTitle>{t("Link a test case to")}{" "}{r.code}</DialogTitle>
+          <DialogDescription>{t("Choose an existing test case and the acceptance criteria it covers.")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 p-6 pt-3">
-          <SearchInput value={q} onChange={setQ} placeholder="Search test cases by title or ID…" />
+          <SearchInput value={q} onChange={setQ} placeholder={t("Search test cases by title or ID…")} />
           <div className="max-h-56 overflow-y-auto rounded-lg border border-border">
             {!results ? (
               <div className="flex items-center justify-center py-8 text-muted-foreground"><Loader2 className="size-4 animate-spin" /></div>
             ) : results.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">No test cases found.</p>
+              <p className="py-8 text-center text-sm text-muted-foreground">{t("No test cases found.")}</p>
             ) : (
               results.map((t) => {
                 const linked = r.linkedCases.some((x) => x.id === t.id);
@@ -878,7 +879,7 @@ function LinkCaseDialog({
           </div>
           {caseId && r.criteria.length > 0 && (
             <fieldset className="grid gap-1.5">
-              <legend className="mb-1 text-[13px] font-medium">Covers</legend>
+              <legend className="mb-1 text-[13px] font-medium">{t("Covers")}</legend>
               {r.criteria.map((c) => (
                 <label key={c.id} className="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1 text-sm hover:bg-hover">
                   <Checkbox
@@ -893,8 +894,8 @@ function LinkCaseDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button onClick={submit} disabled={!caseId || saving}>{saving ? <Loader2 className="animate-spin" /> : <Link2 />} Link test case</Button>
+          <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
+          <Button onClick={submit} disabled={!caseId || saving}>{saving ? <Loader2 className="animate-spin" /> : <Link2 />}{" "}{t("Link test case")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

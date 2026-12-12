@@ -12,6 +12,7 @@ import { type ApiPriority, type ApiSuite, type ApiTestCaseDetail, type ApiTestTy
 import { PRIORITIES, PRIORITY_LABEL, TYPE_LABEL, TYPES } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { TagSelectDropdown } from "./tag-select-dropdown";
+import { t } from "@/lib/i18n";
 
 const NO_SUITE = "__none";
 const blankStep = () => ({ action: "", data: "", expected: "" });
@@ -92,7 +93,7 @@ export function CreateCaseDialog({
       } else if (isApiError(e, "SUITE_NOT_FOUND")) {
         setErrors({ suite: "That suite was deleted. Pick another one." });
       } else {
-        toast.error("Couldn't create the test case", { description: errorMessage(e) });
+        toast.error(t("Couldn't create the test case"), { description: errorMessage(e) });
       }
     } finally {
       setSaving(false);
@@ -104,24 +105,24 @@ export function CreateCaseDialog({
       <DialogContent className="max-w-[680px]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
-            <DialogTitle>Create test case</DialogTitle>
+            <DialogTitle>{t("Create test case")}</DialogTitle>
             <DialogDescription>
-              Added to <span className="text-foreground">{project.name}</span> as <span className="font-mono text-foreground">{project.key}-…</span> in Draft status.
+              {t("Added to")}{" "}<span className="text-foreground">{project.name}</span>{" "}{t("as")}{" "}<span className="font-mono text-foreground">{project.key}-…</span>{" "}{t("in Draft status.")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid max-h-[65vh] gap-4 overflow-y-auto p-5">
             <div className="grid gap-1.5">
-              <Label htmlFor="tc-title">Title <span className="text-fail">*</span></Label>
-              <Input id="tc-title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} placeholder="e.g. Transfer to bank account via NAPAS 247" />
+              <Label htmlFor="tc-title">{t("Title")}{" "}<span className="text-fail">*</span></Label>
+              <Input id="tc-title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={!!errors.title} placeholder={t("e.g. Transfer to bank account via NAPAS 247")} />
               {errors.title && <p className="text-xs text-fail">{errors.title}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="col-span-2 grid gap-1.5">
-                <Label>Suite</Label>
+                <Label>{t("Suite")}</Label>
                 <Select value={suiteId} onValueChange={setSuiteId}>
                   <SelectTrigger aria-invalid={!!errors.suite}><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NO_SUITE}>No suite</SelectItem>
+                    <SelectItem value={NO_SUITE}>{t("No suite")}</SelectItem>
                     {options.map((s) => (
                       <SelectItem key={s.id} value={s.id}><span style={{ paddingLeft: s.depth * 12 }}>{s.name}</span></SelectItem>
                     ))}
@@ -130,14 +131,14 @@ export function CreateCaseDialog({
                 {errors.suite && <p className="text-xs text-fail">{errors.suite}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>Priority</Label>
+                <Label>{t("Priority")}</Label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as ApiPriority)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p} value={p}>{PRIORITY_LABEL[p]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
               <div className="grid gap-1.5">
-                <Label>Type</Label>
+                <Label>{t("Type")}</Label>
                 <Select value={type} onValueChange={(v) => setType(v as ApiTestType)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
@@ -146,25 +147,25 @@ export function CreateCaseDialog({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="tc-module">Module</Label>
-                <Input id="tc-module" value={module} onChange={(e) => setModule(e.target.value)} aria-invalid={!!errors.module} placeholder="Transfers" maxLength={80} />
+                <Label htmlFor="tc-module">{t("Module")}</Label>
+                <Input id="tc-module" value={module} onChange={(e) => setModule(e.target.value)} aria-invalid={!!errors.module} placeholder={t("Transfers")} maxLength={80} />
                 {errors.module && <p className="text-xs text-fail">{errors.module}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>Tags</Label>
+                <Label>{t("Tags")}</Label>
                 <TagSelectDropdown projectId={project.id} value={tags} onChange={setTags} invalid={!!errors.tags} />
                 {errors.tags && <p className="text-xs text-fail">{errors.tags}</p>}
               </div>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="tc-pre">Preconditions</Label>
-              <Textarea id="tc-pre" value={pre} onChange={(e) => setPre(e.target.value)} placeholder="User is logged in with a verified wallet…" className="min-h-14" maxLength={5000} />
+              <Label htmlFor="tc-pre">{t("Preconditions")}</Label>
+              <Textarea id="tc-pre" value={pre} onChange={(e) => setPre(e.target.value)} placeholder={t("User is logged in with a verified wallet…")} className="min-h-14" maxLength={5000} />
             </div>
             <div className="grid gap-2">
               <div className="flex items-center justify-between">
-                <Label>Steps</Label>
+                <Label>{t("Steps")}</Label>
                 <Button type="button" size="xs" variant="ghost" onClick={() => setSteps((s) => [...s, blankStep()])} disabled={steps.length >= 100}>
-                  <Plus /> Add step
+                  <Plus />{" "}{t("Add step")}
                 </Button>
               </div>
               <div className="space-y-2">
@@ -176,7 +177,7 @@ export function CreateCaseDialog({
                       <Textarea
                         value={s.action}
                         onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, action: e.target.value } : x)))}
-                        placeholder="Action"
+                        placeholder={t("Action")}
                         className="min-h-9 py-1.5"
                         aria-invalid={!!errors[`a${i}`]}
                         aria-label={`Step ${i + 1} action`}
@@ -184,7 +185,7 @@ export function CreateCaseDialog({
                       <Input
                         value={s.data}
                         onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, data: e.target.value } : x)))}
-                        placeholder="Test data (optional)"
+                        placeholder={t("Test data (optional)")}
                         className="h-7 font-mono text-xs"
                         aria-label={`Step ${i + 1} data`}
                       />
@@ -192,11 +193,11 @@ export function CreateCaseDialog({
                     <Textarea
                       value={s.expected}
                       onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, expected: e.target.value } : x)))}
-                      placeholder="Expected result"
+                      placeholder={t("Expected result")}
                       className="min-h-9 py-1.5"
                       aria-label={`Step ${i + 1} expected result`}
                     />
-                    <Button type="button" variant="ghost" size="icon-sm" disabled={steps.length === 1} onClick={() => setSteps((xs) => xs.filter((_, j) => j !== i))} aria-label="Remove step">
+                    <Button type="button" variant="ghost" size="icon-sm" disabled={steps.length === 1} onClick={() => setSteps((xs) => xs.filter((_, j) => j !== i))} aria-label={t("Remove step")}>
                       <Trash2 />
                     </Button>
                   </div>
@@ -208,9 +209,9 @@ export function CreateCaseDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>{t("Cancel")}</Button>
             <Button type="submit" disabled={saving}>
-              {saving && <Loader2 className="animate-spin" />} Create test case
+              {saving && <Loader2 className="animate-spin" />}{" "}{t("Create test case")}
             </Button>
           </DialogFooter>
         </form>

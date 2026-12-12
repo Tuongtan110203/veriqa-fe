@@ -27,6 +27,7 @@ import { analyticsApi, type AnalyticsOverview, type QualityPreset } from "@/lib/
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const resultSeries = [
   { key: "passed", label: "Passed", color: "var(--chart-pass)" },
@@ -129,14 +130,14 @@ export function AnalyticsView() {
     a.download = `veriqa-analytics-${range}d.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Analytics CSV downloaded");
+    toast.success(t("Analytics CSV downloaded"));
   };
 
   return (
     <PageContainer wide>
       <PageHeader
-        title="Reports & Analytics"
-        description="Quality trends across projects, runs and automation coverage."
+        title={t("Reports & Analytics")}
+        description={t("Quality trends across projects, runs and automation coverage.")}
         actions={
           <>
             <Tabs value={range} onValueChange={setRange}>
@@ -150,12 +151,12 @@ export function AnalyticsView() {
             <Select value={project} onValueChange={setProject}>
               <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All projects</SelectItem>
+                <SelectItem value="all">{t("All projects")}</SelectItem>
                 {(projects ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
               </SelectContent>
             </Select>
             <Button onClick={exportCsv} disabled={!data}>
-              <Download /> Export CSV
+              <Download />{" "}{t("Export CSV")}
             </Button>
           </>
         }
@@ -167,7 +168,7 @@ export function AnalyticsView() {
           <div className="bg-grid pointer-events-none absolute inset-0 opacity-50" />
           <div className="relative">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs text-muted-foreground">Overall test quality score</div>
+              <div className="text-xs text-muted-foreground">{t("Overall test quality score")}</div>
               <Select
                 value={preset}
                 onValueChange={(v) => {
@@ -176,13 +177,13 @@ export function AnalyticsView() {
                   try { localStorage.setItem("veriqa:quality-preset", next); } catch { /* ignore */ }
                 }}
               >
-                <SelectTrigger className="h-7 w-[192px] whitespace-nowrap text-2xs" aria-label="Quality score preset">
+                <SelectTrigger className="h-7 w-[192px] whitespace-nowrap text-2xs" aria-label={t("Quality score preset")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end" className="min-w-[210px]">
-                  <SelectItem value="balanced" className="whitespace-nowrap">Balanced (70/20/10)</SelectItem>
-                  <SelectItem value="manual" className="whitespace-nowrap">Manual QA (85/0/15)</SelectItem>
-                  <SelectItem value="cicd" className="whitespace-nowrap">CI/CD Strict (60/25/15)</SelectItem>
+                  <SelectItem value="balanced" className="whitespace-nowrap">{t("Balanced (70/20/10)")}</SelectItem>
+                  <SelectItem value="manual" className="whitespace-nowrap">{t("Manual QA (85/0/15)")}</SelectItem>
+                  <SelectItem value="cicd" className="whitespace-nowrap">{t("CI/CD Strict (60/25/15)")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -206,39 +207,39 @@ export function AnalyticsView() {
             {quality ? (
               <div className="mt-3 space-y-1 text-2xs text-muted-foreground">
                 <div className="flex items-center justify-between">
-                  <span>Pass rate ({quality.passRate}% × {Math.round(quality.weights.pass * 100)}%)</span>
+                  <span>{t("Pass rate (")}{quality.passRate}% × {Math.round(quality.weights.pass * 100)}%)</span>
                   <span className="tabular font-medium text-foreground">+{quality.passContrib}</span>
                 </div>
                 {quality.weights.auto > 0 && (
                   <div className="flex items-center justify-between">
-                    <span>Automation ({quality.automationRate}% × {Math.round(quality.weights.auto * 100)}%)</span>
+                    <span>{t("Automation (")}{quality.automationRate}% × {Math.round(quality.weights.auto * 100)}%)</span>
                     <span className="tabular font-medium text-foreground">+{quality.autoContrib}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2">
                   <span>
-                    Stability (100% − {quality.flakyRate}% flaky × 5 = {quality.stability}% × {Math.round(quality.weights.stab * 100)}%)
+                    {t("Stability (100% −")}{" "}{quality.flakyRate}{t("% flaky × 5 =")}{" "}{quality.stability}% × {Math.round(quality.weights.stab * 100)}%)
                   </span>
                   <span className="tabular shrink-0 font-medium text-foreground">+{quality.stabContrib}</span>
                 </div>
               </div>
             ) : (
               <p className="mt-3 text-xs text-muted-foreground">
-                Weighted from pass rate, automation ratio, and stability.
+                {t("Weighted from pass rate, automation ratio, and stability.")}
               </p>
             )}
           </div>
         </section>
         <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-4">
           {[
-            { l: "Pass rate", v: sum?.passRate != null ? `${sum.passRate}%` : "—" },
-            { l: "Flaky rate", v: sum ? `${sum.flakyRate}%` : "—" },
-            { l: "Total runs", v: sum ? sum.totalRuns.toLocaleString() : "—" },
-            { l: "Passed / Failed runs", v: sum ? `${sum.passedRuns} / ${sum.failedRuns}` : "—" },
-            { l: "Results executed", v: executedTotal.toLocaleString() },
-            { l: "Automation ratio", v: sum ? `${sum.automationRate}%` : "—" },
-            { l: "Total test cases", v: sum ? sum.totalCases.toLocaleString() : "—" },
-            { l: "Avg. run duration", v: sum?.avgDurationMs ? formatDuration(Math.round(sum.avgDurationMs / 1000)) : "—" },
+            { l: t("Pass rate"), v: sum?.passRate != null ? `${sum.passRate}%` : "—" },
+            { l: t("Flaky rate"), v: sum ? `${sum.flakyRate}%` : "—" },
+            { l: t("Total runs"), v: sum ? sum.totalRuns.toLocaleString() : "—" },
+            { l: t("Passed / Failed runs"), v: sum ? `${sum.passedRuns} / ${sum.failedRuns}` : "—" },
+            { l: t("Results executed"), v: executedTotal.toLocaleString() },
+            { l: t("Automation ratio"), v: sum ? `${sum.automationRate}%` : "—" },
+            { l: t("Total test cases"), v: sum ? sum.totalCases.toLocaleString() : "—" },
+            { l: t("Avg. run duration"), v: sum?.avgDurationMs ? formatDuration(Math.round(sum.avgDurationMs / 1000)) : "—" },
           ].map((k) => (
             <div key={k.l} className="bg-surface px-4 py-3">
               <div className="text-xs text-muted-foreground">{k.l}</div>
@@ -253,8 +254,8 @@ export function AnalyticsView() {
       <div className="mb-4 grid gap-4 xl:grid-cols-3">
         <Panel
           className="xl:col-span-2"
-          title="Test pass rate trends"
-          description="Daily pass rate across runs"
+          title={t("Test pass rate trends")}
+          description={t("Daily pass rate across runs")}
           actions={
             <Tip content={tableView ? "Show chart" : "Show data table"}>
               <Button size="icon-xs" variant="ghost" onClick={() => setTableView((t) => !t)}>{tableView ? <BarChart3 /> : <Table2 />}</Button>
@@ -264,18 +265,18 @@ export function AnalyticsView() {
         >
           {trends.length === 0 ? (
             <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
-              No runs recorded in the selected {range}-day window.
+              {t("No runs recorded in the selected")}{" "}{range}{t("-day window.")}
             </div>
           ) : tableView ? (
             <div className="max-h-[260px] overflow-auto px-2">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-surface">
                   <tr>
-                    <Th>Date</Th>
-                    <Th className="text-right">Runs</Th>
-                    <Th className="text-right">Passed</Th>
-                    <Th className="text-right">Failed</Th>
-                    <Th className="text-right">Pass Rate</Th>
+                    <Th>{t("Date")}</Th>
+                    <Th className="text-right">{t("Runs")}</Th>
+                    <Th className="text-right">{t("Passed")}</Th>
+                    <Th className="text-right">{t("Failed")}</Th>
+                    <Th className="text-right">{t("Pass Rate")}</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -307,9 +308,9 @@ export function AnalyticsView() {
           )}
         </Panel>
 
-        <Panel title="Result breakdown" description={`${executedTotal.toLocaleString()} executed results`} bodyClassName="p-4">
+        <Panel title={t("Result breakdown")} description={t("{n} executed results", { n: executedTotal.toLocaleString() })} bodyClassName="p-4">
           {executedTotal === 0 ? (
-            <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">No results yet.</div>
+            <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">{t("No results yet.")}</div>
           ) : (
             <div className="space-y-3">
               {[
@@ -339,10 +340,10 @@ export function AnalyticsView() {
       </div>
 
       <div className="mb-4 grid gap-4 xl:grid-cols-2">
-        <Panel title="Daily result volume" description="Passed, failed, flaky and skipped per day" bodyClassName="px-2 pb-3 pt-3">
+        <Panel title={t("Daily result volume")} description={t("Passed, failed, flaky and skipped per day")} bodyClassName="px-2 pb-3 pt-3">
           <Legend className="mb-2 px-3" items={resultSeries} />
           {trends.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">No data in range.</div>
+            <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">{t("No data in range.")}</div>
           ) : (
             <ChartFrame height={240}>
               <ResponsiveContainer>
@@ -360,9 +361,9 @@ export function AnalyticsView() {
           )}
         </Panel>
 
-        <Panel title="Average run duration" description="Daily average duration (seconds)" bodyClassName="px-2 pb-3 pt-3">
+        <Panel title={t("Average run duration")} description={t("Daily average duration (seconds)")} bodyClassName="px-2 pb-3 pt-3">
           {trends.length === 0 ? (
-            <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">No data in range.</div>
+            <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground">{t("No data in range.")}</div>
           ) : (
             <ChartFrame height={240}>
               <ResponsiveContainer>
@@ -385,24 +386,24 @@ export function AnalyticsView() {
         </Panel>
       </div>
 
-      <Panel title="Project comparison" description="Click a column to sort">
+      <Panel title={t("Project comparison")} description={t("Click a column to sort")}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-b border-border">
               <tr>
-                <SortHeader label="Project" k="name" sort={sort} onSort={toggle} />
-                <SortHeader label="Test cases" k="testCases" sort={sort} onSort={toggle} />
-                <SortHeader label="Runs" k="runs" sort={sort} onSort={toggle} />
-                <SortHeader label="Pass rate" k="passRateVal" sort={sort} onSort={toggle} />
-                <SortHeader label="Automation" k="automationRate" sort={sort} onSort={toggle} />
-                <SortHeader label="Flaky %" k="flakyRate" sort={sort} onSort={toggle} />
-                <SortHeader label="Avg duration" k="avgDurationMs" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Project")} k="name" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Test cases")} k="testCases" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Runs")} k="runs" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Pass rate")} k="passRateVal" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Automation")} k="automationRate" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Flaky %")} k="flakyRate" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Avg duration")} k="avgDurationMs" sort={sort} onSort={toggle} />
               </tr>
             </thead>
             <tbody>
               {sorted.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">No projects found.</td>
+                  <td colSpan={7} className="px-3 py-8 text-center text-sm text-muted-foreground">{t("No projects found.")}</td>
                 </tr>
               ) : (
                 sorted.map((r) => (

@@ -16,6 +16,7 @@ import { ResultIcon } from "@/components/shared/status";
 import { allNav } from "./nav";
 import { useUI } from "./ui-store";
 import { atLeast, useSession } from "@/lib/session";
+import { t } from "@/lib/i18n";
 
 /** Test cases matching the palette query, across the workspace's projects (first 6, 5 hits each). */
 function useCaseSearch(query: string, projectIds: string[]) {
@@ -87,28 +88,28 @@ export function CommandPalette() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
-          <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t("Search")}</DialogPrimitive.Title>
           <Command loop>
-            <CommandInput placeholder="Search or type a command…" autoFocus value={query} onValueChange={setQuery} />
+            <CommandInput placeholder={t("Search or type a command…")} autoFocus value={query} onValueChange={setQuery} />
             <CommandList>
               <CommandEmpty>
                 {loading ? (
-                  <span className="inline-flex items-center gap-2"><Loader2 className="size-3.5 animate-spin" /> Searching test cases…</span>
+                  <span className="inline-flex items-center gap-2"><Loader2 className="size-3.5 animate-spin" />{" "}{t("Searching test cases…")}</span>
                 ) : (
-                  <>No results. Try a project name or key, a test case title or id like &quot;VPW-1043&quot;.</>
+                  <>{t("No results. Try a project name or key, a test case title or id like \"VPW-1043\".")}</>
                 )}
               </CommandEmpty>
               <CommandGroup heading="Actions">
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
-                  <Sparkles className="!text-ai" /> Generate test cases with AI
+                  <Sparkles className="!text-ai" />{" "}{t("Generate test cases with AI")}
                 </CommandItem>
                 {canEdit && (
                   <>
                     <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
-                      <Plus /> Create project
+                      <Plus />{" "}{t("Create project")}
                     </CommandItem>
                     <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
-                      <Upload /> Upload requirement document
+                      <Upload />{" "}{t("Upload requirement document")}
                     </CommandItem>
                   </>
                 )}
@@ -119,7 +120,7 @@ export function CommandPalette() {
                     openAssistant();
                   }}
                 >
-                  <Sparkles /> Ask AI Assistant <span className="ml-auto"><Kbd>⌘J</Kbd></span>
+                  <Sparkles />{" "}{t("Ask AI Assistant")}{" "}<span className="ml-auto"><Kbd>⌘J</Kbd></span>
                 </CommandItem>
                 <CommandItem
                   value="toggle theme dark light"
@@ -128,7 +129,7 @@ export function CommandPalette() {
                     setCommandOpen(false);
                   }}
                 >
-                  <Moon /> Toggle theme
+                  <Moon />{" "}{t("Toggle theme")}
                 </CommandItem>
               </CommandGroup>
               <CommandGroup heading="Navigate">
@@ -138,7 +139,7 @@ export function CommandPalette() {
                   </CommandItem>
                 ))}
                 <CommandItem onSelect={() => go("/settings")} value="go settings">
-                  <Settings /> Settings
+                  <Settings />{" "}{t("Settings")}
                 </CommandItem>
               </CommandGroup>
               {!!projects?.length && (
@@ -189,9 +190,9 @@ export function CommandPalette() {
               )}
             </CommandList>
             <div className="flex items-center gap-3 border-t border-border px-3 py-2 text-2xs text-faint">
-              <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
-              <span className="flex items-center gap-1"><Kbd>↵</Kbd> open</span>
-              <span className="flex items-center gap-1"><Kbd>esc</Kbd> close</span>
+              <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd>{" "}{t("navigate")}</span>
+              <span className="flex items-center gap-1"><Kbd>↵</Kbd>{" "}{t("open")}</span>
+              <span className="flex items-center gap-1"><Kbd>{t("esc")}</Kbd>{" "}{t("close")}</span>
             </div>
           </Command>
         </DialogPrimitive.Content>

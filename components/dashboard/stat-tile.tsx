@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "@/components/shared/primitives";
 import { Skeleton } from "@/components/ui/controls";
+import { t } from "@/lib/i18n";
 
 export function StatTile({
   label,
@@ -54,7 +55,7 @@ export function StatTile({
               <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-medium", good ? "text-pass" : "text-fail")}>
                 {up ? <ArrowUpRight className="size-3" /> : <ArrowDownRight className="size-3" />}
                 {Math.abs(delta)}
-                {label.includes("Rate") ? " pts" : "%"}
+                {label.includes("Rate") ? t(" pts") : "%"}
               </span>
               <span className="truncate text-faint">{deltaLabel}</span>
             </div>

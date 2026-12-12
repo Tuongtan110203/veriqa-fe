@@ -48,6 +48,7 @@ import { PRIORITY_LABEL, TYPE_LABEL } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const KIND_LABEL: Record<ScenarioKind, string> = {
   positive: "Positive",
@@ -172,14 +173,14 @@ export function GeneratorView() {
         toast.success(`${gen.cases.length} test cases generated`, { description: `${gen.scenarios.length} scenarios · ${req?.code ?? ""}` });
         setSelected(gen.cases[0]?.id ?? null);
       }
-      if (gen?.status === "failed") toast.error("Generation failed", { description: gen.error ?? undefined });
+      if (gen?.status === "failed") toast.error(t("Generation failed"), { description: gen.error ?? undefined });
     }
     prevStatus.current = gen?.status ?? null;
   }, [gen, req]);
 
   const generate = React.useCallback(async () => {
-    if (!projectId || !req) return toast.error("Select an analyzed requirement first");
-    if (!kinds.length) return toast.error("Choose at least one scenario kind");
+    if (!projectId || !req) return toast.error(t("Select an analyzed requirement first"));
+    if (!kinds.length) return toast.error(t("Choose at least one scenario kind"));
     setStarting(true);
     try {
       const started = await generationsApi.start(projectId, req.id, {
@@ -245,15 +246,15 @@ export function GeneratorView() {
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai"><Sparkles className="size-3" /> AI workspace</span>}
-        title="AI Test Generator"
-        description="Turn requirements into structured scenarios and review-ready test cases. You stay in control: nothing reaches Test Cases until you accept it."
+        eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai"><Sparkles className="size-3" />{" "}{t("AI workspace")}</span>}
+        title={t("AI Test Generator")}
+        description={t("Turn requirements into structured scenarios and review-ready test cases. You stay in control: nothing reaches Test Cases until you accept it.")}
       />
 
       {!ai.loading && !ai.ready && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
           <Sparkles className="size-4 shrink-0 text-ai" />
-          <span className="min-w-0 flex-1"><span className="font-medium">AI is coming soon.</span> <span className="text-muted-foreground">Test generation will be ready as soon as AI is switched on.</span></span>
+          <span className="min-w-0 flex-1"><span className="font-medium">{t("AI is coming soon.")}</span> <span className="text-muted-foreground">{t("Test generation will be ready as soon as AI is switched on.")}</span></span>
         </div>
       )}
 
@@ -269,33 +270,33 @@ export function GeneratorView() {
         {/* Config */}
         <aside className="h-fit rounded-xl border border-border bg-surface xl:sticky xl:top-4">
           <div className="border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold">Configuration</h2>
+            <h2 className="text-sm font-semibold">{t("Configuration")}</h2>
           </div>
           <div className="space-y-4 p-4">
             <div className="grid gap-1.5">
-              <Label htmlFor="gen-project">Project</Label>
+              <Label htmlFor="gen-project">{t("Project")}</Label>
               <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setReqId(null); }}>
-                <SelectTrigger id="gen-project"><SelectValue placeholder="Loading projects…" /></SelectTrigger>
+                <SelectTrigger id="gen-project"><SelectValue placeholder={t("Loading projects…")} /></SelectTrigger>
                 <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="gen-req">Requirement</Label>
+              <Label htmlFor="gen-req">{t("Requirement")}</Label>
               <Select value={reqId ?? ""} onValueChange={setReqId} disabled={!requirements?.length}>
                 <SelectTrigger id="gen-req"><SelectValue placeholder={requirements ? "No analyzed requirements" : "Loading…"} /></SelectTrigger>
                 <SelectContent>{(requirements ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.code} · {r.title}</SelectItem>)}</SelectContent>
               </Select>
               {requirements && !requirements.length && (
                 <p className="text-xs text-muted-foreground">
-                  No analyzed documents in this project.{" "}
-                  {canEdit && <button className="text-foreground underline underline-offset-2" onClick={() => router.push("/requirements?upload=1")}>Upload one</button>}
+                  {t("No analyzed documents in this project.")}{" "}
+                  {canEdit && <button className="text-foreground underline underline-offset-2" onClick={() => router.push("/requirements?upload=1")}>{t("Upload one")}</button>}
                 </p>
               )}
               {req && (
                 <div className="mt-1 rounded-lg bg-elevated/60 p-2.5">
                   <div className="mb-1.5 flex items-center justify-between text-2xs text-faint">
-                    <span>{req.criteria.length} acceptance criteria</span>
-                    <span>{req.coveredCount}/{req.criteriaCount} covered today</span>
+                    <span>{req.criteria.length}{" "}{t("acceptance criteria")}</span>
+                    <span>{req.coveredCount}/{req.criteriaCount}{" "}{t("covered today")}</span>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {req.criteria.map((c) => (
@@ -310,13 +311,13 @@ export function GeneratorView() {
 
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium">Scenario kinds &amp; techniques</span>
+                <span className="text-[13px] font-medium">{t("Scenario kinds & techniques")}</span>
                 <button
                   type="button"
                   onClick={() => setKinds(kinds.length === SCENARIO_KINDS.length ? ["positive", "negative", "boundary", "security"] : [...SCENARIO_KINDS])}
                   className="text-2xs font-medium text-primary hover:underline"
                 >
-                  {kinds.length === SCENARIO_KINDS.length ? "Reset" : "Select all"}
+                  {kinds.length === SCENARIO_KINDS.length ? t("Reset") : t("Select all")}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -340,7 +341,7 @@ export function GeneratorView() {
             </div>
 
             <div className="grid gap-1.5">
-              <span className="text-[13px] font-medium">Coverage depth</span>
+              <span className="text-[13px] font-medium">{t("Coverage depth")}</span>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-elevated p-1">
                 {DEPTH.map((d) => (
                   <button
@@ -357,27 +358,27 @@ export function GeneratorView() {
             </div>
 
             <div className="grid gap-1.5">
-              <Label htmlFor="gen-suite">Save accepted cases to</Label>
+              <Label htmlFor="gen-suite">{t("Save accepted cases to")}</Label>
               <Select value={suiteId} onValueChange={setSuiteId}>
                 <SelectTrigger id="gen-suite"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_SUITE}>No suite</SelectItem>
+                  <SelectItem value={NO_SUITE}>{t("No suite")}</SelectItem>
                   {suiteOptions.map((s) => <SelectItem key={s.id} value={s.id}>{"— ".repeat(s.depth)}{s.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
 
             <div className="grid gap-1.5">
-              <Label htmlFor="gen-notes">Additional instructions</Label>
-              <Textarea id="gen-notes" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Use VND amounts with thousand separators; write in Vietnamese." className="min-h-16 text-xs" />
+              <Label htmlFor="gen-notes">{t("Additional instructions")}</Label>
+              <Textarea id="gen-notes" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} placeholder={t("e.g. Use VND amounts with thousand separators; write in Vietnamese.")} className="min-h-16 text-xs" />
             </div>
 
             <Button variant="ai" size="lg" className="w-full" onClick={generate} disabled={running || starting || !req || !ai.ready || !canEdit}>
               {running || starting ? <Loader2 className="animate-spin" /> : <Wand2 />}
-              {running || starting ? "Generating…" : gen ? "Generate again" : "Generate test cases"}
+              {running || starting ? t("Generating…") : gen ? "Generate again" : "Generate test cases"}
               {!running && !starting && <Kbd className="ml-1 border-white/20 bg-white/10 text-white/80">⌘↵</Kbd>}
             </Button>
-            {!canEdit && <p className="text-center text-2xs text-faint">Viewers can see generations but not start them.</p>}
+            {!canEdit && <p className="text-center text-2xs text-faint">{t("Viewers can see generations but not start them.")}</p>}
           </div>
         </aside>
 
@@ -395,9 +396,9 @@ export function GeneratorView() {
                   ))}
                 </div>
               </div>
-              <h3 className="text-base font-semibold">Requirement → Scenarios → Test cases</h3>
+              <h3 className="text-base font-semibold">{t("Requirement → Scenarios → Test cases")}</h3>
               <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                Choose a requirement and press <span className="text-foreground">Generate</span>. AI maps every acceptance criterion to scenarios and writes test cases with steps and test data.
+                {t("Choose a requirement and press")}{" "}<span className="text-foreground">{t("Generate")}</span>{t(". AI maps every acceptance criterion to scenarios and writes test cases with steps and test data.")}
               </p>
               <div className="mt-6 grid w-full max-w-lg gap-2 text-left sm:grid-cols-2">
                 {[
@@ -424,14 +425,14 @@ export function GeneratorView() {
                   </span>
                   <div className="min-w-0" aria-live="polite">
                     <div className="text-sm font-medium">
-                      {running ? "Writing scenarios and test cases… this can take a minute" : gen.status === "failed" ? "Generation failed" : `${cases.length} test cases across ${scenarios.length} scenarios`}
+                      {running ? t("Writing scenarios and test cases… this can take a minute") : gen.status === "failed" ? "Generation failed" : `${cases.length} test cases across ${scenarios.length} scenarios`}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {req?.code} · {req?.title}
                       {gen.status === "succeeded" && (
                         <>
                           {" · "}
-                          <span className={cn(covered === criteriaCount ? "text-pass" : "text-flaky")}>covers {covered}/{criteriaCount} criteria</span>
+                          <span className={cn(covered === criteriaCount ? "text-pass" : "text-flaky")}>{t("covers")}{" "}{covered}/{criteriaCount}{" "}{t("criteria")}</span>
                           {gen.model && <span className="text-faint"> · {gen.model} · ${gen.costUsd.toFixed(3)}</span>}
                         </>
                       )}
@@ -441,21 +442,21 @@ export function GeneratorView() {
                 </div>
                 {gen.status === "succeeded" && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground"><span className="text-foreground">{accepted}</span> accepted</span>
+                    <span className="text-xs text-muted-foreground"><span className="text-foreground">{accepted}</span>{" "}{t("accepted")}</span>
                     {canEdit && (
                       <Button size="sm" variant="secondary" disabled={!fresh.length || reviewing} onClick={() => review({ accept: fresh.map((c) => c.id) })}>
-                        {reviewing ? <Loader2 className="animate-spin" /> : <CheckCheck />} Accept all new
+                        {reviewing ? <Loader2 className="animate-spin" /> : <CheckCheck />}{" "}{t("Accept all new")}
                       </Button>
                     )}
                     {accepted > 0 && (
                       <Button size="sm" variant="ghost" asChild>
-                        <Link href={`/test-cases?project=${projectId}`}><ExternalLink /> Open Test Cases</Link>
+                        <Link href={`/test-cases?project=${projectId}`}><ExternalLink />{" "}{t("Open Test Cases")}</Link>
                       </Button>
                     )}
                   </div>
                 )}
                 {gen.status === "failed" && canEdit && (
-                  <Button size="sm" variant="secondary" onClick={generate} disabled={!ai.ready}><RotateCcw /> Try again</Button>
+                  <Button size="sm" variant="secondary" onClick={generate} disabled={!ai.ready}><RotateCcw />{" "}{t("Try again")}</Button>
                 )}
               </div>
 
@@ -469,8 +470,8 @@ export function GeneratorView() {
                 <Tabs value={tab} onValueChange={setTab}>
                   <div className="flex items-center justify-between px-4">
                     <TabsList className="border-0">
-                      <TabsTrigger value="cases">Test cases <span className="text-faint">{cases.length}</span></TabsTrigger>
-                      <TabsTrigger value="scenarios">Scenarios <span className="text-faint">{scenarios.length}</span></TabsTrigger>
+                      <TabsTrigger value="cases">{t("Test cases")}{" "}<span className="text-faint">{cases.length}</span></TabsTrigger>
+                      <TabsTrigger value="scenarios">{t("Scenarios")}{" "}<span className="text-faint">{scenarios.length}</span></TabsTrigger>
                     </TabsList>
                     {scenarioFilter && (
                       <button onClick={() => setScenarioFilter(null)} className="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
@@ -492,7 +493,7 @@ export function GeneratorView() {
                           <div className="mb-1.5 flex items-center gap-2">
                             <span className="font-mono text-2xs text-faint">{s.code}</span>
                             <span className={cn("rounded-full px-2 py-px text-2xs font-medium", KIND_CLASS[s.kind])}>{KIND_LABEL[s.kind]}</span>
-                            <span className="ml-auto text-xs text-muted-foreground">{n} cases</span>
+                            <span className="ml-auto text-xs text-muted-foreground">{n}{" "}{t("cases")}</span>
                           </div>
                           <div className="text-sm font-medium">{s.title}</div>
                           {s.description && <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>}
@@ -509,10 +510,10 @@ export function GeneratorView() {
                       <div className="min-w-0 overflow-x-auto">
                         {checked.length > 0 && canEdit && (
                           <div className="flex items-center gap-2 border-b border-border bg-elevated/60 px-4 py-2 text-xs">
-                            <span className="font-medium">{checked.length} selected</span>
-                            <Button size="xs" variant="secondary" disabled={reviewing} onClick={() => review({ accept: checked.filter((id) => cases.find((c) => c.id === id)?.status !== "accepted") })}><Check /> Accept</Button>
-                            <Button size="xs" variant="ghost" disabled={reviewing} onClick={() => review({ reject: checked.filter((id) => cases.find((c) => c.id === id)?.status === "new") })}><X /> Reject</Button>
-                            <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setChecked([])}>Clear</button>
+                            <span className="font-medium">{checked.length}{" "}{t("selected")}</span>
+                            <Button size="xs" variant="secondary" disabled={reviewing} onClick={() => review({ accept: checked.filter((id) => cases.find((c) => c.id === id)?.status !== "accepted") })}><Check />{" "}{t("Accept")}</Button>
+                            <Button size="xs" variant="ghost" disabled={reviewing} onClick={() => review({ reject: checked.filter((id) => cases.find((c) => c.id === id)?.status === "new") })}><X />{" "}{t("Reject")}</Button>
+                            <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setChecked([])}>{t("Clear")}</button>
                           </div>
                         )}
                         <table className="w-full min-w-[760px] text-sm">
@@ -522,15 +523,15 @@ export function GeneratorView() {
                                 <Checkbox
                                   checked={shown.length > 0 && checked.length === shown.length ? true : checked.length ? "indeterminate" : false}
                                   onCheckedChange={(v) => setChecked(v ? shown.filter((c) => c.status !== "accepted").map((c) => c.id) : [])}
-                                  aria-label="Select all"
+                                  aria-label={t("Select all")}
                                   disabled={!canEdit}
                                 />
                               </th>
-                              <Th>Test case</Th>
-                              <Th>Priority</Th>
-                              <Th>Type</Th>
-                              <Th>Status</Th>
-                              <Th className="text-right">Actions</Th>
+                              <Th>{t("Test case")}</Th>
+                              <Th>{t("Priority")}</Th>
+                              <Th>{t("Type")}</Th>
+                              <Th>{t("Status")}</Th>
+                              <Th className="text-right">{t("Actions")}</Th>
                             </tr>
                           </thead>
                           <tbody>
@@ -552,7 +553,7 @@ export function GeneratorView() {
                                   <button className={cn("block max-w-full truncate text-left font-medium", c.status === "rejected" && "line-through")} onClick={() => setSelected(c.id)}>{c.title}</button>
                                   <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-faint">
                                     {scenarioCode(c.scenarioId)} · {c.criteriaCodes.join(", ")}
-                                    <span className={cn("ml-1", c.confidence < 0.8 && "text-flaky")}>· {pct(c.confidence)}% confidence</span>
+                                    <span className={cn("ml-1", c.confidence < 0.8 && "text-flaky")}>· {pct(c.confidence)}{t("% confidence")}</span>
                                   </div>
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><PriorityIndicator priority={PRIORITY_LABEL[c.priority]} /></td>
@@ -577,7 +578,7 @@ export function GeneratorView() {
                             ))}
                           </tbody>
                         </table>
-                        {shown.length === 0 && <EmptyState icon={<ListChecks />} title="No cases in this scenario" />}
+                        {shown.length === 0 && <EmptyState icon={<ListChecks />} title={t("No cases in this scenario")} />}
                       </div>
 
                       {current && (
@@ -608,13 +609,13 @@ function CaseStatus({ c, projectId }: { c: ApiGeneratedCase; projectId: string |
   if (c.status === "accepted")
     return c.acceptedTestCaseId ? (
       <Link href={`/test-cases?project=${projectId}&open=${c.acceptedTestCaseId}`} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 text-xs text-pass hover:underline">
-        <Check className="size-3" /> Accepted
+        <Check className="size-3" />{" "}{t("Accepted")}
       </Link>
     ) : (
-      <span className="inline-flex items-center gap-1 text-xs text-pass"><Check className="size-3" /> Accepted</span>
+      <span className="inline-flex items-center gap-1 text-xs text-pass"><Check className="size-3" />{" "}{t("Accepted")}</span>
     );
-  if (c.status === "rejected") return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><X className="size-3" /> Rejected</span>;
-  return <span className="inline-flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3" /> New</span>;
+  if (c.status === "rejected") return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><X className="size-3" />{" "}{t("Rejected")}</span>;
+  return <span className="inline-flex items-center gap-1 text-xs text-ai"><Sparkles className="size-3" />{" "}{t("New")}</span>;
 }
 
 function CasePreview({
@@ -639,9 +640,9 @@ function CasePreview({
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">{scenario}</span>
-          <span className="rounded-full bg-ai-soft px-2 py-px text-2xs font-medium text-ai">AI draft · {pct(c.confidence)}%</span>
+          <span className="rounded-full bg-ai-soft px-2 py-px text-2xs font-medium text-ai">{t("AI draft ·")}{" "}{pct(c.confidence)}%</span>
         </div>
-        <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label="Close preview"><X /></Button>
+        <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label={t("Close preview")}><X /></Button>
       </div>
       <div className="space-y-4 p-4">
         <h3 className="text-[15px] font-semibold leading-6">{c.title}</h3>
@@ -652,25 +653,25 @@ function CasePreview({
         </div>
         {c.preconditions && (
           <div>
-            <div className="mb-1 text-xs font-medium text-muted-foreground">Preconditions</div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">{t("Preconditions")}</div>
             <p className="text-sm">{c.preconditions}</p>
           </div>
         )}
         {c.testData && (
           <div>
-            <div className="mb-1 text-xs font-medium text-muted-foreground">Test data</div>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">{t("Test data")}</div>
             <code className="rounded-md bg-elevated px-1.5 py-0.5 font-mono text-xs">{c.testData}</code>
           </div>
         )}
         <div>
-          <div className="mb-2 text-xs font-medium text-muted-foreground">Steps</div>
+          <div className="mb-2 text-xs font-medium text-muted-foreground">{t("Steps")}</div>
           <ol className="space-y-2">
             {c.steps.map((s, i) => (
               <li key={i} className="grid grid-cols-[20px_1fr] gap-2 rounded-lg border border-border bg-surface p-2.5">
                 <span className="flex size-5 items-center justify-center rounded-full bg-elevated font-mono text-2xs text-muted-foreground">{i + 1}</span>
                 <div className="space-y-1">
                   <div className="text-sm">{s.action}</div>
-                  {s.data && <div className="font-mono text-2xs text-muted-foreground">Data: {s.data}</div>}
+                  {s.data && <div className="font-mono text-2xs text-muted-foreground">{t("Data:")}{" "}{s.data}</div>}
                   {s.expected && <div className="flex gap-1.5 text-xs text-muted-foreground"><span className="text-pass">→</span> {s.expected}</div>}
                 </div>
               </li>
@@ -679,19 +680,19 @@ function CasePreview({
         </div>
         {canEdit && c.status === "new" && (
           <div className="flex gap-2 pt-1">
-            <Button size="sm" className="flex-1" disabled={busy} onClick={() => onReview({ accept: [c.id] })}><Check /> Accept into Test Cases</Button>
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => onReview({ reject: [c.id] })}><X /> Reject</Button>
+            <Button size="sm" className="flex-1" disabled={busy} onClick={() => onReview({ accept: [c.id] })}><Check />{" "}{t("Accept into Test Cases")}</Button>
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => onReview({ reject: [c.id] })}><X />{" "}{t("Reject")}</Button>
           </div>
         )}
         {c.status === "accepted" && c.acceptedTestCaseId && (
           <Button size="sm" variant="secondary" className="w-full" asChild>
-            <Link href={`/test-cases?project=${projectId}&open=${c.acceptedTestCaseId}`}><ExternalLink /> Open the saved test case</Link>
+            <Link href={`/test-cases?project=${projectId}&open=${c.acceptedTestCaseId}`}><ExternalLink />{" "}{t("Open the saved test case")}</Link>
           </Button>
         )}
         {canEdit && c.status === "rejected" && (
-          <Button size="sm" variant="secondary" className="w-full" disabled={busy} onClick={() => onReview({ restore: [c.id] })}><Undo2 /> Undo reject</Button>
+          <Button size="sm" variant="secondary" className="w-full" disabled={busy} onClick={() => onReview({ restore: [c.id] })}><Undo2 />{" "}{t("Undo reject")}</Button>
         )}
-        <p className="text-2xs text-faint">Accepted cases can be edited in Test Cases like any other case.</p>
+        <p className="text-2xs text-faint">{t("Accepted cases can be edited in Test Cases like any other case.")}</p>
       </div>
     </aside>
   );

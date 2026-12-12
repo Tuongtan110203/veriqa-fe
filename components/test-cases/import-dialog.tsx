@@ -24,6 +24,7 @@ import { type ApiSuite, suitesApi, type TestCaseInput, testCasesApi } from "@/li
 import { guessField, IMPORT_FIELD_LABEL, IMPORT_FIELDS, isBlocking, mapImportRows, readSpreadsheet, type ImportField, type ImportRow } from "@/lib/test-cases/import-rows";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /* ───────── sources ───────── */
 
@@ -187,10 +188,10 @@ export function ImportTestsDialog({
       if (isApiError(e, "VALIDATION_FAILED")) {
         const [field, msg] = Object.entries(e.fields)[0] ?? [];
         const row = field?.match(/^cases\.(\d+)/)?.[1];
-        toast.error("Some rows are invalid — nothing was imported", {
+        toast.error(t("Some rows are invalid — nothing was imported"), {
           description: row !== undefined ? `Row ${toImport[Number(row)]?.line ?? "?"}: ${msg}` : e.message,
         });
-      } else toast.error("Import failed — nothing was imported", { description: errorMessage(e) });
+      } else toast.error(t("Import failed — nothing was imported"), { description: errorMessage(e) });
     }
   };
 
@@ -201,9 +202,9 @@ export function ImportTestsDialog({
     <Dialog open={open} onOpenChange={(v) => progress === null && onOpenChange(v)}>
       <DialogContent className="max-w-[880px]">
         <DialogHeader>
-          <DialogTitle>Import test cases</DialogTitle>
+          <DialogTitle>{t("Import test cases")}</DialogTitle>
           <DialogDescription>
-            Into <span className="text-foreground">{project.name}</span>. Upload a CSV or Excel export; importing from other tools over MCP arrives in phase 5.
+            {t("Into")}{" "}<span className="text-foreground">{project.name}</span>{t(". Upload a CSV or Excel export; importing from other tools over MCP arrives in phase 5.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -237,7 +238,7 @@ export function ImportTestsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
                       <span className="block text-xs text-muted-foreground">{s.desc}</span>
-                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">Phase 5 · via MCP</span>}
+                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Phase 5 · via MCP")}</span>}
                     </span>
                   </button>
                 ))}
@@ -247,14 +248,14 @@ export function ImportTestsDialog({
                 {sourceId === "csv" ? (
                   <>
                     <p className="text-xs text-muted-foreground">
-                      Upload a .csv or .xlsx with one test case per row. Columns are matched by name (Title, Suite, Priority, Steps, Expected, Tags…) and you can adjust them in the next step.
+                      {t("Upload a .csv or .xlsx with one test case per row. Columns are matched by name (Title, Suite, Priority, Steps, Expected, Tags…) and you can adjust them in the next step.")}
                     </p>
-                    <p className="text-xs text-muted-foreground">Steps and expected results go one per line inside their cell. Up to {MAX_ROWS} rows per import.</p>
-                    <Button size="sm" variant="secondary" onClick={downloadTemplate}><Download /> Download template</Button>
+                    <p className="text-xs text-muted-foreground">{t("Steps and expected results go one per line inside their cell. Up to")}{" "}{MAX_ROWS}{" "}{t("rows per import.")}</p>
+                    <Button size="sm" variant="secondary" onClick={downloadTemplate}><Download />{" "}{t("Download template")}</Button>
                   </>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Reading tests straight from {current.name} over MCP arrives in phase 5. For now, export from {current.name} to CSV/Excel and use the file import.
+                    {t("Reading tests straight from")}{" "}{current.name}{" "}{t("over MCP arrives in phase 5. For now, export from")}{" "}{current.name}{" "}{t("to CSV/Excel and use the file import.")}
                   </p>
                 )}
               </div>
@@ -277,17 +278,17 @@ export function ImportTestsDialog({
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) void readFile(f); e.target.value = ""; }}
                 />
                 {reading ? <Loader2 className="mb-2 size-5 animate-spin text-muted-foreground" /> : <Upload className="mb-2 size-5 text-muted-foreground" />}
-                <div className="text-sm font-medium">{file ? file.name : "Drop a CSV / Excel file here"}</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{table ? `${table.length - 1} rows · ${table[0].length} columns` : ".csv or .xlsx, first row = column names"}</p>
+                <div className="text-sm font-medium">{file ? file.name : t("Drop a CSV / Excel file here")}</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{table ? `${table.length - 1} rows · ${table[0].length} columns` : t(".csv or .xlsx, first row = column names")}</p>
                 <Button size="sm" variant="secondary" className="mt-3" onClick={() => inputRef.current?.click()} disabled={reading}>
-                  {file ? "Choose another file" : "Choose file"}
+                  {file ? t("Choose another file") : t("Choose file")}
                 </Button>
                 {fileErr && <p className="mt-2 text-xs text-fail">{fileErr}</p>}
               </div>
 
               {table && (
                 <div>
-                  <div className="mb-2 text-xs font-medium">Map columns to fields</div>
+                  <div className="mb-2 text-xs font-medium">{t("Map columns to fields")}</div>
                   <div className="max-h-[230px] overflow-auto rounded-md border border-border">
                     {table[0].map((h, i) => (
                       <div key={i} className="grid grid-cols-[minmax(0,1fr)_24px_210px] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-0">
@@ -310,7 +311,7 @@ export function ImportTestsDialog({
                       </div>
                     ))}
                   </div>
-                  {!mapping.includes("title") && <p className="mt-2 text-xs text-fail">Map one column to Title.</p>}
+                  {!mapping.includes("title") && <p className="mt-2 text-xs text-fail">{t("Map one column to Title.")}</p>}
                 </div>
               )}
             </div>
@@ -322,11 +323,11 @@ export function ImportTestsDialog({
               {done ? (
                 <div className="flex flex-col items-center py-8 text-center">
                   <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-pass/10 text-pass"><CheckCircle2 className="size-6" /></div>
-                  <div className="text-base font-semibold">{done.imported} test cases imported into {project.name}</div>
+                  <div className="text-base font-semibold">{done.imported}{" "}{t("test cases imported into")}{" "}{project.name}</div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {done.suitesCreated > 0 && `${done.suitesCreated} suite${done.suitesCreated === 1 ? "" : "s"} created · `}
                     {done.skipped > 0 && `${done.skipped} row${done.skipped === 1 ? "" : "s"} skipped · `}
-                    Tagged <span className="font-mono">@imported</span>, status as in the file (Draft when empty).
+                    {t("Tagged")}{" "}<span className="font-mono">@imported</span>{t(", status as in the file (Draft when empty).")}
                   </p>
                 </div>
               ) : (
@@ -350,13 +351,13 @@ export function ImportTestsDialog({
                       {blocked.slice(0, 20).map((r) => (
                         <div key={r.line} className="flex items-start gap-2 rounded-md border border-fail/25 bg-fail/5 px-3 py-1.5 text-xs">
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-fail" />
-                          <span>Row {r.line}: {r.problems.filter(isBlocking).join("; ")}</span>
+                          <span>{t("Row")}{" "}{r.line}: {r.problems.filter(isBlocking).join("; ")}</span>
                         </div>
                       ))}
                       {warnings.slice(0, 10).map((r) => (
                         <div key={r.line} className="flex items-start gap-2 rounded-md border border-border px-3 py-1.5 text-xs">
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                          <span>Row {r.line}: {r.problems.join("; ")}</span>
+                          <span>{t("Row")}{" "}{r.line}: {r.problems.join("; ")}</span>
                         </div>
                       ))}
                       {dups.length > 0 && (
@@ -364,47 +365,47 @@ export function ImportTestsDialog({
                           <Copy className="mt-0.5 size-3.5 shrink-0 text-flaky" />
                           <span>
                             {dups.slice(0, 5).map((d) => `“${d.input.title}”`).join(", ")}
-                            {dups.length > 5 && ` and ${dups.length - 5} more`} already exist in {project.name}.
+                            {dups.length > 5 && ` and ${dups.length - 5} more`}{" "}{t("already exist in")}{" "}{project.name}.
                           </span>
                         </div>
                       )}
                       {suiteMode === FROM_FILE && newSuites.length > 0 && (
                         <div className="flex items-start gap-2 rounded-md border border-border px-3 py-1.5 text-xs">
                           <FileSpreadsheet className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                          <span>New suites will be created: {newSuites.slice(0, 8).join(", ")}{newSuites.length > 8 && ` +${newSuites.length - 8}`}</span>
+                          <span>{t("New suites will be created:")}{" "}{newSuites.slice(0, 8).join(", ")}{newSuites.length > 8 && ` +${newSuites.length - 8}`}</span>
                         </div>
                       )}
                     </div>
                     {progress !== null && (
                       <div className="mt-5 space-y-1.5">
-                        <div className="flex justify-between text-xs"><span className="flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" /> Importing…</span><span className="tabular">{progress}%</span></div>
+                        <div className="flex justify-between text-xs"><span className="flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" />{" "}{t("Importing…")}</span><span className="tabular">{progress}%</span></div>
                         <Progress value={progress} />
                       </div>
                     )}
                   </div>
                   <div className="space-y-3">
                     <div className="grid gap-1.5">
-                      <Label>Suite</Label>
+                      <Label>{t("Suite")}</Label>
                       <Select value={suiteMode} onValueChange={setSuiteMode} disabled={progress !== null}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          {hasSuiteCol && <SelectItem value={FROM_FILE}>From the file’s Suite column</SelectItem>}
-                          <SelectItem value={NO_SUITE}>No suite</SelectItem>
-                          {suiteOptions.map((s) => <SelectItem key={s.id} value={s.id}><span style={{ paddingLeft: s.depth * 12 }}>All into “{s.name}”</span></SelectItem>)}
+                          {hasSuiteCol && <SelectItem value={FROM_FILE}>{t("From the file’s Suite column")}</SelectItem>}
+                          <SelectItem value={NO_SUITE}>{t("No suite")}</SelectItem>
+                          {suiteOptions.map((s) => <SelectItem key={s.id} value={s.id}><span style={{ paddingLeft: s.depth * 12 }}>{t("All into “")}{s.name}”</span></SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="grid gap-1.5">
-                      <Label>Duplicates (same title)</Label>
+                      <Label>{t("Duplicates (same title)")}</Label>
                       <Select value={dupMode} onValueChange={(v) => setDupMode(v as "skip" | "copy")} disabled={progress !== null}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="skip">Skip duplicates</SelectItem>
-                          <SelectItem value="copy">Import as copies</SelectItem>
+                          <SelectItem value="skip">{t("Skip duplicates")}</SelectItem>
+                          <SelectItem value="copy">{t("Import as copies")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                    <p className="text-2xs text-faint">All rows are saved in one go: if the server rejects one, nothing is imported.</p>
+                    <p className="text-2xs text-faint">{t("All rows are saved in one go: if the server rejects one, nothing is imported.")}</p>
                   </div>
                 </div>
               )}
@@ -414,13 +415,13 @@ export function ImportTestsDialog({
 
         <DialogFooter>
           {step > 0 && !done && progress === null && (
-            <Button variant="ghost" className="mr-auto" onClick={() => setStep((s) => s - 1)}><ArrowLeft /> Back</Button>
+            <Button variant="ghost" className="mr-auto" onClick={() => setStep((s) => s - 1)}><ArrowLeft />{" "}{t("Back")}</Button>
           )}
           {done ? (
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button onClick={() => onOpenChange(false)}>{t("Done")}</Button>
           ) : (
             <>
-              <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={progress !== null}>Cancel</Button>
+              <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={progress !== null}>{t("Cancel")}</Button>
               {step < 2 ? (
                 <Button
                   onClick={() => {
@@ -429,11 +430,11 @@ export function ImportTestsDialog({
                   }}
                   disabled={!canContinue}
                 >
-                  Continue <ArrowRight />
+                  {t("Continue")}{" "}<ArrowRight />
                 </Button>
               ) : (
                 <Button onClick={() => void runImport()} disabled={progress !== null || !existing || !toImport.length}>
-                  {progress !== null && <Loader2 className="animate-spin" />} Import {toImport.length} test{toImport.length === 1 ? "" : "s"}
+                  {progress !== null && <Loader2 className="animate-spin" />}{" "}{t("Import")}{" "}{toImport.length}{" "}{t("test")}{toImport.length === 1 ? "" : "s"}
                 </Button>
               )}
             </>

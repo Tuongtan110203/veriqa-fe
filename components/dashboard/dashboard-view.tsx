@@ -30,7 +30,7 @@ import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
-import { formatDate } from "@/lib/i18n";
+import { formatDate, getLocale, t } from "@/lib/i18n";
 import { cn, formatDuration } from "@/lib/utils";
 import { StatTile } from "./stat-tile";
 import { DistributionChart, ExecutionTrendChart } from "./charts";
@@ -75,7 +75,7 @@ function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
         <div className="flex-1">
           <div className="mb-1.5 flex justify-between text-xs">
             <span className="tabular text-muted-foreground">
-              <span className="text-pass">{run.passed}</span> passed · <span className="text-fail">{run.failed}</span> failed
+              <span className="text-pass">{run.passed}</span>{" "}{t("passed ·")}{" "}<span className="text-fail">{run.failed}</span>{" "}{t("failed")}
             </span>
             <span className="tabular font-medium">{pct}%</span>
           </div>
@@ -168,8 +168,8 @@ export function DashboardView() {
 
   const now = new Date();
   const hour = now.getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const greeting = t(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+  const today = now.toLocaleDateString(getLocale() === "vi" ? "vi-VN" : "en-US", { weekday: "long", month: "long", day: "numeric" });
   const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   const quick = [
@@ -198,17 +198,17 @@ export function DashboardView() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {sum && sum.totalRuns > 0
-                ? `${sum.totalRuns} test run(s) in the last 30 days · pass rate ${sum.passRate ?? "—"}%.`
-                : "Create a project, upload requirements, or connect Playwright CI to start tracking quality."}
+                ? t("{n} test runs in the last 30 days · pass rate {rate}%.", { n: sum.totalRuns, rate: sum.passRate ?? "—" })
+                : t("Create a project, upload requirements, or connect Playwright CI to start tracking quality.")}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => openAssistant("Summarize this week's quality")}>
-              <Sparkles className="text-ai" /> Weekly summary
+              <Sparkles className="text-ai" />{" "}{t("Weekly summary")}
             </Button>
             {canEdit && (
               <Button onClick={() => setRunOpen(true)}>
-                <Play /> Run tests
+                <Play />{" "}{t("Run tests")}
               </Button>
             )}
           </div>
@@ -217,30 +217,30 @@ export function DashboardView() {
 
       {/* KPI strip */}
       <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-5">
-        <StatTile loading={loading || projectsLoading} label="Total Projects" value={String(projects?.length ?? 0)} deltaLabel="active in workspace" icon={<FolderKanban />} />
-        <StatTile loading={loading} label="Total Test Cases" value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? `${sum.automationRate}% automated` : "in workspace"} icon={<ListChecks />} />
+        <StatTile loading={loading || projectsLoading} label={t("Total Projects")} value={String(projects?.length ?? 0)} deltaLabel={t("active in workspace")} icon={<FolderKanban />} />
+        <StatTile loading={loading} label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{n}% automated", { n: sum.automationRate }) : t("in workspace")} icon={<ListChecks />} />
         <StatTile
           loading={loading}
-          label="Test Pass Rate"
+          label={t("Test Pass Rate")}
           value={sum?.passRate != null ? String(sum.passRate) : "—"}
           unit={sum?.passRate != null ? "%" : undefined}
-          deltaLabel="last 30 days"
+          deltaLabel={t("last 30 days")}
           trend={overview?.trends.map((t) => t.passRate ?? 0)}
           icon={<CheckCircle2 />}
         />
         <StatTile
           loading={loading}
-          label="Executions (30d)"
+          label={t("Executions (30d)")}
           value={(sum?.totalRuns ?? 0).toLocaleString()}
-          deltaLabel={sum ? `${sum.passedRuns} passed · ${sum.failedRuns} failed` : "last 30 days"}
+          deltaLabel={sum ? t("{p} passed · {f} failed", { p: sum.passedRuns, f: sum.failedRuns }) : t("last 30 days")}
           trend={overview?.trends.map((t) => t.runs)}
           icon={<PlayCircle />}
         />
         <StatTile
           loading={loading}
-          label="Failed Results"
+          label={t("Failed Results")}
           value={(overview?.distribution.failed ?? 0).toLocaleString()}
-          deltaLabel="last 30 days"
+          deltaLabel={t("last 30 days")}
           goodWhen="down"
           trend={overview?.trends.map((t) => t.failed)}
           icon={<XCircle />}
@@ -265,11 +265,11 @@ export function DashboardView() {
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <Panel
           className="lg:col-span-2"
-          title="Recent test executions"
+          title={t("Recent test executions")}
           actions={
             <Button variant="ghost" size="xs" asChild>
               <Link href="/executions">
-                View all <ArrowRight />
+                {t("View all")}{" "}<ArrowRight />
               </Link>
             </Button>
           }
@@ -278,11 +278,11 @@ export function DashboardView() {
             <table className="w-full text-sm">
               <thead className="border-b border-border">
                 <tr>
-                  <Th>Run</Th>
-                  <Th>Status</Th>
-                  <Th className="hidden md:table-cell">Results</Th>
-                  <Th className="hidden 2xl:table-cell">Env</Th>
-                  <Th className="text-right">Duration</Th>
+                  <Th>{t("Run")}</Th>
+                  <Th>{t("Status")}</Th>
+                  <Th className="hidden md:table-cell">{t("Results")}</Th>
+                  <Th className="hidden 2xl:table-cell">{t("Env")}</Th>
+                  <Th className="text-right">{t("Duration")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -297,7 +297,7 @@ export function DashboardView() {
                 ) : !overview?.recentRuns.length ? (
                   <tr>
                     <td colSpan={5} className="px-3 py-10 text-center text-sm text-muted-foreground">
-                      No test runs yet. Start a manual run or push CI results.
+                      {t("No test runs yet. Start a manual run or push CI results.")}
                     </td>
                   </tr>
                 ) : (
@@ -326,7 +326,7 @@ export function DashboardView() {
                             <ResultMeter passed={e.passed} failed={e.failed} skipped={e.skipped} flaky={e.flaky} />
                             <div className="tabular mt-1 text-2xs text-muted-foreground">
                               {e.passed} / {e.total}
-                              {e.failed > 0 && <span className="ml-1.5 text-fail">{e.failed} failed</span>}
+                              {e.failed > 0 && <span className="ml-1.5 text-fail">{e.failed}{" "}{t("failed")}</span>}
                             </div>
                           </div>
                         </td>
@@ -348,13 +348,13 @@ export function DashboardView() {
         <Panel
           title={
             <span className="flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-ai" /> Quality Highlights
+              <Sparkles className="size-3.5 text-ai" />{" "}{t("Quality Highlights")}
             </span>
           }
-          description={`From ${sum?.totalRuns ?? 0} runs in last 30 days`}
+          description={t("From {n} runs in the last 30 days", { n: sum?.totalRuns ?? 0 })}
           actions={
             <Tooltip content="Ask AI about quality">
-              <Button variant="ghost" size="icon-xs" aria-label="Ask the AI assistant" onClick={() => openAssistant("Which tests are flaky this week?")}>
+              <Button variant="ghost" size="icon-xs" aria-label={t("Ask the AI assistant")} onClick={() => openAssistant("Which tests are flaky this week?")}>
                 <Sparkles />
               </Button>
             </Tooltip>
@@ -387,7 +387,7 @@ export function DashboardView() {
                         variant="ghost"
                         onClick={() => setDismissed((xs) => new Set([...xs, i.id]))}
                       >
-                        Dismiss
+                        {t("Dismiss")}
                       </Button>
                     </div>
                   </div>
@@ -397,8 +397,8 @@ export function DashboardView() {
             {insights.length === 0 && (
               <div className="px-4 py-10 text-center">
                 <CheckCircle2 className="mx-auto mb-2 size-5 text-pass" />
-                <div className="text-sm font-medium">All clear</div>
-                <div className="text-xs text-muted-foreground">No critical alerts in the last 30 days.</div>
+                <div className="text-sm font-medium">{t("All clear")}</div>
+                <div className="text-xs text-muted-foreground">{t("No critical alerts in the last 30 days.")}</div>
               </div>
             )}
           </div>
@@ -409,11 +409,11 @@ export function DashboardView() {
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel
           className="lg:col-span-2"
-          title="Recent projects"
+          title={t("Recent projects")}
           actions={
             <Button variant="ghost" size="xs" asChild>
               <Link href="/projects">
-                All projects <ArrowRight />
+                {t("All projects")}{" "}<ArrowRight />
               </Link>
             </Button>
           }
@@ -424,10 +424,10 @@ export function DashboardView() {
             </div>
           ) : recent.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
-              No projects in this workspace yet.
+              {t("No projects in this workspace yet.")}
               {canEdit && (
                 <Button variant="secondary" size="xs" onClick={() => router.push("/projects?new=1")}>
-                  <Plus /> Create project
+                  <Plus />{" "}{t("Create project")}
                 </Button>
               )}
             </div>
@@ -447,7 +447,7 @@ export function DashboardView() {
                           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                             <EnvBadge env={ENV_LABEL[p.defaultEnvironment]} />
                             <span className="truncate">
-                              {p.testCaseCount.toLocaleString()} tests · {st?.runs ? `${st.runs} runs` : "Never run"}
+                              {p.testCaseCount.toLocaleString()}{" "}{t("tests ·")}{" "}{st?.runs ? `${st.runs} runs` : t("Never run")}
                             </span>
                           </div>
                         </div>
@@ -463,7 +463,7 @@ export function DashboardView() {
           )}
         </Panel>
 
-        <Panel title="Quick actions" bodyClassName="grid grid-cols-2 gap-px bg-border">
+        <Panel title={t("Quick actions")} bodyClassName="grid grid-cols-2 gap-px bg-border">
           {quick.map((q) => (
             <button key={q.label} onClick={q.onClick} className="group flex flex-col items-start gap-3 bg-surface p-4 text-left transition hover:bg-elevated/60">
               <span

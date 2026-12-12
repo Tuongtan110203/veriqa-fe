@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiTag, tagsApi } from "@/lib/api/test-management.api";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /** Multi-select dropdown showing enabled project tags (with quick inline tag creation). */
 export function TagSelectDropdown({
@@ -94,7 +95,7 @@ export function TagSelectDropdown({
       }
       setQuery("");
     } catch (e) {
-      toast.error("Couldn't create tag", { description: errorMessage(e) });
+      toast.error(t("Couldn't create tag"), { description: errorMessage(e) });
     } finally {
       setCreating(false);
     }
@@ -146,7 +147,7 @@ export function TagSelectDropdown({
             );
           })
         ) : (
-          <span className="text-muted-foreground">Select tags…</span>
+          <span className="text-muted-foreground">{t("Select tags…")}</span>
         )}
         <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground" />
       </div>
@@ -158,7 +159,7 @@ export function TagSelectDropdown({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search or create tag…"
+              placeholder={t("Search or create tag…")}
               className="h-8 pl-8 text-xs"
               maxLength={40}
               autoFocus
@@ -166,7 +167,7 @@ export function TagSelectDropdown({
           </div>
           <div className="max-h-44 overflow-y-auto">
             {loading && !tags.length ? (
-              <p className="p-2 text-xs text-muted-foreground">Loading tags…</p>
+              <p className="p-2 text-xs text-muted-foreground">{t("Loading tags…")}</p>
             ) : filtered.length ? (
               filtered.map((t) => {
                 const checked = value.some((v) => v.toLowerCase() === t.name.toLowerCase());
@@ -187,7 +188,7 @@ export function TagSelectDropdown({
               })
             ) : (
               <p className="p-2 text-xs text-muted-foreground">
-                {cleanQuery ? "No matching active tags." : "No active tags yet."}
+                {cleanQuery ? t("No matching active tags.") : t("No active tags yet.")}
               </p>
             )}
           </div>
@@ -199,7 +200,7 @@ export function TagSelectDropdown({
               className="mt-1 flex w-full items-center gap-1.5 rounded border-t border-border px-2 pt-2 pb-1 text-left text-xs font-medium text-primary hover:bg-hover"
             >
               <Plus className="size-3.5" />
-              Create &amp; select “#{cleanQuery}”
+              {t("Create & select “#")}{cleanQuery}”
             </button>
           )}
         </div>

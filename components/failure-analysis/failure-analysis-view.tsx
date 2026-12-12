@@ -63,6 +63,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { Environment, FailureClass, TestResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const CLASS_LABELS: Record<FailureClassApi, FailureClass> = {
   product_bug: "Product Bug",
@@ -222,7 +223,7 @@ export function FailureAnalysisView() {
       const updated = await failureAnalysisApi.update(projectId, detail.id, patch);
       setDetail(updated);
       setList((xs) => xs.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
-      toast.success("Failure cluster updated");
+      toast.success(t("Failure cluster updated"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Update failed");
     }
@@ -235,7 +236,7 @@ export function FailureAnalysisView() {
       const updated = await failureAnalysisApi.analyzeCluster(projectId, detail.id);
       setDetail(updated);
       setList((xs) => xs.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
-      toast.success("Analysis refreshed");
+      toast.success(t("Analysis refreshed"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Re-analyze failed");
     } finally {
@@ -275,11 +276,11 @@ export function FailureAnalysisView() {
       <PageHeader
         eyebrow={
           <span className="inline-flex items-center gap-1.5 rounded-sm bg-ai-soft px-1.5 py-0.5 text-2xs font-medium text-ai">
-            <Sparkles className="size-3" /> AI workspace
+            <Sparkles className="size-3" />{" "}{t("AI workspace")}
           </span>
         }
-        title="AI Failure Analysis"
-        description="Failures are clustered by root cause. Facts from logs, traces and history are kept separate from AI reasoning so you can verify before acting."
+        title={t("AI Failure Analysis")}
+        description={t("Failures are clustered by root cause. Facts from logs, traces and history are kept separate from AI reasoning so you can verify before acting.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
@@ -290,7 +291,7 @@ export function FailureAnalysisView() {
                   tab === "clusters" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                Failure Clusters
+                {t("Failure Clusters")}
               </button>
               <button
                 onClick={() => setTab("flaky")}
@@ -299,13 +300,13 @@ export function FailureAnalysisView() {
                   tab === "flaky" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <AlertTriangle className="size-3.5" /> Flaky & Quarantine
+                <AlertTriangle className="size-3.5" />{" "}{t("Flaky & Quarantine")}
               </button>
             </div>
             {projects.length > 0 && (
               <Select value={projectId ?? ""} onValueChange={setProjectId}>
                 <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder="Select project" />
+                  <SelectValue placeholder={t("Select project")} />
                 </SelectTrigger>
                 <SelectContent>
                   {projects.map((p) => (
@@ -324,21 +325,21 @@ export function FailureAnalysisView() {
         <Skeleton className="h-64 rounded-xl" />
       ) : !projectId ? (
         <div className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-muted-foreground">
-          Create a project first to analyze failures and track flaky tests.
+          {t("Create a project first to analyze failures and track flaky tests.")}
         </div>
       ) : tab === "flaky" ? (
         <section className="rounded-xl border border-border bg-surface">
           <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div>
-              <h2 className="text-sm font-medium">Flaky test detection & quarantine</h2>
+              <h2 className="text-sm font-medium">{t("Flaky test detection & quarantine")}</h2>
               <p className="text-xs text-muted-foreground">
-                Computed statistically from recent pass/fail transitions and retries.
+                {t("Computed statistically from recent pass/fail transitions and retries.")}
               </p>
             </div>
             {canEdit && (
               <Button size="sm" variant="secondary" disabled={recomputing} onClick={handleRecomputeFlaky}>
                 <RefreshCw className={cn(recomputing && "animate-spin")} />
-                {recomputing ? "Recomputing…" : "Recompute scores"}
+                {recomputing ? t("Recomputing…") : t("Recompute scores")}
               </Button>
             )}
           </header>
@@ -349,7 +350,7 @@ export function FailureAnalysisView() {
             </div>
           ) : flakyList.length === 0 ? (
             <p className="px-4 py-12 text-center text-sm text-muted-foreground">
-              No flaky or quarantined test cases detected in this project yet. Click &ldquo;Recompute scores&rdquo; after running tests.
+              {t("No flaky or quarantined test cases detected in this project yet. Click “Recompute scores” after running tests.")}
             </p>
           ) : (
             <div className="divide-y divide-border">
@@ -362,11 +363,11 @@ export function FailureAnalysisView() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{item.title}</div>
                       <div className="mt-0.5 flex items-center gap-3 text-2xs text-muted-foreground">
-                        <span>Flaky score: <strong className="text-flaky">{scorePct}%</strong></span>
-                        {item.lastRunAt && <span>Last run {timeAgo(item.lastRunAt)}</span>}
+                        <span>{t("Flaky score:")}{" "}<strong className="text-flaky">{scorePct}%</strong></span>
+                        {item.lastRunAt && <span>{t("Last run")}{" "}{timeAgo(item.lastRunAt)}</span>}
                         {isQuarantined && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-flaky/10 px-2 py-0.5 text-flaky">
-                            <ShieldAlert className="size-3" /> Quarantined
+                            <ShieldAlert className="size-3" />{" "}{t("Quarantined")}
                           </span>
                         )}
                       </div>
@@ -378,7 +379,7 @@ export function FailureAnalysisView() {
                         onClick={() => handleQuarantine(item, !isQuarantined)}
                       >
                         {isQuarantined ? <ShieldCheck /> : <ShieldAlert />}
-                        {isQuarantined ? "Unquarantine" : "Quarantine"}
+                        {isQuarantined ? t("Unquarantine") : t("Quarantine")}
                       </Button>
                     )}
                   </div>
@@ -400,7 +401,7 @@ export function FailureAnalysisView() {
           {/* Cluster list */}
           <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
             <div className="space-y-2 border-b border-border p-3">
-              <SearchInput value={q} onChange={setQ} placeholder="Search failures…" />
+              <SearchInput value={q} onChange={setQ} placeholder={t("Search failures…")} />
               <div className="flex flex-wrap gap-1">
                 <button
                   onClick={() => setCls("all")}
@@ -409,7 +410,7 @@ export function FailureAnalysisView() {
                     cls === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
                   )}
                 >
-                  All
+                  {t("All")}
                 </button>
                 {CLASS_KEYS.map((c) => (
                   <button
@@ -467,7 +468,7 @@ export function FailureAnalysisView() {
               )}
               {!loadingList && list.length === 0 && (
                 <p className="px-4 py-10 text-center text-xs text-muted-foreground">
-                  No failure clusters yet. Run &ldquo;Analyze failures&rdquo; on a failed execution.
+                  {t("No failure clusters yet. Run “Analyze failures” on a failed execution.")}
                 </p>
               )}
             </div>
@@ -484,7 +485,7 @@ export function FailureAnalysisView() {
             </div>
           ) : !detail ? (
             <div className="rounded-xl border border-border bg-surface p-12 text-center text-sm text-muted-foreground">
-              Select a failure cluster on the left or analyze a failed test run from Executions.
+              {t("Select a failure cluster on the left or analyze a failed test run from Executions.")}
             </div>
           ) : (
             <div className="min-w-0 space-y-4">
@@ -533,11 +534,11 @@ export function FailureAnalysisView() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="secondary" size="sm" disabled={!canEdit}>
-                          <UserPlus /> {detail.assignee ? detail.assignee.name : "Assign"}
+                          <UserPlus /> {detail.assignee ? detail.assignee.name : t("Assign")}
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Assign to</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t("Assign to")}</DropdownMenuLabel>
                         {members.map((m) => (
                           <DropdownMenuItem key={m.userId} onSelect={() => void updateCluster({ assigneeId: m.userId })}>
                             <Avatar name={m.name} size={18} className="ring-0" /> {m.name}
@@ -549,7 +550,7 @@ export function FailureAnalysisView() {
                     {canEdit && (
                       <Button size="sm" variant="ai" disabled={reanalyzing} onClick={handleReanalyze}>
                         <RefreshCw className={cn(reanalyzing && "animate-spin")} />
-                        {reanalyzing ? "Analyzing…" : "Re-analyze"}
+                        {reanalyzing ? t("Analyzing…") : t("Re-analyze")}
                       </Button>
                     )}
                   </div>
@@ -561,7 +562,7 @@ export function FailureAnalysisView() {
                       v: detail.classification ? (
                         <ClassificationBadge c={CLASS_LABELS[detail.classification]} />
                       ) : (
-                        <span className="text-xs text-muted-foreground">Unclassified</span>
+                        <span className="text-xs text-muted-foreground">{t("Unclassified")}</span>
                       ),
                     },
                     {
@@ -591,11 +592,11 @@ export function FailureAnalysisView() {
                 <Info className="size-3.5" />
                 <span className="flex items-center gap-1.5">
                   <span className="h-3 w-5 rounded-md border border-border-strong bg-surface" />
-                  <BadgeCheck className="size-3.5 text-foreground" /> Confirmed evidence — observed facts
+                  <BadgeCheck className="size-3.5 text-foreground" />{" "}{t("Confirmed evidence — observed facts")}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="ai-dashed h-3 w-5 rounded-md" />
-                  <Sparkles className="size-3.5 text-ai" /> AI hypothesis — inferred, needs verification
+                  <Sparkles className="size-3.5 text-ai" />{" "}{t("AI hypothesis — inferred, needs verification")}
                 </span>
               </div>
 
@@ -608,17 +609,17 @@ export function FailureAnalysisView() {
                 <div className="grid gap-4 2xl:grid-cols-2">
                   {/* Evidence */}
                   <section className="rounded-lg border border-border-strong bg-surface p-4">
-                    <SectionLabel kind="evidence">Confirmed evidence</SectionLabel>
+                    <SectionLabel kind="evidence">{t("Confirmed evidence")}</SectionLabel>
                     <div className="mb-3 overflow-hidden rounded-md border border-fail/30">
                       <div className="flex items-center justify-between border-b border-fail/20 bg-fail/5 px-3 py-1.5">
-                        <span className="text-2xs font-medium text-fail">Error message</span>
+                        <span className="text-2xs font-medium text-fail">{t("Error message")}</span>
                         <button
                           onClick={() => {
                             navigator.clipboard?.writeText(detail.errorMessage);
-                            toast.success("Error copied");
+                            toast.success(t("Error copied"));
                           }}
                           className="text-faint hover:text-foreground"
-                          aria-label="Copy error"
+                          aria-label={t("Copy error")}
                         >
                           <Copy className="size-3.5" />
                         </button>
@@ -644,17 +645,17 @@ export function FailureAnalysisView() {
 
                   {/* AI reasoning */}
                   <section className="ai-dashed rounded-lg p-4">
-                    <SectionLabel kind="ai">AI root cause analysis</SectionLabel>
+                    <SectionLabel kind="ai">{t("AI root cause analysis")}</SectionLabel>
                     {detail.hypotheses.length === 0 ? (
                       <p className="text-sm text-muted-foreground">
-                        Not analyzed by AI yet. Click &ldquo;Re-analyze&rdquo; to generate hypotheses and fix suggestions.
+                        {t("Not analyzed by AI yet. Click “Re-analyze” to generate hypotheses and fix suggestions.")}
                       </p>
                     ) : (
                       <>
                         <p className="mb-4 text-sm leading-6">
                           {detail.classification && (
                             <>
-                              The failure is most likely a <strong>{CLASS_LABELS[detail.classification].toLowerCase()}</strong>.{" "}
+                              {t("The failure is most likely a")}{" "}<strong>{CLASS_LABELS[detail.classification].toLowerCase()}</strong>.{" "}
                             </>
                           )}
                           {detail.hypotheses[0]?.detail}
@@ -685,20 +686,20 @@ export function FailureAnalysisView() {
                     )}
                     {canEdit && (
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ai-border/50 pt-3 text-xs text-muted-foreground">
-                        Is this classification right?
+                        {t("Is this classification right?")}
                         {detail.classification && (
                           <Button
                             size="xs"
                             variant="ghost"
                             onClick={() => toast.success(`Confirmed as ${CLASS_LABELS[detail.classification!]}`)}
                           >
-                            <ThumbsUp /> Yes
+                            <ThumbsUp />{" "}{t("Yes")}
                           </Button>
                         )}
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button size="xs" variant="ghost">
-                              <ThumbsDown /> Reclassify
+                              <ThumbsDown />{" "}{t("Reclassify")}
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
@@ -720,14 +721,14 @@ export function FailureAnalysisView() {
                 <section className="rounded-xl border border-border bg-surface">
                   <header className="flex items-center gap-2 border-b border-border px-4 py-3">
                     <Wrench className="size-4 text-muted-foreground" />
-                    <h3 className="text-sm font-medium">Recommended fixes</h3>
+                    <h3 className="text-sm font-medium">{t("Recommended fixes")}</h3>
                     <span className="ml-auto inline-flex items-center gap-1 text-2xs text-ai">
-                      <Sparkles className="size-3" /> AI suggested
+                      <Sparkles className="size-3" />{" "}{t("AI suggested")}
                     </span>
                   </header>
                   <div className="divide-y divide-border">
                     {detail.fixes.length === 0 ? (
-                      <p className="p-4 text-xs text-muted-foreground">No fix suggestions yet.</p>
+                      <p className="p-4 text-xs text-muted-foreground">{t("No fix suggestions yet.")}</p>
                     ) : (
                       detail.fixes.map((f, i) => (
                         <div key={`${f.title}-${i}`} className="p-4">
@@ -747,10 +748,10 @@ export function FailureAnalysisView() {
                                 variant="ghost"
                                 onClick={() => {
                                   navigator.clipboard?.writeText(f.code!);
-                                  toast.success("Patch copied");
+                                  toast.success(t("Patch copied"));
                                 }}
                               >
-                                <Copy /> Copy
+                                <Copy />{" "}{t("Copy")}
                               </Button>
                             )}
                           </div>
@@ -769,8 +770,8 @@ export function FailureAnalysisView() {
 
               <section className="rounded-xl border border-border bg-surface">
                 <header className="flex items-center justify-between border-b border-border px-4 py-3">
-                  <h3 className="text-sm font-medium">Related test executions</h3>
-                  <span className="text-xs text-muted-foreground">Regression boundary detected between the last pass and first failure</span>
+                  <h3 className="text-sm font-medium">{t("Related test executions")}</h3>
+                  <span className="text-xs text-muted-foreground">{t("Regression boundary detected between the last pass and first failure")}</span>
                 </header>
                 <RelatedRuns projectId={projectId} runs={detail.relatedRuns} />
               </section>
@@ -789,13 +790,13 @@ function StackTrace({ trace }: { trace: string }) {
   return (
     <div className="overflow-hidden rounded-md border border-border">
       <div className="flex items-center justify-between border-b border-border bg-elevated/40 px-3 py-1.5">
-        <span className="text-2xs font-medium text-muted-foreground">Stack trace</span>
+        <span className="text-2xs font-medium text-muted-foreground">{t("Stack trace")}</span>
         {lines.length > 4 && (
           <button
             onClick={() => setOpen((o) => !o)}
             className="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"
           >
-            {open ? "Collapse" : `Show all ${lines.length} lines`} <ChevronDown className={cn("size-3 transition", open && "rotate-180")} />
+            {open ? t("Collapse") : `Show all ${lines.length} lines`} <ChevronDown className={cn("size-3 transition", open && "rotate-180")} />
           </button>
         )}
       </div>
@@ -816,14 +817,14 @@ function InvestigationSteps({ steps }: { steps: string[] }) {
     <section className="rounded-xl border border-border bg-surface">
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         <ListChecks className="size-4 text-muted-foreground" />
-        <h3 className="text-sm font-medium">Suggested investigation steps</h3>
+        <h3 className="text-sm font-medium">{t("Suggested investigation steps")}</h3>
         <span className="tabular ml-auto text-xs text-muted-foreground">
           {done.length}/{steps.length}
         </span>
       </header>
       <div className="space-y-1 p-2">
         {steps.length === 0 ? (
-          <p className="p-2 text-xs text-muted-foreground">No investigation steps yet.</p>
+          <p className="p-2 text-xs text-muted-foreground">{t("No investigation steps yet.")}</p>
         ) : (
           steps.map((s, i) => (
             <label key={i} className="flex cursor-pointer items-start gap-3 rounded-md p-2 transition hover:bg-hover">
@@ -839,7 +840,7 @@ function InvestigationSteps({ steps }: { steps: string[] }) {
       </div>
       {done.length === steps.length && steps.length > 0 && (
         <div className="m-2 mt-0 flex items-center gap-2 rounded-md bg-pass/10 px-3 py-2 text-xs text-pass">
-          <Lightbulb className="size-3.5" /> Investigation complete — update the status or reclassify.
+          <Lightbulb className="size-3.5" />{" "}{t("Investigation complete — update the status or reclassify.")}
         </div>
       )}
     </section>
@@ -855,7 +856,7 @@ function RelatedRuns({
 }) {
   const router = useRouter();
   if (runs.length === 0) {
-    return <p className="px-4 py-6 text-xs text-muted-foreground">No related runs found.</p>;
+    return <p className="px-4 py-6 text-xs text-muted-foreground">{t("No related runs found.")}</p>;
   }
   return (
     <div className="divide-y divide-border">
@@ -867,7 +868,7 @@ function RelatedRuns({
           <React.Fragment key={r.runId}>
             {boundary && (
               <div className="flex items-center gap-2 bg-ai-soft px-4 py-1.5 text-2xs text-ai">
-                <GitCommitHorizontal className="size-3" /> Regression introduced between this run and the one above
+                <GitCommitHorizontal className="size-3" />{" "}{t("Regression introduced between this run and the one above")}
               </div>
             )}
             <button

@@ -27,6 +27,7 @@ import {
 } from "@/lib/api/requirements.api";
 import { cn } from "@/lib/utils";
 import { NotionMark } from "./notion-import-dialog";
+import { t } from "@/lib/i18n";
 
 type ProposedItem = {
   id: string;
@@ -168,10 +169,10 @@ export function NotionSyncDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <NotionMark className="size-5 text-xs" />
-            Sync & Review Changes · {requirement.code}
+            {t("Sync & Review Changes ·")}{" "}{requirement.code}
           </DialogTitle>
           <DialogDescription>
-            Compare your current version with Notion and review proposed Acceptance Criteria before adding them. Existing criteria & test links are preserved.
+            {t("Compare your current version with Notion and review proposed Acceptance Criteria before adding them. Existing criteria & test links are preserved.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -179,7 +180,7 @@ export function NotionSyncDialog({
           <div className="space-y-4 p-6">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Loader2 className="size-4 animate-spin text-ai" />
-              Fetching latest Notion blocks, computing diff{aiReady ? ", and generating AC proposals…" : "…"}
+              {t("Fetching latest Notion blocks, computing diff")}{aiReady ? t(", and generating AC proposals…") : "…"}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <Skeleton className="h-[320px] rounded-xl" />
@@ -193,7 +194,7 @@ export function NotionSyncDialog({
               <span>{error}</span>
             </div>
             <Button variant="secondary" size="sm" onClick={() => void loadPreview()}>
-              <RefreshCw className="size-3.5" /> Retry
+              <RefreshCw className="size-3.5" />{" "}{t("Retry")}
             </Button>
           </div>
         ) : preview ? (
@@ -203,20 +204,20 @@ export function NotionSyncDialog({
               {preview.hasChanges ? (
                 <>
                   <Badge variant="run">
-                    <GitCompare className="size-3" /> Changes detected
+                    <GitCompare className="size-3" />{" "}{t("Changes detected")}
                   </Badge>
-                  <Badge variant="pass">+{preview.diff.addedLines} lines</Badge>
-                  {preview.diff.removedLines > 0 && <Badge variant="fail">−{preview.diff.removedLines} lines</Badge>}
+                  <Badge variant="pass">+{preview.diff.addedLines}{" "}{t("lines")}</Badge>
+                  {preview.diff.removedLines > 0 && <Badge variant="fail">−{preview.diff.removedLines}{" "}{t("lines")}</Badge>}
                   {preview.titleChanged && (
                     <span className="text-muted-foreground">
-                      Title: <span className="line-through">{preview.oldTitle}</span> →{" "}
+                      {t("Title:")}{" "}<span className="line-through">{preview.oldTitle}</span> →{" "}
                       <strong className="text-foreground">{preview.newTitle}</strong>
                     </span>
                   )}
                 </>
               ) : (
                 <Badge variant="pass">
-                  <CheckCircle2 className="size-3" /> Already up to date with Notion
+                  <CheckCircle2 className="size-3" />{" "}{t("Already up to date with Notion")}
                 </Badge>
               )}
 
@@ -226,7 +227,7 @@ export function NotionSyncDialog({
                 rel="noreferrer"
                 className="ml-auto inline-flex items-center gap-1 font-medium text-primary hover:underline"
               >
-                Open in Notion <ExternalLink className="size-3" />
+                {t("Open in Notion")}{" "}<ExternalLink className="size-3" />
               </a>
             </div>
 
@@ -234,7 +235,7 @@ export function NotionSyncDialog({
               {/* Left: Line Diff */}
               <div className="flex min-h-[300px] flex-col overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-                  <span className="text-xs font-semibold text-foreground">Document Diff (Old vs. Notion)</span>
+                  <span className="text-xs font-semibold text-foreground">{t("Document Diff (Old vs. Notion)")}</span>
                   <div className="inline-flex rounded-lg bg-elevated p-0.5 text-2xs">
                     {(["changes", "full"] as const).map((m) => (
                       <button
@@ -246,7 +247,7 @@ export function NotionSyncDialog({
                           diffMode === m ? "bg-surface text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                         )}
                       >
-                        {m === "changes" ? "Changes only" : "Full diff"}
+                        {m === "changes" ? t("Changes only") : t("Full diff")}
                       </button>
                     ))}
                   </div>
@@ -255,14 +256,14 @@ export function NotionSyncDialog({
                 <div className="flex-1 overflow-y-auto bg-code p-3 font-mono text-2xs leading-5">
                   {!preview.diff.hasChanges ? (
                     <div className="flex h-full items-center justify-center text-center font-sans text-xs text-muted-foreground">
-                      No content lines changed since the last sync.
+                      {t("No content lines changed since the last sync.")}
                     </div>
                   ) : (
                     renderedDiff.map((line, idx) => {
                       if (line.kind === "gap") {
                         return (
                           <div key={`gap-${idx}`} className="my-1 rounded bg-elevated/70 px-2 py-0.5 text-center text-2xs text-faint">
-                            ··· {line.count} unchanged line{line.count === 1 ? "" : "s"} ···
+                            ··· {line.count}{" "}{t("unchanged line")}{line.count === 1 ? "" : "s"} ···
                           </div>
                         );
                       }
@@ -292,7 +293,7 @@ export function NotionSyncDialog({
                 <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <Sparkles className="size-3.5 text-ai" />
-                    New Acceptance Criteria ({approvedCriteria.length}/{items.length})
+                    {t("New Acceptance Criteria (")}{approvedCriteria.length}/{items.length})
                   </span>
                   {items.length > 0 && (
                     <button
@@ -303,7 +304,7 @@ export function NotionSyncDialog({
                       }}
                       className="text-2xs font-medium text-primary hover:underline"
                     >
-                      {items.every((i) => i.checked) ? "Deselect all" : "Select all"}
+                      {items.every((i) => i.checked) ? t("Deselect all") : t("Select all")}
                     </button>
                   )}
                 </div>
@@ -311,15 +312,15 @@ export function NotionSyncDialog({
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {preview.aiError && (
                     <div className="rounded-lg border border-flaky/30 bg-flaky/5 px-3 py-2 text-xs text-flaky">
-                      AI suggestion skipped: {preview.aiError}. You can still sync the content and add criteria manually below.
+                      {t("AI suggestion skipped:")}{" "}{preview.aiError}{t(". You can still sync the content and add criteria manually below.")}
                     </div>
                   )}
 
                   {items.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
                       {preview.hasChanges
-                        ? "No new acceptance criteria were proposed for this edit. Add custom criteria below if needed."
-                        : "Document matches Notion. You can still add custom criteria below."}
+                        ? t("No new acceptance criteria were proposed for this edit. Add custom criteria below if needed.")
+                        : t("Document matches Notion. You can still add custom criteria below.")}
                     </div>
                   ) : (
                     <ul className="space-y-2">
@@ -337,7 +338,7 @@ export function NotionSyncDialog({
                               onCheckedChange={(v) =>
                                 setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, checked: !!v } : x)))
                               }
-                              aria-label="Approve acceptance criterion"
+                              aria-label={t("Approve acceptance criterion")}
                             />
                           </span>
                           <Input
@@ -365,11 +366,11 @@ export function NotionSyncDialog({
                           addCustomAc();
                         }
                       }}
-                      placeholder="Add another AC manually…"
+                      placeholder={t("Add another AC manually…")}
                       className="h-8 text-xs"
                     />
                     <Button type="button" size="xs" variant="secondary" onClick={addCustomAc} disabled={customAc.trim().length < 3}>
-                      <Plus className="size-3" /> Add
+                      <Plus className="size-3" />{" "}{t("Add")}
                     </Button>
                   </div>
 
@@ -377,7 +378,7 @@ export function NotionSyncDialog({
                   {preview.newRisks.length > 0 && (
                     <div className="space-y-1.5 rounded-xl border border-border bg-elevated/40 p-3">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                        <ShieldAlert className="size-3.5 text-flaky" /> New risks detected
+                        <ShieldAlert className="size-3.5 text-flaky" />{" "}{t("New risks detected")}
                       </div>
                       {preview.newRisks.map((risk) => {
                         const checked = selectedRisks.includes(risk);
@@ -400,7 +401,7 @@ export function NotionSyncDialog({
                   {preview.updatedSummary && (
                     <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
                       <span>
-                        <span className="block text-xs font-medium text-foreground">Update overview summary</span>
+                        <span className="block text-xs font-medium text-foreground">{t("Update overview summary")}</span>
                         <span className="block line-clamp-2 text-2xs text-muted-foreground">{preview.updatedSummary}</span>
                       </span>
                       <Switch checked={applySummary} onCheckedChange={setApplySummary} />
@@ -413,12 +414,12 @@ export function NotionSyncDialog({
             <DialogFooter>
               {error && <span className="mr-auto text-xs text-fail">{error}</span>}
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button onClick={() => void handleApply()} disabled={applying}>
                 {applying ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
                 {applying
-                  ? "Applying…"
+                  ? t("Applying…")
                   : approvedCriteria.length > 0
                     ? `Apply Sync & Add ${approvedCriteria.length} AC${approvedCriteria.length > 1 ? "s" : ""}`
                     : preview.hasChanges

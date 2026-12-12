@@ -33,6 +33,7 @@ import {
 } from "@/lib/api/requirements.api";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export function NotionMark({ className }: { className?: string }) {
   return (
@@ -169,7 +170,7 @@ export function NotionImportDialog({
       const next = await notionApi.connectToken(workspaceId, tokenInput.trim());
       setStatus(next);
       setTokenInput("");
-      toast.success("Notion workspace connected");
+      toast.success(t("Notion workspace connected"));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -200,7 +201,7 @@ export function NotionImportDialog({
       setSelectedIds([]);
       setManualIds([]);
       setPreview(null);
-      toast.success("Notion disconnected");
+      toast.success(t("Notion disconnected"));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -256,10 +257,10 @@ export function NotionImportDialog({
       <DialogContent className="max-w-[880px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <NotionMark className="size-5 text-xs" /> Import requirements from Notion
+            <NotionMark className="size-5 text-xs" />{" "}{t("Import requirements from Notion")}
           </DialogTitle>
           <DialogDescription>
-            Veriqa reads pages you share with your Notion integration, converts blocks to Markdown, and keeps source links for re-syncing.
+            {t("Veriqa reads pages you share with your Notion integration, converts blocks to Markdown, and keeps source links for re-syncing.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -276,9 +277,9 @@ export function NotionImportDialog({
                   <Plug className="size-4" />
                 </span>
                 <div>
-                  <div className="text-sm font-semibold">Connect your Notion workspace</div>
+                  <div className="text-sm font-semibold">{t("Connect your Notion workspace")}</div>
                   <div className="text-xs text-muted-foreground">
-                    Authorize once per Veriqa workspace; members can browse & import shared spec pages.
+                    {t("Authorize once per Veriqa workspace; members can browse & import shared spec pages.")}
                   </div>
                 </div>
               </div>
@@ -289,10 +290,10 @@ export function NotionImportDialog({
                     <div className="rounded-lg border border-border bg-elevated/40 p-3">
                       <div className="flex items-center justify-between gap-3">
                         <div className="text-xs text-muted-foreground">
-                          Authorize directly with Notion OAuth
+                          {t("Authorize directly with Notion OAuth")}
                         </div>
                         <Button type="button" size="sm" onClick={() => void connectOAuth()} disabled={connecting}>
-                          <NotionMark className="bg-background text-foreground" /> Connect via OAuth
+                          <NotionMark className="bg-background text-foreground" />{" "}{t("Connect via OAuth")}
                         </Button>
                       </div>
                     </div>
@@ -300,14 +301,14 @@ export function NotionImportDialog({
 
                   <form onSubmit={(e) => void connectToken(e)} className="space-y-3">
                     <div className="flex items-center justify-between text-xs">
-                      <Label htmlFor="notion-token-input">Notion Integration Token</Label>
+                      <Label htmlFor="notion-token-input">{t("Notion Integration Token")}</Label>
                       <a
                         href="https://www.notion.so/profile/integrations"
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
                       >
-                        Open Notion integrations <ExternalLink className="size-3" />
+                        {t("Open Notion integrations")}{" "}<ExternalLink className="size-3" />
                       </a>
                     </div>
                     <Input
@@ -318,30 +319,30 @@ export function NotionImportDialog({
                         setTokenInput(e.target.value);
                         setError("");
                       }}
-                      placeholder="ntn_... or secret_..."
+                      placeholder={t("ntn_... or secret_...")}
                       required
                     />
                     <p className="text-2xs text-muted-foreground">
-                      In Notion, create an internal integration, copy its secret, and click <strong>Connections → Add connection</strong> on the spec pages you want Veriqa to read.
+                      {t("In Notion, create an internal integration, copy its secret, and click")}{" "}<strong>{t("Connections → Add connection")}</strong>{" "}{t("on the spec pages you want Veriqa to read.")}
                     </p>
                     {error && <p className="text-xs text-fail">{error}</p>}
                     <Button type="submit" disabled={connecting || !tokenInput.trim()}>
                       {connecting ? <Loader2 className="size-4 animate-spin" /> : <NotionMark className="bg-background text-foreground" />}
-                      {connecting ? "Verifying token…" : "Connect Notion"}
+                      {connecting ? t("Verifying token…") : t("Connect Notion")}
                     </Button>
                   </form>
                 </>
               ) : (
                 <div className="rounded-lg border border-border bg-elevated/40 p-4 text-xs text-muted-foreground">
-                  Ask a workspace <strong>Admin</strong> or <strong>Owner</strong> to connect Notion in{" "}
-                  <strong>Settings → Workspace → Integrations</strong>.
+                  {t("Ask a workspace")}{" "}<strong>{t("Admin")}</strong>{" "}{t("or")}{" "}<strong>{t("Owner")}</strong>{" "}{t("to connect Notion in")}{" "}
+                  <strong>{t("Settings → Workspace → Integrations")}</strong>.
                 </div>
               )}
             </div>
 
             <div className="space-y-2 rounded-md border border-border bg-elevated/30 p-4">
               <div className="flex items-center gap-1.5 text-xs font-medium">
-                <ShieldCheck className="size-3.5 text-pass" /> Requested access
+                <ShieldCheck className="size-3.5 text-pass" />{" "}{t("Requested access")}
               </div>
               {[
                 "Read pages you share with the integration",
@@ -360,17 +361,17 @@ export function NotionImportDialog({
           <>
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2.5 text-xs">
               <span className="inline-flex items-center gap-1.5 text-pass">
-                <span className="size-1.5 rounded-full bg-pass" /> Connected
+                <span className="size-1.5 rounded-full bg-pass" />{" "}{t("Connected")}
               </span>
               <span className="font-medium text-foreground">{status?.connection?.notionWorkspaceName}</span>
               <span className="font-mono text-2xs text-faint">••••{status?.connection?.tokenLast4}</span>
               <div className="ml-auto flex items-center gap-1.5">
                 <Button size="xs" variant="ghost" onClick={() => void loadPages(q)} disabled={pagesLoading}>
-                  <RefreshCw className={cn("size-3", pagesLoading && "animate-spin")} /> Refresh
+                  <RefreshCw className={cn("size-3", pagesLoading && "animate-spin")} />{" "}{t("Refresh")}
                 </Button>
                 {canManageConnection && (
                   <Button size="xs" variant="ghost" onClick={() => void disconnect()} disabled={connecting}>
-                    <Unplug className="size-3" /> Disconnect
+                    <Unplug className="size-3" />{" "}{t("Disconnect")}
                   </Button>
                 )}
               </div>
@@ -380,7 +381,7 @@ export function NotionImportDialog({
               {/* Left: Search + Page list + Direct URL */}
               <div className="border-b border-border md:border-b-0 md:border-r">
                 <div className="space-y-2 border-b border-border p-3">
-                  <SearchInput value={q} onChange={setQ} placeholder="Search shared Notion pages…" />
+                  <SearchInput value={q} onChange={setQ} placeholder={t("Search shared Notion pages…")} />
                   <div className="flex gap-1.5">
                     <Input
                       value={directUrl}
@@ -391,11 +392,11 @@ export function NotionImportDialog({
                           addDirectUrl();
                         }
                       }}
-                      placeholder="Or paste Notion page URL / ID…"
+                      placeholder={t("Or paste Notion page URL / ID…")}
                       className="h-8 text-xs"
                     />
                     <Button type="button" size="xs" variant="secondary" onClick={addDirectUrl} disabled={!directUrl.trim()}>
-                      <Link2 className="size-3" /> Add
+                      <Link2 className="size-3" />{" "}{t("Add")}
                     </Button>
                   </div>
                   {manualIds.length > 0 && (
@@ -429,9 +430,9 @@ export function NotionImportDialog({
                     </div>
                   ) : pages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center p-6 text-center text-xs text-muted-foreground">
-                      <p className="font-medium text-foreground">No Notion pages found</p>
+                      <p className="font-medium text-foreground">{t("No Notion pages found")}</p>
                       <p className="mt-1 max-w-xs">
-                        Make sure you shared the pages with your Notion integration (Connections → Add connection), or paste a page URL above.
+                        {t("Make sure you shared the pages with your Notion integration (Connections → Add connection), or paste a page URL above.")}
                       </p>
                     </div>
                   ) : (
@@ -507,30 +508,30 @@ export function NotionImportDialog({
                         href={preview.url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label="Open in Notion"
+                        aria-label={t("Open in Notion")}
                         className="shrink-0 text-muted-foreground hover:text-primary"
                       >
                         <ExternalLink className="size-3.5" />
                       </a>
                     </div>
                     <div className="mt-1 text-2xs text-muted-foreground">
-                      Edited {timeAgo(preview.lastEditedTime)} · {preview.charCount.toLocaleString()} chars
+                      {t("Edited")}{" "}{timeAgo(preview.lastEditedTime)} · {preview.charCount.toLocaleString()}{" "}{t("chars")}
                     </div>
                     <pre className="mt-3 max-h-[170px] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
                       {preview.excerpt || "(Empty page body)"}
                     </pre>
                     <div className="ai-dashed mt-3 rounded-md p-2.5 text-xs">
                       <div className="flex items-center gap-1.5 font-medium text-ai">
-                        <Sparkles className="size-3" /> Ready for extraction
+                        <Sparkles className="size-3" />{" "}{t("Ready for extraction")}
                       </div>
                       <div className="mt-0.5 text-2xs text-muted-foreground">
-                        Blocks converted to Markdown cleanly for AI criteria & risk analysis.
+                        {t("Blocks converted to Markdown cleanly for AI criteria & risk analysis.")}
                       </div>
                     </div>
                   </>
                 ) : (
                   <div className="m-auto text-center text-xs text-muted-foreground">
-                    Select a Notion page on the left to preview its extracted content.
+                    {t("Select a Notion page on the left to preview its extracted content.")}
                   </div>
                 )}
               </div>
@@ -538,10 +539,10 @@ export function NotionImportDialog({
 
             <div className="grid gap-3 border-t border-border px-5 py-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <Label>Import into project</Label>
+                <Label>{t("Import into project")}</Label>
                 <Select value={targetProject} onValueChange={setTargetProject}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select project" />
+                    <SelectValue placeholder={t("Select project")} />
                   </SelectTrigger>
                   <SelectContent>
                     {projects.map((p) => (
@@ -554,9 +555,9 @@ export function NotionImportDialog({
               </div>
               <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-md border border-border px-3 py-1.5">
                 <span>
-                  <span className="block text-xs font-medium">Analyze with AI</span>
+                  <span className="block text-xs font-medium">{t("Analyze with AI")}</span>
                   <span className="block text-2xs text-faint">
-                    {canAnalyze ? "Extract criteria right after import" : "AI is currently off"}
+                    {canAnalyze ? t("Extract criteria right after import") : t("AI is currently off")}
                   </span>
                 </span>
                 <Switch checked={canAnalyze && analyze} disabled={!canAnalyze} onCheckedChange={setAnalyze} />
@@ -576,12 +577,12 @@ export function NotionImportDialog({
             </span>
           )}
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("Cancel")}
           </Button>
           {connected && (
             <Button onClick={() => void handleImport()} disabled={importing || totalSelectedCount === 0}>
               {importing ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-              {importing ? "Importing…" : `Import ${totalSelectedCount || ""}`}
+              {importing ? t("Importing…") : `Import ${totalSelectedCount || ""}`}
             </Button>
           )}
         </DialogFooter>

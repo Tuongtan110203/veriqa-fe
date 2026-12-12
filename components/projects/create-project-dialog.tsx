@@ -10,6 +10,7 @@ import { type ApiEnvironment, type ApiProject, projectAvatarSrc, projectsApi } f
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useAuthed } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const templates = [
   { id: "web", label: "Web application", desc: "Playwright browser tests", icon: Globe, stack: ["Playwright"] },
@@ -189,8 +190,8 @@ export function CreateProjectDialog({
       <DialogContent className="max-w-[560px]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${project!.name}` : "Create project"}</DialogTitle>
-            <DialogDescription>Projects group requirements, test cases, scripts and executions.</DialogDescription>
+            <DialogTitle>{editing ? `Edit ${project!.name}` : t("Create project")}</DialogTitle>
+            <DialogDescription>{t("Projects group requirements, test cases, scripts and executions.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 p-5">
             {errors.form && <p role="alert" className="rounded-md border border-fail/30 bg-fail/10 px-3 py-2 text-xs text-fail">{errors.form}</p>}
@@ -207,7 +208,7 @@ export function CreateProjectDialog({
                 )}
               </div>
               <div className="min-w-0 flex-1 space-y-1">
-                <Label>Project image</Label>
+                <Label>{t("Project image")}</Label>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={fileInputRef}
@@ -217,18 +218,18 @@ export function CreateProjectDialog({
                     onChange={onPickAvatar}
                   />
                   <Button type="button" size="xs" variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                    <ImagePlus /> {avatarPreview ? "Change image" : "Upload image"}
+                    <ImagePlus /> {avatarPreview ? t("Change image") : t("Upload image")}
                   </Button>
                   {avatarPreview && (
                     <Button type="button" size="xs" variant="ghost" onClick={onClearAvatar} className="text-muted-foreground hover:text-fail">
-                      <Trash2 /> Remove
+                      <Trash2 />{" "}{t("Remove")}
                     </Button>
                   )}
                 </div>
                 {errors.avatar ? (
                   <p className="text-xs text-fail">{errors.avatar}</p>
                 ) : (
-                  <p className="text-2xs text-faint">PNG, JPG, WEBP or GIF up to 5 MB.</p>
+                  <p className="text-2xs text-faint">{t("PNG, JPG, WEBP or GIF up to 5 MB.")}</p>
                 )}
               </div>
             </div>
@@ -242,7 +243,7 @@ export function CreateProjectDialog({
                   value={name}
                   aria-invalid={!!errors.name}
                   onChange={(e) => { setName(e.target.value); if (errors.name) setErrors((x) => ({ ...x, name: undefined })); }}
-                  placeholder="e.g. VinaPay Merchant Portal"
+                  placeholder={t("e.g. VinaPay Merchant Portal")}
                 />,
                 true
               )}
@@ -261,11 +262,11 @@ export function CreateProjectDialog({
               )}
             </div>
 
-            {field("Description", errors.description, undefined, <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={500} placeholder="What does this product do? AI uses this as context when generating tests." className="min-h-16" />)}
+            {field("Description", errors.description, undefined, <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={500} placeholder={t("What does this product do? AI uses this as context when generating tests.")} className="min-h-16" />)}
 
             {!editing && (
               <div className="grid gap-1.5">
-                <Label>Template</Label>
+                <Label>{t("Template")}</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {templates.map((t) => (
                     <button
@@ -322,7 +323,7 @@ export function CreateProjectDialog({
                 <SelectContent>
                   {(members.length ? members : [{ userId: user.id, name: user.name } as WorkspaceMember]).map((m) => (
                     <SelectItem key={m.userId} value={m.userId}>
-                      {m.name}{m.userId === user.id ? " (you)" : ""}
+                      {m.name}{m.userId === user.id ? t(" (you)") : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -330,7 +331,7 @@ export function CreateProjectDialog({
             )}
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />}
               {submitting ? (editing ? "Saving…" : "Creating…") : editing ? "Save changes" : "Create project"}

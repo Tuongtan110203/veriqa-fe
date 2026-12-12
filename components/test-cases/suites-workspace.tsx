@@ -59,6 +59,7 @@ import { caseText, parseMarkdownSteps } from "@/lib/test-cases/case-text";
 import { PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /* ───────── text views ───────── */
 
@@ -212,7 +213,7 @@ export function SuitesWorkspace({
       .catch((e) => {
         if (!alive) return;
         setRows([]);
-        toast.error("Couldn't load test cases", { description: errorMessage(e) });
+        toast.error(t("Couldn't load test cases"), { description: errorMessage(e) });
       });
     return () => {
       alive = false;
@@ -278,7 +279,7 @@ export function SuitesWorkspace({
       onChanged();
       toast.success(`${adding.kind === "folder" ? "Folder" : adding.parentId ? "Sub-suite" : "Suite"} “${s.name}” created`);
     } catch (e) {
-      toast.error("Couldn't create", { description: errorMessage(e) });
+      toast.error(t("Couldn't create"), { description: errorMessage(e) });
     }
   };
 
@@ -290,7 +291,7 @@ export function SuitesWorkspace({
       await suitesApi.update(project.id, id, { name });
       onChanged();
     } catch (e) {
-      toast.error("Couldn't rename the suite", { description: errorMessage(e) });
+      toast.error(t("Couldn't rename the suite"), { description: errorMessage(e) });
     }
   };
 
@@ -302,7 +303,7 @@ export function SuitesWorkspace({
       onChanged();
       toast.success(`Deleted suite “${node.name}”`, { description: node.total ? `${node.total} test case${node.total === 1 ? "" : "s"} moved to “No suite”.` : undefined });
     } catch (e) {
-      toast.error("Couldn't delete the suite", { description: errorMessage(e) });
+      toast.error(t("Couldn't delete the suite"), { description: errorMessage(e) });
     }
   };
 
@@ -311,7 +312,7 @@ export function SuitesWorkspace({
   const addTest = async () => {
     const title = newTitle.trim();
     if (title.length < 3) {
-      toast.error("Test title must be at least 3 characters");
+      toast.error(t("Test title must be at least 3 characters"));
       return;
     }
     setCreating(true);
@@ -327,7 +328,7 @@ export function SuitesWorkspace({
       setActive(created);
       startEdit(created);
     } catch (e) {
-      toast.error("Couldn't create the test", { description: errorMessage(e) });
+      toast.error(t("Couldn't create the test"), { description: errorMessage(e) });
     } finally {
       setCreating(false);
     }
@@ -337,7 +338,7 @@ export function SuitesWorkspace({
     if (!active) return;
     const title = draftTitle.trim();
     if (title.length < 3) {
-      toast.error("Title must be at least 3 characters");
+      toast.error(t("Title must be at least 3 characters"));
       return;
     }
     let patch: Partial<TestCaseInput>;
@@ -358,7 +359,7 @@ export function SuitesWorkspace({
         description: patch.format === "steps" ? `${saved.steps.length} structured steps` : `Saved as ${patch.format === "gherkin" ? "Gherkin" : "free Markdown"}`,
       });
     } catch (e) {
-      toast.error("Couldn't save", { description: errorMessage(e) });
+      toast.error(t("Couldn't save"), { description: errorMessage(e) });
     } finally {
       setSaving(false);
     }
@@ -371,7 +372,7 @@ export function SuitesWorkspace({
       onChanged();
       toast.success(`Priority: ${PRIORITY_LABEL[p]}`);
     } catch (e) {
-      toast.error("Couldn't change priority", { description: errorMessage(e) });
+      toast.error(t("Couldn't change priority"), { description: errorMessage(e) });
     }
   };
 
@@ -393,7 +394,7 @@ export function SuitesWorkspace({
       setActiveId(copy.id);
       toast.success(`Duplicated as ${copy.code}`);
     } catch (e) {
-      toast.error("Couldn't duplicate", { description: errorMessage(e) });
+      toast.error(t("Couldn't duplicate"), { description: errorMessage(e) });
     }
   };
 
@@ -411,13 +412,13 @@ export function SuitesWorkspace({
               onChanged();
               setActiveId(c.id);
             } catch (e) {
-              toast.error("Couldn't restore", { description: errorMessage(e) });
+              toast.error(t("Couldn't restore"), { description: errorMessage(e) });
             }
           },
         },
       });
     } catch (e) {
-      toast.error("Couldn't delete", { description: errorMessage(e) });
+      toast.error(t("Couldn't delete"), { description: errorMessage(e) });
     }
   };
 
@@ -493,25 +494,25 @@ export function SuitesWorkspace({
               <DropdownMenuContent align="start">
                 {n.kind === "folder" ? (
                   <>
-                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree /> New suite</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "folder" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><FolderPlus /> New sub-folder</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree />{" "}{t("New suite")}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "folder" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><FolderPlus />{" "}{t("New sub-folder")}</DropdownMenuItem>
                   </>
                 ) : (
                   <>
-                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree /> New sub-suite</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => { setSel({ kind: "suite", id: n.id }); setTimeout(() => newTestInputRef.current?.focus(), 0); }}><Plus /> New test case</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setAdding({ parentId: n.id, kind: "suite" }); setSuiteName(""); setExpanded((s) => new Set(s).add(n.id)); }}><ListTree />{" "}{t("New sub-suite")}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setSel({ kind: "suite", id: n.id }); setTimeout(() => newTestInputRef.current?.focus(), 0); }}><Plus />{" "}{t("New test case")}</DropdownMenuItem>
                   </>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => { setRenaming(n.id); setSuiteName(n.name); }}><Pencil /> Rename</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setMoveTarget({ kind: "suite", node: n })}><FolderInput /> Move to…</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { setRenaming(n.id); setSuiteName(n.name); }}><Pencil />{" "}{t("Rename")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setMoveTarget({ kind: "suite", node: n })}><FolderInput />{" "}{t("Move to…")}</DropdownMenuItem>
                 {n.parentId && (
-                  <DropdownMenuItem onSelect={() => void suitesApi.update(project.id, n.id, { parentId: null }).then(onChanged, (e) => toast.error("Couldn't move", { description: errorMessage(e) }))}>
-                    <FolderOpen /> Move to top level
+                  <DropdownMenuItem onSelect={() => void suitesApi.update(project.id, n.id, { parentId: null }).then(onChanged, (e) => toast.error(t("Couldn't move"), { description: errorMessage(e) }))}>
+                    <FolderOpen />{" "}{t("Move to top level")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(n)}><Trash2 /> Delete…</DropdownMenuItem>
+                <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(n)}><Trash2 />{" "}{t("Delete…")}</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -555,45 +556,45 @@ export function SuitesWorkspace({
       {/* ── Tree ── */}
       <aside className="flex h-full min-h-0 flex-col">
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-2xs font-semibold text-faint">Suites</span>
+          <span className="text-2xs font-semibold text-faint">{t("Suites")}</span>
           <div className="flex items-center gap-0.5">
             {canEdit && (
               <DropdownMenu>
                 <Tooltip content="New folder or suite">
                   <DropdownMenuTrigger asChild>
-                    <Button size="icon-xs" variant="ghost" aria-label="New folder or suite"><Plus /></Button>
+                    <Button size="icon-xs" variant="ghost" aria-label={t("New folder or suite")}><Plus /></Button>
                   </DropdownMenuTrigger>
                 </Tooltip>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => { setAdding({ parentId: null, kind: "folder" }); setSuiteName(""); }}>
-                    <FolderPlus /> New folder
+                    <FolderPlus />{" "}{t("New folder")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}>
-                    <ListTree /> New suite
+                    <ListTree />{" "}{t("New suite")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
             <Tooltip content="Expand all">
-              <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(suites.map((s) => s.id)))} aria-label="Expand all"><Layers /></Button>
+              <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(suites.map((s) => s.id)))} aria-label={t("Expand all")}><Layers /></Button>
             </Tooltip>
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           <button onClick={() => setSel({ kind: "all" })} className={nodeCls(sel.kind === "all")} style={{ paddingLeft: 8 }}>
-            <Layers className="size-3.5" /> All tests <span className="ml-auto font-mono text-2xs text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
+            <Layers className="size-3.5" />{" "}{t("All tests")}{" "}<span className="ml-auto font-mono text-2xs text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
           </button>
           <div className="mt-0.5">{tree.map(renderNode)}</div>
           {addSuiteInput(null, 0)}
           <button onClick={() => setSel({ kind: "none" })} className={cn(nodeCls(sel.kind === "none"), "mt-0.5")} style={{ paddingLeft: 8 }}>
-            <FolderX className="size-3.5" /> No suite
+            <FolderX className="size-3.5" />{" "}{t("No suite")}
           </button>
           {!tree.length && !adding && (
             <p className="px-2 pt-3 text-xs text-faint">
-              No suites yet.{canEdit && <> <button className="underline underline-offset-2 hover:text-foreground" onClick={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}>Create one</button> to group tests.</>}
+              {t("No suites yet.")}{canEdit && <> <button className="underline underline-offset-2 hover:text-foreground" onClick={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}>{t("Create one")}</button>{" "}{t("to group tests.")}</>}
             </p>
           )}
-          {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases} tests in suites</p>}
+          {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases}{" "}{t("tests in suites")}</p>}
         </div>
       </aside>
 
@@ -604,13 +605,13 @@ export function SuitesWorkspace({
             <SearchInput value={q} onChange={setQ} placeholder={`Search ${listTitle.toLowerCase()}…`} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="secondary">{format === "classic" ? "Classic" : "BDD"} <ChevronDown /></Button>
+                <Button size="sm" variant="secondary">{format === "classic" ? t("Classic") : "BDD"} <ChevronDown /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Test description format</DropdownMenuLabel>
+                <DropdownMenuLabel>{t("Test description format")}</DropdownMenuLabel>
                 <DropdownMenuRadioGroup value={format} onValueChange={(v) => { setFormat(v as "classic" | "bdd"); setEditing(false); }}>
-                  <DropdownMenuRadioItem value="classic">Classic (Markdown steps)</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="bdd">BDD (Gherkin)</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="classic">{t("Classic (Markdown steps)")}</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="bdd">{t("BDD (Gherkin)")}</DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -676,7 +677,7 @@ export function SuitesWorkspace({
             ))
           )}
           {rows && total > rows.length && (
-            <p className="px-3 py-2 text-center text-2xs text-faint">Showing the first {rows.length} of {total} — use search or the Table view for the rest.</p>
+            <p className="px-3 py-2 text-center text-2xs text-faint">{t("Showing the first")}{" "}{rows.length}{" "}{t("of")}{" "}{total}{" "}{t("— use search or the Table view for the rest.")}</p>
           )}
         </div>
 
@@ -700,26 +701,26 @@ export function SuitesWorkspace({
       {/* ── Detail ── */}
       <section className="flex h-full min-h-0 min-w-0 flex-col">
         {!activeId ? (
-          <EmptyState icon={<Eye />} title="Select a test" description="Pick a test from the list to read or edit its steps." className="m-auto" />
+          <EmptyState icon={<Eye />} title={t("Select a test")} description={t("Pick a test from the list to read or edit its steps.")} className="m-auto" />
         ) : !active ? (
           <div className="space-y-3 p-5"><Skeleton className="h-4 w-40" /><Skeleton className="h-6 w-3/4" /><Skeleton className="mt-4 h-48" /></div>
         ) : (
           <>
             <div className="border-b border-border px-5 pb-3 pt-4">
               <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-                <button className="xl:hidden" onClick={() => { if (!editing) setActiveId(null); }} aria-label="Back to list"><ChevronRight className="size-3.5 rotate-180" /></button>
+                <button className="xl:hidden" onClick={() => { if (!editing) setActiveId(null); }} aria-label={t("Back to list")}><ChevronRight className="size-3.5 rotate-180" /></button>
                 <span className="font-mono">@{active.code}</span>
                 <span className="text-faint">·</span>
                 <span className="truncate">{project.name} / {active.suite?.name ?? "No suite"}</span>
                 <div className="ml-auto flex items-center gap-1">
                   {editing ? (
                     <>
-                      <Button size="xs" variant="ghost" onClick={() => setEditing(false)} disabled={saving}><X /> Cancel</Button>
-                      <Button size="xs" onClick={() => void save()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />} Save</Button>
+                      <Button size="xs" variant="ghost" onClick={() => setEditing(false)} disabled={saving}><X />{" "}{t("Cancel")}</Button>
+                      <Button size="xs" onClick={() => void save()} disabled={saving}>{saving ? <Loader2 className="animate-spin" /> : <Save />}{" "}{t("Save")}</Button>
                     </>
                   ) : (
                     <>
-                      {canEdit && <Button size="xs" variant="ghost" onClick={() => startEdit(active)}><Pencil /> Edit</Button>}
+                      {canEdit && <Button size="xs" variant="ghost" onClick={() => startEdit(active)}><Pencil />{" "}{t("Edit")}</Button>}
                       {canEdit && (
                         <Button
                           size="xs"
@@ -733,20 +734,20 @@ export function SuitesWorkspace({
                             })
                           }
                         >
-                          <FolderInput /> Move
+                          <FolderInput />{" "}{t("Move")}
                         </Button>
                       )}
-                      {canEdit && <Button size="xs" variant="secondary" onClick={() => setRunOpen(true)}><Play /> Run</Button>}
+                      {canEdit && <Button size="xs" variant="secondary" onClick={() => setRunOpen(true)}><Play />{" "}{t("Run")}</Button>}
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label="More"><MoreHorizontal /></Button></DropdownMenuTrigger>
+                        <DropdownMenuTrigger asChild><Button size="icon-xs" variant="ghost" aria-label={t("More")}><MoreHorizontal /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => onOpenDetails(active.id)}><Eye /> Details & history</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(caseText(active, format)); toast.success("Copied as " + (format === "bdd" ? "Gherkin" : "Markdown")); }}><Copy /> Copy as {format === "bdd" ? "Gherkin" : "Markdown"}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => onOpenDetails(active.id)}><Eye />{" "}{t("Details & history")}</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(caseText(active, format)); toast.success("Copied as " + (format === "bdd" ? "Gherkin" : "Markdown")); }}><Copy />{" "}{t("Copy as")}{" "}{format === "bdd" ? t("Gherkin") : t("Markdown")}</DropdownMenuItem>
                           {canEdit && (
                             <>
-                              <DropdownMenuItem onSelect={() => void duplicate(active)}><Copy /> Duplicate</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => void duplicate(active)}><Copy />{" "}{t("Duplicate")}</DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem variant="destructive" onSelect={() => void remove(active)}><Trash2 /> Delete</DropdownMenuItem>
+                              <DropdownMenuItem variant="destructive" onSelect={() => void remove(active)}><Trash2 />{" "}{t("Delete")}</DropdownMenuItem>
                             </>
                           )}
                         </DropdownMenuContent>
@@ -756,7 +757,7 @@ export function SuitesWorkspace({
                 </div>
               </div>
               {editing ? (
-                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={300} aria-label="Title" className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[17px] font-semibold outline-none" />
+                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={300} aria-label={t("Title")} className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[17px] font-semibold outline-none" />
               ) : (
                 <h2 className="text-[17px] font-semibold leading-6">{active.title}</h2>
               )}
@@ -765,7 +766,7 @@ export function SuitesWorkspace({
                 {canEdit ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label="Change priority"><PriorityIndicator priority={PRIORITY_LABEL[active.priority]} /></button>
+                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label={t("Change priority")}><PriorityIndicator priority={PRIORITY_LABEL[active.priority]} /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {(Object.keys(PRIORITY_LABEL) as ApiPriority[]).map((p) => (
@@ -778,7 +779,7 @@ export function SuitesWorkspace({
                 )}
                 <TypeTag type={TYPE_LABEL[active.type]} />
                 <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", active.automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
-                  {active.automated ? <Code2 className="size-3" /> : <Hand className="size-3" />} {active.automated ? "Automated" : "Manual"}
+                  {active.automated ? <Code2 className="size-3" /> : <Hand className="size-3" />} {active.automated ? t("Automated") : t("Manual")}
                 </span>
                 <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? "Unassigned"} size={18} /> {active.owner?.name ?? "Unassigned"}</span>
               </div>
@@ -787,9 +788,9 @@ export function SuitesWorkspace({
             <Tabs defaultValue="desc" key={active.id} className="flex min-h-0 flex-1 flex-col">
               <div className="px-5">
                 <TabsList>
-                  <TabsTrigger value="desc">Description</TabsTrigger>
-                  <TabsTrigger value="code">Code {active.automated && <span className="size-1.5 rounded-full bg-run" />}</TabsTrigger>
-                  <TabsTrigger value="runs">Runs {runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
+                  <TabsTrigger value="desc">{t("Description")}</TabsTrigger>
+                  <TabsTrigger value="code">{t("Code")}{" "}{active.automated && <span className="size-1.5 rounded-full bg-run" />}</TabsTrigger>
+                  <TabsTrigger value="runs">{t("Runs")}{" "}{runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                 </TabsList>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
@@ -799,8 +800,8 @@ export function SuitesWorkspace({
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-2xs text-faint">
                           {format === "bdd"
-                            ? "Gherkin · Feature / Scenario / Given / When / Then / And, @tags — saved as text"
-                            : "Markdown · keep “### Steps”, “1. …” and “- *Expected:* …” to save structured steps"}
+                            ? t("Gherkin · Feature / Scenario / Given / When / Then / And, @tags — saved as text")
+                            : t("Markdown · keep “### Steps”, “1. …” and “- *Expected:* …” to save structured steps")}
                         </span>
                         <div className="flex shrink-0 gap-0.5 rounded-md border border-border bg-elevated p-0.5 text-xs">
                           {([["Write", false], ["Preview", true]] as const).map(([l, v]) => (
@@ -811,7 +812,7 @@ export function SuitesWorkspace({
                       {preview ? (
                         format === "bdd" ? <Gherkin text={draft} /> : <div className="rounded-md border border-border p-3"><Markdown text={draft} /></div>
                       ) : (
-                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} maxLength={50_000} className="min-h-[320px] font-mono text-[12.5px] leading-5" autoFocus aria-label="Description" />
+                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} maxLength={50_000} className="min-h-[320px] font-mono text-[12.5px] leading-5" autoFocus aria-label={t("Description")} />
                       )}
                     </div>
                   ) : format === "bdd" ? (
@@ -825,8 +826,8 @@ export function SuitesWorkspace({
                   <EmptyState
                     icon={<Bot />}
                     title={active.automated ? "Script not linked yet" : "This is a manual test"}
-                    description="Generating and linking Playwright scripts arrives in phase 6."
-                    action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles /> Open Automation</Button>}
+                    description={t("Generating and linking Playwright scripts arrives in phase 6.")}
+                    action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles />{" "}{t("Open Automation")}</Button>}
                   />
                 </TabsContent>
 
@@ -837,7 +838,7 @@ export function SuitesWorkspace({
             </Tabs>
             {editing && (
               <div className="flex items-center gap-2 border-t border-border bg-elevated/40 px-5 py-2 text-xs text-muted-foreground">
-                <Check className="size-3.5" /> Saving adds a version to the test&apos;s history.
+                <Check className="size-3.5" />{" "}{t("Saving adds a version to the test's history.")}
               </div>
             )}
           </>
@@ -848,17 +849,17 @@ export function SuitesWorkspace({
       <Dialog open={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete suite “{toDelete?.name}”?</DialogTitle>
+            <DialogTitle>{t("Delete suite “")}{toDelete?.name}”?</DialogTitle>
             <DialogDescription>
               {toDelete?.children.length ? `Its ${toDelete.children.length} sub-suite${toDelete.children.length === 1 ? "" : "s"} are deleted too. ` : ""}
               {toDelete?.total
                 ? `The ${toDelete.total} test case${toDelete.total === 1 ? "" : "s"} inside are kept and moved to “No suite”.`
-                : "It has no test cases."}
+                : t("It has no test cases.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setToDelete(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => toDelete && void deleteSuite(toDelete)}><Trash2 /> Delete suite</Button>
+            <Button variant="ghost" onClick={() => setToDelete(null)}>{t("Cancel")}</Button>
+            <Button variant="destructive" onClick={() => toDelete && void deleteSuite(toDelete)}><Trash2 />{" "}{t("Delete suite")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -893,11 +894,11 @@ export function SuitesWorkspace({
               toast.success(`Moved suite “${moveTarget.node.name}”`);
             } else {
               await testCasesApi.update(project.id, moveTarget.id, { suiteId: targetSuiteId });
-              toast.success("Test case moved");
+              toast.success(t("Test case moved"));
             }
             onChanged();
           } catch (e) {
-            toast.error("Couldn't move", { description: errorMessage(e) });
+            toast.error(t("Couldn't move"), { description: errorMessage(e) });
           }
         }}
       />

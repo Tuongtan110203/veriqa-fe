@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
+import { t } from "@/lib/i18n";
 
 type Msg = { id: string; role: "user" | "assistant"; text: string };
 
@@ -102,14 +103,14 @@ export function AIAssistant() {
             <Sparkles className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <SheetTitle className="text-sm">Veriqa Assistant</SheetTitle>
+            <SheetTitle className="text-sm">{t("Veriqa Assistant")}</SheetTitle>
             <SheetDescription className="text-2xs">
-              Context: <span className="text-foreground">{titleFor(pathname)}</span>
+              {t("Context:")}{" "}<span className="text-foreground">{titleFor(pathname)}</span>
               {workspace ? ` · ${workspace.name}` : ""}
             </SheetDescription>
           </div>
           {msgs.length > 0 && (
-            <Button variant="ghost" size="icon-xs" onClick={resetChat} aria-label="New chat">
+            <Button variant="ghost" size="icon-xs" onClick={resetChat} aria-label={t("New chat")}>
               <RotateCcw />
             </Button>
           )}
@@ -122,9 +123,9 @@ export function AIAssistant() {
                 <div className="mb-3 flex size-10 items-center justify-center rounded-lg bg-ai-soft text-ai ring-1 ring-ai-border">
                   <Compass className="size-5" />
                 </div>
-                <h3 className="text-base font-semibold">How can I help, {firstName}?</h3>
+                <h3 className="text-base font-semibold">{t("How can I help,")}{" "}{firstName}?</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Ask about recent failures, flaky tests, coverage, or workspace quality. Answers use live workspace data.
+                  {t("Ask about recent failures, flaky tests, coverage, or workspace quality. Answers use live workspace data.")}
                 </p>
               </div>
               <div className="space-y-1.5">
@@ -161,20 +162,20 @@ export function AIAssistant() {
                         size="icon-xs"
                         onClick={() => {
                           navigator.clipboard?.writeText(m.text);
-                          toast.success("Copied to clipboard");
+                          toast.success(t("Copied to clipboard"));
                         }}
-                        aria-label="Copy"
+                        aria-label={t("Copy")}
                       >
                         <Copy />
                       </Button>
-                      <Button variant="ghost" size="icon-xs" onClick={() => toast("Thanks for the feedback")} aria-label="Helpful">
+                      <Button variant="ghost" size="icon-xs" onClick={() => toast("Thanks for the feedback")} aria-label={t("Helpful")}>
                         <ThumbsUp />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon-xs"
                         onClick={() => toast("Feedback recorded", { description: "We'll use this to improve answers." })}
-                        aria-label="Not helpful"
+                        aria-label={t("Not helpful")}
                       >
                         <ThumbsDown />
                       </Button>
@@ -205,7 +206,7 @@ export function AIAssistant() {
                   {[0, 1, 2].map((i) => (
                     <span key={i} className="size-1.5 animate-pulse-dot rounded-full bg-ai" style={{ animationDelay: `${i * 0.15}s` }} />
                   ))}
-                  <span className="ml-2 text-xs text-muted-foreground">Analyzing workspace data…</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{t("Analyzing workspace data…")}</span>
                 </div>
               </div>
             )}
@@ -231,14 +232,14 @@ export function AIAssistant() {
                 }
               }}
               rows={1}
-              placeholder="Ask about tests, failures, coverage…"
+              placeholder={t("Ask about tests, failures, coverage…")}
               className="max-h-32 min-h-7 flex-1 resize-none bg-transparent py-1 text-sm outline-none placeholder:text-faint"
             />
-            <Button type="submit" size="icon-sm" variant="ai" disabled={!input.trim() || thinking || !workspace?.id} aria-label="Send">
+            <Button type="submit" size="icon-sm" variant="ai" disabled={!input.trim() || thinking || !workspace?.id} aria-label={t("Send")}>
               <ArrowUp className="size-4" />
             </Button>
           </div>
-          <p className="mt-1.5 text-center text-2xs text-faint">AI responses may be inaccurate. Verify against evidence before acting.</p>
+          <p className="mt-1.5 text-center text-2xs text-faint">{t("AI responses may be inaccurate. Verify against evidence before acting.")}</p>
         </form>
       </SheetContent>
     </Sheet>

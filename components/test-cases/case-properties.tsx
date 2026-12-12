@@ -14,6 +14,7 @@ import { timeAgo } from "@/lib/format";
 import { TYPE_LABEL, TYPES } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { TagSelectDropdown } from "./tag-select-dropdown";
+import { t } from "@/lib/i18n";
 
 const NONE = "__none";
 
@@ -93,7 +94,7 @@ export function CaseProperties({
       else if (isApiError(e, "VALIDATION_FAILED")) {
         const f = e.fields;
         setErrors({ module: f.module ?? "", tags: Object.entries(f).find(([k]) => k.startsWith("tags"))?.[1] ?? "" });
-      } else toast.error("Couldn't save", { description: errorMessage(e) });
+      } else toast.error(t("Couldn't save"), { description: errorMessage(e) });
     } finally {
       setSaving(false);
     }
@@ -103,34 +104,34 @@ export function CaseProperties({
     return (
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <h4 className="text-2xs font-medium text-faint">Properties</h4>
+          <h4 className="text-2xs font-medium text-faint">{t("Properties")}</h4>
           {canEdit && (
             <Button size="xs" variant="ghost" onClick={start}>
-              <Pencil /> Edit
+              <Pencil />{" "}{t("Edit")}
             </Button>
           )}
         </div>
         <div className="grid gap-x-8 sm:grid-cols-2">
           <div className="divide-y divide-border">
-            <Meta label="Suite">{tc.suite?.name ?? "No suite"}</Meta>
-            <Meta label="Module">{tc.module || "—"}</Meta>
-            <Meta label="Owner">
+            <Meta label={t("Suite")}>{tc.suite?.name ?? "No suite"}</Meta>
+            <Meta label={t("Module")}>{tc.module || "—"}</Meta>
+            <Meta label={t("Owner")}>
               <span className="inline-flex items-center gap-1.5">
                 <Avatar name={tc.owner?.name ?? "Unassigned"} size={18} /> {tc.owner?.name ?? "Unassigned"}
               </span>
             </Meta>
           </div>
           <div className="divide-y divide-border">
-            <Meta label="Type">{TYPE_LABEL[tc.type]}</Meta>
-            <Meta label="Automation">{tc.automated ? "Automated" : "Manual"}</Meta>
-            <Meta label="Updated"><span suppressHydrationWarning>{timeAgo(tc.updatedAt)}</span></Meta>
+            <Meta label={t("Type")}>{TYPE_LABEL[tc.type]}</Meta>
+            <Meta label={t("Automation")}>{tc.automated ? t("Automated") : t("Manual")}</Meta>
+            <Meta label={t("Updated")}><span suppressHydrationWarning>{timeAgo(tc.updatedAt)}</span></Meta>
           </div>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
           {tc.tags.length ? (
             tc.tags.map((t) => <span key={t} className="rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">#{t}</span>)
           ) : (
-            <span className="text-xs text-faint">No tags</span>
+            <span className="text-xs text-faint">{t("No tags")}</span>
           )}
         </div>
       </div>
@@ -143,57 +144,57 @@ export function CaseProperties({
       noValidate
     >
       <div className="flex items-center justify-between">
-        <h4 className="text-2xs font-medium text-faint">Edit properties</h4>
-        <Button type="button" size="icon-xs" variant="ghost" onClick={() => setEditing(false)} aria-label="Cancel editing" disabled={saving}><X /></Button>
+        <h4 className="text-2xs font-medium text-faint">{t("Edit properties")}</h4>
+        <Button type="button" size="icon-xs" variant="ghost" onClick={() => setEditing(false)} aria-label={t("Cancel editing")} disabled={saving}><X /></Button>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label>Suite</Label>
+          <Label>{t("Suite")}</Label>
           <Select value={suiteId} onValueChange={setSuiteId}>
-            <SelectTrigger aria-invalid={!!errors.suite} aria-label="Suite"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-invalid={!!errors.suite} aria-label={t("Suite")}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>No suite</SelectItem>
+              <SelectItem value={NONE}>{t("No suite")}</SelectItem>
               {options.map((s) => <SelectItem key={s.id} value={s.id}><span style={{ paddingLeft: s.depth * 12 }}>{s.name}</span></SelectItem>)}
             </SelectContent>
           </Select>
           {errors.suite && <p className="text-xs text-fail">{errors.suite}</p>}
         </div>
         <div className="grid gap-1.5">
-          <Label>Type</Label>
+          <Label>{t("Type")}</Label>
           <Select value={type} onValueChange={(v) => setType(v as ApiTestType)}>
-            <SelectTrigger aria-label="Type"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={t("Type")}><SelectValue /></SelectTrigger>
             <SelectContent>{TYPES.map((t) => <SelectItem key={t} value={t}>{TYPE_LABEL[t]}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="prop-module">Module</Label>
+          <Label htmlFor="prop-module">{t("Module")}</Label>
           <Input id="prop-module" value={module} onChange={(e) => setModule(e.target.value)} maxLength={80} aria-invalid={!!errors.module} />
           {errors.module && <p className="text-xs text-fail">{errors.module}</p>}
         </div>
         <div className="grid gap-1.5">
-          <Label>Owner</Label>
+          <Label>{t("Owner")}</Label>
           <Select value={ownerId} onValueChange={setOwnerId}>
-            <SelectTrigger aria-invalid={!!errors.owner} aria-label="Owner"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-invalid={!!errors.owner} aria-label={t("Owner")}><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>Unassigned</SelectItem>
+              <SelectItem value={NONE}>{t("Unassigned")}</SelectItem>
               {members.map((m) => <SelectItem key={m.userId} value={m.userId}>{m.name}</SelectItem>)}
             </SelectContent>
           </Select>
           {errors.owner && <p className="text-xs text-fail">{errors.owner}</p>}
         </div>
         <div className="grid gap-1.5 sm:col-span-2">
-          <Label>Tags</Label>
+          <Label>{t("Tags")}</Label>
           <TagSelectDropdown projectId={projectId} value={tags} onChange={setTags} invalid={!!errors.tags} />
           {errors.tags && <p className="text-xs text-fail">{errors.tags}</p>}
         </div>
         <label className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 sm:col-span-2">
-          <span className="text-sm">Automated with Playwright</span>
-          <Switch checked={automated} onCheckedChange={setAutomated} aria-label="Automated" />
+          <span className="text-sm">{t("Automated with Playwright")}</span>
+          <Switch checked={automated} onCheckedChange={setAutomated} aria-label={t("Automated")} />
         </label>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
-        <Button type="submit" size="sm" disabled={saving}>{saving && <Loader2 className="animate-spin" />} Save</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={saving}>{t("Cancel")}</Button>
+        <Button type="submit" size="sm" disabled={saving}>{saving && <Loader2 className="animate-spin" />}{" "}{t("Save")}</Button>
       </div>
     </form>
   );

@@ -9,6 +9,7 @@ import { type ApiCaseRunEntry, userOf } from "@/lib/api/executions.api";
 import { timeAgo } from "@/lib/format";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
+import { t } from "@/lib/i18n";
 
 /** Shared run-history list for a test case; clicking any run navigates to `/executions/<runId>`. */
 export function CaseRunsList({
@@ -23,8 +24,8 @@ export function CaseRunsList({
     return (
       <EmptyState
         icon={<ClipboardCheck />}
-        title="Not run yet"
-        description="Results appear here once this case is part of a test run."
+        title={t("Not run yet")}
+        description={t("Results appear here once this case is part of a test run.")}
       />
     );
   }

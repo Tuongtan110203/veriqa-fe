@@ -25,6 +25,7 @@ import { CaseProperties } from "./case-properties";
 import { CaseRunsList } from "./case-runs-list";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
+import { t } from "@/lib/i18n";
 
 const FIELD_LABEL: Record<string, string> = {
   created: "Created",
@@ -136,7 +137,7 @@ export function CaseDrawer({
       onChanged();
       toast.success(msg);
     } catch (e) {
-      toast.error("Couldn't save", { description: errorMessage(e) });
+      toast.error(t("Couldn't save"), { description: errorMessage(e) });
     }
   };
 
@@ -162,7 +163,7 @@ export function CaseDrawer({
       onOpenCase(copy.id);
       toast.success(`Duplicated as ${copy.code}`);
     } catch (e) {
-      toast.error("Couldn't duplicate", { description: errorMessage(e) });
+      toast.error(t("Couldn't duplicate"), { description: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -184,13 +185,13 @@ export function CaseDrawer({
               onChanged();
               toast.success(`Restored ${code}`);
             } catch (e) {
-              toast.error("Couldn't restore", { description: errorMessage(e) });
+              toast.error(t("Couldn't restore"), { description: errorMessage(e) });
             }
           },
         },
       });
     } catch (e) {
-      toast.error("Couldn't delete", { description: errorMessage(e) });
+      toast.error(t("Couldn't delete"), { description: errorMessage(e) });
     }
   };
 
@@ -199,8 +200,8 @@ export function CaseDrawer({
       <SheetContent className="sm:max-w-[620px]">
         {!tc ? (
           <div className="space-y-3 p-5">
-            <SheetTitle className="sr-only">Loading test case</SheetTitle>
-            <SheetDescription className="sr-only">Test case details</SheetDescription>
+            <SheetTitle className="sr-only">{t("Loading test case")}</SheetTitle>
+            <SheetDescription className="sr-only">{t("Test case details")}</SheetDescription>
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-6 w-3/4" />
             <Skeleton className="h-5 w-1/2" />
@@ -225,12 +226,12 @@ export function CaseDrawer({
                 )}
               </div>
               <SheetTitle className="text-lg leading-6">{tc.title}</SheetTitle>
-              <SheetDescription className="sr-only">Test case details</SheetDescription>
+              <SheetDescription className="sr-only">{t("Test case details")}</SheetDescription>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {canEdit ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label="Change status"><CaseStatusBadge status={STATUS_LABEL[tc.status]} /></button>
+                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label={t("Change status")}><CaseStatusBadge status={STATUS_LABEL[tc.status]} /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {STATUSES.map((s) => (
@@ -245,7 +246,7 @@ export function CaseDrawer({
                 {canEdit ? (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label="Change priority"><PriorityIndicator priority={PRIORITY_LABEL[tc.priority]} /></button>
+                      <button className="rounded-sm px-1 transition hover:bg-hover" aria-label={t("Change priority")}><PriorityIndicator priority={PRIORITY_LABEL[tc.priority]} /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {(Object.keys(PRIORITY_LABEL) as ApiPriority[]).map((p) => (
@@ -260,26 +261,26 @@ export function CaseDrawer({
                 <ResultBadge result={RESULT_LABEL[tc.lastResult]} />
                 {tc.automated && (
                   <span className="inline-flex h-5 items-center gap-1 rounded-sm border border-border px-1.5 text-2xs text-muted-foreground">
-                    <Code2 className="size-3" /> Automated
+                    <Code2 className="size-3" />{" "}{t("Automated")}
                   </span>
                 )}
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {canEdit && (
                   <Button size="sm" onClick={() => setRunOpen(true)}>
-                    <Play /> Run
+                    <Play />{" "}{t("Run")}
                   </Button>
                 )}
                 <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/automation")}>
-                  <Bot /> Automate with AI
+                  <Bot />{" "}{t("Automate with AI")}
                 </Button>
                 {canEdit && (
                   <>
                     <Button size="sm" variant="ghost" onClick={() => void duplicate()} disabled={busy}>
-                      {busy ? <Loader2 className="animate-spin" /> : <Copy />} Duplicate
+                      {busy ? <Loader2 className="animate-spin" /> : <Copy />}{" "}{t("Duplicate")}
                     </Button>
                     <Button size="sm" variant="ghost" className="ml-auto text-fail hover:text-fail" onClick={() => void remove()}>
-                      <Trash2 /> Delete
+                      <Trash2 />{" "}{t("Delete")}
                     </Button>
                   </>
                 )}
@@ -289,34 +290,34 @@ export function CaseDrawer({
             <Tabs defaultValue="details" key={tc.id} className="flex min-h-0 flex-1 flex-col">
               <div className="px-5">
                 <TabsList>
-                  <TabsTrigger value="details">Details</TabsTrigger>
-                  <TabsTrigger value="runs">Runs {runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
-                  <TabsTrigger value="history">History {revisions && <span className="text-faint">{revisions.length}</span>}</TabsTrigger>
-                  <TabsTrigger value="links">Traceability</TabsTrigger>
+                  <TabsTrigger value="details">{t("Details")}</TabsTrigger>
+                  <TabsTrigger value="runs">{t("Runs")}{" "}{runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
+                  <TabsTrigger value="history">{t("History")}{" "}{revisions && <span className="text-faint">{revisions.length}</span>}</TabsTrigger>
+                  <TabsTrigger value="links">{t("Traceability")}</TabsTrigger>
                 </TabsList>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <TabsContent value="details" className="space-y-5 p-5">
                   <div>
-                    <h4 className="mb-1.5 text-2xs font-medium text-faint">Preconditions</h4>
+                    <h4 className="mb-1.5 text-2xs font-medium text-faint">{t("Preconditions")}</h4>
                     <p className="whitespace-pre-wrap text-sm text-muted-foreground">{tc.preconditions || "—"}</p>
                   </div>
                   {tc.format !== "steps" && tc.body ? (
                     <div>
-                      <h4 className="mb-2 text-2xs font-medium text-faint">{tc.format === "gherkin" ? "Scenario (Gherkin)" : "Description (Markdown)"}</h4>
+                      <h4 className="mb-2 text-2xs font-medium text-faint">{tc.format === "gherkin" ? t("Scenario (Gherkin)") : t("Description (Markdown)")}</h4>
                       <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-code p-3 font-mono text-[12.5px] leading-5">{tc.body}</pre>
                     </div>
                   ) : (
                     <div>
-                      <h4 className="mb-2 text-2xs font-medium text-faint">Steps</h4>
+                      <h4 className="mb-2 text-2xs font-medium text-faint">{t("Steps")}</h4>
                       {tc.steps.length ? (
                         <div className="overflow-hidden rounded-md border border-border">
                           <table className="w-full text-sm">
                             <thead className="bg-elevated/50">
                               <tr className="text-left text-2xs text-faint">
                                 <th className="w-8 px-3 py-2 font-medium">#</th>
-                                <th className="px-3 py-2 font-medium">Action</th>
-                                <th className="px-3 py-2 font-medium">Expected result</th>
+                                <th className="px-3 py-2 font-medium">{t("Action")}</th>
+                                <th className="px-3 py-2 font-medium">{t("Expected result")}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -334,7 +335,7 @@ export function CaseDrawer({
                           </table>
                         </div>
                       ) : (
-                        <p className="text-sm text-muted-foreground">No steps yet — edit the case in the Suites view.</p>
+                        <p className="text-sm text-muted-foreground">{t("No steps yet — edit the case in the Suites view.")}</p>
                       )}
                     </div>
                   )}
@@ -360,7 +361,7 @@ export function CaseDrawer({
                   {!revisions ? (
                     <Skeleton className="h-24" />
                   ) : !revisions.length ? (
-                    <EmptyState icon={<History />} title="No history yet" description="Every saved change appears here." />
+                    <EmptyState icon={<History />} title={t("No history yet")} description={t("Every saved change appears here.")} />
                   ) : (
                     <ol className="relative space-y-4 border-l border-border pl-5">
                       {revisions.map((r, i) => (

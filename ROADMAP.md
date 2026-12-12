@@ -80,10 +80,10 @@
 - [x] Màn **Executions** + **Execution detail** (results, steps, logs, screenshots) thật
 - [x] **Overview** + **Reports & Analytics** tính từ dữ liệu thật
 - [x] Mẫu GitHub Actions để khách copy
-- [ ] Mẫu GitLab CI
+- [x] Mẫu GitLab CI
 
 **Xong khi:** CI của một dự án thật đẩy kết quả lên Veriqa sau mỗi lần chạy.
-**Trạng thái 3b:** ✅ Xong 2026-12-10 (BE + FE), còn thiếu mẫu GitLab CI.
+**Trạng thái 3b:** ✅ Xong 2026-12-10 (BE + FE), đủ cả mẫu GitLab CI.
 **Chi phí:** 0–300k ₫/tháng (lưu trữ file).
 🎯 **Mốc quan trọng:** sau giai đoạn này, mời **3–5 team QA dùng thử miễn phí** để lấy phản hồi.
 
@@ -117,7 +117,7 @@
 
 ## Giai đoạn 7 — PR Impact Analysis ⭐⭐⭐⭐ (khó) · ~3–5 tuần
 
-- [ ] GitHub App webhook: tự nhận PR (hiện bấm "Sync pull requests"; cần server có địa chỉ công khai)
+- [x] ~~GitHub App~~ webhook của repo: tự nhận và phân tích PR (cần server có địa chỉ công khai; chưa thử với GitHub thật)
 - [x] Lấy diff của PR; AI đọc diff, chỉ ra test liên quan và **đề xuất test case còn thiếu**
 - [x] Bản 1 (dễ hơn): map file → test bằng tag/đường dẫn + lịch sử fail
 - [ ] Bản 2: map bằng **code coverage** thật từ các lần chạy
@@ -131,8 +131,8 @@
 - [x] Page snapshot khi locator fail (Playwright tự đính kèm `error-context.md`, không cần đổi reporter)
 - [x] AI đề xuất locator mới + độ tin cậy (kiểm tra lại với snapshot)
 - [x] Mở PR sửa locator + "Verify on CI" (workflow_dispatch trên nhánh PR)
-- [ ] Tự quét khi CI chạy xong (hiện bấm "Scan CI failures")
-- [ ] Đưa kết quả verify về lại màn Self-Healing
+- [x] Tự quét khi CI chạy xong (bật theo từng project, tốn ngân sách AI)
+- [x] Đưa kết quả verify về lại màn Self-Healing
 
 **Trạng thái:** ✅ Code xong 2026-12-12 (BE + FE). Còn lại: **chưa thử mở PR thật** trên GitHub.
 
@@ -142,7 +142,7 @@
 - [x] AI phân loại vùng khác biệt (regression / chủ đích / nhiễu) — phần này khó
 - [x] Approve baseline, mask vùng động
 - [x] *(thêm)* Veriqa tự mở website khách (kể cả đăng nhập) để chụp và so
-- [ ] Chạy kiểm tra theo lịch
+- [x] Chạy kiểm tra theo lịch (mỗi giờ / ngày / tuần)
 
 **Trạng thái:** ✅ Xong 2026-12-12 (BE + FE).
 
@@ -153,6 +153,7 @@
 - [ ] Hạ tầng trình duyệt chạy hộ (hosted runners), cách ly an toàn
 - [ ] Billing & thanh toán (VNPay/MoMo/Stripe)
 - [ ] SSO doanh nghiệp
+- [ ] Deploy lên server thật (đã có Dockerfile + compose, **chưa build thử**)
 
 **Trạng thái:** 🟡 Xong phần AI Explorer 2026-12-12 (BE + FE, đã chạy thật với Gemini trên site thử). Chạy hộ, billing, SSO chưa làm.
 
@@ -167,7 +168,7 @@
 | 0 | Nền móng: DB, đăng nhập, project | ⭐ | 1–2 tuần | App chạy thật | ✅ |
 | 1 | Quản lý test case | ⭐ | 2–3 tuần | Thay được Excel | ✅ |
 | 2 | Requirement + AI sinh test | ⭐⭐ | 2–3 tuần | Tính năng AI đầu tiên | ✅ |
-| 3 | Nhận kết quả Playwright | ⭐⭐ | 3–4 tuần | **MVP – mời dùng thử** | ✅ (thiếu mẫu GitLab) |
+| 3 | Nhận kết quả Playwright | ⭐⭐ | 3–4 tuần | **MVP – mời dùng thử** | ✅ |
 | 4 | AI phân tích lỗi + flaky | ⭐⭐ | 2–3 tuần | Khác biệt rõ | ✅ |
 | 5 | Notion/Jira/Testomat + MCP Server | ⭐⭐⭐ | 3–4 tuần | Kết nối hệ sinh thái | ✅ |
 | 6 | AI sinh Playwright script | ⭐⭐⭐ | 3–4 tuần | Tự động hoá | ✅ (chưa thử PR thật) |

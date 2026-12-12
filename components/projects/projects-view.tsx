@@ -46,6 +46,7 @@ import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import type { Environment, Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "./create-project-dialog";
+import { t } from "@/lib/i18n";
 
 const ENVS: Environment[] = ["Production", "Staging", "UAT", "Development"];
 type Scope = "active" | "archived";
@@ -158,7 +159,7 @@ export function ProjectsView() {
       await (next ? projectsApi.star(p.id) : projectsApi.unstar(p.id));
     } catch (e) {
       setStar(p.id, !next);
-      toast.error("Couldn't update the star", { description: errorMessage(e) });
+      toast.error(t("Couldn't update the star"), { description: errorMessage(e) });
     }
   };
 
@@ -174,13 +175,13 @@ export function ProjectsView() {
               const restored = await projectsApi.restore(p.id);
               setList((xs) => [{ ...toProject(restored), starred: p.starred }, ...xs]);
             } catch (e) {
-              toast.error("Couldn't restore the project", { description: errorMessage(e) });
+              toast.error(t("Couldn't restore the project"), { description: errorMessage(e) });
             }
           },
         },
       });
     } catch (e) {
-      toast.error("Couldn't archive the project", { description: errorMessage(e) });
+      toast.error(t("Couldn't archive the project"), { description: errorMessage(e) });
     }
   };
 
@@ -190,7 +191,7 @@ export function ProjectsView() {
       setList((xs) => xs.filter((x) => x.id !== p.id));
       toast.success(`Restored ${p.name}`, { action: { label: "View", onClick: () => setScope("active") } });
     } catch (e) {
-      toast.error("Couldn't restore the project", { description: errorMessage(e) });
+      toast.error(t("Couldn't restore the project"), { description: errorMessage(e) });
     }
   };
 
@@ -208,7 +209,7 @@ export function ProjectsView() {
       toast.success(`Deleted ${deleteTarget.name}`);
       setDeleteTarget(null);
     } catch (e) {
-      toast.error("Couldn't delete the project", { description: errorMessage(e) });
+      toast.error(t("Couldn't delete the project"), { description: errorMessage(e) });
     } finally {
       setDeleting(false);
     }
@@ -223,18 +224,18 @@ export function ProjectsView() {
     canEdit && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label="Project actions">
+          <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label={t("Project actions")}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-          <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw /> Restore</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy /> Copy key</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw />{" "}{t("Restore")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
           {canDelete && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
-                <Trash2 /> Delete permanently…
+                <Trash2 />{" "}{t("Delete permanently…")}
               </DropdownMenuItem>
             </>
           )}
@@ -245,26 +246,26 @@ export function ProjectsView() {
   const menu = (p: Row) => archived ? archivedMenu(p) : (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label="Project actions">
+        <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label={t("Project actions")}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuItem onSelect={() => router.push("/test-cases")}><ExternalLink /> Open test cases</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setRunFor(p.id)}><Play /> Run suite…</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot /> Generate tests</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/test-cases")}><ExternalLink />{" "}{t("Open test cases")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setRunFor(p.id)}><Play />{" "}{t("Run suite…")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot />{" "}{t("Generate tests")}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        {canEdit && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil /> Edit</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy /> Copy key</DropdownMenuItem>
+        {canEdit && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
+        <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
         {canEdit && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => void archive(p)}>
-              <Archive /> Archive
+              <Archive />{" "}{t("Archive")}
             </DropdownMenuItem>
             {canDelete && (
               <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
-                <Trash2 /> Delete permanently…
+                <Trash2 />{" "}{t("Delete permanently…")}
               </DropdownMenuItem>
             )}
           </>
@@ -276,35 +277,35 @@ export function ProjectsView() {
   return (
     <PageContainer>
       <PageHeader
-        title="Projects"
-        description="Every product under test, with its environments, coverage and health at a glance."
+        title={t("Projects")}
+        description={t("Every product under test, with its environments, coverage and health at a glance.")}
         actions={
           canEdit && !archived && (
             <Button onClick={() => setCreateOpen(true)}>
-              <Plus /> Create project
+              <Plus />{" "}{t("Create project")}
             </Button>
           )
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search projects…" className="w-full sm:w-72" />
+        <SearchInput value={q} onChange={setQ} placeholder={t("Search projects…")} className="w-full sm:w-72" />
         <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-          <SelectTrigger className="w-[150px]" aria-label="Show active or archived projects"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[150px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="archived">Archived</SelectItem>
+            <SelectItem value="active">{t("Active")}</SelectItem>
+            <SelectItem value="archived">{t("Archived")}</SelectItem>
           </SelectContent>
         </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="default">
-              <SlidersHorizontal /> Environment
+              <SlidersHorizontal />{" "}{t("Environment")}
               {envs.length > 0 && <span className="rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground">{envs.length}</span>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuLabel>Filter by environment</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("Filter by environment")}</DropdownMenuLabel>
             {ENVS.map((e) => (
               <DropdownMenuCheckboxItem
                 key={e}
@@ -318,7 +319,7 @@ export function ProjectsView() {
             {envs.length > 0 && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => setEnvs([])}>Clear filters</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setEnvs([])}>{t("Clear filters")}</DropdownMenuItem>
               </>
             )}
           </DropdownMenuContent>
@@ -327,15 +328,15 @@ export function ProjectsView() {
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="recent">Sort: Recent</SelectItem>
-              <SelectItem value="name">Sort: Name</SelectItem>
-              <SelectItem value="pass">Sort: Pass rate</SelectItem>
-              <SelectItem value="cases">Sort: Test cases</SelectItem>
+              <SelectItem value="recent">{t("Sort: Recent")}</SelectItem>
+              <SelectItem value="name">{t("Sort: Name")}</SelectItem>
+              <SelectItem value="pass">{t("Sort: Pass rate")}</SelectItem>
+              <SelectItem value="cases">{t("Sort: Test cases")}</SelectItem>
             </SelectContent>
           </Select>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{filtered.length} projects</span>
+          <span className="text-xs text-muted-foreground">{filtered.length}{" "}{t("projects")}</span>
           <div className="flex rounded-md border border-border bg-elevated p-0.5">
             {([["grid", LayoutGrid], ["table", List]] as const).map(([v, I]) => (
               <Tooltip key={v} content={v === "grid" ? "Card view" : "Table view"}>
@@ -356,18 +357,18 @@ export function ProjectsView() {
         <div className="rounded-lg border border-dashed border-fail/40">
           <EmptyState
             icon={<FolderKanban />}
-            title="Couldn't load projects"
+            title={t("Couldn't load projects")}
             description={loadError}
-            action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+            action={<Button variant="secondary" onClick={() => void load()}>{t("Try again")}</Button>}
           />
         </div>
       ) : list.length === 0 && archived ? (
         <div className="rounded-lg border border-dashed border-border-strong">
           <EmptyState
             icon={<Archive />}
-            title="No archived projects"
-            description="Archived projects show up here. Restore one to bring it back, or delete it permanently."
-            action={<Button variant="secondary" onClick={() => setScope("active")}>Back to active projects</Button>}
+            title={t("No archived projects")}
+            description={t("Archived projects show up here. Restore one to bring it back, or delete it permanently.")}
+            action={<Button variant="secondary" onClick={() => setScope("active")}>{t("Back to active projects")}</Button>}
           />
         </div>
       ) : list.length === 0 ? (
@@ -376,16 +377,16 @@ export function ProjectsView() {
             icon={<FolderKanban />}
             title={workspace ? `No projects in ${workspace.name} yet` : "No workspace selected"}
             description={canEdit ? "Create your first project to start organising requirements and tests." : "Ask a workspace member to create a project."}
-            action={canEdit ? <Button onClick={() => setCreateOpen(true)}><Plus /> Create project</Button> : undefined}
+            action={canEdit ? <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button> : undefined}
           />
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border-strong">
           <EmptyState
             icon={<FolderKanban />}
-            title="No projects match your filters"
-            description="Try a different search term or clear the environment filter."
-            action={<Button variant="secondary" onClick={() => { setQ(""); setEnvs([]); }}>Clear filters</Button>}
+            title={t("No projects match your filters")}
+            description={t("Try a different search term or clear the environment filter.")}
+            action={<Button variant="secondary" onClick={() => { setQ(""); setEnvs([]); }}>{t("Clear filters")}</Button>}
           />
         </div>
       ) : view === "grid" ? (
@@ -435,7 +436,7 @@ export function ProjectsView() {
                     )
                   ) : (
                   <Tooltip content={p.starred ? "Unstar" : "Star"}>
-                    <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void toggleStar(p); }} aria-label="Star">
+                    <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void toggleStar(p); }} aria-label={t("Star")}>
                       <Star className={cn(p.starred && "fill-flaky text-flaky")} />
                     </Button>
                   </Tooltip>
@@ -447,15 +448,15 @@ export function ProjectsView() {
 
               <div className="mt-3 grid grid-cols-3 border-t border-border">
                 <div className="px-4 py-3">
-                  <div className="text-2xs text-faint">Test cases</div>
+                  <div className="text-2xs text-faint">{t("Test cases")}</div>
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases.toLocaleString()}</div>
                 </div>
                 <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs text-faint">Automated</div>
+                  <div className="text-2xs text-faint">{t("Automated")}</div>
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases ? Math.round((p.automated / p.testCases) * 100) : 0}%</div>
                 </div>
                 <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs text-faint">Pass rate</div>
+                  <div className="text-2xs text-faint">{t("Pass rate")}</div>
                   <div className="mt-0.5 flex items-center gap-2">
                     <span className="tabular text-sm font-medium" style={{ color: p.passRate < 90 && p.passRate > 0 ? rateColor(p.passRate) : undefined }}>
                       {p.passRate ? `${p.passRate}%` : "—"}
@@ -482,8 +483,8 @@ export function ProjectsView() {
             className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
           >
             <Plus className="size-5" />
-            <span className="text-sm font-medium">New project</span>
-            <span className="text-xs text-faint">Start from a template</span>
+            <span className="text-sm font-medium">{t("New project")}</span>
+            <span className="text-xs text-faint">{t("Start from a template")}</span>
           </button>}
         </div>
       ) : (
@@ -491,12 +492,12 @@ export function ProjectsView() {
           <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-border bg-elevated/40">
               <tr>
-                <SortHeader label="Project" k="name" sort={sort} onSort={toggle} />
-                <SortHeader label="Environment" k="environment" sort={sort} onSort={toggle} />
-                <SortHeader label="Test cases" k="testCases" sort={sort} onSort={toggle} className="text-right" />
-                <SortHeader label="Pass rate" k="passRate" sort={sort} onSort={toggle} />
-                <SortHeader label="Last execution" k="lastExecution" sort={sort} onSort={toggle} />
-                <Th>Owner</Th>
+                <SortHeader label={t("Project")} k="name" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Environment")} k="environment" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Test cases")} k="testCases" sort={sort} onSort={toggle} className="text-right" />
+                <SortHeader label={t("Pass rate")} k="passRate" sort={sort} onSort={toggle} />
+                <SortHeader label={t("Last execution")} k="lastExecution" sort={sort} onSort={toggle} />
+                <Th>{t("Owner")}</Th>
                 <Th />
               </tr>
             </thead>
@@ -572,10 +573,9 @@ export function ProjectsView() {
       <Dialog open={!!deleteTarget} onOpenChange={(v) => { if (!v && !deleting) setDeleteTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {deleteTarget?.name}?</DialogTitle>
+            <DialogTitle>{t("Delete")}{" "}{deleteTarget?.name}?</DialogTitle>
             <DialogDescription>
-              This permanently deletes the project and everything in it. It cannot be undone — archive it instead if you
-              might need it again. Type the project key <span className="font-mono font-semibold text-foreground">{deleteTarget?.key}</span> to confirm.
+              {t("This permanently deletes the project and everything in it. It cannot be undone — archive it instead if you might need it again. Type the project key")}{" "}<span className="font-mono font-semibold text-foreground">{deleteTarget?.key}</span>{" "}{t("to confirm.")}
             </DialogDescription>
           </DialogHeader>
           <div className="p-5">
@@ -583,15 +583,15 @@ export function ProjectsView() {
               value={confirmKey}
               onChange={(e) => setConfirmKey(e.target.value)}
               placeholder={deleteTarget?.key}
-              aria-label="Project key"
+              aria-label={t("Project key")}
               autoFocus
               onKeyDown={(e) => { if (e.key === "Enter" && confirmKey === deleteTarget?.key && !deleting) void destroy(); }}
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={deleting}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)} disabled={deleting}>{t("Cancel")}</Button>
             <Button variant="destructive" disabled={confirmKey !== deleteTarget?.key || deleting} onClick={() => void destroy()}>
-              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />} Delete permanently
+              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}{" "}{t("Delete permanently")}
             </Button>
           </DialogFooter>
         </DialogContent>

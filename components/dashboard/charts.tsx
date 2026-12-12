@@ -6,6 +6,7 @@ import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/compon
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Panel } from "@/components/shared/primitives";
 import { formatNumber } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 const series = [
   { key: "passed", label: "Passed", color: "var(--chart-pass)" },
@@ -31,7 +32,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
 
   return (
     <Panel
-      title="Test execution trends"
+      title={t("Test execution trends")}
       description={totals.total > 0 ? `${formatNumber(totals.total)} tests executed · ${passPct}% passed` : "No executions in this range"}
       actions={
         <Tabs value={range} onValueChange={setRange}>
@@ -59,7 +60,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
       />
       {data.length === 0 ? (
         <div className="flex h-[248px] items-center justify-center text-sm text-muted-foreground">
-          Run manual tests or connect Playwright CI to see daily trends.
+          {t("Run manual tests or connect Playwright CI to see daily trends.")}
         </div>
       ) : (
         <ChartFrame height={248}>
@@ -108,10 +109,10 @@ export function DistributionChart({ distribution }: { distribution?: AnalyticsOv
   const shown = active === null ? { name: "Pass rate", value: dist[0].value } : dist[active];
 
   return (
-    <Panel title="Pass / fail distribution" description="Last 30 days · all projects" bodyClassName="p-4">
+    <Panel title={t("Pass / fail distribution")} description={t("Last 30 days · all projects")} bodyClassName="p-4">
       {total === 0 ? (
         <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
-          No test results recorded yet.
+          {t("No test results recorded yet.")}
         </div>
       ) : (
         <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col 2xl:flex-row">

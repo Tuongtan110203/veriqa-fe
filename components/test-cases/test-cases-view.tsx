@@ -61,6 +61,7 @@ import { CreateCaseDialog } from "./create-case-dialog";
 import { ImportTestsDialog } from "./import-dialog";
 import { MoveSuiteDialog } from "./move-suite-dialog";
 import { SuitesWorkspace } from "./suites-workspace";
+import { t } from "@/lib/i18n";
 
 type Filters = { priority: Priority[]; type: TestType[]; status: CaseStatus[]; result: TestResult[] };
 const EMPTY: Filters = { priority: [], type: [], status: [], result: [] };
@@ -164,7 +165,7 @@ export function TestCasesView() {
     suitesApi
       .list(project.id)
       .then((s) => alive && setSuites(s))
-      .catch((e) => alive && toast.error("Couldn't load suites", { description: errorMessage(e) }));
+      .catch((e) => alive && toast.error(t("Couldn't load suites"), { description: errorMessage(e) }));
     return () => {
       alive = false;
     };
@@ -196,13 +197,13 @@ export function TestCasesView() {
   if (!projectsLoading && !projects.length) {
     return (
       <PageContainer wide>
-        <PageHeader title="Test Cases" description="The single source of truth for manual and automated tests." />
+        <PageHeader title={t("Test Cases")} description={t("The single source of truth for manual and automated tests.")} />
         <div className="rounded-lg border border-dashed border-border-strong">
           <EmptyState
             icon={<FolderKanban />}
-            title="Create a project first"
-            description="Test cases live inside a project. Create one, then come back to add or import tests."
-            action={<Button onClick={() => router.push("/projects?new=1")}><Plus /> Create project</Button>}
+            title={t("Create a project first")}
+            description={t("Test cases live inside a project. Create one, then come back to add or import tests.")}
+            action={<Button onClick={() => router.push("/projects?new=1")}><Plus />{" "}{t("Create project")}</Button>}
           />
         </div>
       </PageContainer>
@@ -212,13 +213,13 @@ export function TestCasesView() {
   return (
     <PageContainer wide>
       <PageHeader
-        title="Test Cases"
-        description="The single source of truth for manual and automated tests of each project."
+        title={t("Test Cases")}
+        description={t("The single source of truth for manual and automated tests of each project.")}
         actions={
           <>
             <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-              <SelectTrigger className="w-[240px]" aria-label="Project">
-                <SelectValue placeholder="Loading projects…" />
+              <SelectTrigger className="w-[240px]" aria-label={t("Project")}>
+                <SelectValue placeholder={t("Loading projects…")} />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((p) => (
@@ -234,26 +235,26 @@ export function TestCasesView() {
             </Select>
             <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
               <TabsList variant="segmented">
-                <TabsTrigger value="suites"><FolderTree /> Suites</TabsTrigger>
-                <TabsTrigger value="table"><Table2 /> Table</TabsTrigger>
+                <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>
+                <TabsTrigger value="table"><Table2 />{" "}{t("Table")}</TabsTrigger>
               </TabsList>
             </Tabs>
             {canEdit && (
               <Button variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
-                <Tag /> Tags
+                <Tag />{" "}{t("Tags")}
               </Button>
             )}
             {canEdit && (
               <Button variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
-                <Import /> Import
+                <Import />{" "}{t("Import")}
               </Button>
             )}
             <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
-              <Sparkles /> Generate
+              <Sparkles />{" "}{t("Generate")}
             </Button>
             {canEdit && (
               <Button onClick={() => openCreate()} disabled={!project}>
-                <Plus /> Create test case
+                <Plus />{" "}{t("Create test case")}
               </Button>
             )}
           </>
@@ -263,15 +264,15 @@ export function TestCasesView() {
       <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {stats ? (
           <>
-            <span className="text-muted-foreground"><span className="tabular font-medium text-foreground">{stats.total}</span> test cases</span>
+            <span className="text-muted-foreground"><span className="tabular font-medium text-foreground">{stats.total}</span>{" "}{t("test cases")}</span>
             <span className="text-muted-foreground">
-              <span className="tabular font-medium text-foreground">{stats.total ? Math.round((stats.automated / stats.total) * 100) : 0}%</span> automated
+              <span className="tabular font-medium text-foreground">{stats.total ? Math.round((stats.automated / stats.total) * 100) : 0}%</span>{" "}{t("automated")}
             </span>
             <button onClick={() => { setView("table"); setPresetResult("Failed"); }} className="text-muted-foreground transition hover:text-foreground">
-              <span className="tabular font-medium text-fail">{stats.failing}</span> failing
+              <span className="tabular font-medium text-fail">{stats.failing}</span>{" "}{t("failing")}
             </button>
             <button onClick={() => { setView("table"); setPresetResult("Flaky"); }} className="text-muted-foreground transition hover:text-foreground">
-              <span className="tabular font-medium text-flaky">{stats.flaky}</span> flaky
+              <span className="tabular font-medium text-flaky">{stats.flaky}</span>{" "}{t("flaky")}
             </button>
           </>
         ) : (
@@ -428,7 +429,7 @@ function CasesTable({
       setSelected([]);
       onChanged();
     } catch (e) {
-      toast.error("Couldn't update the selection", { description: errorMessage(e) });
+      toast.error(t("Couldn't update the selection"), { description: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -448,15 +449,15 @@ function CasesTable({
             try {
               await Promise.all(ids.map((id) => testCasesApi.restore(project.id, id)));
               onChanged();
-              toast.success("Restored");
+              toast.success(t("Restored"));
             } catch (e) {
-              toast.error("Couldn't restore", { description: errorMessage(e) });
+              toast.error(t("Couldn't restore"), { description: errorMessage(e) });
             }
           },
         },
       });
     } catch (e) {
-      toast.error("Couldn't delete", { description: errorMessage(e) });
+      toast.error(t("Couldn't delete"), { description: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -476,7 +477,7 @@ function CasesTable({
       downloadCsv(project, set);
       toast.success(`Exported ${set.length} test cases`, { description: "CSV opens directly in Excel / Google Sheets." });
     } catch (e) {
-      toast.error("Export failed", { description: errorMessage(e) });
+      toast.error(t("Export failed"), { description: errorMessage(e) });
     } finally {
       setExporting(false);
     }
@@ -509,11 +510,11 @@ function CasesTable({
         ))}
         {activeFilters.length > 0 && (
           <Button variant="ghost" size="sm" onClick={() => setF(EMPTY)}>
-            Reset <X />
+            {t("Reset")}{" "}<X />
           </Button>
         )}
         <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void exportCases()} disabled={exporting || !total}>
-          {exporting ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />} Export{selected.length ? ` ${selected.length}` : ""} to Excel
+          {exporting ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}{" "}{t("Export")}{selected.length ? ` ${selected.length}` : ""}{" "}{t("to Excel")}
         </Button>
       </div>
       {activeFilters.length > 0 && (
@@ -521,7 +522,7 @@ function CasesTable({
           {activeFilters.map(({ k, v }) => (
             <span key={k + v} className="inline-flex h-6 items-center gap-1 rounded-md border border-border-strong bg-elevated pl-2 pr-1 text-xs">
               <span className="text-faint">{LABEL[k]}:</span> {v}
-              <button onClick={() => toggleFilter(k, v)} className="rounded-sm p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label="Remove filter"><X className="size-3" /></button>
+              <button onClick={() => toggleFilter(k, v)} className="rounded-sm p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={t("Remove filter")}><X className="size-3" /></button>
             </span>
           ))}
         </div>
@@ -530,16 +531,16 @@ function CasesTable({
       {/* Bulk bar */}
       {selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-elevated/60 px-3 py-2 animate-in fade-in-0 slide-in-from-top-1">
-          <span className="text-sm font-medium">{selected.length} selected</span>
+          <span className="text-sm font-medium">{selected.length}{" "}{t("selected")}</span>
           {busy && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
           <span className="h-4 w-px bg-border" />
           {canEdit && (
             <>
               <Button size="xs" variant="secondary" onClick={() => setRunCaseIds(selected)}>
-                <Play /> Run
+                <Play />{" "}{t("Run")}
               </Button>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><Flag /> Priority</Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><Flag />{" "}{t("Priority")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
                   {(Object.keys(PRIORITY_LABEL) as (keyof typeof PRIORITY_LABEL)[]).map((p) => (
                     <DropdownMenuItem key={p} onSelect={() => void bulk({ priority: p }, `Priority set to ${PRIORITY_LABEL[p]}`)}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
@@ -547,7 +548,7 @@ function CasesTable({
                 </DropdownMenuContent>
               </DropdownMenu>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><UserPlus /> Assign</Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><UserPlus />{" "}{t("Assign")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent className="max-h-72 overflow-y-auto">
                   {members.map((m) => (
                     <DropdownMenuItem key={m.userId} onSelect={() => void bulk({ ownerId: m.userId }, `Assigned to ${m.name}`)}>
@@ -557,7 +558,7 @@ function CasesTable({
                 </DropdownMenuContent>
               </DropdownMenu>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}>Status</Button></DropdownMenuTrigger>
+                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}>{t("Status")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
                   {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map((s) => (
                     <DropdownMenuItem key={s} onSelect={() => void bulk({ status: s }, `Status set to ${STATUS_LABEL[s]}`)}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
@@ -565,15 +566,15 @@ function CasesTable({
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button size="xs" variant="secondary" disabled={busy} onClick={() => setMoveOpen(true)}>
-                <FolderInput /> Move
+                <FolderInput />{" "}{t("Move")}
               </Button>
               <BulkTags disabled={busy} onApply={(addTags, removeTags) => bulk({ addTags, removeTags }, "Tags updated")} />
               <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void bulkDelete()} disabled={busy}>
-                <Trash2 /> Delete
+                <Trash2 />{" "}{t("Delete")}
               </Button>
             </>
           )}
-          <button onClick={() => setSelected([])} className="ml-auto text-xs text-muted-foreground hover:text-foreground">Clear selection</button>
+          <button onClick={() => setSelected([])} className="ml-auto text-xs text-muted-foreground hover:text-foreground">{t("Clear selection")}</button>
         </div>
       )}
 
@@ -586,19 +587,19 @@ function CasesTable({
                 <Checkbox
                   checked={allOnPage ? true : someOnPage ? "indeterminate" : false}
                   onCheckedChange={(v) => setSelected((s) => (v ? Array.from(new Set([...s, ...rows.map((r) => r.id)])) : s.filter((x) => !rows.some((r) => r.id === x))))}
-                  aria-label="Select page"
+                  aria-label={t("Select page")}
                 />
               </th>
               <SortHeader<SortKeys> label="ID" k="number" sort={sort} onSort={toggleSort} />
-              <SortHeader<SortKeys> label="Title" k="title" sort={sort} onSort={toggleSort} />
-              <Th>Suite</Th>
-              <SortHeader<SortKeys> label="Priority" k="priority" sort={sort} onSort={toggleSort} />
-              <SortHeader<SortKeys> label="Type" k="type" sort={sort} onSort={toggleSort} />
-              <SortHeader<SortKeys> label="Status" k="status" sort={sort} onSort={toggleSort} />
-              <SortHeader<SortKeys> label="Last result" k="lastResult" sort={sort} onSort={toggleSort} />
-              <Th>Owner</Th>
-              <SortHeader<SortKeys> label="Updated" k="updatedAt" sort={sort} onSort={toggleSort} />
-              {canEdit && <th className="w-20 px-3" aria-label="Actions" />}
+              <SortHeader<SortKeys> label={t("Title")} k="title" sort={sort} onSort={toggleSort} />
+              <Th>{t("Suite")}</Th>
+              <SortHeader<SortKeys> label={t("Priority")} k="priority" sort={sort} onSort={toggleSort} />
+              <SortHeader<SortKeys> label={t("Type")} k="type" sort={sort} onSort={toggleSort} />
+              <SortHeader<SortKeys> label={t("Status")} k="status" sort={sort} onSort={toggleSort} />
+              <SortHeader<SortKeys> label={t("Last result")} k="lastResult" sort={sort} onSort={toggleSort} />
+              <Th>{t("Owner")}</Th>
+              <SortHeader<SortKeys> label={t("Updated")} k="updatedAt" sort={sort} onSort={toggleSort} />
+              {canEdit && <th className="w-20 px-3" aria-label={t("Actions")} />}
             </tr>
           </thead>
           <tbody>
@@ -651,7 +652,7 @@ function CasesTable({
                           onClick={() => setRunCaseIds([r.id])}
                           aria-label={`Run ${r.code}`}
                         >
-                          <Play /> Run
+                          <Play />{" "}{t("Run")}
                         </Button>
                       </td>
                     )}
@@ -662,20 +663,20 @@ function CasesTable({
         {!loading && loadError && (
           <EmptyState
             icon={<ListChecks />}
-            title="Couldn't load test cases"
+            title={t("Couldn't load test cases")}
             description={loadError}
-            action={<Button variant="secondary" onClick={() => void load()}>Try again</Button>}
+            action={<Button variant="secondary" onClick={() => void load()}>{t("Try again")}</Button>}
           />
         )}
         {!loading && !loadError && total === 0 && (
           <EmptyState
             icon={<ListChecks />}
-            title="No test cases found"
+            title={t("No test cases found")}
             description={q || activeFilters.length ? "No test cases match your search and filters." : `${project.name} has no test cases yet. Create one, import a spreadsheet or generate them from a requirement.`}
             action={
               <div className="flex gap-2">
-                {(q || activeFilters.length > 0) && <Button variant="secondary" onClick={() => { setQ(""); setF(EMPTY); }}>Clear filters</Button>}
-                {canEdit && <Button onClick={onCreate}><Plus /> Create</Button>}
+                {(q || activeFilters.length > 0) && <Button variant="secondary" onClick={() => { setQ(""); setF(EMPTY); }}>{t("Clear filters")}</Button>}
+                {canEdit && <Button onClick={onCreate}><Plus />{" "}{t("Create")}</Button>}
               </div>
             }
           />
@@ -694,7 +695,7 @@ function CasesTable({
         open={moveOpen}
         onOpenChange={setMoveOpen}
         title={`Move ${selected.length} test case${selected.length === 1 ? "" : "s"}`}
-        description="Choose a suite or sub-suite from the tree."
+        description={t("Choose a suite or sub-suite from the tree.")}
         suites={suites}
         rootLabel="No suite"
         accentColor={project.color}
@@ -731,20 +732,20 @@ function BulkTags({ disabled, onApply }: { disabled: boolean; onApply: (add: str
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button size="xs" variant="secondary" disabled={disabled}><Tag /> Tags</Button>
+        <Button size="xs" variant="secondary" disabled={disabled}><Tag />{" "}{t("Tags")}</Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-3">
         <form onSubmit={(e) => void submit(e)} className="grid gap-2.5" noValidate>
           <div className="grid gap-1">
-            <Label htmlFor="bulk-add-tags">Add tags</Label>
-            <Input id="bulk-add-tags" value={add} onChange={(e) => { setAdd(e.target.value); setErr(""); }} placeholder="regression, sprint-42" autoFocus />
+            <Label htmlFor="bulk-add-tags">{t("Add tags")}</Label>
+            <Input id="bulk-add-tags" value={add} onChange={(e) => { setAdd(e.target.value); setErr(""); }} placeholder={t("regression, sprint-42")} autoFocus />
           </div>
           <div className="grid gap-1">
-            <Label htmlFor="bulk-remove-tags">Remove tags</Label>
-            <Input id="bulk-remove-tags" value={remove} onChange={(e) => { setRemove(e.target.value); setErr(""); }} placeholder="legacy" />
+            <Label htmlFor="bulk-remove-tags">{t("Remove tags")}</Label>
+            <Input id="bulk-remove-tags" value={remove} onChange={(e) => { setRemove(e.target.value); setErr(""); }} placeholder={t("legacy")} />
           </div>
           {err && <p className="text-xs text-fail">{err}</p>}
-          <Button type="submit" size="sm">Apply to selection</Button>
+          <Button type="submit" size="sm">{t("Apply to selection")}</Button>
         </form>
       </PopoverContent>
     </Popover>

@@ -15,6 +15,7 @@ import {
   UPLOAD_EXTENSIONS,
 } from "@/lib/api/requirements.api";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 type UploadItem = {
   id: string;
@@ -28,7 +29,7 @@ export function FormatIcon({ format, className }: { format: string; className?: 
   const f = format.toUpperCase();
   if (f === "NOTION") {
     return (
-      <span className={cn("flex h-8 w-7 shrink-0 items-center justify-center rounded-md border border-border-strong bg-foreground", className)} title="Notion page">
+      <span className={cn("flex h-8 w-7 shrink-0 items-center justify-center rounded-md border border-border-strong bg-foreground", className)} title={t("Notion page")}>
         <span className="font-serif text-[13px] font-bold leading-none text-background">N</span>
       </span>
     );
@@ -117,8 +118,8 @@ export function UploadDialog({
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
       <DialogContent className="max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Upload requirement documents</DialogTitle>
-          <DialogDescription>AI extracts acceptance criteria and risks, then helps you generate traceable test cases.</DialogDescription>
+          <DialogTitle>{t("Upload requirement documents")}</DialogTitle>
+          <DialogDescription>{t("AI extracts acceptance criteria and risks, then helps you generate traceable test cases.")}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 p-5">
           <div
@@ -137,8 +138,8 @@ export function UploadDialog({
             <div className={cn("mb-3 flex size-11 items-center justify-center rounded-xl border bg-surface transition-all", drag ? "-translate-y-1 border-ai text-ai" : "border-border-strong text-muted-foreground group-hover:text-foreground")}>
               <UploadCloud className="size-5" />
             </div>
-            <div className="text-sm font-medium">{drag ? "Drop to add" : "Drag & drop files here, or click to browse"}</div>
-            <div className="mt-1 text-xs text-muted-foreground">PDF, DOCX, TXT or Markdown · up to 20 MB each · scanned PDFs (images only) aren’t supported</div>
+            <div className="text-sm font-medium">{drag ? t("Drop to add") : t("Drag & drop files here, or click to browse")}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{t("PDF, DOCX, TXT or Markdown · up to 20 MB each · scanned PDFs (images only) aren’t supported")}</div>
             <div className="mt-3 flex gap-1.5">
               {["PDF", "DOCX", "TXT", "MD"].map((f) => <FormatIcon key={f} format={f} className="h-7 w-6" />)}
             </div>
@@ -168,11 +169,11 @@ export function UploadDialog({
                     {it.state === "error" ? (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-fail"><AlertCircle className="size-3 shrink-0" /> {it.error}</p>
                     ) : it.state === "uploading" ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" /> Uploading and reading text…</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Loader2 className="size-3 animate-spin" />{" "}{t("Uploading and reading text…")}</p>
                     ) : it.state === "done" ? (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3" /> Uploaded</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-pass"><CheckCircle2 className="size-3" />{" "}{t("Uploaded")}</p>
                     ) : (
-                      <p className="mt-0.5 text-xs text-faint">Ready to upload</p>
+                      <p className="mt-0.5 text-xs text-faint">{t("Ready to upload")}</p>
                     )}
                   </div>
                   <Button
@@ -191,28 +192,28 @@ export function UploadDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <Label htmlFor="upload-project">Project</Label>
+              <Label htmlFor="upload-project">{t("Project")}</Label>
               <Select value={project} onValueChange={setProject} disabled={busy}>
-                <SelectTrigger id="upload-project"><SelectValue placeholder="Choose a project" /></SelectTrigger>
+                <SelectTrigger id="upload-project"><SelectValue placeholder={t("Choose a project")} /></SelectTrigger>
                 <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
             <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-lg border border-border px-3 py-2">
               <span>
-                <span className="block text-xs font-medium">Analyze with AI</span>
-                <span className="block text-2xs text-faint">{canAnalyze ? "Start right after upload" : "AI is coming soon"}</span>
+                <span className="block text-xs font-medium">{t("Analyze with AI")}</span>
+                <span className="block text-2xs text-faint">{canAnalyze ? t("Start right after upload") : t("AI is coming soon")}</span>
               </span>
-              <Switch checked={auto} disabled={busy} onCheckedChange={setAuto} aria-label="Analyze with AI after upload" />
+              <Switch checked={auto} disabled={busy} onCheckedChange={setAuto} aria-label={t("Analyze with AI after upload")} />
             </label>
           </div>
         </div>
         <DialogFooter>
           <span className="mr-auto text-xs text-muted-foreground">
-            {ready.length} ready{failed > 0 && <span className="text-fail"> · {failed} not uploaded</span>}
+            {ready.length}{" "}{t("ready")}{failed > 0 && <span className="text-fail"> · {failed}{" "}{t("not uploaded")}</span>}
           </span>
-          <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
           <Button disabled={!ready.length || busy || !project} onClick={upload}>
-            {busy ? <Loader2 className="animate-spin" /> : <UploadCloud />} Upload {ready.length || ""} document{ready.length === 1 ? "" : "s"}
+            {busy ? <Loader2 className="animate-spin" /> : <UploadCloud />}{" "}{t("Upload")}{" "}{ready.length || ""}{" "}{t("document")}{ready.length === 1 ? "" : "s"}
           </Button>
         </DialogFooter>
       </DialogContent>

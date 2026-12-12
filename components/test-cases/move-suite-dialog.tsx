@@ -14,6 +14,7 @@ import { SearchInput } from "@/components/shared/primitives";
 import type { ApiSuite } from "@/lib/api/test-management.api";
 import { buildSuiteTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 function collectMatches(nodes: SuiteNode[], q: string, out: Set<string>): boolean {
   let any = false;
@@ -152,7 +153,7 @@ export function MoveSuiteDialog({
         </DialogHeader>
 
         <div className="space-y-3">
-          <SearchInput value={q} onChange={setQ} placeholder="Filter suites or sub-suites…" />
+          <SearchInput value={q} onChange={setQ} placeholder={t("Filter suites or sub-suites…")} />
           <div className="max-h-72 overflow-y-auto rounded-lg border border-border bg-surface p-1.5">
             {!query && (
               <div
@@ -169,21 +170,21 @@ export function MoveSuiteDialog({
             )}
             {tree.map(renderNode)}
             {visibleIds && visibleIds.size === 0 && (
-              <p className="px-3 py-6 text-center text-xs text-muted-foreground">No suites match “{q}”.</p>
+              <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t("No suites match “")}{q}”.</p>
             )}
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             onClick={() => void submit()}
             disabled={saving || selected === (currentSuiteId ?? null)}
           >
             {saving && <Loader2 className="animate-spin" />}
-            Move here
+            {t("Move here")}
           </Button>
         </DialogFooter>
       </DialogContent>
