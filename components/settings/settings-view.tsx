@@ -46,8 +46,9 @@ import { type ApiTokenItem, type ApiTokenScope, apiTokensApi } from "@/lib/api/a
 import { type ApiWorkspaceGithubStatus, workspaceGithubApi } from "@/lib/api/executions.api";
 import { type ApiWorkspaceNotionStatus, notionApi } from "@/lib/api/requirements.api";
 import { PaginationBar } from "@/components/shared/pagination";
+import { inboxApi, type NotificationEvent, type Preferences } from "@/lib/api/inbox.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed } from "@/lib/session";
+import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
@@ -92,24 +93,6 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-function SaveButton({ onSave, disabled }: { onSave: () => boolean | void; disabled?: boolean }) {
-  const [saving, setSaving] = React.useState(false);
-  return (
-    <Button
-      disabled={saving || disabled}
-      onClick={() => {
-        if (onSave() === false) return;
-        setSaving(true);
-        setTimeout(() => {
-          setSaving(false);
-          toast.success(t("Settings saved"));
-        }, 700);
-      }}
-    >
-      {saving && <Loader2 className="animate-spin" />} {t("Save changes")}
-    </Button>
-  );
-}
 
 export function SettingsView() {
   const params = useSearchParams();
@@ -1164,147 +1147,92 @@ function Api() {
   );
 }
 
+const NOTIFY: Record<NotificationEvent, { label: string; hint: string }> = {
+  run_failed: { label: "A test run failed", hint: "Manual and CI runs" },
+  assigned: { label: "Something is assigned to you", hint: "Tests and bugs" },
+  bug_activity: { label: "News about your bugs", hint: "Comments and bugs ready to verify" },
+  ai_finished: { label: "The AI finished its work", hint: "Test generation, scripts, analysis and explorations" },
+  workspace: { label: "Workspace changes", hint: "New members, your role" },
+};
+
+/** Saved as soon as a switch is pressed; per person and per workspace. */
 function Notifications() {
-  const events = [
-    { id: "fail", l: "Execution failed", d: "Any run with failed tests" },
-    { id: "prod", l: "Production smoke failed", d: "Critical — bypasses quiet hours" },
-    { id: "ai", l: "AI analysis ready", d: "Root cause and fixes available" },
-    { id: "review", l: "Script review requested", d: "When you're added as reviewer" },
-    { id: "mention", l: "Mentions & comments", d: "On test cases and analyses" },
-    { id: "weekly", l: "Weekly quality report", d: "Monday 08:00" },
-  ];
-  const [m, setM] = React.useState<Record<string, boolean>>(() => {
-    const o: Record<string, boolean> = {};
-    events.forEach((e, i) => ["email", "slack", "app"].forEach((c, j) => (o[`${e.id}:${c}`] = (i + j) % 3 !== 2 || c === "app")));
-    return o;
-  });
+  const { workspace } = useSession();
+  const [prefs, setPrefs] = React.useState<Preferences | null>(null);
+  const id = workspace?.id;
+
+  React.useEffect(() => {
+    setPrefs(null);
+    if (!id) return;
+    let stale = false;
+    inboxApi
+      .preferences(id)
+      .then((p) => !stale && setPrefs(p))
+      .catch((e) => !stale && toast.error(errorMessage(e)));
+    return () => {
+      stale = true;
+    };
+  }, [id]);
+
+  const change = async (event: NotificationEvent, channel: "app" | "email", on: boolean) => {
+    if (!id || !prefs) return;
+    const before = prefs;
+    const events = prefs.events.map((e) => (e.event === event ? { ...e, [channel]: on } : e));
+    setPrefs({ ...prefs, events });
+    try {
+      await inboxApi.savePreferences(id, events.filter((e) => e.event === event));
+    } catch (e) {
+      setPrefs(before);
+      toast.error(errorMessage(e));
+    }
+  };
+
   return (
-    <Section title="Notification preferences" description="Choose where each event is delivered." footer={<SaveButton onSave={() => {}} />}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-sm">
-          <thead>
-            <tr className="text-2xs text-faint">
-              <th className="pb-2 text-left font-medium">Event</th>
-              {["Email", "Slack", "In-app"].map((c) => <th key={c} className="w-20 pb-2 text-center font-medium">{c}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((e) => (
-              <tr key={e.id} className="border-t border-border">
-                <td className="py-3">
-                  <div className="font-medium">{e.l}</div>
-                  <div className="text-xs text-muted-foreground">{e.d}</div>
-                </td>
-                {["email", "slack", "app"].map((c) => (
-                  <td key={c} className="text-center">
-                    <Switch checked={m[`${e.id}:${c}`]} onCheckedChange={(v) => setM((s) => ({ ...s, [`${e.id}:${c}`]: v }))} aria-label={`${e.l} via ${c}`} />
-                  </td>
-                ))}
+    <Section title={t("Notification preferences")} description={t("What you are told about in this workspace. Changes are saved at once. Slack messages for the whole team are set up under API & integrations.")}>
+      {!prefs ? (
+        <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
+      ) : (
+        <>
+          {!prefs.emailDelivers && <p className="mb-3 rounded-md border border-flaky/30 bg-flaky/10 px-3 py-2 text-xs">{t("This server has no mail set up yet, so emails do not arrive.")}</p>}
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-2xs text-faint">
+                <th className="pb-2 text-left font-medium">{t("Event")}</th>
+                <th className="w-20 pb-2 text-center font-medium">{t("In-app")}</th>
+                <th className="w-20 pb-2 text-center font-medium">Email</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="mt-4 divide-y divide-border border-t border-border pt-4">
-        <Row label="Quiet hours" hint="Pause non-critical alerts">
-          <div className="flex items-center gap-2">
-            <Select defaultValue="22"><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{["20", "21", "22", "23"].map((h) => <SelectItem key={h} value={h}>{h}:00</SelectItem>)}</SelectContent></Select>
-            <span className="text-xs text-muted-foreground">to</span>
-            <Select defaultValue="7"><SelectTrigger className="w-24"><SelectValue /></SelectTrigger><SelectContent>{["6", "7", "8"].map((h) => <SelectItem key={h} value={h}>0{h}:00</SelectItem>)}</SelectContent></Select>
-          </div>
-        </Row>
-      </div>
+            </thead>
+            <tbody>
+              {prefs.events.map((e) => (
+                <tr key={e.event} className="border-t border-border">
+                  <td className="py-3">
+                    <div className="font-medium">{t(NOTIFY[e.event].label)}</div>
+                    <div className="text-xs text-muted-foreground">{t(NOTIFY[e.event].hint)}</div>
+                  </td>
+                  {(["app", "email"] as const).map((c) => (
+                    <td key={c} className="text-center">
+                      <Switch checked={e[c]} onCheckedChange={(v) => void change(e.event, c, v)} aria-label={`${t(NOTIFY[e.event].label)} — ${c === "app" ? t("In-app") : "Email"}`} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </Section>
   );
 }
 
 function Billing() {
-  const [cycle, setCycle] = React.useState("yearly");
-  const [cur, setCur] = React.useState("usd");
-  const fmt = (usd: number) => (cur === "usd" ? `$${usd}` : `${(usd * 25_400).toLocaleString("vi-VN")} ₫`);
-  const plans = [
-    { id: "starter", n: "Starter", p: 0, d: "For individuals exploring AI testing", f: ["1 project", "200 AI generations / mo", "500 execution minutes", "Community support"] },
-    { id: "team", n: "Team", p: 29, d: "For small QA teams", f: ["10 projects", "2,000 AI generations / mo", "5,000 execution minutes", "Bug tracking & Slack"] },
-    { id: "business", n: "Business", p: 79, d: "For scaling engineering orgs", f: ["Unlimited projects", "5,000 AI generations / mo", "20,000 execution minutes", "SSO, audit log, AI failure analysis"], current: true },
-    { id: "enterprise", n: "Enterprise", p: -1, d: "Custom security & deployment", f: ["Vietnam data residency", "Private model deployment", "Dedicated success manager", "99.9% SLA"] },
-  ];
+  const { workspace } = useSession();
   return (
-    <>
-      <Section title="Current plan">
-        <div className="flex flex-col gap-5 lg:flex-row">
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-semibold">Business</span>
-              <span className="rounded-md bg-ai-soft px-1.5 py-px text-2xs font-medium text-ai">Annual</span>
-            </div>
-            <p className="mt-0.5 text-sm text-muted-foreground">{fmt(79)} per seat / month · renews Mar 1, 2027</p>
-            <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="secondary" onClick={() => toast("Payment management is not implemented in this prototype")}><CreditCard /> Manage payment</Button>
-              <Button size="sm" variant="ghost" onClick={() => toast("Invoices: INV-2026-11, INV-2026-10, INV-2026-09 (simulated)")}>View invoices</Button>
-            </div>
-          </div>
-          <div className="grid flex-[1.4] gap-3 sm:grid-cols-3">
-            {[
-              { l: "AI generations", u: 3420, t: 5000, ai: true },
-              { l: "Execution minutes", u: 14210, t: 20000 },
-              { l: "Seats", u: 6, t: 10 },
-            ].map((x) => (
-              <div key={x.l} className="rounded-md border border-border p-3">
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">{x.ai && <Sparkles className="size-3 text-ai" />}{x.l}</div>
-                <div className="tabular mt-1 text-sm font-medium">{x.u.toLocaleString()} <span className="text-faint">/ {x.t.toLocaleString()}</span></div>
-                <Progress value={(x.u / x.t) * 100} className="mt-2 h-1" indicatorClassName={x.ai ? "bg-ai" : undefined} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      <section>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Plans</h2>
-          <div className="flex gap-2">
-            <Tabs value={cur} onValueChange={setCur}>
-              <TabsList variant="segmented"><TabsTrigger value="usd">USD</TabsTrigger><TabsTrigger value="vnd">VND</TabsTrigger></TabsList>
-            </Tabs>
-            <Tabs value={cycle} onValueChange={setCycle}>
-              <TabsList variant="segmented"><TabsTrigger value="monthly">Monthly</TabsTrigger><TabsTrigger value="yearly">Yearly <span className="text-pass">−20%</span></TabsTrigger></TabsList>
-            </Tabs>
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {plans.map((p) => {
-            const price = p.p <= 0 ? p.p : cycle === "yearly" ? p.p : Math.round(p.p * 1.25);
-            return (
-              <div key={p.id} className={cn("flex flex-col rounded-lg border bg-surface p-4", p.current ? "border-foreground/50" : "border-border")}>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold">{p.n}</span>
-                  {p.current && <span className="rounded-full bg-primary-soft px-2 py-px text-2xs font-semibold text-primary">Current</span>}
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{p.d}</p>
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="tabular text-2xl font-semibold tracking-tight">{price === -1 ? "Custom" : price === 0 ? "Free" : fmt(price)}</span>
-                  {price > 0 && <span className="text-xs text-faint">/ seat / mo</span>}
-                </div>
-                <ul className="mt-4 flex-1 space-y-1.5">
-                  {p.f.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-xs text-muted-foreground"><Check className="mt-px size-3.5 shrink-0 text-foreground" />{f}</li>
-                  ))}
-                </ul>
-                <Button
-                  size="sm"
-                  className="mt-4"
-                  variant={p.current ? "secondary" : p.id === "enterprise" ? "secondary" : "default"}
-                  disabled={p.current}
-                  onClick={() => toast(p.id === "enterprise" ? "Sales will contact you (simulated)" : `Switch to ${p.n}`, { description: "Payment processing is out of scope for this prototype." })}
-                >
-                  {p.current ? "Current plan" : p.id === "enterprise" ? "Contact sales" : p.p === 0 ? "Downgrade" : "Upgrade"}
-                </Button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    </>
+    <Section title={t("Current plan")}>
+      <p className="text-sm">
+        {t("This workspace is on the {plan} plan.", { plan: workspace ? t(PLAN_LABEL[workspace.plan]!) : "—" })}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{t("Online payment and invoices are not available yet. Nothing is charged.")}</p>
+    </Section>
   );
 }
 

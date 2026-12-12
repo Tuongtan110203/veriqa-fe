@@ -406,6 +406,17 @@ jobs:
           VERIQA_API_TOKEN: \${{ secrets.VERIQA_API_TOKEN }}
           VERIQA_PROJECT_ID: \${{ secrets.VERIQA_PROJECT_ID }}`;
 
+  const gitlabCi = `e2e:
+  image: node:22
+  script:
+    - npm ci
+    - npx playwright install --with-deps chromium
+    - npx playwright test
+  # add VERIQA_API_URL, VERIQA_API_TOKEN and VERIQA_PROJECT_ID under Settings → CI/CD → Variables
+  artifacts:
+    when: always
+    paths: [test-results/]`;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
@@ -689,6 +700,7 @@ jobs:
             <CopySnippet label={t("1. Install reporter in your test repo")} code="npm install -D @veriqa-digiex/playwright-reporter" />
             <CopySnippet label={t("2. Add reporter to playwright.config.ts")} code={pwConfig} />
             <CopySnippet label={t("3. Add workflow file (.github/workflows/playwright.yml)")} code={ghAction} />
+            <CopySnippet label={t("Using GitLab instead? Add this to .gitlab-ci.yml")} code={gitlabCi} />
             <div className="space-y-2">
               <div className="text-xs font-medium text-muted-foreground">
                 {t("4. Add GitHub Actions Secrets (Repo → Settings → Secrets and variables → Actions → Secrets)")}

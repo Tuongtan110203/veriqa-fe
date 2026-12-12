@@ -7,10 +7,12 @@ import { FolderKanban, ListChecks, Loader2, Moon, PlayCircle, Plus, Sparkles, Up
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Kbd } from "@/components/ui/input";
 import { type ApiTestCase, testCasesApi } from "@/lib/api/test-management.api";
-import { executions, scripts } from "@/lib/mock-data";
+import { runsApi, type ApiRun } from "@/lib/api/executions.api";
+import { scriptsApi, type ScriptItem } from "@/lib/api/scripts.api";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
-import { RunStatusBadge, ResultIcon } from "@/components/shared/status";
+import { ResultIcon } from "@/components/shared/status";
 import { allNav } from "./nav";
 import { useUI } from "./ui-store";
 import { atLeast, useSession } from "@/lib/session";
@@ -42,6 +44,25 @@ function useCaseSearch(query: string, projectIds: string[]) {
   return { hits, loading };
 }
 
+/** Latest runs and scripts of the project last worked on; read when the palette opens. */
+function useRecent(open: boolean, projectId: string | null) {
+  const [recent, setRecent] = React.useState<{ projectId: string; runs: ApiRun[]; scripts: ScriptItem[] } | null>(null);
+  React.useEffect(() => {
+    if (!open || !projectId) return;
+    let stale = false;
+    Promise.all([
+      runsApi.list(projectId, { pageSize: 8 }).then((r) => r.data).catch(() => []),
+      scriptsApi.list(projectId).catch(() => []),
+    ]).then(([runs, scripts]) => {
+      if (!stale) setRecent({ projectId, runs, scripts: scripts.slice(0, 8) });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [open, projectId]);
+  return recent && recent.projectId === projectId ? recent : null;
+}
+
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAssistant } = useUI();
   const { workspace } = useSession();
@@ -49,6 +70,8 @@ export function CommandPalette() {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { projects } = useWorkspaceProjects(commandOpen);
+  const { project } = useTestProject(null);
+  const recent = useRecent(commandOpen, project?.id ?? null);
   const [query, setQuery] = React.useState("");
   const { hits, loading } = useCaseSearch(commandOpen ? query : "", (projects ?? []).map((p) => p.id));
   React.useEffect(() => {
@@ -144,22 +167,26 @@ export function CommandPalette() {
                   ))}
                 </CommandGroup>
               )}
-              <CommandGroup heading="Executions">
-                {executions.slice(0, 8).map((e) => (
-                  <CommandItem key={e.id} onSelect={() => go(`/executions/${e.id}`)} value={`${e.id} ${e.name}`}>
-                    <PlayCircle /> <span className="font-mono text-xs text-muted-foreground">{e.id}</span>
-                    <span className="truncate">{e.name}</span>
-                    <span className="ml-auto"><RunStatusBadge status={e.status} /></span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-              <CommandGroup heading="Scripts">
-                {scripts.map((s) => (
-                  <CommandItem key={s.id} onSelect={() => go(`/automation?file=${s.id}`)} value={`${s.path}`}>
-                    <FileCode2 /> <span className="font-mono text-xs">{s.path}</span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {project && !!recent?.runs.length && (
+                <CommandGroup heading={`Executions · ${project.name}`}>
+                  {recent.runs.map((r) => (
+                    <CommandItem key={r.id} onSelect={() => go(`/executions/${r.id}?project=${project.id}`)} value={`run ${r.number} ${r.name}`}>
+                      <PlayCircle /> <span className="font-mono text-xs text-muted-foreground">#{r.number}</span>
+                      <span className="truncate">{r.name}</span>
+                      <span className="ml-auto text-2xs text-faint">{r.status}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+              {project && !!recent?.scripts.length && (
+                <CommandGroup heading={`Scripts · ${project.name}`}>
+                  {recent.scripts.map((x) => (
+                    <CommandItem key={x.id} onSelect={() => go(`/automation?project=${project.id}&script=${x.id}`)} value={`script ${x.path}`}>
+                      <FileCode2 /> <span className="truncate font-mono text-xs">{x.path}</span>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
             </CommandList>
             <div className="flex items-center gap-3 border-t border-border px-3 py-2 text-2xs text-faint">
               <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navigate</span>
