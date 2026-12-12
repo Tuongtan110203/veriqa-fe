@@ -287,9 +287,9 @@ export function PrivacyContent() {
                 Theo <strong>Nghị định 13/2023/NĐ-CP</strong> về bảo vệ dữ liệu cá nhân tại Việt Nam và <strong>GDPR</strong> (nếu bạn ở EU/UK), bạn có các quyền sau:
               </p>
               <ul>
-                <li><strong>Quyền được biết & truy cập:</strong> xem và nhận bản sao dữ liệu cá nhân của bạn.</li>
+                <li><strong>Quyền được biết & truy cập:</strong> xem và nhận bản sao dữ liệu cá nhân của bạn — tự tải ở <Link href="/settings?tab=profile">Cài đặt → Hồ sơ</Link>.</li>
                 <li><strong>Quyền chỉnh sửa:</strong> tự cập nhật tên, avatar, ngôn ngữ, múi giờ ngay trong <Link href="/settings">Cài đặt → Hồ sơ</Link>.</li>
-                <li><strong>Quyền xóa dữ liệu, hạn chế hoặc phản đối xử lý</strong> trong các trường hợp luật định.</li>
+                <li><strong>Quyền xóa dữ liệu, hạn chế hoặc phản đối xử lý</strong> trong các trường hợp luật định — bạn tự xoá được tài khoản ngay trang đó.</li>
                 <li><strong>Quyền rút lại sự đồng ý</strong> và khiếu nại lên cơ quan bảo vệ dữ liệu có thẩm quyền.</li>
               </ul>
             </>
