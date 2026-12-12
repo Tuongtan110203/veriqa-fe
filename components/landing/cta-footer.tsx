@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, CheckCircle2, Quote, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/shared/logo";
@@ -16,50 +16,10 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
 
   return (
     <>
-      {/* Testimonials + FAQ */}
+      {/* FAQ */}
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <Badge variant="pass" className="px-3 py-1">
-            <CheckCircle2 className="size-3.5" aria-hidden="true" />
-            {social.eyebrow}
-          </Badge>
-          <h2 className="mt-4 text-balance text-2xl font-bold tracking-[-0.025em] text-foreground sm:text-[34px] sm:leading-[1.18]">
-            {social.title}
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-4 md:grid-cols-3">
-          {social.testimonials.map((item, idx) => (
-            <figure
-              key={item.name}
-              className="anim-fade-up flex flex-col justify-between rounded-2xl border border-border bg-surface p-6 transition-[transform,box-shadow] duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-pop)]"
-              style={{ animationDelay: `${idx * 60}ms` }}
-            >
-              <div>
-                <Quote className="size-5 text-primary/60" aria-hidden="true" />
-                <blockquote className="mt-3 text-sm leading-6 text-foreground">
-                  {item.quote}
-                </blockquote>
-              </div>
-              <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-4">
-                <span
-                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                  style={{ backgroundColor: item.color }}
-                  aria-hidden="true"
-                >
-                  {item.initials}
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-foreground">{item.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{item.role}</div>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
         {/* FAQ Accordion */}
-        <div id="faq" className="mx-auto mt-20 max-w-3xl scroll-mt-20">
+        <div id="faq" className="mx-auto max-w-3xl scroll-mt-20">
           <h3 className="text-center text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl">
             {social.faqTitle}
           </h3>

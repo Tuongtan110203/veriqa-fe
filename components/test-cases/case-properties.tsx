@@ -87,7 +87,7 @@ export function CaseProperties({
       const saved = await testCasesApi.update(projectId, tc.id, patch);
       onSaved(saved);
       setEditing(false);
-      toast.success(`${saved.code} updated`);
+      toast.success(t("{0} updated", { 0: String(saved.code) }));
     } catch (e) {
       if (isApiError(e, "OWNER_NOT_MEMBER")) setErrors({ owner: "That person is no longer in the workspace." });
       else if (isApiError(e, "SUITE_NOT_FOUND")) setErrors({ suite: "That suite was deleted. Pick another one." });
@@ -113,7 +113,7 @@ export function CaseProperties({
         </div>
         <div className="grid gap-x-8 sm:grid-cols-2">
           <div className="divide-y divide-border">
-            <Meta label={t("Suite")}>{tc.suite?.name ?? "No suite"}</Meta>
+            <Meta label={t("Suite")}>{tc.suite?.name ?? t("No suite")}</Meta>
             <Meta label={t("Module")}>{tc.module || "—"}</Meta>
             <Meta label={t("Owner")}>
               <span className="inline-flex items-center gap-1.5">

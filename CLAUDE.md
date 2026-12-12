@@ -14,8 +14,8 @@ Next.js 16 app for Veriqa (port 3000); calls the Veriqa API in `D:\Veriqa-BE` (p
 - `lib/ai/use-ai-settings.ts` — `useAiSettings()` (is AI ready for the workspace?) and `usePoll()` for background AI jobs.
 - `lib/<feature>/` — non-HTTP helpers and hooks of a feature (`lib/test-cases/labels.ts`, `case-row.ts`, `suite-tree.ts`,
   `case-text.ts`, `import-rows.ts`, `revisions.ts`, `use-test-project.ts`; `lib/projects/use-workspace-projects.ts`).
-- `lib/session.tsx` (session context), `lib/format.ts` (`timeAgo`), `lib/utils.ts` (`cn`), `lib/mock-data.ts` + `lib/types.ts`
-  (mock data and UI types for screens of later phases).
+- `lib/session.tsx` (session context), `lib/format.ts` (`timeAgo`), `lib/utils.ts` (`cn`), `lib/types.ts`
+  (UI types).
 - `components/<feature>/` — screens; `components/ui/` — primitives; `components/shared/` — cross-feature pieces.
 
 ## UI work → use the `ui-ux-pro-max` skill
@@ -32,7 +32,7 @@ pill badges/tags (`rounded-full`), sentence-case labels (no `uppercase tracking-
 Charts use `--chart-pass` / `--chart-fail` (calmer than the text status colours). Keep to it:
 
 - Colors only through tokens (`bg-surface`, `text-muted-foreground`, `text-pass` …) — no raw hex in components
-  (exception: the auth brand panel and illustrative mocks). No `bg-foreground text-background` blocks for selection — use `bg-primary`.
+  (exception: illustrative mocks). No `bg-foreground text-background` blocks for selection — use `bg-primary`.
 - Text never below 12px (`text-2xs`). Exceptions: illustrative mocks and initial/letter badges next to a visible name.
 - Icon-only controls need an accessible name: `aria-label`, or wrap them in `<Tooltip content="…">` (it sets the name).
 - Actions shown on hover use `.reveal-on-hover` so keyboard and touch users can reach them; hit areas ≥ 24×24 px.

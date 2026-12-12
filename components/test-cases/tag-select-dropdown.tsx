@@ -139,7 +139,7 @@ export function TagSelectDropdown({
                     toggle(tagName);
                   }}
                   className="rounded-sm text-muted-foreground hover:text-foreground"
-                  aria-label={`Remove ${tagName}`}
+                  aria-label={t("Remove {0}", { 0: String(tagName) })}
                 >
                   <X className="size-3" />
                 </button>

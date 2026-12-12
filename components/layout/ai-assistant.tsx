@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/primitives";
 import { assistantApi } from "@/lib/api/failure-analysis.api";
 import { errorMessage } from "@/lib/api/client";
-import { useSession } from "@/lib/session";
+import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
@@ -40,10 +40,13 @@ export function AIAssistant() {
   const [thinking, setThinking] = React.useState(false);
   const endRef = React.useRef<HTMLDivElement>(null);
 
+  // asking costs the workspace AI budget: members only
+  const canAsk = atLeast(workspace?.role, "member");
+
   const send = React.useCallback(
     async (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed || !workspace?.id) return;
+      if (!trimmed || !workspace?.id || !canAsk) return;
       const tempId = `local-${Date.now()}`;
       setMsgs((m) => [...m, { id: tempId, role: "user", text: trimmed }]);
       setInput("");
@@ -62,12 +65,12 @@ export function AIAssistant() {
         ]);
         setFollowUps(res.followUps ?? []);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Assistant request failed");
+        toast.error(e instanceof Error ? e.message : t("Assistant request failed"));
       } finally {
         setThinking(false);
       }
     },
-    [workspace?.id, conversationId, pathname],
+    [workspace?.id, conversationId, pathname, canAsk],
   );
 
   React.useEffect(() => {
@@ -103,10 +106,10 @@ export function AIAssistant() {
   };
 
   const suggestions = [
-    "Why did the latest run fail?",
-    "Which tests are flaky right now?",
-    "Where are our requirement coverage gaps?",
-    "Summarize this workspace's recent quality",
+    t("Why did the latest run fail?"),
+    t("Which tests are flaky right now?"),
+    t("Where are our requirement coverage gaps?"),
+    t("Summarize this workspace's recent quality"),
   ];
 
   const firstName = user?.name?.split(" ")[0] ?? "there";
@@ -141,11 +144,13 @@ export function AIAssistant() {
                 </div>
                 <h3 className="text-base font-semibold">{t("How can I help,")}{" "}{firstName}?</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t("Ask about recent failures, flaky tests, coverage, or workspace quality. Answers use live workspace data.")}
+                  {canAsk
+                    ? t("Ask about recent failures, flaky tests, coverage, or workspace quality. Answers use live workspace data.")
+                    : t("Viewers cannot ask the assistant: each question uses the workspace’s AI budget. Ask an admin for the member role.")}
                 </p>
               </div>
               <div className="space-y-1.5">
-                {suggestions.map((s) => (
+                {canAsk && suggestions.map((s) => (
                   <button
                     key={s}
                     onClick={() => void send(s)}
@@ -232,7 +237,7 @@ export function AIAssistant() {
           </div>
         </div>
 
-        <form
+        {canAsk && <form
           onSubmit={(e) => {
             e.preventDefault();
             void send(input);
@@ -258,7 +263,7 @@ export function AIAssistant() {
             </Button>
           </div>
           <p className="mt-1.5 text-center text-2xs text-faint">{t("AI responses may be inaccurate. Verify against evidence before acting.")}</p>
-        </form>
+        </form>}
       </SheetContent>
     </Sheet>
   );

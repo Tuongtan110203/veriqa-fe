@@ -31,7 +31,7 @@ export const LANDING_COPY = {
         "Bilingual EN / VI workspace",
       ],
       chipTop: "Locator auto-healed",
-      chipBottom: "PR #1185 · 38 specs · CI −92%",
+      chipBottom: "PR #1185 · 38 specs",
       pauseDemo: "Pause demo animation",
       playDemo: "Play demo animation",
       tabs: [
@@ -40,12 +40,6 @@ export const LANDING_COPY = {
         { id: "run", label: "CI Run & Root Cause" },
       ],
     },
-    metrics: [
-      { value: 10, suffix: "×", label: "Faster spec-to-test authoring" },
-      { value: 94, suffix: "%", label: "Self-healed flaky locators" },
-      { value: 4, suffix: "x", label: "Faster failure triage on PRs" },
-      { value: 99, suffix: ".9%", label: "Trace & evidence retention" },
-    ],
     bento: {
       eyebrow: "Platform capabilities",
       title: "Everything a modern QA team needs in one calm workspace",
@@ -128,34 +122,6 @@ export const LANDING_COPY = {
       ],
     },
     social: {
-      eyebrow: "Trusted workflow",
-      title: "Designed for speed, calm focus, and zero eye strain",
-      testimonials: [
-        {
-          quote:
-            "Turning a 15-page payment SRS into structured boundary cases used to take two days. Now our QA team reviews AI drafts in 20 minutes.",
-          name: "Linh Nguyen",
-          role: "QA Lead · Aurora Labs",
-          initials: "LN",
-          color: "#8b7cf6",
-        },
-        {
-          quote:
-            "Grouping four broken checkout tests into a single backend 500 hypothesis saved us hours of digging through Playwright traces.",
-          name: "Bao Tran",
-          role: "Automation Engineer · VinaTech",
-          initials: "BT",
-          color: "#3987e5",
-        },
-        {
-          quote:
-            "Every team member—from Manual QA to Engineering Manager—finally shares one source of truth for releases and flaky trends.",
-          name: "Sarah Chen",
-          role: "Engineering Manager · Aurora Labs",
-          initials: "SC",
-          color: "#d55181",
-        },
-      ],
       faqTitle: "Frequently asked questions",
       faqs: [
         {
@@ -178,7 +144,7 @@ export const LANDING_COPY = {
       cta: {
         badge: "Ready to ship calmer releases?",
         title: "Start verifying your next release in under 2 minutes.",
-        desc: "Create a free workspace, seed sample projects, or connect your Playwright repo today.",
+        desc: "Create a free workspace or connect your Playwright repo today.",
         primary: "Create free account",
         primaryAuthed: "Go to Dashboard",
         secondary: "Check system status",
@@ -223,7 +189,7 @@ export const LANDING_COPY = {
         "Hỗ trợ song ngữ VI / EN",
       ],
       chipTop: "Tự sửa locator",
-      chipBottom: "PR #1185 · 38 specs · CI −92%",
+      chipBottom: "PR #1185 · 38 specs",
       pauseDemo: "Tạm dừng hiệu ứng demo",
       playDemo: "Chạy tiếp hiệu ứng demo",
       tabs: [
@@ -232,12 +198,6 @@ export const LANDING_COPY = {
         { id: "run", label: "Chạy CI & Phân tích" },
       ],
     },
-    metrics: [
-      { value: 10, suffix: "×", label: "Nhanh hơn từ spec tới test case" },
-      { value: 94, suffix: "%", label: "Tỉ lệ tự vá locator bị vỡ" },
-      { value: 4, suffix: "x", label: "Rút ngắn thời gian dò lỗi PR" },
-      { value: 99, suffix: ".9%", label: "Lưu trữ trace & bằng chứng chạy" },
-    ],
     bento: {
       eyebrow: "Năng lực nền tảng",
       title: "Mọi công cụ QA hiện đại trong một không gian dịu mắt, mạch lạc",
@@ -320,34 +280,6 @@ export const LANDING_COPY = {
       ],
     },
     social: {
-      eyebrow: "Trải nghiệm thực tế",
-      title: "Thiết kế cho tốc độ cao, tập trung sâu và không mỏi mắt",
-      testimonials: [
-        {
-          quote:
-            "Chuyển file SRS thanh toán 15 trang thành bộ test biên từng mất 2 ngày. Giờ team QA chỉ cần 20 phút review bản nháp AI.",
-          name: "Linh Nguyen",
-          role: "QA Lead · Aurora Labs",
-          initials: "LN",
-          color: "#8b7cf6",
-        },
-        {
-          quote:
-            "Việc gom 4 test thanh toán lỗi về đúng 1 giả thuyết HTTP 500 ở backend giúp team tiết kiệm hàng giờ mở trace.",
-          name: "Bao Tran",
-          role: "Automation Engineer · VinaTech",
-          initials: "BT",
-          color: "#3987e5",
-        },
-        {
-          quote:
-            "Từ Manual QA đến Engineering Manager đều nhìn chung một nguồn sự thật về chất lượng release và xu hướng flaky.",
-          name: "Sarah Chen",
-          role: "Engineering Manager · Aurora Labs",
-          initials: "SC",
-          color: "#d55181",
-        },
-      ],
       faqTitle: "Câu hỏi thường gặp",
       faqs: [
         {
@@ -370,7 +302,7 @@ export const LANDING_COPY = {
       cta: {
         badge: "Sẵn sàng nâng cấp quy trình QA?",
         title: "Bắt đầu kiểm thử bản phát hành tiếp theo trong chưa đầy 2 phút.",
-        desc: "Tạo workspace miễn phí, trải nghiệm dữ liệu mẫu hoặc kết nối repo Playwright ngay hôm nay.",
+        desc: "Tạo workspace miễn phí hoặc kết nối repo Playwright ngay hôm nay.",
         primary: "Tạo tài khoản miễn phí",
         primaryAuthed: "Vào Dashboard ngay",
         secondary: "Xem trạng thái hệ thống",

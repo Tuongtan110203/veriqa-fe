@@ -164,7 +164,7 @@ export function FailureAnalysisView() {
         prev && res.data.some((x) => x.id === prev) ? prev : res.data[0]?.id ?? null,
       );
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load failures");
+      toast.error(e instanceof Error ? e.message : t("Failed to load failures"));
     } finally {
       setLoadingList(false);
     }
@@ -204,7 +204,7 @@ export function FailureAnalysisView() {
       const res = await flakyApi.list(projectId, { pageSize: 50 });
       setFlakyList(res.data);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load flaky tests");
+      toast.error(e instanceof Error ? e.message : t("Failed to load flaky tests"));
     } finally {
       setLoadingFlaky(false);
     }
@@ -226,7 +226,7 @@ export function FailureAnalysisView() {
       setList((xs) => xs.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
       toast.success(t("Failure cluster updated"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Update failed");
+      toast.error(e instanceof Error ? e.message : t("Update failed"));
     }
   };
 
@@ -239,7 +239,7 @@ export function FailureAnalysisView() {
       setList((xs) => xs.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
       toast.success(t("Analysis refreshed"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Re-analyze failed");
+      toast.error(e instanceof Error ? e.message : t("Re-analyze failed"));
     } finally {
       setReanalyzing(false);
     }
@@ -250,10 +250,10 @@ export function FailureAnalysisView() {
     setRecomputing(true);
     try {
       const res = await flakyApi.recompute(projectId);
-      toast.success(`Recomputed flaky scores for ${res.updated} test cases`);
+      toast.success(t("Recomputed flaky scores for {0} test cases", { 0: String(res.updated) }));
       await loadFlaky();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to recompute");
+      toast.error(e instanceof Error ? e.message : t("Failed to recompute"));
     } finally {
       setRecomputing(false);
     }
@@ -263,10 +263,10 @@ export function FailureAnalysisView() {
     if (!projectId) return;
     try {
       await flakyApi.quarantine(projectId, item.id, next);
-      toast.success(next ? `${item.code} quarantined` : `${item.code} removed from quarantine`);
+      toast.success(next ? t("{0} quarantined", { 0: String(item.code) }) : t("{0} removed from quarantine", { 0: String(item.code) }));
       await loadFlaky();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Action failed");
+      toast.error(e instanceof Error ? e.message : t("Action failed"));
     }
   };
 
@@ -559,7 +559,7 @@ export function FailureAnalysisView() {
                 <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 2xl:grid-cols-6">
                   {[
                     {
-                      l: "Classification",
+                      l: t("Classification"),
                       v: detail.classification ? (
                         <ClassificationBadge c={CLASS_LABELS[detail.classification]} />
                       ) : (
@@ -575,10 +575,10 @@ export function FailureAnalysisView() {
                           <span className="text-xs text-muted-foreground">—</span>
                         ),
                     },
-                    { l: "Occurrences", v: <span className="tabular text-sm font-medium">{detail.occurrences}</span> },
-                    { l: "Affected tests", v: <span className="tabular text-sm font-medium">{detail.affectedTests}</span> },
-                    { l: "First seen", v: <span className="text-sm">{timeAgo(detail.firstSeenAt)}</span> },
-                    { l: "Last seen", v: <span className="text-sm">{timeAgo(detail.lastSeenAt)}</span> },
+                    { l: t("Occurrences"), v: <span className="tabular text-sm font-medium">{detail.occurrences}</span> },
+                    { l: t("Affected tests"), v: <span className="tabular text-sm font-medium">{detail.affectedTests}</span> },
+                    { l: t("First seen"), v: <span className="text-sm">{timeAgo(detail.firstSeenAt)}</span> },
+                    { l: t("Last seen"), v: <span className="text-sm">{timeAgo(detail.lastSeenAt)}</span> },
                   ].map((x) => (
                     <div key={x.l} className="bg-surface px-3 py-2.5">
                       <div className="mb-1 text-2xs text-faint">{x.l}</div>
@@ -802,7 +802,7 @@ function StackTrace({ trace }: { trace: string }) {
             onClick={() => setOpen((o) => !o)}
             className="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"
           >
-            {open ? t("Collapse") : `Show all ${lines.length} lines`} <ChevronDown className={cn("size-3 transition", open && "rotate-180")} />
+            {open ? t("Collapse") : t("Show all {0} lines", { 0: String(lines.length) })} <ChevronDown className={cn("size-3 transition", open && "rotate-180")} />
           </button>
         )}
       </div>

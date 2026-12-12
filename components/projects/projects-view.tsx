@@ -167,9 +167,9 @@ export function ProjectsView() {
     try {
       await projectsApi.archive(p.id);
       setList((xs) => xs.filter((x) => x.id !== p.id));
-      toast(`Archived ${p.name}`, {
+      toast(t("Archived {0}", { 0: String(p.name) }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               const restored = await projectsApi.restore(p.id);
@@ -189,7 +189,7 @@ export function ProjectsView() {
     try {
       await projectsApi.restore(p.id);
       setList((xs) => xs.filter((x) => x.id !== p.id));
-      toast.success(`Restored ${p.name}`, { action: { label: "View", onClick: () => setScope("active") } });
+      toast.success(t("Restored {0}", { 0: String(p.name) }), { action: { label: t("View"), onClick: () => setScope("active") } });
     } catch (e) {
       toast.error(t("Couldn't restore the project"), { description: errorMessage(e) });
     }
@@ -206,7 +206,7 @@ export function ProjectsView() {
     try {
       await projectsApi.remove(deleteTarget.id);
       setList((xs) => xs.filter((x) => x.id !== deleteTarget.id));
-      toast.success(`Deleted ${deleteTarget.name}`);
+      toast.success(t("Deleted {0}", { 0: String(deleteTarget.name) }));
       setDeleteTarget(null);
     } catch (e) {
       toast.error(t("Couldn't delete the project"), { description: errorMessage(e) });
@@ -230,7 +230,7 @@ export function ProjectsView() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw />{" "}{t("Restore")}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
           {canDelete && (
             <>
               <DropdownMenuSeparator />
@@ -256,7 +256,7 @@ export function ProjectsView() {
         <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot />{" "}{t("Generate tests")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         {canEdit && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(`Copied project key ${p.key}`); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
         {canEdit && (
           <>
             <DropdownMenuSeparator />
@@ -339,7 +339,7 @@ export function ProjectsView() {
           <span className="text-xs text-muted-foreground">{filtered.length}{" "}{t("projects")}</span>
           <div className="flex rounded-md border border-border bg-elevated p-0.5">
             {([["grid", LayoutGrid], ["table", List]] as const).map(([v, I]) => (
-              <Tooltip key={v} content={v === "grid" ? "Card view" : "Table view"}>
+              <Tooltip key={v} content={v === "grid" ? t("Card view") : t("Table view")}>
                 <button onClick={() => setView(v)} className={cn("rounded-md p-1 transition", view === v ? "bg-surface text-foreground shadow-sm" : "text-faint hover:text-foreground")}>
                   <I className="size-3.5" />
                 </button>
@@ -375,8 +375,8 @@ export function ProjectsView() {
         <div className="rounded-lg border border-dashed border-border-strong">
           <EmptyState
             icon={<FolderKanban />}
-            title={workspace ? `No projects in ${workspace.name} yet` : "No workspace selected"}
-            description={canEdit ? "Create your first project to start organising requirements and tests." : "Ask a workspace member to create a project."}
+            title={workspace ? t("No projects in {0} yet", { 0: String(workspace.name) }) : t("No workspace selected")}
+            description={canEdit ? t("Create your first project to start organising requirements and tests.") : t("Ask a workspace member to create a project.")}
             action={canEdit ? <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button> : undefined}
           />
         </div>
@@ -429,7 +429,7 @@ export function ProjectsView() {
                   {archived ? (
                     canEdit && (
                       <Tooltip content="Restore">
-                        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void restore(p); }} aria-label={`Restore ${p.name}`}>
+                        <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void restore(p); }} aria-label={t("Restore {0}", { 0: String(p.name) })}>
                           <RotateCcw />
                         </Button>
                       </Tooltip>
@@ -471,7 +471,7 @@ export function ProjectsView() {
                 </div>
                 <div className="flex items-center gap-2">
                   {p.passRate > 0 && <Sparkline data={p.passTrend} width={48} height={14} color={rateColor(p.passRate)} />}
-                  <Tooltip content={`Owner: ${p.owner}`}>
+                  <Tooltip content={t("Owner: {0}", { 0: String(p.owner) })}>
                     <span><Avatar name={p.owner} size={20} /></span>
                   </Tooltip>
                 </div>
@@ -558,15 +558,15 @@ export function ProjectsView() {
           const row = toProject(saved);
           if (mode === "edit") {
             setList((xs) => xs.map((x) => (x.id === row.id ? row : x)));
-            toast.success(`Saved “${row.name}”`);
+            toast.success(t("Saved “{0}”", { 0: String(row.name) }));
             return;
           }
           setList((xs) => [row, ...xs]);
           setHighlight(row.id);
           setTimeout(() => setHighlight(null), 2400);
-          toast.success(`Project “${row.name}” created`, {
-            description: "Next: upload a requirement to generate your first tests.",
-            action: { label: "Upload", onClick: () => router.push("/requirements?upload=1") },
+          toast.success(t("Project “{0}” created", { 0: String(row.name) }), {
+            description: t("Next: upload a requirement to generate your first tests."),
+            action: { label: t("Upload"), onClick: () => router.push("/requirements?upload=1") },
           });
         }}
       />

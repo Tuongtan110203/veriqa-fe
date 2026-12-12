@@ -136,29 +136,8 @@ export function SocialProofFaqSkeleton() {
       className="mx-auto max-w-6xl px-4 py-20 sm:px-6"
       role="status"
       aria-busy="true"
-      aria-label="Loading testimonials and FAQ"
+      aria-label="Loading FAQ"
     >
-      <div className="mx-auto max-w-2xl text-center">
-        <SkeletonBlock className="mx-auto h-6 w-32 rounded-full" />
-        <SkeletonBlock className="mx-auto mt-4 h-9 w-80 sm:w-[440px]" />
-      </div>
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-2xl border border-border bg-surface p-6">
-            <SkeletonBlock className="h-4 w-full" />
-            <SkeletonBlock className="mt-2 h-4 w-11/12" />
-            <SkeletonBlock className="mt-2 h-4 w-3/4" />
-            <div className="mt-6 flex items-center gap-3">
-              <SkeletonBlock className="size-10 rounded-full" />
-              <div className="space-y-1.5">
-                <SkeletonBlock className="h-4 w-28" />
-                <SkeletonBlock className="h-3 w-36" />
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* FAQ skeleton with matching anchor id="faq" so header navigation always finds it */}
       <div id="faq" className="mx-auto mt-20 max-w-3xl scroll-mt-20">
         <SkeletonBlock className="mx-auto h-8 w-64" />

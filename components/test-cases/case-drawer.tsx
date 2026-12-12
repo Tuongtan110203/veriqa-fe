@@ -118,7 +118,7 @@ export function CaseDrawer({
       })
       .catch((e) => {
         if (!alive) return;
-        toast.error(isApiError(e, "TEST_CASE_NOT_FOUND") ? "This test case no longer exists" : "Couldn't open the test case", {
+        toast.error(isApiError(e, "TEST_CASE_NOT_FOUND") ? t("This test case no longer exists") : t("Couldn't open the test case"), {
           description: isApiError(e, "TEST_CASE_NOT_FOUND") ? undefined : errorMessage(e),
         });
         closeRef.current(false);
@@ -161,7 +161,7 @@ export function CaseDrawer({
       });
       onChanged();
       onOpenCase(copy.id);
-      toast.success(`Duplicated as ${copy.code}`);
+      toast.success(t("Duplicated as {0}", { 0: String(copy.code) }));
     } catch (e) {
       toast.error(t("Couldn't duplicate"), { description: errorMessage(e) });
     } finally {
@@ -176,14 +176,14 @@ export function CaseDrawer({
       await testCasesApi.remove(projectId, id);
       onOpenChange(false);
       onChanged();
-      toast(`Deleted ${code}`, {
+      toast(t("Deleted {0}", { 0: String(code) }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               await testCasesApi.restore(projectId, id);
               onChanged();
-              toast.success(`Restored ${code}`);
+              toast.success(t("Restored {0}", { 0: String(code) }));
             } catch (e) {
               toast.error(t("Couldn't restore"), { description: errorMessage(e) });
             }
@@ -235,7 +235,7 @@ export function CaseDrawer({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {STATUSES.map((s) => (
-                        <DropdownMenuItem key={s} onSelect={() => void patch({ status: s }, `Status: ${STATUS_LABEL[s]}`)}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
+                        <DropdownMenuItem key={s} onSelect={() => void patch({ status: s }, t("Status: {0}", { 0: String(STATUS_LABEL[s]) }))}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -250,7 +250,7 @@ export function CaseDrawer({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
                       {(Object.keys(PRIORITY_LABEL) as ApiPriority[]).map((p) => (
-                        <DropdownMenuItem key={p} onSelect={() => void patch({ priority: p }, `Priority: ${PRIORITY_LABEL[p]}`)}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
+                        <DropdownMenuItem key={p} onSelect={() => void patch({ priority: p }, t("Priority: {0}", { 0: String(PRIORITY_LABEL[p]) }))}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -386,8 +386,8 @@ export function CaseDrawer({
                             </div>
                           ))}
                           <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Avatar name={r.changedBy?.name ?? "Deleted user"} size={16} />
-                            {r.changedBy?.name ?? "Deleted user"}
+                            <Avatar name={r.changedBy?.name ?? t("Deleted user")} size={16} />
+                            {r.changedBy?.name ?? t("Deleted user")}
                             <span className="text-faint">·</span>
                             <span suppressHydrationWarning title={new Date(r.createdAt).toLocaleString()}>{timeAgo(r.createdAt)}</span>
                           </div>
@@ -399,8 +399,8 @@ export function CaseDrawer({
 
                 <TabsContent value="links" className="space-y-3 p-5">
                   {[
-                    { icon: FileText, label: "Requirement", value: "Linking requirements arrives in phase 2", href: "/requirements" },
-                    { icon: Code2, label: "Automation script", value: tc.automated ? "Script linking arrives in phase 6" : "Manual test", href: "/automation" },
+                    { icon: FileText, label: t("Requirement"), value: "Linking requirements arrives in phase 2", href: "/requirements" },
+                    { icon: Code2, label: t("Automation script"), value: tc.automated ? t("Script linking arrives in phase 6") : t("Manual test"), href: "/automation" },
                   ].map((l) => (
                     <button
                       key={l.label}

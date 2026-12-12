@@ -169,7 +169,7 @@ export function CommandPalette() {
                 </CommandGroup>
               )}
               {project && !!recent?.runs.length && (
-                <CommandGroup heading={`Executions · ${project.name}`}>
+                <CommandGroup heading={t("Executions · {0}", { 0: String(project.name) })}>
                   {recent.runs.map((r) => (
                     <CommandItem key={r.id} onSelect={() => go(`/executions/${r.id}?project=${project.id}`)} value={`run ${r.number} ${r.name}`}>
                       <PlayCircle /> <span className="font-mono text-xs text-muted-foreground">#{r.number}</span>
@@ -180,7 +180,7 @@ export function CommandPalette() {
                 </CommandGroup>
               )}
               {project && !!recent?.scripts.length && (
-                <CommandGroup heading={`Scripts · ${project.name}`}>
+                <CommandGroup heading={t("Scripts · {0}", { 0: String(project.name) })}>
                   {recent.scripts.map((x) => (
                     <CommandItem key={x.id} onSelect={() => go(`/automation?project=${project.id}&script=${x.id}`)} value={`script ${x.path}`}>
                       <FileCode2 /> <span className="truncate font-mono text-xs">{x.path}</span>

@@ -180,14 +180,14 @@ export function CreateCaseDialog({
                         placeholder={t("Action")}
                         className="min-h-9 py-1.5"
                         aria-invalid={!!errors[`a${i}`]}
-                        aria-label={`Step ${i + 1} action`}
+                        aria-label={t("Step {0} action", { 0: String(i + 1) })}
                       />
                       <Input
                         value={s.data}
                         onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, data: e.target.value } : x)))}
                         placeholder={t("Test data (optional)")}
                         className="h-7 font-mono text-xs"
-                        aria-label={`Step ${i + 1} data`}
+                        aria-label={t("Step {0} data", { 0: String(i + 1) })}
                       />
                     </div>
                     <Textarea
@@ -195,7 +195,7 @@ export function CreateCaseDialog({
                       onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, expected: e.target.value } : x)))}
                       placeholder={t("Expected result")}
                       className="min-h-9 py-1.5"
-                      aria-label={`Step ${i + 1} expected result`}
+                      aria-label={t("Step {0} expected result", { 0: String(i + 1) })}
                     />
                     <Button type="button" variant="ghost" size="icon-sm" disabled={steps.length === 1} onClick={() => setSteps((xs) => xs.filter((_, j) => j !== i))} aria-label={t("Remove step")}>
                       <Trash2 />
@@ -204,7 +204,7 @@ export function CreateCaseDialog({
                 ))}
               </div>
               {(Object.keys(errors).some((k) => /^a\d/.test(k)) || errors.steps) && (
-                <p className="text-xs text-fail">{errors.steps || "Every step needs an action."}</p>
+                <p className="text-xs text-fail">{errors.steps || t("Every step needs an action.")}</p>
               )}
             </div>
           </div>

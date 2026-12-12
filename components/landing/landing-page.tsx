@@ -21,7 +21,6 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { getLandingCopy } from "./landing-copy";
 import { HeroLiveStage } from "./hero-live-stage";
-import { MetricsStrip } from "./metrics-strip";
 import { LazySection } from "./lazy-section";
 import {
   BentoShowcaseSkeleton,
@@ -345,9 +344,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Animated metrics bar */}
-        <MetricsStrip locale={locale} />
-
         {/* Lazy-loaded Chunk 1: Bento Showcase with Skeleton fallback */}
         <LazySection id="features" fallback={<BentoShowcaseSkeleton />} minSkeletonMs={360} eager={eagerSections}>
           <LazyBentoShowcase locale={locale} />
@@ -364,7 +360,7 @@ export function LandingPage() {
           <LazyWorkflowSandbox locale={locale} />
         </LazySection>
 
-        {/* Lazy-loaded Chunk 3: Testimonials, FAQ, Final CTA & Footer */}
+        {/* Lazy-loaded Chunk 3: FAQ, Final CTA & Footer */}
         <LazySection fallback={<SocialProofFaqSkeleton />} minSkeletonMs={360} eager={eagerSections}>
           <LazyCtaAndFooter locale={locale} signedIn={signedIn} />
         </LazySection>

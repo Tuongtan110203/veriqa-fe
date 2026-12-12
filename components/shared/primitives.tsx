@@ -2,8 +2,8 @@
 import * as React from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { members } from "@/lib/mock-data";
 import { Tooltip } from "@/components/ui/tooltip";
+import { t } from "@/lib/i18n";
 
 /* ───────── Page header ───────── */
 export function PageHeader({
@@ -81,13 +81,12 @@ export function Avatar({
   className?: string;
   /** Uploaded photo (URL or data URL); falls back to initials. */
   src?: string | null;
-  /** Real user colour from the API; mock-data colour is the fallback. */
+  /** The colour the person chose; without one it follows from the name. */
   color?: string | null;
 }) {
-  const m = members.find((x) => x.name === name);
-  const bg = color ?? m?.color;
-  const isBot = !bg;
-  const initials = m?.initials ?? name.split(/[\s·]+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+  const isBot = !color && !name.replace("?", "").trim();
+  const bg = color ?? (isBot ? undefined : colorOf(name));
+  const initials = name.split(/[\s·]+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- data URLs / external avatars, nothing to optimise
@@ -115,6 +114,9 @@ export function Avatar({
     </span>
   );
 }
+
+const AVATAR_COLORS = ["#8b7cf6", "#3987e5", "#d55181", "#199e70", "#c98500", "#d95926"];
+const colorOf = (name: string) => AVATAR_COLORS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_COLORS.length]!;
 
 export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number }) {
   const shown = names.slice(0, max);
@@ -246,11 +248,11 @@ export function ResultMeter({
 }) {
   const total = passed + failed + skipped + flaky + blocked || 1;
   const seg = [
-    { v: passed, c: "bg-[var(--chart-pass)]", l: "Passed" },
-    { v: flaky, c: "bg-flaky", l: "Flaky" },
-    { v: failed, c: "bg-[var(--chart-fail)]", l: "Failed" },
-    { v: blocked, c: "bg-flaky/50", l: "Blocked" },
-    { v: skipped, c: "bg-skip/60", l: "Skipped" },
+    { v: passed, c: "bg-[var(--chart-pass)]", l: t("Passed") },
+    { v: flaky, c: "bg-flaky", l: t("Flaky") },
+    { v: failed, c: "bg-[var(--chart-fail)]", l: t("Failed") },
+    { v: blocked, c: "bg-flaky/50", l: t("Blocked") },
+    { v: skipped, c: "bg-skip/60", l: t("Skipped") },
   ].filter((s) => s.v > 0);
   return (
     <div className={cn("flex h-2 w-full gap-[2px] overflow-hidden rounded-full", className)}>

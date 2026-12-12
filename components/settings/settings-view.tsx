@@ -157,9 +157,9 @@ function General() {
       <Section title={t("Appearance")} description={t("Light is the default theme. Your choice is saved on this device and on your account.")}>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
-            { id: "dark", label: "Dark", icon: Moon },
-            { id: "light", label: "Light", icon: Sun },
-            { id: "system", label: "System", icon: Monitor },
+            { id: "dark", label: t("Dark"), icon: Moon },
+            { id: "light", label: t("Light"), icon: Sun },
+            { id: "system", label: t("System"), icon: Monitor },
           ].map((th) => (
             <button
               key={th.id}
@@ -904,7 +904,7 @@ function Api() {
       await apiTokensApi.revoke(workspace.id, k.id);
       setKeys((xs) => xs.filter((x) => x.id !== k.id));
       setTotal((n) => Math.max(0, n - 1));
-      toast.success(`Revoked “${k.name}”`);
+      toast.success(t("Revoked “{0}”", { 0: String(k.name) }));
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -961,8 +961,8 @@ function Api() {
               </div>
               <div className="truncate text-xs text-muted-foreground">
                 {ghStatus?.connected && ghStatus.connection
-                  ? `Connected · Token ••••${ghStatus.connection.tokenLast4}`
-                  : "Trigger runs on PRs, auto-fill repos & workflows"}
+                  ? t("Connected · Token ••••{0}", { 0: String(ghStatus.connection.tokenLast4) })
+                  : t("Trigger runs on PRs, auto-fill repos & workflows")}
               </div>
             </div>
             {canManage && (
@@ -989,8 +989,8 @@ function Api() {
               </div>
               <div className="truncate text-xs text-muted-foreground">
                 {notionStatus?.connected && notionStatus.connection
-                  ? `Connected · Token ••••${notionStatus.connection.tokenLast4}`
-                  : "Import requirement pages & databases, keep them in sync"}
+                  ? t("Connected · Token ••••{0}", { 0: String(notionStatus.connection.tokenLast4) })
+                  : t("Import requirement pages & databases, keep them in sync")}
               </div>
             </div>
             {canManage && (
@@ -1101,8 +1101,8 @@ function Api() {
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setCreated(null); setKeyName(""); setNameErr(""); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{created ? "Copy your API key" : "Create API key"}</DialogTitle>
-            <DialogDescription>{created ? "This is the only time the full key is shown." : "Keys are scoped to this workspace."}</DialogDescription>
+            <DialogTitle>{created ? t("Copy your API key") : t("Create API key")}</DialogTitle>
+            <DialogDescription>{created ? t("This is the only time the full key is shown.") : t("Keys are scoped to this workspace.")}</DialogDescription>
           </DialogHeader>
           {created ? (
             <div className="p-5">
@@ -1137,7 +1137,7 @@ function Api() {
               <>
                 <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
                 <Button disabled={busy} onClick={() => void handleCreate()}>
-                  {busy ? "Creating…" : "Create key"}
+                  {busy ? "Creating…" : t("Create key")}
                 </Button>
               </>
             )}
@@ -1486,7 +1486,7 @@ function TimeZonePicker({
           <CommandList className="max-h-72">
             <CommandEmpty>{t("No time zone matches.")}</CommandEmpty>
             <CommandGroup>
-              <CommandItem value={`auto ${auto}`} onSelect={() => pick(null)} className="whitespace-nowrap">
+              <CommandItem value={t("auto {0}", { 0: String(auto) })} onSelect={() => pick(null)} className="whitespace-nowrap">
                 <span className="min-w-0 flex-1 truncate">{auto}</span>
                 {!value && <Check className="size-4 shrink-0" />}
               </CommandItem>

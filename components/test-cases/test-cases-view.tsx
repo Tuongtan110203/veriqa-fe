@@ -329,7 +329,7 @@ export function TestCasesView() {
             defaultSuiteId={createSuite}
             onCreated={(c) => {
               changed();
-              toast.success(`${c.code} created`, { description: c.title, action: { label: "Open", onClick: () => setOpenId(c.id) } });
+              toast.success(t("{0} created", { 0: String(c.code) }), { description: c.title, action: { label: t("Open"), onClick: () => setOpenId(c.id) } });
             }}
           />
           <ManageTagsDialog
@@ -425,7 +425,7 @@ function CasesTable({
     setBusy(true);
     try {
       const { updated } = await testCasesApi.bulkUpdate(project.id, selected, patch);
-      toast.success(msg, { description: `${updated} test case${updated === 1 ? "" : "s"} updated` });
+      toast.success(msg, { description: t("{0} test case{1} updated", { 0: String(updated), 1: String(updated === 1 ? "" : "s") }) });
       setSelected([]);
       onChanged();
     } catch (e) {
@@ -442,9 +442,9 @@ function CasesTable({
       const { deleted } = await testCasesApi.bulkDelete(project.id, ids);
       setSelected([]);
       onChanged();
-      toast(`Deleted ${deleted} test case${deleted === 1 ? "" : "s"}`, {
+      toast(t("Deleted {0} test case{1}", { 0: String(deleted), 1: String(deleted === 1 ? "" : "s") }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               await Promise.all(ids.map((id) => testCasesApi.restore(project.id, id)));
@@ -475,7 +475,7 @@ function CasesTable({
       }
       const set = selected.length ? out.filter((r) => selected.includes(r.id)) : out;
       downloadCsv(project, set);
-      toast.success(`Exported ${set.length} test cases`, { description: "CSV opens directly in Excel / Google Sheets." });
+      toast.success(t("Exported {0} test cases", { 0: String(set.length) }), { description: "CSV opens directly in Excel / Google Sheets." });
     } catch (e) {
       toast.error(t("Export failed"), { description: errorMessage(e) });
     } finally {
@@ -489,7 +489,7 @@ function CasesTable({
     <div className="rounded-xl border border-border bg-surface">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-        <SearchInput value={q} onChange={setQ} placeholder={`Search by ${project.key}-…, title or module…`} className="w-full sm:w-80" />
+        <SearchInput value={q} onChange={setQ} placeholder={t("Search by {0}-…, title or module…", { 0: String(project.key) })} className="w-full sm:w-80" />
         {(Object.keys(OPTIONS) as (keyof Filters)[]).map((k) => (
           <DropdownMenu key={k}>
             <DropdownMenuTrigger asChild>
@@ -543,7 +543,7 @@ function CasesTable({
                 <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><Flag />{" "}{t("Priority")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
                   {(Object.keys(PRIORITY_LABEL) as (keyof typeof PRIORITY_LABEL)[]).map((p) => (
-                    <DropdownMenuItem key={p} onSelect={() => void bulk({ priority: p }, `Priority set to ${PRIORITY_LABEL[p]}`)}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
+                    <DropdownMenuItem key={p} onSelect={() => void bulk({ priority: p }, t("Priority set to {0}", { 0: String(PRIORITY_LABEL[p]) }))}><PriorityIndicator priority={PRIORITY_LABEL[p]} /></DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -551,7 +551,7 @@ function CasesTable({
                 <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><UserPlus />{" "}{t("Assign")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent className="max-h-72 overflow-y-auto">
                   {members.map((m) => (
-                    <DropdownMenuItem key={m.userId} onSelect={() => void bulk({ ownerId: m.userId }, `Assigned to ${m.name}`)}>
+                    <DropdownMenuItem key={m.userId} onSelect={() => void bulk({ ownerId: m.userId }, t("Assigned to {0}", { 0: String(m.name) }))}>
                       <Avatar name={m.name} size={18} className="ring-0" /> {m.name}
                     </DropdownMenuItem>
                   ))}
@@ -561,7 +561,7 @@ function CasesTable({
                 <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}>{t("Status")}</Button></DropdownMenuTrigger>
                 <DropdownMenuContent>
                   {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map((s) => (
-                    <DropdownMenuItem key={s} onSelect={() => void bulk({ status: s }, `Status set to ${STATUS_LABEL[s]}`)}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
+                    <DropdownMenuItem key={s} onSelect={() => void bulk({ status: s }, t("Status set to {0}", { 0: String(STATUS_LABEL[s]) }))}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -616,12 +616,12 @@ function CasesTable({
                     className={cn("group cursor-pointer border-b border-border transition-colors last:border-0", selected.includes(r.id) ? "bg-hover/70" : "hover:bg-hover", loading && "opacity-60")}
                   >
                     <td className="pl-3" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox checked={selected.includes(r.id)} onCheckedChange={(v) => setSelected((s) => (v ? [...s, r.id] : s.filter((x) => x !== r.id)))} aria-label={`Select ${r.code}`} />
+                      <Checkbox checked={selected.includes(r.id)} onCheckedChange={(v) => setSelected((s) => (v ? [...s, r.id] : s.filter((x) => x !== r.id)))} aria-label={t("Select {0}", { 0: String(r.code) })} />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted-foreground">{r.code}</td>
                     <td className="max-w-[380px] px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={`Open ${r.code}: ${r.title}`}>{r.title}</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={t("Open {0}: {1}", { 0: String(r.code), 1: String(r.title) })}>{r.title}</button>
                         {r.automated && (
                           <Tooltip content="Automated with Playwright">
                             <Code2 className="size-3 shrink-0 text-faint" />
@@ -650,7 +650,7 @@ function CasesTable({
                           variant="ghost"
                           className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                           onClick={() => setRunCaseIds([r.id])}
-                          aria-label={`Run ${r.code}`}
+                          aria-label={t("Run {0}", { 0: String(r.code) })}
                         >
                           <Play />{" "}{t("Run")}
                         </Button>
@@ -672,7 +672,7 @@ function CasesTable({
           <EmptyState
             icon={<ListChecks />}
             title={t("No test cases found")}
-            description={q || activeFilters.length ? "No test cases match your search and filters." : `${project.name} has no test cases yet. Create one, import a spreadsheet or generate them from a requirement.`}
+            description={q || activeFilters.length ? t("No test cases match your search and filters.") : t("{0} has no test cases yet. Create one, import a spreadsheet or generate them from a requirement.", { 0: String(project.name) })}
             action={
               <div className="flex gap-2">
                 {(q || activeFilters.length > 0) && <Button variant="secondary" onClick={() => { setQ(""); setF(EMPTY); }}>{t("Clear filters")}</Button>}
@@ -688,20 +688,20 @@ function CasesTable({
         pageSize={PAGE}
         total={total}
         onPageChange={setPage}
-        summaryExtra={selected.length > 0 ? ` · ${selected.length} selected` : undefined}
+        summaryExtra={selected.length > 0 ? t(" · {0} selected", { 0: String(selected.length) }) : undefined}
       />
       <RunSuiteDialog open={!!runCaseIds} onOpenChange={(v) => !v && setRunCaseIds(null)} defaultProject={project.id} caseIds={runCaseIds ?? []} />
       <MoveSuiteDialog
         open={moveOpen}
         onOpenChange={setMoveOpen}
-        title={`Move ${selected.length} test case${selected.length === 1 ? "" : "s"}`}
+        title={t("Move {0} test case{1}", { 0: String(selected.length), 1: String(selected.length === 1 ? "" : "s") })}
         description={t("Choose a suite or sub-suite from the tree.")}
         suites={suites}
         rootLabel="No suite"
         accentColor={project.color}
         onConfirm={async (suiteId) => {
-          const targetName = suiteId ? suites.find((s) => s.id === suiteId)?.name ?? "suite" : "No suite";
-          await bulk({ suiteId }, `Moved to ${targetName}`);
+          const targetName = suiteId ? suites.find((s) => s.id === suiteId)?.name ?? "suite" : t("No suite");
+          await bulk({ suiteId }, t("Moved to {0}", { 0: String(targetName) }));
         }}
       />
     </div>

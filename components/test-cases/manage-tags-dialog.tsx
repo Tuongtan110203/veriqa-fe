@@ -76,7 +76,7 @@ export function ManageTagsDialog({
       setTags((prev) => [...(prev ?? []), created].sort((a, b) => a.name.localeCompare(b.name)));
       setName("");
       onChanged();
-      toast.success(`Tag #${created.name} created`);
+      toast.success(t("Tag #{0} created", { 0: String(created.name) }));
     } catch (err) {
       toast.error(t("Couldn't create tag"), { description: errorMessage(err) });
     } finally {
@@ -105,7 +105,7 @@ export function ManageTagsDialog({
       await tagsApi.remove(projectId, tag.id);
       setTags((prev) => prev?.filter((t) => t.id !== tag.id) ?? null);
       onChanged();
-      toast.success(`Deleted tag #${tag.name}`);
+      toast.success(t("Deleted tag #{0}", { 0: String(tag.name) }));
     } catch (err) {
       toast.error(t("Couldn't delete tag"), { description: errorMessage(err) });
     } finally {
@@ -154,7 +154,7 @@ export function ManageTagsDialog({
                       color === c ? "scale-110 border-foreground" : "border-transparent opacity-75 hover:opacity-100",
                     )}
                     style={{ background: c }}
-                    aria-label={`Select color ${c}`}
+                    aria-label={t("Select color {0}", { 0: String(c) })}
                   />
                 ))}
               </div>

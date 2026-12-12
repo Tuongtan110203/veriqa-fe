@@ -4,6 +4,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { Download, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /**
  * Full-screen viewer for one image (lightbox). Closes on Esc, the × button or a click outside the picture.
@@ -80,7 +81,7 @@ export function ZoomableAvatar({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`View ${name}'s photo`}
+        aria-label={t("View {0}'s photo", { 0: String(name) })}
         title="View photo"
         className={cn("shrink-0 cursor-zoom-in rounded-full transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", className)}
       >
@@ -88,7 +89,7 @@ export function ZoomableAvatar({
       </button>
       <ImageViewer
         src={src}
-        alt={`${name}'s photo`}
+        alt={t("{0}'s photo", { 0: String(name) })}
         caption={caption ?? name}
         open={open}
         onOpenChange={setOpen}

@@ -275,7 +275,11 @@ export function StatusView() {
       Icon: Mail,
       status: health ? health.checks.email.status : null,
       metric: health
-        ? health.checks.email.delivery === "smtp"
+        ? health.checks.email.status === "down"
+          ? isVi
+            ? "Không đăng nhập được máy chủ mail"
+            : "Cannot sign in to the mail server"
+          : health.checks.email.delivery === "smtp"
           ? isVi
             ? "Đang gửi qua SMTP"
             : "Delivering via SMTP"
@@ -489,8 +493,8 @@ export function StatusView() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {isVi
-              ? `Trình duyệt gọi endpoint công khai GET /health trên API. API thực hiện ping PostgreSQL (độ trễ > ${DB_SLOW_MS} ms được đánh dấu Degraded, quá ${DB_TIMEOUT_MS} ms được đánh dấu Down) và kiểm tra cấu hình SMTP thực tế.`
-              : `Your browser polls the public GET /health endpoint. The API measures a PostgreSQL round-trip (latency > ${DB_SLOW_MS} ms marks Degraded, > ${DB_TIMEOUT_MS} ms timeout marks Down) and inspects whether SMTP mail delivery is active.`}
+              ? `Trình duyệt gọi endpoint công khai GET /health trên API. API thực hiện ping PostgreSQL (độ trễ > ${DB_SLOW_MS} ms được đánh dấu Degraded, quá ${DB_TIMEOUT_MS} ms được đánh dấu Down) và đăng nhập thử vào máy chủ mail (không gửi thư, kết quả giữ 5 phút).`
+              : `Your browser polls the public GET /health endpoint. The API measures a PostgreSQL round-trip (latency > ${DB_SLOW_MS} ms marks Degraded, > ${DB_TIMEOUT_MS} ms timeout marks Down) and signs in to the mail server without sending anything (remembered for 5 minutes).`}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => void copyDiagnostics()}>

@@ -89,7 +89,7 @@ export function RequirementsView() {
       setNotionOpen(true);
       router.replace("/requirements");
     } else if (params.get("notion_error")) {
-      toast.error(`Notion authorization failed (${params.get("notion_error")})`);
+      toast.error(t("Notion authorization failed ({0})", { 0: String(params.get("notion_error")) }));
       router.replace("/requirements");
     }
   }, [params, router, canEdit]);
@@ -137,8 +137,8 @@ export function RequirementsView() {
     for (const r of list ?? []) {
       const was = prev.current.get(r.id);
       if (was === "analyzing" && r.status === "analyzed")
-        toast.success(`Analysis complete · ${r.code}`, { description: `${r.criteriaCount} acceptance criteria extracted. Ready to generate tests.` });
-      if (was === "analyzing" && r.status === "failed") toast.error(`Analysis failed · ${r.code}`, { description: r.error ?? undefined });
+        toast.success(t("Analysis complete · {0}", { 0: String(r.code) }), { description: t("{0} acceptance criteria extracted. Ready to generate tests.", { 0: String(r.criteriaCount) }) });
+      if (was === "analyzing" && r.status === "failed") toast.error(t("Analysis failed · {0}", { 0: String(r.code) }), { description: r.error ?? undefined });
       prev.current.set(r.id, r.status);
     }
   }, [list]);
@@ -153,7 +153,7 @@ export function RequirementsView() {
       const r = await requirementsApi.analyze(projectId, id);
       setDetail(r);
       await loadList();
-      toast("AI analysis started", { description: "Extracting acceptance criteria and risks…" });
+      toast("AI analysis started", { description: t("Extracting acceptance criteria and risks…") });
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -166,7 +166,7 @@ export function RequirementsView() {
       setConfirmDelete(null);
       setSelectedId(null);
       await loadList();
-      toast.success(`Deleted ${r.code}`, { description: "Its test cases were kept." });
+      toast.success(t("Deleted {0}", { 0: String(r.code) }), { description: t("Its test cases were kept.") });
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -287,8 +287,8 @@ export function RequirementsView() {
             ) : filtered.length === 0 ? (
               <EmptyState
                 icon={<FileSearch />}
-                title={list.length ? "No documents match" : "No requirements yet"}
-                description={list.length ? "Adjust the filter or search." : "Upload a PDF, DOCX, TXT or Markdown document to start."}
+                title={list.length ? t("No documents match") : t("No requirements yet")}
+                description={list.length ? t("Adjust the filter or search.") : t("Upload a PDF, DOCX, TXT or Markdown document to start.")}
                 action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload />{" "}{t("Upload")}</Button> : undefined}
               />
             ) : (
@@ -349,7 +349,7 @@ export function RequirementsView() {
           />
         ) : (
           <div className="rounded-xl border border-dashed border-border-strong">
-            <EmptyState icon={<FileText />} title={list && !list.length ? "Nothing to show yet" : "Select a document"} description={t("Pick a requirement from the list to see its analysis.")} />
+            <EmptyState icon={<FileText />} title={list && !list.length ? t("Nothing to show yet") : t("Select a document")} description={t("Pick a requirement from the list to see its analysis.")} />
           </div>
         )}
       </ResizableSplit>
@@ -366,7 +366,7 @@ export function RequirementsView() {
           setFilter("all");
           void loadList();
           const notStarted = created.find((c) => c.status === "pending" && c.error);
-          toast.success(`${created.length} document${created.length > 1 ? "s" : ""} uploaded`, {
+          toast.success(t("{0} document{1} uploaded", { 0: String(created.length), 1: String(created.length > 1 ? "s" : "") }), {
             description: notStarted?.error ?? (created.some((c) => c.status === "analyzing") ? "AI analysis is running…" : created[0].fileName ?? undefined),
           });
         }}
@@ -387,7 +387,7 @@ export function RequirementsView() {
           setFilter("all");
           void loadList();
           const notStarted = created.find((c) => c.status === "pending" && c.error);
-          toast.success(`Imported ${created.length} Notion page${created.length > 1 ? "s" : ""}`, {
+          toast.success(t("Imported {0} Notion page{1}", { 0: String(created.length), 1: String(created.length > 1 ? "s" : "") }), {
             description: notStarted?.error ?? (created.some((c) => c.status === "analyzing") ? "AI analysis is running…" : created[0].title),
           });
         }}
@@ -445,7 +445,7 @@ function RequirementDetail({
       const updated = await requirementsApi.addCriteria(projectId, r.id, texts);
       await onChanged(updated);
       toast.success(
-        texts.length === 1 ? "Added risk to Acceptance Criteria" : `Added ${texts.length} risks to Acceptance Criteria`,
+        texts.length === 1 ? t("Added risk to Acceptance Criteria") : t("Added {0} risks to Acceptance Criteria", { 0: String(texts.length) }),
       );
     } catch (e) {
       toast.error(errorMessage(e));
@@ -568,7 +568,7 @@ function RequirementDetail({
           className="flex-1"
           icon={<Circle />}
           title={t("Not analyzed yet")}
-          description={r.error ?? "Run AI analysis to extract acceptance criteria, detect risks and map coverage."}
+          description={r.error ?? t("Run AI analysis to extract acceptance criteria, detect risks and map coverage.")}
           action={canEdit ? <Button variant="ai" onClick={onAnalyze} disabled={!aiReady}><Sparkles />{" "}{t("Analyze with AI")}</Button> : undefined}
         />
       )}

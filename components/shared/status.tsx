@@ -94,7 +94,7 @@ const priorityColor: Record<Priority, string> = {
 export function PriorityIndicator({ priority, showLabel = true }: { priority: Priority; showLabel?: boolean }) {
   const n = priorityBars[priority];
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-foreground" title={`Priority: ${priority}`}>
+    <span className="inline-flex items-center gap-1.5 text-xs text-foreground" title={t("Priority: {0}", { 0: String(priority) })}>
       <span className="flex h-3 items-end gap-[2px]" aria-hidden>
         {[1, 2, 3, 4].map((i) => (
           <span

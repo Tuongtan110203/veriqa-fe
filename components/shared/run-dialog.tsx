@@ -182,7 +182,7 @@ export function RunSuiteDialog({
             type="button"
             onClick={() => toggleExpand(node.id)}
             className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-foreground"
-            aria-label={isOpen ? `Collapse ${node.name}` : `Expand ${node.name}`}
+            aria-label={isOpen ? t("Collapse {0}", { 0: String(node.name) }) : t("Expand {0}", { 0: String(node.name) })}
           >
             {isOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
           </button>
@@ -351,7 +351,7 @@ export function RunSuiteDialog({
                             type="button"
                             onClick={() => toggleExpand("none")}
                             className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-elevated hover:text-foreground"
-                            aria-label={expanded.none ? "Collapse No suite" : "Expand No suite"}
+                            aria-label={expanded.none ? t("Collapse No suite") : t("Expand No suite")}
                           >
                             {expanded.none ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
                           </button>

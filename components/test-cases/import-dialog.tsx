@@ -122,7 +122,7 @@ export function ImportTestsDialog({
       // one column per field — later duplicates are ignored
       setMapping(guessed.map((g, i) => (g !== "ignore" && guessed.indexOf(g) !== i ? "ignore" : g)));
     } catch (e) {
-      setFileErr(e instanceof Error ? e.message : "Couldn't read that file.");
+      setFileErr(e instanceof Error ? e.message : t("Couldn't read that file."));
     } finally {
       setReading(false);
     }
@@ -189,7 +189,7 @@ export function ImportTestsDialog({
         const [field, msg] = Object.entries(e.fields)[0] ?? [];
         const row = field?.match(/^cases\.(\d+)/)?.[1];
         toast.error(t("Some rows are invalid — nothing was imported"), {
-          description: row !== undefined ? `Row ${toImport[Number(row)]?.line ?? "?"}: ${msg}` : e.message,
+          description: row !== undefined ? t("Row {0}: {1}", { 0: String(toImport[Number(row)]?.line ?? "?"), 1: String(msg) }) : e.message,
         });
       } else toast.error(t("Import failed — nothing was imported"), { description: errorMessage(e) });
     }
@@ -237,7 +237,7 @@ export function ImportTestsDialog({
                     <Mark s={s} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
-                      <span className="block text-xs text-muted-foreground">{s.desc}</span>
+                      <span className="block text-xs text-muted-foreground">{t(s.desc)}</span>
                       {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Phase 5 · via MCP")}</span>}
                     </span>
                   </button>
@@ -279,7 +279,7 @@ export function ImportTestsDialog({
                 />
                 {reading ? <Loader2 className="mb-2 size-5 animate-spin text-muted-foreground" /> : <Upload className="mb-2 size-5 text-muted-foreground" />}
                 <div className="text-sm font-medium">{file ? file.name : t("Drop a CSV / Excel file here")}</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{table ? `${table.length - 1} rows · ${table[0].length} columns` : t(".csv or .xlsx, first row = column names")}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{table ? t("{0} rows · {1} columns", { 0: String(table.length - 1), 1: String(table[0].length) }) : t(".csv or .xlsx, first row = column names")}</p>
                 <Button size="sm" variant="secondary" className="mt-3" onClick={() => inputRef.current?.click()} disabled={reading}>
                   {file ? t("Choose another file") : t("Choose file")}
                 </Button>
@@ -293,7 +293,7 @@ export function ImportTestsDialog({
                     {table[0].map((h, i) => (
                       <div key={i} className="grid grid-cols-[minmax(0,1fr)_24px_210px] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-0">
                         <span className="min-w-0">
-                          <span className="block truncate font-mono text-xs">{h || `Column ${i + 1}`}</span>
+                          <span className="block truncate font-mono text-xs">{h || t("Column {0}", { 0: String(i + 1) })}</span>
                           <span className="block truncate text-2xs text-faint">{table[1]?.[i]?.replace(/\n/g, " ⏎ ") || "—"}</span>
                         </span>
                         <ArrowRight className="size-3.5 text-faint" />
@@ -303,7 +303,7 @@ export function ImportTestsDialog({
                             setMapping((m) => m.map((x, j) => (j === i ? (v as ImportField) : x === v && v !== "ignore" ? "ignore" : x)))
                           }
                         >
-                          <SelectTrigger className="h-7 text-xs" aria-label={`Field for ${h}`}><SelectValue /></SelectTrigger>
+                          <SelectTrigger className="h-7 text-xs" aria-label={t("Field for {0}", { 0: String(h) })}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {[...IMPORT_FIELDS, "ignore" as const].map((f) => <SelectItem key={f} value={f}>{IMPORT_FIELD_LABEL[f]}</SelectItem>)}
                           </SelectContent>
@@ -325,8 +325,8 @@ export function ImportTestsDialog({
                   <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-pass/10 text-pass"><CheckCircle2 className="size-6" /></div>
                   <div className="text-base font-semibold">{done.imported}{" "}{t("test cases imported into")}{" "}{project.name}</div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {done.suitesCreated > 0 && `${done.suitesCreated} suite${done.suitesCreated === 1 ? "" : "s"} created · `}
-                    {done.skipped > 0 && `${done.skipped} row${done.skipped === 1 ? "" : "s"} skipped · `}
+                    {done.suitesCreated > 0 && t("{0} suite{1} created · ", { 0: String(done.suitesCreated), 1: String(done.suitesCreated === 1 ? "" : "s") })}
+                    {done.skipped > 0 && t("{0} row{1} skipped · ", { 0: String(done.skipped), 1: String(done.skipped === 1 ? "" : "s") })}
                     {t("Tagged")}{" "}<span className="font-mono">@imported</span>{t(", status as in the file (Draft when empty).")}
                   </p>
                 </div>
@@ -335,10 +335,10 @@ export function ImportTestsDialog({
                   <div>
                     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
                       {[
-                        { l: "Rows", v: mapped.length },
-                        { l: "Will import", v: toImport.length, tone: "text-foreground" },
-                        { l: "Duplicates", v: existing ? dups.length : "…", tone: dups.length ? "text-flaky" : "", s: dupMode === "skip" ? "skipped" : "as copies" },
-                        { l: "Invalid", v: blocked.length, tone: blocked.length ? "text-fail" : "", s: "skipped" },
+                        { l: t("Rows"), v: mapped.length },
+                        { l: t("Will import"), v: toImport.length, tone: "text-foreground" },
+                        { l: t("Duplicates"), v: existing ? dups.length : "…", tone: dups.length ? "text-flaky" : "", s: dupMode === "skip" ? "skipped" : "as copies" },
+                        { l: t("Invalid"), v: blocked.length, tone: blocked.length ? "text-fail" : "", s: "skipped" },
                       ].map((k) => (
                         <div key={k.l} className="bg-surface px-4 py-3">
                           <div className="text-xs text-muted-foreground">{k.l}</div>
@@ -365,7 +365,7 @@ export function ImportTestsDialog({
                           <Copy className="mt-0.5 size-3.5 shrink-0 text-flaky" />
                           <span>
                             {dups.slice(0, 5).map((d) => `“${d.input.title}”`).join(", ")}
-                            {dups.length > 5 && ` and ${dups.length - 5} more`}{" "}{t("already exist in")}{" "}{project.name}.
+                            {dups.length > 5 && t(" and {0} more", { 0: String(dups.length - 5) })}{" "}{t("already exist in")}{" "}{project.name}.
                           </span>
                         </div>
                       )}

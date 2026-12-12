@@ -36,7 +36,7 @@ export function FormatIcon({ format, className }: { format: string; className?: 
   }
   const color = f === "PDF" ? "text-fail" : f === "DOCX" ? "text-run" : f === "MD" ? "text-ai" : "text-muted-foreground";
   return (
-    <span className={cn("relative flex h-8 w-7 shrink-0 items-end justify-center rounded-md border border-border-strong bg-elevated pb-1", className)} aria-label={`${f} file`}>
+    <span className={cn("relative flex h-8 w-7 shrink-0 items-end justify-center rounded-md border border-border-strong bg-elevated pb-1", className)} aria-label={t("{0} file", { 0: String(f) })}>
       <span className="absolute right-0 top-0 size-2 rounded-bl-md border-b border-l border-border-strong bg-surface" />
       <span className={cn("font-mono text-[8px] font-bold", color)}>{f}</span>
     </span>
@@ -181,7 +181,7 @@ export function UploadDialog({
                     size="icon-xs"
                     disabled={it.state === "uploading"}
                     onClick={() => setItems((xs) => xs.filter((x) => x.id !== it.id))}
-                    aria-label={`Remove ${it.file.name}`}
+                    aria-label={t("Remove {0}", { 0: String(it.file.name) })}
                   >
                     <X />
                   </Button>

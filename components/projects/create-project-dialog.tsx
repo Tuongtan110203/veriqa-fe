@@ -190,7 +190,7 @@ export function CreateProjectDialog({
       <DialogContent className="max-w-[560px]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
-            <DialogTitle>{editing ? `Edit ${project!.name}` : t("Create project")}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit {0}", { 0: String(project!.name) }) : t("Create project")}</DialogTitle>
             <DialogDescription>{t("Projects group requirements, test cases, scripts and executions.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 p-5">
@@ -202,7 +202,7 @@ export function CreateProjectDialog({
               >
                 {avatarPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarPreview} alt={name || "Project image"} className="size-full object-cover" />
+                  <img src={avatarPreview} alt={name || t("Project image")} className="size-full object-cover" />
                 ) : (
                   (key || "PR").slice(0, 4)
                 )}
@@ -268,22 +268,22 @@ export function CreateProjectDialog({
               <div className="grid gap-1.5">
                 <Label>{t("Template")}</Label>
                 <div className="grid grid-cols-3 gap-2">
-                  {templates.map((t) => (
+                  {templates.map((tpl) => (
                     <button
                       type="button"
-                      key={t.id}
-                      onClick={() => setTemplate(t.id)}
+                      key={tpl.id}
+                      onClick={() => setTemplate(tpl.id)}
                       className={cn(
                         "relative flex flex-col items-start gap-2 rounded-md border p-3 text-left transition",
-                        template === t.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong hover:bg-hover"
+                        template === tpl.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong hover:bg-hover"
                       )}
                     >
-                      <t.icon className="size-4 text-muted-foreground" />
+                      <tpl.icon className="size-4 text-muted-foreground" />
                       <span>
-                        <span className="block text-xs font-medium">{t.label}</span>
-                        <span className="block text-2xs text-faint">{t.desc}</span>
+                        <span className="block text-xs font-medium">{t(tpl.label)}</span>
+                        <span className="block text-2xs text-faint">{t(tpl.desc)}</span>
                       </span>
-                      {template === t.id && (
+                      {template === tpl.id && (
                         <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
                           <Check className="size-2.5" strokeWidth={3} />
                         </span>
@@ -302,7 +302,7 @@ export function CreateProjectDialog({
                 <Select value={env} onValueChange={(v) => setEnv(v as ApiEnvironment)}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {ENV_OPTIONS.map((e) => <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>)}
+                    {ENV_OPTIONS.map((e) => <SelectItem key={e.value} value={e.value}>{t(e.label)}</SelectItem>)}
                   </SelectContent>
                 </Select>
               )}
@@ -334,7 +334,7 @@ export function CreateProjectDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />}
-              {submitting ? (editing ? "Saving…" : "Creating…") : editing ? "Save changes" : "Create project"}
+              {submitting ? (editing ? "Saving…" : "Creating…") : editing ? t("Save changes") : t("Create project")}
             </Button>
           </DialogFooter>
         </form>

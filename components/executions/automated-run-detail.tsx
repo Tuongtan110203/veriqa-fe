@@ -295,7 +295,7 @@ export function AutomatedRunDetail({
                 setAnalyzingFailures(true);
                 try {
                   const res = await failureAnalysisApi.analyzeRun(projectId, run.id);
-                  toast.success(`Analyzed ${res.analyzedCount} failure cluster(s)`);
+                  toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }));
                   router.push(`/failure-analysis?project=${projectId}`);
                 } catch (e) {
                   toast.error(errorMessage(e));
@@ -305,7 +305,7 @@ export function AutomatedRunDetail({
               }}
             >
               <Sparkles className={cn(analyzingFailures && "animate-pulse")} />
-              {analyzingFailures ? "Analyzing…" : "Analyze failures"}
+              {analyzingFailures ? "Analyzing…" : t("Analyze failures")}
             </Button>
           )}
           <DropdownMenu>
@@ -608,7 +608,7 @@ export function AutomatedRunDetail({
         <TabsContent value="logs">
           <Panel
             title="Test logs & errors (current page)"
-            description={loadingLogs ? "Loading test output…" : `${logEntries.length} test(s) with output`}
+            description={loadingLogs ? t("Loading test output…") : t("{0} test(s) with output", { 0: String(logEntries.length) })}
             bodyClassName="p-4"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -616,7 +616,7 @@ export function AutomatedRunDetail({
             </div>
             {logEntries.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                {loadingLogs ? "Loading logs…" : "No stdout or error output recorded on this page."}
+                {loadingLogs ? t("Loading logs…") : t("No stdout or error output recorded on this page.")}
               </div>
             ) : (
               <div className="space-y-3">
@@ -640,12 +640,12 @@ export function AutomatedRunDetail({
         <TabsContent value="artifacts">
           <Panel
             title="Uploaded artifacts (current page)"
-            description={loadingLogs ? "Loading artifacts…" : `${allAttachments.length} attachment(s)`}
+            description={loadingLogs ? t("Loading artifacts…") : t("{0} attachment(s)", { 0: String(allAttachments.length) })}
             bodyClassName="p-4"
           >
             {allAttachments.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                {loadingLogs ? "Loading artifacts…" : "No screenshots, traces, or videos on this page."}
+                {loadingLogs ? t("Loading artifacts…") : t("No screenshots, traces, or videos on this page.")}
               </div>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -675,7 +675,7 @@ export function AutomatedRunDetail({
                           target="_blank"
                           rel="noreferrer"
                           className="shrink-0 rounded p-1 text-muted-foreground hover:bg-hover hover:text-foreground"
-                          aria-label={`Download ${att.name}`}
+                          aria-label={t("Download {0}", { 0: String(att.name) })}
                         >
                           <Download className="size-3.5" />
                         </a>

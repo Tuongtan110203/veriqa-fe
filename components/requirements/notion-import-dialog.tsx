@@ -345,10 +345,10 @@ export function NotionImportDialog({
                 <ShieldCheck className="size-3.5 text-pass" />{" "}{t("Requested access")}
               </div>
               {[
-                "Read pages you share with the integration",
-                "Read database rows and properties",
-                "Check last-edited timestamps for sync",
-                "Never modifies or deletes Notion pages",
+                t("Read pages you share with the integration"),
+                t("Read database rows and properties"),
+                t("Check last-edited timestamps for sync"),
+                t("Never modifies or deletes Notion pages"),
               ].map((t) => (
                 <div key={t} className="flex items-start gap-2 text-xs text-muted-foreground">
                   <Check className="mt-0.5 size-3 shrink-0 text-foreground" />
@@ -409,7 +409,7 @@ export function NotionImportDialog({
                           <span className="max-w-[180px] truncate">{id}</span>
                           <button
                             type="button"
-                            aria-label={`Remove ${id}`}
+                            aria-label={t("Remove {0}", { 0: String(id) })}
                             onClick={() => setManualIds((prev) => prev.filter((x) => x !== id))}
                             className="hover:text-foreground"
                           >
@@ -457,7 +457,7 @@ export function NotionImportDialog({
                                   setError("");
                                   setSelectedIds((s) => (v ? [...s, p.id] : s.filter((x) => x !== p.id)));
                                 }}
-                                aria-label={`Select ${p.title}`}
+                                aria-label={t("Select {0}", { 0: String(p.title) })}
                               />
                             </span>
                             {p.kind === "row" ? (
@@ -572,7 +572,7 @@ export function NotionImportDialog({
               {error ? (
                 <span className="text-fail">{error}</span>
               ) : (
-                `${totalSelectedCount} page${totalSelectedCount === 1 ? "" : "s"} selected`
+                t("{0} page{1} selected", { 0: String(totalSelectedCount), 1: String(totalSelectedCount === 1 ? "" : "s") })
               )}
             </span>
           )}
@@ -582,7 +582,7 @@ export function NotionImportDialog({
           {connected && (
             <Button onClick={() => void handleImport()} disabled={importing || totalSelectedCount === 0}>
               {importing ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
-              {importing ? t("Importing…") : `Import ${totalSelectedCount || ""}`}
+              {importing ? t("Importing…") : t("Import {0}", { 0: String(totalSelectedCount || "") })}
             </Button>
           )}
         </DialogFooter>

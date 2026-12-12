@@ -728,7 +728,7 @@ jobs:
                       </div>
                       <div className="truncate font-mono text-xs text-muted-foreground">
                         {s.value}
-                        {s.hint ? <span className="ml-2 font-sans text-2xs text-faint">({s.hint})</span> : null}
+                        {s.hint ? <span className="ml-2 font-sans text-2xs text-faint">({t(s.hint)})</span> : null}
                       </div>
                     </div>
                     {s.canCopyValue ? (

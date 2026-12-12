@@ -33,7 +33,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
   return (
     <Panel
       title={t("Test execution trends")}
-      description={totals.total > 0 ? `${formatNumber(totals.total)} tests executed · ${passPct}% passed` : "No executions in this range"}
+      description={totals.total > 0 ? t("{0} tests executed · {1}% passed", { 0: String(formatNumber(totals.total)), 1: String(passPct) }) : t("No executions in this range")}
       actions={
         <Tabs value={range} onValueChange={setRange}>
           <TabsList variant="segmented">
@@ -75,7 +75,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
                   <Bar
                     key={s.key}
                     dataKey={s.key}
-                    name={s.label}
+                    name={t(s.label)}
                     stackId="a"
                     fill={s.color}
                     stroke="var(--surface)"

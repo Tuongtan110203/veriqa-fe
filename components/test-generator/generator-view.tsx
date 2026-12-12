@@ -170,7 +170,7 @@ export function GeneratorView() {
   React.useEffect(() => {
     if (prevStatus.current && prevStatus.current !== gen?.status) {
       if (gen?.status === "succeeded") {
-        toast.success(`${gen.cases.length} test cases generated`, { description: `${gen.scenarios.length} scenarios · ${req?.code ?? ""}` });
+        toast.success(t("{0} test cases generated", { 0: String(gen.cases.length) }), { description: t("{0} scenarios · {1}", { 0: String(gen.scenarios.length), 1: String(req?.code ?? "") }) });
         setSelected(gen.cases[0]?.id ?? null);
       }
       if (gen?.status === "failed") toast.error(t("Generation failed"), { description: gen.error ?? undefined });
@@ -219,11 +219,11 @@ export function GeneratorView() {
       setChecked([]);
       if (res.accepted.length) {
         setReq(await requirementsApi.get(projectId, gen.requirementId ?? req!.id));
-        toast.success(`${res.accepted.length} test case${res.accepted.length > 1 ? "s" : ""} added to Test Cases`, {
-          description: `Linked to ${req?.code ?? "the requirement"}`,
-          action: { label: "Open", onClick: () => router.push(`/test-cases?project=${projectId}`) },
+        toast.success(t("{0} test case{1} added to Test Cases", { 0: String(res.accepted.length), 1: String(res.accepted.length > 1 ? "s" : "") }), {
+          description: t("Linked to {0}", { 0: String(req?.code ?? "the requirement") }),
+          action: { label: t("Open"), onClick: () => router.push(`/test-cases?project=${projectId}`) },
         });
-      } else if (res.rejected) toast(`${res.rejected} rejected`);
+      } else if (res.rejected) toast(t("{0} rejected", { 0: String(res.rejected) }));
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -283,7 +283,7 @@ export function GeneratorView() {
             <div className="grid gap-1.5">
               <Label htmlFor="gen-req">{t("Requirement")}</Label>
               <Select value={reqId ?? ""} onValueChange={setReqId} disabled={!requirements?.length}>
-                <SelectTrigger id="gen-req"><SelectValue placeholder={requirements ? "No analyzed requirements" : "Loading…"} /></SelectTrigger>
+                <SelectTrigger id="gen-req"><SelectValue placeholder={requirements ? t("No analyzed requirements") : "Loading…"} /></SelectTrigger>
                 <SelectContent>{(requirements ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.code} · {r.title}</SelectItem>)}</SelectContent>
               </Select>
               {requirements && !requirements.length && (
@@ -350,8 +350,8 @@ export function GeneratorView() {
                     onClick={() => setDepth(d.id)}
                     className={cn("rounded-md px-2 py-1.5 text-left transition", depth === d.id ? "bg-surface shadow-sm" : "hover:bg-surface/50")}
                   >
-                    <span className={cn("block text-xs font-medium", depth === d.id ? "text-foreground" : "text-muted-foreground")}>{d.label}</span>
-                    <span className="block text-2xs text-faint">{d.desc}</span>
+                    <span className={cn("block text-xs font-medium", depth === d.id ? "text-foreground" : "text-muted-foreground")}>{t(d.label)}</span>
+                    <span className="block text-2xs text-faint">{t(d.desc)}</span>
                   </button>
                 ))}
               </div>
@@ -375,7 +375,7 @@ export function GeneratorView() {
 
             <Button variant="ai" size="lg" className="w-full" onClick={generate} disabled={running || starting || !req || !ai.ready || !canEdit}>
               {running || starting ? <Loader2 className="animate-spin" /> : <Wand2 />}
-              {running || starting ? t("Generating…") : gen ? "Generate again" : "Generate test cases"}
+              {running || starting ? t("Generating…") : gen ? t("Generate again") : t("Generate test cases")}
               {!running && !starting && <Kbd className="ml-1 border-white/20 bg-white/10 text-white/80">⌘↵</Kbd>}
             </Button>
             {!canEdit && <p className="text-center text-2xs text-faint">{t("Viewers can see generations but not start them.")}</p>}
@@ -402,10 +402,10 @@ export function GeneratorView() {
               </p>
               <div className="mt-6 grid w-full max-w-lg gap-2 text-left sm:grid-cols-2">
                 {[
-                  "Boundary values come from thresholds in the requirement",
-                  "Each case links back to its acceptance criteria",
-                  "Confidence highlights cases to review closely",
-                  "Accepted cases go straight into Test Cases",
+                  t("Boundary values come from thresholds in the requirement"),
+                  t("Each case links back to its acceptance criteria"),
+                  t("Confidence highlights cases to review closely"),
+                  t("Accepted cases go straight into Test Cases"),
                 ].map((t) => (
                   <div key={t} className="flex items-start gap-2 rounded-lg border border-border p-2.5 text-xs text-muted-foreground">
                     <Lightbulb className="mt-px size-3.5 shrink-0 text-ai" /> {t}
@@ -425,7 +425,7 @@ export function GeneratorView() {
                   </span>
                   <div className="min-w-0" aria-live="polite">
                     <div className="text-sm font-medium">
-                      {running ? t("Writing scenarios and test cases… this can take a minute") : gen.status === "failed" ? "Generation failed" : `${cases.length} test cases across ${scenarios.length} scenarios`}
+                      {running ? t("Writing scenarios and test cases… this can take a minute") : gen.status === "failed" ? t("Generation failed") : t("{0} test cases across {1} scenarios", { 0: String(cases.length), 1: String(scenarios.length) })}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {req?.code} · {req?.title}
@@ -546,7 +546,7 @@ export function GeneratorView() {
                                     checked={checked.includes(c.id)}
                                     disabled={!canEdit || c.status === "accepted"}
                                     onCheckedChange={(v) => setChecked((xs) => (v ? [...xs, c.id] : xs.filter((x) => x !== c.id)))}
-                                    aria-label={`Select ${c.title}`}
+                                    aria-label={t("Select {0}", { 0: String(c.title) })}
                                   />
                                 </td>
                                 <td className="max-w-[360px] px-3 py-2.5">

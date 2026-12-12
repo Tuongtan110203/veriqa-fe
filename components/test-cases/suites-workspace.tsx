@@ -277,7 +277,7 @@ export function SuitesWorkspace({
       if (adding.parentId) setExpanded((x) => new Set(x).add(adding.parentId!));
       setSel({ kind: "suite", id: s.id });
       onChanged();
-      toast.success(`${adding.kind === "folder" ? "Folder" : adding.parentId ? "Sub-suite" : "Suite"} “${s.name}” created`);
+      toast.success(t("{0} “{1}” created", { 0: String(adding.kind === "folder" ? "Folder" : adding.parentId ? "Sub-suite" : "Suite"), 1: String(s.name) }));
     } catch (e) {
       toast.error(t("Couldn't create"), { description: errorMessage(e) });
     }
@@ -301,7 +301,7 @@ export function SuitesWorkspace({
       setToDelete(null);
       if (sel.kind === "suite") setSel({ kind: "all" });
       onChanged();
-      toast.success(`Deleted suite “${node.name}”`, { description: node.total ? `${node.total} test case${node.total === 1 ? "" : "s"} moved to “No suite”.` : undefined });
+      toast.success(t("Deleted suite “{0}”", { 0: String(node.name) }), { description: node.total ? t("{0} test case{1} moved to “No suite”.", { 0: String(node.total), 1: String(node.total === 1 ? "" : "s") }) : undefined });
     } catch (e) {
       toast.error(t("Couldn't delete the suite"), { description: errorMessage(e) });
     }
@@ -355,8 +355,8 @@ export function SuitesWorkspace({
       setActive(saved);
       setEditing(false);
       onChanged();
-      toast.success(`${saved.code} saved`, {
-        description: patch.format === "steps" ? `${saved.steps.length} structured steps` : `Saved as ${patch.format === "gherkin" ? "Gherkin" : "free Markdown"}`,
+      toast.success(t("{0} saved", { 0: String(saved.code) }), {
+        description: patch.format === "steps" ? t("{0} structured steps", { 0: String(saved.steps.length) }) : t("Saved as {0}", { 0: String(patch.format === "gherkin" ? "Gherkin" : "free Markdown") }),
       });
     } catch (e) {
       toast.error(t("Couldn't save"), { description: errorMessage(e) });
@@ -370,7 +370,7 @@ export function SuitesWorkspace({
     try {
       setActive(await testCasesApi.update(project.id, active.id, { priority: p }));
       onChanged();
-      toast.success(`Priority: ${PRIORITY_LABEL[p]}`);
+      toast.success(t("Priority: {0}", { 0: String(PRIORITY_LABEL[p]) }));
     } catch (e) {
       toast.error(t("Couldn't change priority"), { description: errorMessage(e) });
     }
@@ -392,7 +392,7 @@ export function SuitesWorkspace({
       });
       onChanged();
       setActiveId(copy.id);
-      toast.success(`Duplicated as ${copy.code}`);
+      toast.success(t("Duplicated as {0}", { 0: String(copy.code) }));
     } catch (e) {
       toast.error(t("Couldn't duplicate"), { description: errorMessage(e) });
     }
@@ -403,9 +403,9 @@ export function SuitesWorkspace({
       await testCasesApi.remove(project.id, c.id);
       setActiveId(null);
       onChanged();
-      toast(`Deleted ${c.code}`, {
+      toast(t("Deleted {0}", { 0: String(c.code) }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: async () => {
             try {
               await testCasesApi.restore(project.id, c.id);
@@ -438,7 +438,7 @@ export function SuitesWorkspace({
           onChange={(e) => setSuiteName(e.target.value)}
           onBlur={() => !suiteName && setAdding(null)}
           onKeyDown={(e) => e.key === "Escape" && setAdding(null)}
-          placeholder={adding.kind === "folder" ? "Folder name ↵" : adding.parentId ? "Sub-suite name ↵" : "Suite name ↵"}
+          placeholder={adding.kind === "folder" ? t("Folder name ↵") : adding.parentId ? t("Sub-suite name ↵") : t("Suite name ↵")}
           maxLength={120}
           className="h-7 w-full rounded-sm border border-ring bg-surface px-2 text-xs outline-none"
         />
@@ -487,7 +487,7 @@ export function SuitesWorkspace({
           {canEdit && renaming !== n.id && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="rounded-sm p-0.5 text-faint opacity-0 transition hover:bg-hover hover:text-foreground focus:opacity-100 group-hover:opacity-100" aria-label={`Actions for ${n.name}`}>
+                <button className="rounded-sm p-0.5 text-faint opacity-0 transition hover:bg-hover hover:text-foreground focus:opacity-100 group-hover:opacity-100" aria-label={t("Actions for {0}", { 0: String(n.name) })}>
                   <MoreHorizontal className="size-3" />
                 </button>
               </DropdownMenuTrigger>
@@ -533,13 +533,13 @@ export function SuitesWorkspace({
     const m = new Map<string, { name: string; items: CaseRow[] }>();
     for (const r of rows ?? []) {
       const k = r.suiteId ?? "__none";
-      if (!m.has(k)) m.set(k, { name: r.suiteName ?? "No suite", items: [] });
+      if (!m.has(k)) m.set(k, { name: r.suiteName ?? t("No suite"), items: [] });
       m.get(k)!.items.push(r);
     }
     return [...m.entries()];
   }, [rows]);
 
-  const listTitle = sel.kind === "all" ? "All tests" : sel.kind === "none" ? "No suite" : (selectedSuite?.name ?? "Suite");
+  const listTitle = sel.kind === "all" ? t("All tests") : sel.kind === "none" ? t("No suite") : (selectedSuite?.name ?? "Suite");
 
   return (
     <div className="h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
@@ -602,7 +602,7 @@ export function SuitesWorkspace({
       <section className="flex h-full min-h-0 min-w-0 flex-col">
         <div className="space-y-2 border-b border-border p-2.5">
           <div className="flex gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder={`Search ${listTitle.toLowerCase()}…`} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
+            <SearchInput value={q} onChange={setQ} placeholder={t("Search {0}…", { 0: String(listTitle.toLowerCase()) })} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button size="sm" variant="secondary">{format === "classic" ? t("Classic") : "BDD"} <ChevronDown /></Button>
@@ -633,8 +633,8 @@ export function SuitesWorkspace({
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<Layers />}
-              title={dq || tag ? "No tests found" : `No tests in ${listTitle}`}
-              description={dq || tag ? "Try another suite, tag or search term." : canEdit ? "Type a title below and press Enter to add one." : "Nothing here yet."}
+              title={dq || tag ? t("No tests found") : t("No tests in {0}", { 0: String(listTitle) })}
+              description={dq || tag ? t("Try another suite, tag or search term.") : canEdit ? t("Type a title below and press Enter to add one.") : t("Nothing here yet.")}
             />
           ) : (
             groups.map(([key, g]) => (
@@ -666,7 +666,7 @@ export function SuitesWorkspace({
                       <button
                         onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
                         className="reveal-on-hover rounded-sm p-1.5 text-faint hover:bg-hover hover:text-foreground"
-                        aria-label={`Open ${r.code} details`}
+                        aria-label={t("Open {0} details", { 0: String(r.code) })}
                       >
                         <Eye className="size-3" />
                       </button>
@@ -690,7 +690,7 @@ export function SuitesWorkspace({
               onChange={(e) => setNewTitle(e.target.value)}
               disabled={creating}
               maxLength={300}
-              placeholder={sel.kind === "suite" ? `New test in ${listTitle}… press Enter` : "New test (no suite)… press Enter"}
+              placeholder={sel.kind === "suite" ? t("New test in {0}… press Enter", { 0: String(listTitle) }) : t("New test (no suite)… press Enter")}
               className="h-7 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint disabled:cursor-not-allowed"
             />
             {newTitle && <Kbd>↵</Kbd>}
@@ -711,7 +711,7 @@ export function SuitesWorkspace({
                 <button className="xl:hidden" onClick={() => { if (!editing) setActiveId(null); }} aria-label={t("Back to list")}><ChevronRight className="size-3.5 rotate-180" /></button>
                 <span className="font-mono">@{active.code}</span>
                 <span className="text-faint">·</span>
-                <span className="truncate">{project.name} / {active.suite?.name ?? "No suite"}</span>
+                <span className="truncate">{project.name} / {active.suite?.name ?? t("No suite")}</span>
                 <div className="ml-auto flex items-center gap-1">
                   {editing ? (
                     <>
@@ -825,7 +825,7 @@ export function SuitesWorkspace({
                 <TabsContent value="code" className="p-5">
                   <EmptyState
                     icon={<Bot />}
-                    title={active.automated ? "Script not linked yet" : "This is a manual test"}
+                    title={active.automated ? t("Script not linked yet") : t("This is a manual test")}
                     description={t("Generating and linking Playwright scripts arrives in phase 6.")}
                     action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles />{" "}{t("Open Automation")}</Button>}
                   />
@@ -851,9 +851,9 @@ export function SuitesWorkspace({
           <DialogHeader>
             <DialogTitle>{t("Delete suite “")}{toDelete?.name}”?</DialogTitle>
             <DialogDescription>
-              {toDelete?.children.length ? `Its ${toDelete.children.length} sub-suite${toDelete.children.length === 1 ? "" : "s"} are deleted too. ` : ""}
+              {toDelete?.children.length ? t("Its {0} sub-suite{1} are deleted too. ", { 0: String(toDelete.children.length), 1: String(toDelete.children.length === 1 ? "" : "s") }) : ""}
               {toDelete?.total
-                ? `The ${toDelete.total} test case${toDelete.total === 1 ? "" : "s"} inside are kept and moved to “No suite”.`
+                ? t("The {0} test case{1} inside are kept and moved to “No suite”.", { 0: String(toDelete.total), 1: String(toDelete.total === 1 ? "" : "s") })
                 : t("It has no test cases.")}
             </DialogDescription>
           </DialogHeader>
@@ -869,16 +869,16 @@ export function SuitesWorkspace({
         onOpenChange={(v) => !v && setMoveTarget(null)}
         title={
           moveTarget?.kind === "suite"
-            ? `Move suite “${moveTarget.node.name}”`
-            : `Move “${moveTarget?.title ?? "test case"}”`
+            ? t("Move suite “{0}”", { 0: String(moveTarget.node.name) })
+            : t("Move “{0}”", { 0: String(moveTarget?.title ?? "test case") })
         }
         description={
           moveTarget?.kind === "suite"
-            ? "Choose a parent suite or move it to top level."
-            : "Choose a suite or sub-suite from the tree."
+            ? t("Choose a parent suite or move it to top level.")
+            : t("Choose a suite or sub-suite from the tree.")
         }
         suites={suites}
-        rootLabel={moveTarget?.kind === "suite" ? "Top level (root suite)" : "No suite"}
+        rootLabel={moveTarget?.kind === "suite" ? t("Top level (root suite)") : t("No suite")}
         currentSuiteId={moveTarget?.kind === "suite" ? moveTarget.node.parentId : moveTarget?.suiteId}
         disabledSuiteIds={
           moveTarget?.kind === "suite"
@@ -891,7 +891,7 @@ export function SuitesWorkspace({
           try {
             if (moveTarget.kind === "suite") {
               await suitesApi.update(project.id, moveTarget.node.id, { parentId: targetSuiteId });
-              toast.success(`Moved suite “${moveTarget.node.name}”`);
+              toast.success(t("Moved suite “{0}”", { 0: String(moveTarget.node.name) }));
             } else {
               await testCasesApi.update(project.id, moveTarget.id, { suiteId: targetSuiteId });
               toast.success(t("Test case moved"));

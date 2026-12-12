@@ -257,7 +257,7 @@ export function AnalyticsView() {
           title={t("Test pass rate trends")}
           description={t("Daily pass rate across runs")}
           actions={
-            <Tip content={tableView ? "Show chart" : "Show data table"}>
+            <Tip content={tableView ? t("Show chart") : t("Show data table")}>
               <Button size="icon-xs" variant="ghost" onClick={() => setTableView((t) => !t)}>{tableView ? <BarChart3 /> : <Table2 />}</Button>
             </Tip>
           }
@@ -314,16 +314,16 @@ export function AnalyticsView() {
           ) : (
             <div className="space-y-3">
               {[
-                { label: "Passed", value: dist?.passed ?? 0, pct: dist?.passedPct ?? 0, color: "var(--chart-pass)" },
-                { label: "Failed", value: dist?.failed ?? 0, pct: dist?.failedPct ?? 0, color: "var(--chart-fail)" },
-                { label: "Flaky", value: dist?.flaky ?? 0, pct: dist?.flakyPct ?? 0, color: "var(--flaky)" },
-                { label: "Blocked", value: dist?.blocked ?? 0, pct: dist?.blockedPct ?? 0, color: "var(--chart-3)" },
-                { label: "Retest", value: dist?.retest ?? 0, pct: dist?.retestPct ?? 0, color: "var(--chart-4)" },
-                { label: "Skipped", value: dist?.skipped ?? 0, pct: dist?.skippedPct ?? 0, color: "var(--skip)" },
+                { label: t("Passed"), value: dist?.passed ?? 0, pct: dist?.passedPct ?? 0, color: "var(--chart-pass)" },
+                { label: t("Failed"), value: dist?.failed ?? 0, pct: dist?.failedPct ?? 0, color: "var(--chart-fail)" },
+                { label: t("Flaky"), value: dist?.flaky ?? 0, pct: dist?.flakyPct ?? 0, color: "var(--flaky)" },
+                { label: t("Blocked"), value: dist?.blocked ?? 0, pct: dist?.blockedPct ?? 0, color: "var(--chart-3)" },
+                { label: t("Retest"), value: dist?.retest ?? 0, pct: dist?.retestPct ?? 0, color: "var(--chart-4)" },
+                { label: t("Skipped"), value: dist?.skipped ?? 0, pct: dist?.skippedPct ?? 0, color: "var(--skip)" },
               ].map((d) => (
                 <div key={d.label} className="group">
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground group-hover:text-foreground">{d.label}</span>
+                    <span className="text-muted-foreground group-hover:text-foreground">{t(d.label)}</span>
                     <span className="tabular flex items-center gap-1.5">
                       <span className="font-medium text-foreground">{d.value.toLocaleString()}</span>
                       <span className="rounded bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground">{d.pct}%</span>
@@ -353,7 +353,7 @@ export function AnalyticsView() {
                   <YAxis {...axisProps} width={40} />
                   <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip showTotal />} />
                   {resultSeries.map((s, i) => (
-                    <Bar key={s.key} dataKey={s.key} name={s.label} stackId="f" fill={s.color} stroke="var(--surface)" strokeWidth={1} radius={i === resultSeries.length - 1 ? [3, 3, 0, 0] : 0} maxBarSize={26} isAnimationActive={false} />
+                    <Bar key={s.key} dataKey={s.key} name={t(s.label)} stackId="f" fill={s.color} stroke="var(--surface)" strokeWidth={1} radius={i === resultSeries.length - 1 ? [3, 3, 0, 0] : 0} maxBarSize={26} isAnimationActive={false} />
                   ))}
                 </BarChart>
               </ResponsiveContainer>

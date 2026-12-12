@@ -173,11 +173,11 @@ export function DashboardView() {
   const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   const quick = [
-    { label: "New project", desc: "Set up environments", icon: FolderKanban, onClick: () => router.push("/projects?new=1") },
-    { label: "Upload requirement", desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1") },
-    { label: "Generate tests", desc: "From any requirement", icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true },
-    { label: "Run test suite", desc: "Smoke or regression", icon: Play, onClick: () => setRunOpen(true) },
-  ].filter((q) => canEdit || q.label === "Generate tests");
+    { label: t("New project"), desc: t("Set up environments"), icon: FolderKanban, onClick: () => router.push("/projects?new=1") },
+    { label: t("Upload requirement"), desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1") },
+    { label: t("Generate tests"), desc: t("From any requirement"), icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true },
+    { label: t("Run test suite"), desc: t("Smoke or regression"), icon: Play, onClick: () => setRunOpen(true) },
+  ].filter((q) => canEdit || q.label === t("Generate tests"));
 
   const sum = overview?.summary;
 
@@ -447,7 +447,7 @@ export function DashboardView() {
                           <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                             <EnvBadge env={ENV_LABEL[p.defaultEnvironment]} />
                             <span className="truncate">
-                              {p.testCaseCount.toLocaleString()}{" "}{t("tests ·")}{" "}{st?.runs ? `${st.runs} runs` : t("Never run")}
+                              {p.testCaseCount.toLocaleString()}{" "}{t("tests ·")}{" "}{st?.runs ? t("{0} runs", { 0: String(st.runs) }) : t("Never run")}
                             </span>
                           </div>
                         </div>
