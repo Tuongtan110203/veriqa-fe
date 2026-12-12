@@ -117,9 +117,9 @@
 
 ## Giai đoạn 8 — Self-Healing ⭐⭐⭐⭐ (khó) · ~3–4 tuần
 
-- [ ] Reporter chụp DOM snapshot khi locator fail
-- [ ] AI đề xuất locator mới + độ tin cậy
-- [ ] Chạy lại để xác minh (qua CI của khách) → mở PR sửa script
+- [x] Page snapshot khi locator fail (Playwright tự đính kèm `error-context.md`, không cần đổi reporter)
+- [x] AI đề xuất locator mới + độ tin cậy (kiểm tra lại với snapshot)
+- [x] Mở PR sửa locator + "Verify on CI" (workflow_dispatch trên nhánh PR); chưa có: tự quét khi CI xong
 
 ## Giai đoạn 9 — Visual Regression AI ⭐⭐⭐⭐ (khó) · ~3–4 tuần
 

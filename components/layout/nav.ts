@@ -54,7 +54,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "AI Agents",
     items: [
       { href: "/ai-explorer", label: "AI Explorer", icon: Compass, ai: true },
-      { href: "/self-healing", label: "Self-Healing", icon: ShieldCheck, ai: true, badge: { text: "3", tone: "ai" } },
+      { href: "/self-healing", label: "Self-Healing", icon: ShieldCheck, ai: true },
       { href: "/failure-analysis", label: "AI Failure Analysis", icon: Microscope, ai: true, badge: { text: "3", tone: "fail" } },
       { href: "/visual-regression", label: "Visual Regression AI", icon: Eye, ai: true },
     ],
