@@ -299,9 +299,9 @@ export function PrivacyContent() {
                 Under Vietnam&apos;s <strong>Decree 13/2023/ND-CP</strong> on personal data protection and, where applicable, the EU/UK <strong>GDPR</strong>, you have the right to:
               </p>
               <ul>
-                <li><strong>Access & portability:</strong> know what personal data we hold and receive a copy of it;</li>
+                <li><strong>Access & portability:</strong> know what personal data we hold and receive a copy of it — download it yourself in <Link href="/settings?tab=profile">Settings → Profile</Link>;</li>
                 <li><strong>Rectification:</strong> update your profile, locale, and timezone directly in <Link href="/settings">Settings → Profile</Link>;</li>
-                <li><strong>Erasure, restriction, or objection</strong> to processing where permitted by law;</li>
+                <li><strong>Erasure, restriction, or objection</strong> to processing where permitted by law — you can delete your account yourself on the same page;</li>
                 <li><strong>Withdraw consent</strong> and lodge a complaint with your supervisory authority.</li>
               </ul>
             </>
