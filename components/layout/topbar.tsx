@@ -37,11 +37,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/shared/primitives";
-import { notifications as seed } from "@/lib/mock-data";
+import { errorMessage } from "@/lib/api/client";
+import { useInbox } from "@/lib/inbox";
 import { useAuthed } from "@/lib/session";
 import { titleFor, allNav } from "./nav";
 import { useUI } from "./ui-store";
-import { t } from "@/lib/i18n";
+import { t, timeAgo } from "@/lib/i18n";
 
 function Breadcrumbs() {
   const pathname = usePathname();
@@ -70,10 +71,13 @@ function Breadcrumbs() {
 
 function Notifications() {
   const router = useRouter();
-  const [items, setItems] = React.useState(seed);
+  const { inbox, markRead } = useInbox();
+  const [open, setOpen] = React.useState(false);
   const [tab, setTab] = React.useState<"all" | "unread">("all");
-  const unread = items.filter((i) => i.unread).length;
-  const list = tab === "all" ? items : items.filter((i) => i.unread);
+  const items = inbox?.items ?? [];
+  const unread = inbox?.unread ?? 0;
+  const list = tab === "all" ? items : items.filter((i) => !i.readAt);
+  const read = (ids?: string[]) => markRead(ids).catch((e) => toast.error(errorMessage(e)));
   const icon = (k: string) =>
     ({
       fail: <XCircle className="size-4 text-fail" />,
@@ -83,7 +87,7 @@ function Notifications() {
       info: <Info className="size-4 text-muted-foreground" />,
     })[k];
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <Tooltip content={t("Notifications")}>
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon-sm" className="relative" aria-label={unread ? t("Notifications ({n} unread)", { n: unread }) : t("Notifications")}>
@@ -108,10 +112,7 @@ function Notifications() {
             ))}
           </div>
           <button
-            onClick={() => {
-              setItems((xs) => xs.map((x) => ({ ...x, unread: false })));
-              toast.success(t("All notifications marked as read"));
-            }}
+            onClick={() => void read().then(() => toast.success(t("All notifications marked as read")))}
             className="inline-flex items-center gap-1 text-xs text-muted-foreground transition hover:text-foreground disabled:opacity-40"
             disabled={!unread}
           >
@@ -130,19 +131,20 @@ function Notifications() {
               <button
                 key={n.id}
                 onClick={() => {
-                  setItems((xs) => xs.map((x) => (x.id === n.id ? { ...x, unread: false } : x)));
-                  router.push(n.href);
+                  if (!n.readAt) void read([n.id]);
+                  setOpen(false);
+                  if (n.href) router.push(n.href);
                 }}
                 className="flex w-full gap-3 border-b border-border px-3 py-3 text-left transition last:border-0 hover:bg-hover"
               >
                 <span className="mt-0.5">{icon(n.kind)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className={cn("truncate text-sm", n.unread ? "font-medium" : "text-muted-foreground")}>{n.title}</span>
-                    {n.unread && <span className="size-1.5 shrink-0 rounded-full bg-ai" />}
+                    <span className={cn("truncate text-sm", n.readAt ? "text-muted-foreground" : "font-medium")}>{t(n.title)}</span>
+                    {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-ai" />}
                   </span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">{n.body}</span>
-                  <span className="mt-1 block text-2xs text-faint">{n.time}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{n.body}</span>
+                  <span className="mt-1 block text-2xs text-faint">{timeAgo(n.createdAt)}</span>
                 </span>
               </button>
             ))

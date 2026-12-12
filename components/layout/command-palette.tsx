@@ -13,6 +13,7 @@ import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { RunStatusBadge, ResultIcon } from "@/components/shared/status";
 import { allNav } from "./nav";
 import { useUI } from "./ui-store";
+import { atLeast, useSession } from "@/lib/session";
 
 /** Test cases matching the palette query, across the workspace's projects (first 6, 5 hits each). */
 function useCaseSearch(query: string, projectIds: string[]) {
@@ -43,6 +44,8 @@ function useCaseSearch(query: string, projectIds: string[]) {
 
 export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAssistant } = useUI();
+  const { workspace } = useSession();
+  const canEdit = atLeast(workspace?.role, "member");
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { projects } = useWorkspaceProjects(commandOpen);
@@ -76,12 +79,16 @@ export function CommandPalette() {
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
                   <Sparkles className="!text-ai" /> Generate test cases with AI
                 </CommandItem>
-                <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
-                  <Plus /> Create project
-                </CommandItem>
-                <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
-                  <Upload /> Upload requirement document
-                </CommandItem>
+                {canEdit && (
+                  <>
+                    <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
+                      <Plus /> Create project
+                    </CommandItem>
+                    <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
+                      <Upload /> Upload requirement document
+                    </CommandItem>
+                  </>
+                )}
                 <CommandItem
                   value="ask ai assistant"
                   onSelect={() => {

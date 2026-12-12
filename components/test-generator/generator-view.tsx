@@ -288,7 +288,7 @@ export function GeneratorView() {
               {requirements && !requirements.length && (
                 <p className="text-xs text-muted-foreground">
                   No analyzed documents in this project.{" "}
-                  <button className="text-foreground underline underline-offset-2" onClick={() => router.push("/requirements?upload=1")}>Upload one</button>
+                  {canEdit && <button className="text-foreground underline underline-offset-2" onClick={() => router.push("/requirements?upload=1")}>Upload one</button>}
                 </p>
               )}
               {req && (

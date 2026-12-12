@@ -864,14 +864,14 @@ export function ExecutionsView() {
     if (!gh && !ghErr && !openCi) return;
     if (gh === "connected") toast.success(t("GitHub account connected"));
     if (ghErr) toast.error(t("Could not connect GitHub ({err})", { err: ghErr }));
-    if (openCi === "1") setCiOpen(true);
+    if (openCi === "1" && canAdmin) setCiOpen(true);
     const sp = new URLSearchParams(params.toString());
     sp.delete("github");
     sp.delete("github_error");
     sp.delete("openCi");
     const qs = sp.toString();
     router.replace(qs ? `/executions?${qs}` : "/executions", { scroll: false });
-  }, [params, router]);
+  }, [params, router, canAdmin]);
 
   React.useEffect(() => {
     setRuns(null);
@@ -938,9 +938,11 @@ export function ExecutionsView() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
-              <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
-            </Button>
+            {canAdmin && (
+              <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
+                <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
+              </Button>
+            )}
             {ciConn && (
               <Button onClick={() => void triggerCi()} disabled={!canRun || triggering}>
                 {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
@@ -1153,7 +1155,7 @@ export function ExecutionsView() {
                   icon={<Zap />}
                   title={t("No CI runs yet")}
                   description={t("Connect Playwright in GitHub Actions or GitLab CI to stream automated results, logs, and screenshots.")}
-                  action={<Button onClick={() => setCiOpen(true)}><Plug /> {t("Connect Playwright CI")}</Button>}
+                  action={canAdmin ? <Button onClick={() => setCiOpen(true)}><Plug /> {t("Connect Playwright CI")}</Button> : undefined}
                 />
               ) : (
                 <EmptyState

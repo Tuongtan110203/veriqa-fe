@@ -36,6 +36,7 @@ export function PrImpactView() {
   const params = useSearchParams();
   const { workspace } = useSession();
   const canEdit = atLeast(workspace?.role, "member");
+  const isAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const ai = useAiStatus();
@@ -151,7 +152,7 @@ export function PrImpactView() {
           icon={<GitPullRequest />}
           title={t("Connect your GitHub repository")}
           description={t("Veriqa reads the pull requests of the repository you connected for CI.")}
-          action={<Button onClick={() => router.push("/executions")}>{t("Connect CI")}</Button>}
+          action={isAdmin ? <Button onClick={() => router.push("/executions")}>{t("Connect CI")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">

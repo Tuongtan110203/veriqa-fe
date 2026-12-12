@@ -21,7 +21,8 @@ export type NavItem = {
   label: string;
   icon: LucideIcon;
   ai?: boolean;
-  badge?: { text: string; tone: "fail" | "run" | "ai" };
+  /** which live count of the inbox is shown next to it */
+  counter?: { of: "runningRuns" | "newFailures"; tone: "fail" | "run" | "ai" };
 };
 
 export const navGroups: { label: string; items: NavItem[] }[] = [
@@ -44,7 +45,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Run",
     items: [
-      { href: "/executions", label: "Test Executions", icon: PlayCircle, badge: { text: "1", tone: "run" } },
+      { href: "/executions", label: "Test Executions", icon: PlayCircle, counter: { of: "runningRuns", tone: "run" } },
       { href: "/bugs", label: "Bugs", icon: Bug },
       { href: "/pull-requests", label: "PR Impact Analysis", icon: GitMerge },
       { href: "/analytics", label: "Reports & Analytics", icon: BarChart3 },
@@ -55,7 +56,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/ai-explorer", label: "AI Explorer", icon: Compass, ai: true },
       { href: "/self-healing", label: "Self-Healing", icon: ShieldCheck, ai: true },
-      { href: "/failure-analysis", label: "AI Failure Analysis", icon: Microscope, ai: true, badge: { text: "3", tone: "fail" } },
+      { href: "/failure-analysis", label: "AI Failure Analysis", icon: Microscope, ai: true, counter: { of: "newFailures", tone: "fail" } },
       { href: "/visual-regression", label: "Visual Regression AI", icon: Eye, ai: true },
     ],
   },

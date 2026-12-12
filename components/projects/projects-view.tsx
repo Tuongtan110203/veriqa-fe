@@ -125,7 +125,7 @@ export function ProjectsView() {
   }, [load]);
 
   React.useEffect(() => {
-    if (params.get("new")) {
+    if (params.get("new") && canEdit) {
       setCreateOpen(true);
       router.replace("/projects");
     }
@@ -135,7 +135,7 @@ export function ProjectsView() {
       const t = setTimeout(() => setHighlight(null), 2400);
       return () => clearTimeout(t);
     }
-  }, [params, router]);
+  }, [params, router, canEdit]);
 
   const filtered = React.useMemo(() => {
     let r = list.filter(

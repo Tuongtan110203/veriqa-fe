@@ -1,5 +1,7 @@
 # Veriqa — Kế hoạch triển khai thật (Phase 2+)
 
+> **Cập nhật 2026-12-12:** giai đoạn 0–9 đã code xong; giai đoạn 10 xong phần AI Explorer. Ô chưa tick là phần còn thiếu.
+>
 > Prototype UI (Phase 1) đã xong. Kế hoạch dưới đây là để **biến prototype thành sản phẩm chạy thật**, cho **1 người làm**, sắp xếp **từ dễ đến khó**.
 > Mỗi giai đoạn đều tạo ra thứ **dùng được ngay**, không phải chờ làm xong hết.
 > ⚠️ Chỉ bắt đầu khi bạn duyệt. Ước lượng thời gian là cho 1 người full-time có AI hỗ trợ code (làm bán thời gian thì ×2).
@@ -73,24 +75,27 @@
 
 ### 3b — Nhận kết quả Playwright từ CI
 
-- [ ] Gói npm `@veriqa/playwright-reporter`: gửi kết quả, log, screenshot, trace về Veriqa bằng API token
-- [ ] API nhận kết quả + lưu file lên R2/Supabase Storage
-- [ ] Màn **Executions** + **Execution detail** (results, logs, screenshots, timeline) thật
-- [ ] **Overview** + **Reports & Analytics** tính từ dữ liệu thật
-- [ ] Mẫu GitHub Actions / GitLab CI để khách copy
+- [x] Gói npm `@veriqa-digiex/playwright-reporter`: gửi kết quả, log, screenshot, trace về Veriqa bằng API token
+- [x] API nhận kết quả + lưu file lên R2/Supabase Storage
+- [x] Màn **Executions** + **Execution detail** (results, steps, logs, screenshots) thật
+- [x] **Overview** + **Reports & Analytics** tính từ dữ liệu thật
+- [x] Mẫu GitHub Actions để khách copy
+- [ ] Mẫu GitLab CI
 
 **Xong khi:** CI của một dự án thật đẩy kết quả lên Veriqa sau mỗi lần chạy.
+**Trạng thái 3b:** ✅ Xong 2026-12-10 (BE + FE), còn thiếu mẫu GitLab CI.
 **Chi phí:** 0–300k ₫/tháng (lưu trữ file).
 🎯 **Mốc quan trọng:** sau giai đoạn này, mời **3–5 team QA dùng thử miễn phí** để lấy phản hồi.
 
 ## Giai đoạn 4 — AI Failure Analysis + Flaky ⭐⭐ (vừa) · ~2–3 tuần
 
-- [ ] Khi run fail: gửi error, stack trace, log, lịch sử test cho Claude → phân loại + giả thuyết (tách **bằng chứng** vs **giả thuyết AI**)
-- [ ] Gom nhiều lỗi cùng nguyên nhân thành 1 cluster
-- [ ] Phát hiện **flaky** bằng thống kê lịch sử (không cần AI) + nút cách ly (quarantine)
-- [ ] AI Assistant (⌘J) trả lời thật dựa trên dữ liệu workspace
+- [x] Khi run fail: gửi error, stack trace, log, lịch sử test cho AI → phân loại + giả thuyết (tách **bằng chứng** vs **giả thuyết AI**) — bấm "Analyze failures" để chạy
+- [x] Gom nhiều lỗi cùng nguyên nhân thành 1 cluster
+- [x] Phát hiện **flaky** bằng thống kê lịch sử (không cần AI) + nút cách ly (quarantine)
+- [x] AI Assistant (⌘J) trả lời thật dựa trên dữ liệu workspace
 
 **Xong khi:** mỗi run fail có phân tích trong < 1 phút.
+**Trạng thái:** ✅ Xong 2026-12-11 (BE + FE).
 
 ## Giai đoạn 5 — Tích hợp: Notion, Jira, Testomat, MCP Server ⭐⭐⭐ (vừa) · ~3–4 tuần
 
@@ -104,34 +109,52 @@
 
 ## Giai đoạn 6 — Automation Scripts ⭐⭐⭐ (vừa–khó) · ~3–4 tuần
 
-- [ ] AI sinh script Playwright từ test case (theo Page Object của repo)
-- [ ] GitHub App: đọc repo test, mở Pull Request chứa script mới
-- [ ] Trình soạn code (Monaco) + review & approve
+- [x] AI sinh script Playwright từ test case (theo Page Object của repo)
+- [x] ~~GitHub App~~ → **đã đổi**: dùng kết nối GitHub của project (token/OAuth) để đọc repo test và mở Pull Request
+- [x] Trình soạn code (Monaco) + review & approve
+
+**Trạng thái:** ✅ Code xong 2026-12-11 (BE + FE). Còn lại: **chưa thử mở PR thật** trên GitHub.
 
 ## Giai đoạn 7 — PR Impact Analysis ⭐⭐⭐⭐ (khó) · ~3–5 tuần
 
-- [ ] GitHub App webhook: nhận PR, lấy diff
+- [ ] GitHub App webhook: tự nhận PR (hiện bấm "Sync pull requests"; cần server có địa chỉ công khai)
+- [x] Lấy diff của PR; AI đọc diff, chỉ ra test liên quan và **đề xuất test case còn thiếu**
 - [x] Bản 1 (dễ hơn): map file → test bằng tag/đường dẫn + lịch sử fail
 - [ ] Bản 2: map bằng **code coverage** thật từ các lần chạy
-- [ ] Điểm rủi ro PR + bot comment + check trên GitHub
+- [x] Điểm rủi ro PR + bot comment trên PR
+- [ ] Check trên GitHub (check run)
+
+**Trạng thái:** ✅ Bản 1 xong 2026-12-12 (BE + FE).
 
 ## Giai đoạn 8 — Self-Healing ⭐⭐⭐⭐ (khó) · ~3–4 tuần
 
 - [x] Page snapshot khi locator fail (Playwright tự đính kèm `error-context.md`, không cần đổi reporter)
 - [x] AI đề xuất locator mới + độ tin cậy (kiểm tra lại với snapshot)
-- [x] Mở PR sửa locator + "Verify on CI" (workflow_dispatch trên nhánh PR); chưa có: tự quét khi CI xong
+- [x] Mở PR sửa locator + "Verify on CI" (workflow_dispatch trên nhánh PR)
+- [ ] Tự quét khi CI chạy xong (hiện bấm "Scan CI failures")
+- [ ] Đưa kết quả verify về lại màn Self-Healing
+
+**Trạng thái:** ✅ Code xong 2026-12-12 (BE + FE). Còn lại: **chưa thử mở PR thật** trên GitHub.
 
 ## Giai đoạn 9 — Visual Regression AI ⭐⭐⭐⭐ (khó) · ~3–4 tuần
 
 - [x] Lưu baseline screenshot, so pixel (`pixelmatch`) — phần này dễ
 - [x] AI phân loại vùng khác biệt (regression / chủ đích / nhiễu) — phần này khó
 - [x] Approve baseline, mask vùng động
+- [x] *(thêm)* Veriqa tự mở website khách (kể cả đăng nhập) để chụp và so
+- [ ] Chạy kiểm tra theo lịch
+
+**Trạng thái:** ✅ Xong 2026-12-12 (BE + FE).
 
 ## Giai đoạn 10 — AI Explorer + chạy test hộ khách ⭐⭐⭐⭐⭐ (khó nhất) · 1–2 tháng
 
+- [x] Agent tự khám phá app (vòng lặp AI + Playwright), guardrails, giới hạn số thao tác/thời gian, ngân sách AI
+- [x] Phát hiện → tạo bug một nút; luồng đã đi → test case nháp
 - [ ] Hạ tầng trình duyệt chạy hộ (hosted runners), cách ly an toàn
-- [ ] Agent tự khám phá app (vòng lặp AI + Playwright), guardrails, giới hạn thời gian/chi phí
-- [ ] Billing & thanh toán (VNPay/MoMo/Stripe), SSO doanh nghiệp
+- [ ] Billing & thanh toán (VNPay/MoMo/Stripe)
+- [ ] SSO doanh nghiệp
+
+**Trạng thái:** 🟡 Xong phần AI Explorer 2026-12-12 (BE + FE, đã chạy thật với Gemini trên site thử). Chạy hộ, billing, SSO chưa làm.
 
 **Chi phí tăng rõ** ở giai đoạn này (server chạy trình duyệt) → chỉ làm khi đã có doanh thu.
 
@@ -139,18 +162,18 @@
 
 ## Tóm tắt lộ trình
 
-| Giai đoạn | Nội dung | Độ khó | Thời gian | Kết quả |
-|---|---|---|---|---|
-| 0 | Nền móng: DB, đăng nhập, project | ⭐ | 1–2 tuần | App chạy thật |
-| 1 | Quản lý test case | ⭐ | 2–3 tuần | Thay được Excel |
-| 2 | Requirement + AI sinh test | ⭐⭐ | 2–3 tuần | Tính năng AI đầu tiên |
-| 3 | Nhận kết quả Playwright | ⭐⭐ | 3–4 tuần | **MVP – mời dùng thử** |
-| 4 | AI phân tích lỗi + flaky | ⭐⭐ | 2–3 tuần | Khác biệt rõ |
-| 5 | Notion/Jira/Testomat + MCP Server | ⭐⭐⭐ | 3–4 tuần | Kết nối hệ sinh thái |
-| 6 | AI sinh Playwright script | ⭐⭐⭐ | 3–4 tuần | Tự động hoá |
-| 7 | PR Impact Analysis | ⭐⭐⭐⭐ | 3–5 tuần | CI nhanh hơn |
-| 8 | Self-Healing | ⭐⭐⭐⭐ | 3–4 tuần | Giảm bảo trì |
-| 9 | Visual Regression AI | ⭐⭐⭐⭐ | 3–4 tuần | Bắt lỗi giao diện |
-| 10 | AI Explorer + hosted runners | ⭐⭐⭐⭐⭐ | 1–2 tháng | Agent tự test |
+| Giai đoạn | Nội dung | Độ khó | Thời gian | Kết quả | Trạng thái |
+|---|---|---|---|---|---|
+| 0 | Nền móng: DB, đăng nhập, project | ⭐ | 1–2 tuần | App chạy thật | ✅ |
+| 1 | Quản lý test case | ⭐ | 2–3 tuần | Thay được Excel | ✅ |
+| 2 | Requirement + AI sinh test | ⭐⭐ | 2–3 tuần | Tính năng AI đầu tiên | ✅ |
+| 3 | Nhận kết quả Playwright | ⭐⭐ | 3–4 tuần | **MVP – mời dùng thử** | ✅ (thiếu mẫu GitLab) |
+| 4 | AI phân tích lỗi + flaky | ⭐⭐ | 2–3 tuần | Khác biệt rõ | ✅ |
+| 5 | Notion/Jira/Testomat + MCP Server | ⭐⭐⭐ | 3–4 tuần | Kết nối hệ sinh thái | ✅ |
+| 6 | AI sinh Playwright script | ⭐⭐⭐ | 3–4 tuần | Tự động hoá | ✅ (chưa thử PR thật) |
+| 7 | PR Impact Analysis | ⭐⭐⭐⭐ | 3–5 tuần | CI nhanh hơn | 🟡 bản 1 |
+| 8 | Self-Healing | ⭐⭐⭐⭐ | 3–4 tuần | Giảm bảo trì | ✅ (chưa thử PR thật) |
+| 9 | Visual Regression AI | ⭐⭐⭐⭐ | 3–4 tuần | Bắt lỗi giao diện | ✅ |
+| 10 | AI Explorer + hosted runners | ⭐⭐⭐⭐⭐ | 1–2 tháng | Agent tự test | 🟡 xong AI Explorer |
 
 **MVP (giai đoạn 0–3): khoảng 2–3 tháng full-time.** Toàn bộ: khoảng 9–12 tháng.

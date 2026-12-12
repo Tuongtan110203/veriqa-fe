@@ -59,7 +59,7 @@ import {
 } from "@/lib/api/failure-analysis.api";
 import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
 import { timeAgo } from "@/lib/format";
-import { useSession } from "@/lib/session";
+import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { Environment, FailureClass, TestResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -124,6 +124,7 @@ function SectionLabel({ kind, children }: { kind: "evidence" | "ai"; children: R
 export function FailureAnalysisView() {
   const searchParams = useSearchParams();
   const { workspace } = useSession();
+  const canEdit = atLeast(workspace?.role, "member");
   const { project, projects, select: setProjectId, loading: projLoading } = useTestProject(searchParams.get("project"));
   const projectId = project?.id ?? null;
 
@@ -334,10 +335,12 @@ export function FailureAnalysisView() {
                 Computed statistically from recent pass/fail transitions and retries.
               </p>
             </div>
-            <Button size="sm" variant="secondary" disabled={recomputing} onClick={handleRecomputeFlaky}>
-              <RefreshCw className={cn(recomputing && "animate-spin")} />
-              {recomputing ? "Recomputing…" : "Recompute scores"}
-            </Button>
+            {canEdit && (
+              <Button size="sm" variant="secondary" disabled={recomputing} onClick={handleRecomputeFlaky}>
+                <RefreshCw className={cn(recomputing && "animate-spin")} />
+                {recomputing ? "Recomputing…" : "Recompute scores"}
+              </Button>
+            )}
           </header>
           {loadingFlaky ? (
             <div className="space-y-2 p-4">
@@ -368,14 +371,16 @@ export function FailureAnalysisView() {
                         )}
                       </div>
                     </div>
-                    <Button
-                      size="sm"
-                      variant={isQuarantined ? "secondary" : "outline"}
-                      onClick={() => handleQuarantine(item, !isQuarantined)}
-                    >
-                      {isQuarantined ? <ShieldCheck /> : <ShieldAlert />}
-                      {isQuarantined ? "Unquarantine" : "Quarantine"}
-                    </Button>
+                    {canEdit && (
+                      <Button
+                        size="sm"
+                        variant={isQuarantined ? "secondary" : "outline"}
+                        onClick={() => handleQuarantine(item, !isQuarantined)}
+                      >
+                        {isQuarantined ? <ShieldCheck /> : <ShieldAlert />}
+                        {isQuarantined ? "Unquarantine" : "Quarantine"}
+                      </Button>
+                    )}
                   </div>
                 );
               })}
@@ -508,7 +513,7 @@ export function FailureAnalysisView() {
                   <div className="flex flex-wrap items-center gap-2">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="secondary" size="sm">
+                        <Button variant="secondary" size="sm" disabled={!canEdit}>
                           {STATUS_LABELS[detail.status]} <ChevronDown />
                         </Button>
                       </DropdownMenuTrigger>
@@ -527,7 +532,7 @@ export function FailureAnalysisView() {
                     </DropdownMenu>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="secondary" size="sm">
+                        <Button variant="secondary" size="sm" disabled={!canEdit}>
                           <UserPlus /> {detail.assignee ? detail.assignee.name : "Assign"}
                         </Button>
                       </DropdownMenuTrigger>
@@ -541,10 +546,12 @@ export function FailureAnalysisView() {
                       </DropdownMenuContent>
                     </DropdownMenu>
                     <ReportBug projectId={detail.projectId} source={{ clusterId: detail.id }} defaultTitle={detail.title.slice(0, 300)} />
-                    <Button size="sm" variant="ai" disabled={reanalyzing} onClick={handleReanalyze}>
-                      <RefreshCw className={cn(reanalyzing && "animate-spin")} />
-                      {reanalyzing ? "Analyzing…" : "Re-analyze"}
-                    </Button>
+                    {canEdit && (
+                      <Button size="sm" variant="ai" disabled={reanalyzing} onClick={handleReanalyze}>
+                        <RefreshCw className={cn(reanalyzing && "animate-spin")} />
+                        {reanalyzing ? "Analyzing…" : "Re-analyze"}
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-3 2xl:grid-cols-6">
@@ -676,32 +683,34 @@ export function FailureAnalysisView() {
                         </div>
                       </>
                     )}
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ai-border/50 pt-3 text-xs text-muted-foreground">
-                      Is this classification right?
-                      {detail.classification && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          onClick={() => toast.success(`Confirmed as ${CLASS_LABELS[detail.classification!]}`)}
-                        >
-                          <ThumbsUp /> Yes
-                        </Button>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button size="xs" variant="ghost">
-                            <ThumbsDown /> Reclassify
+                    {canEdit && (
+                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-ai-border/50 pt-3 text-xs text-muted-foreground">
+                        Is this classification right?
+                        {detail.classification && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => toast.success(`Confirmed as ${CLASS_LABELS[detail.classification!]}`)}
+                          >
+                            <ThumbsUp /> Yes
                           </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent>
-                          {CLASS_KEYS.filter((c) => c !== detail.classification).map((c) => (
-                            <DropdownMenuItem key={c} onSelect={() => void updateCluster({ classification: c })}>
-                              {CLASS_LABELS[c]}
-                            </DropdownMenuItem>
-                          ))}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="xs" variant="ghost">
+                              <ThumbsDown /> Reclassify
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                            {CLASS_KEYS.filter((c) => c !== detail.classification).map((c) => (
+                              <DropdownMenuItem key={c} onSelect={() => void updateCluster({ classification: c })}>
+                                {CLASS_LABELS[c]}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    )}
                   </section>
                 </div>
               )}

@@ -39,6 +39,7 @@ import { navGroups, type NavItem } from "./nav";
 import { useUI } from "./ui-store";
 import * as React from "react";
 import { WorkspaceLogo } from "@/components/shared/workspace-logo";
+import { useInbox } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
 
 function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -94,6 +95,9 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
   const pathname = usePathname();
   const active = pathname === item.href || pathname.startsWith(item.href + "/");
   const Icon = item.icon;
+  const { inbox } = useInbox();
+  const count = item.counter ? (inbox?.badges[item.counter.of] ?? 0) : 0;
+  const badge = count > 0 ? { text: count > 99 ? "99+" : String(count), tone: item.counter!.tone } : null;
   const link = (
     <Link
       href={item.href}
@@ -106,21 +110,21 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
     >
       <Icon className={cn("size-[18px] shrink-0", active ? "text-primary dark:text-ring" : item.ai ? "text-ai" : "text-faint group-hover:text-muted-foreground")} strokeWidth={1.75} />
       {!collapsed && <span className="truncate">{t(item.label)}</span>}
-      {!collapsed && item.badge && (
+      {!collapsed && badge && (
         <span
           className={cn(
             "ml-auto inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1.5 text-2xs font-semibold tabular",
-            item.badge.tone === "fail" && "bg-fail/10 text-fail",
-            item.badge.tone === "run" && "bg-run/10 text-run",
-            item.badge.tone === "ai" && "bg-ai-soft text-ai"
+            badge.tone === "fail" && "bg-fail/10 text-fail",
+            badge.tone === "run" && "bg-run/10 text-run",
+            badge.tone === "ai" && "bg-ai-soft text-ai"
           )}
         >
-          {item.badge.tone === "run" && <span className="size-1.5 animate-pulse-dot rounded-full bg-run" />}
-          {item.badge.text}
+          {badge.tone === "run" && <span className="size-1.5 animate-pulse-dot rounded-full bg-run" />}
+          {badge.text}
         </span>
       )}
-      {collapsed && item.badge && (
-        <span className={cn("absolute right-1.5 top-1.5 size-1.5 rounded-full", item.badge.tone === "fail" ? "bg-fail" : item.badge.tone === "run" ? "bg-run" : "bg-ai")} />
+      {collapsed && badge && (
+        <span className={cn("absolute right-1.5 top-1.5 size-1.5 rounded-full", badge.tone === "fail" ? "bg-fail" : badge.tone === "run" ? "bg-run" : "bg-ai")} />
       )}
     </Link>
   );

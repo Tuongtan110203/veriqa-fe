@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/session";
+import { InboxProvider } from "@/lib/inbox";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarContent } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
+    <InboxProvider>
     <div className="relative flex h-dvh overflow-clip">
       <aside
         className={cn(
@@ -84,6 +86,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AIAssistant />
       <DocsDialog />
     </div>
+    </InboxProvider>
   );
 }
 

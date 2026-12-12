@@ -136,7 +136,7 @@ export function TestCasesView() {
   const [presetResult, setPresetResult] = React.useState<TestResult | null>(null);
 
   React.useEffect(() => {
-    if (params.get("import")) {
+    if (params.get("import") && canEdit) {
       setImportOpen(true);
       router.replace("/test-cases");
     }
@@ -146,7 +146,7 @@ export function TestCasesView() {
       setLinked({ project: p, open: o });
       router.replace("/test-cases");
     }
-  }, [params, router]);
+  }, [params, router, canEdit]);
 
   // Open the linked case once its project is the selected one (else the drawer would ask the wrong project → 404).
   React.useEffect(() => {

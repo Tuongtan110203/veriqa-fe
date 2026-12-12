@@ -29,7 +29,7 @@ import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
-import { useSession } from "@/lib/session";
+import { atLeast, useSession } from "@/lib/session";
 import { formatDate } from "@/lib/i18n";
 import { cn, formatDuration } from "@/lib/utils";
 import { StatTile } from "./stat-tile";
@@ -92,6 +92,7 @@ export function DashboardView() {
   const { openAssistant } = useUI();
   const [runOpen, setRunOpen] = React.useState(false);
   const { user, workspace } = useSession();
+  const canEdit = atLeast(workspace?.role, "member");
   const { projects, loading: projectsLoading } = useWorkspaceProjects();
   const [overview, setOverview] = React.useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -176,7 +177,7 @@ export function DashboardView() {
     { label: "Upload requirement", desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1") },
     { label: "Generate tests", desc: "From any requirement", icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true },
     { label: "Run test suite", desc: "Smoke or regression", icon: Play, onClick: () => setRunOpen(true) },
-  ];
+  ].filter((q) => canEdit || q.label === "Generate tests");
 
   const sum = overview?.summary;
 
@@ -205,9 +206,11 @@ export function DashboardView() {
             <Button variant="secondary" onClick={() => openAssistant("Summarize this week's quality")}>
               <Sparkles className="text-ai" /> Weekly summary
             </Button>
-            <Button onClick={() => setRunOpen(true)}>
-              <Play /> Run tests
-            </Button>
+            {canEdit && (
+              <Button onClick={() => setRunOpen(true)}>
+                <Play /> Run tests
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -422,9 +425,11 @@ export function DashboardView() {
           ) : recent.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
               No projects in this workspace yet.
-              <Button variant="secondary" size="xs" onClick={() => router.push("/projects?new=1")}>
-                <Plus /> Create project
-              </Button>
+              {canEdit && (
+                <Button variant="secondary" size="xs" onClick={() => router.push("/projects?new=1")}>
+                  <Plus /> Create project
+                </Button>
+              )}
             </div>
           ) : (
             <div className="grid divide-border sm:grid-cols-2 sm:divide-x">

@@ -80,7 +80,7 @@ export function RequirementsView() {
   const projectId = project?.id ?? null;
 
   React.useEffect(() => {
-    if (params.get("upload")) {
+    if (params.get("upload") && canEdit) {
       setUploadOpen(true);
       router.replace("/requirements");
     } else if (params.get("notion") === "connected") {
@@ -91,7 +91,7 @@ export function RequirementsView() {
       toast.error(`Notion authorization failed (${params.get("notion_error")})`);
       router.replace("/requirements");
     }
-  }, [params, router]);
+  }, [params, router, canEdit]);
 
   const loadList = React.useCallback(async () => {
     if (!projectId) return;
