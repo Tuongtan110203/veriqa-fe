@@ -85,7 +85,7 @@ export function RegisterView() {
         await refresh();
         setWorkspaceId(res.workspaceId);
         toast.success(t("Welcome to {name}", { name: invited?.workspaceName ?? "Veriqa" }), { description: invited ? t("You joined as {role}.", { role: t(ROLE_LABEL[invited.role]!) }) : undefined });
-        router.push("/dashboard");
+        router.push("/projects");
         return;
       }
       toast.success(t("Account created"), { description: t("We sent a 6-digit code to {email}.", { email: res.email }) });
@@ -138,10 +138,14 @@ export function RegisterView() {
   return (
     <AuthShell wide>
       {invited ? (
-        <AuthHeader
-          title={t("Join {name}", { name: invited.workspaceName })}
-          description={<>{t("{name} invited you as", { name: invited.invitedBy ?? t("A teammate") })} <span className="font-medium text-foreground">{t(ROLE_LABEL[invited.role]!)}</span>. {t("Create your account to join. Already have one?")} <Link href={loginHref} className="font-medium text-primary hover:underline">{t("Sign in")}</Link></>}
-        />
+        <>
+          <AuthHeader
+            title={t("Join {name}", { name: invited.workspaceName })}
+            description={<>{t("{name} invited you as", { name: invited.invitedBy ?? t("A teammate") })} <span className="font-medium text-foreground">{t(ROLE_LABEL[invited.role]!)}</span>. {t("Create your account to join. Already have one?")} <Link href={loginHref} className="font-medium text-primary hover:underline">{t("Sign in")}</Link></>}
+          />
+          <SsoButtons verb="Sign up" invite={inviteToken ?? undefined} />
+          <Divider>{t("or with email")}</Divider>
+        </>
       ) : (
         <>
           <SignupSteps current={0} />
@@ -149,7 +153,7 @@ export function RegisterView() {
             title={t("Create your account")}
             description={<>{t("Free for up to 3 members. You'll name your workspace after verifying your email. Already have an account?")} <Link href={loginHref} className="font-medium text-primary hover:underline">{t("Sign in")}</Link></>}
           />
-          <SsoButtons verb="Sign up" />
+          <SsoButtons verb="Sign up" next={next ?? undefined} />
           <Divider>{t("or with email")}</Divider>
         </>
       )}

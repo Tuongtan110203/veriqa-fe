@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 import { getLandingCopy } from "./landing-copy";
+import { t } from "@/lib/i18n";
 
 const SCENES = [
   { id: "gen", icon: Sparkles, dur: 5600 },
@@ -173,7 +174,7 @@ export function HeroLiveStage({ locale }: { locale: Locale }) {
         </div>
 
         {/* Scene switcher tabs */}
-        <div className="grid grid-cols-3 border-b border-white/10" role="tablist" aria-label="Veriqa workflow preview">
+        <div className="grid grid-cols-3 border-b border-white/10" role="tablist" aria-label={t("Veriqa workflow preview")}>
           {SCENES.map((s, i) => {
             const active = i === scene;
             const pct = active ? Math.min(100, (time / s.dur) * 100) : i < scene ? 100 : 0;

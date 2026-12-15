@@ -39,6 +39,8 @@ import { navGroups, type NavItem } from "./nav";
 import { useUI } from "./ui-store";
 import * as React from "react";
 import { WorkspaceLogo } from "@/components/shared/workspace-logo";
+import { projectAvatarSrc } from "@/lib/api/projects.api";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { useInbox } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
 
@@ -108,7 +110,7 @@ function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: bo
         collapsed && "justify-center px-0"
       )}
     >
-      <Icon className={cn("size-[18px] shrink-0", active ? "text-primary dark:text-ring" : item.ai ? "text-ai" : "text-faint group-hover:text-muted-foreground")} strokeWidth={1.75} />
+      <Icon className={cn("size-[18px] shrink-0", active ? "text-primary dark:text-ring" : "text-faint group-hover:text-muted-foreground")} strokeWidth={1.75} />
       {!collapsed && <span className="truncate">{t(item.label)}</span>}
       {!collapsed && badge && (
         <span
@@ -150,6 +152,7 @@ export function SidebarContent({
   const pathname = usePathname();
   const { setDocsOpen } = useUI();
   const { user, workspaces, workspace: ws, setWorkspaceId } = useAuthed();
+  const { projects, project: activeProject, select: selectProject } = useTestProject();
   const [createOpen, setCreateOpen] = React.useState(false);
 
   const bottomLink = (href: string, label: string, Icon: typeof Settings, onClick?: () => void) => {
@@ -194,6 +197,52 @@ export function SidebarContent({
         )}
       </div>
 
+      <div className={cn("px-3 pb-3", collapsed && "px-2.5")}>
+        <div
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-lg border border-border bg-elevated/40 px-2.5 py-2",
+            collapsed && "justify-center px-0"
+          )}
+          title={activeProject ? `${activeProject.key} · ${activeProject.name}` : t("No projects")}
+        >
+          {activeProject?.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={projectAvatarSrc(activeProject.avatarUrl)!}
+              alt={activeProject.name}
+              className="size-6 shrink-0 rounded-md object-cover"
+            />
+          ) : (
+            <span
+              className="flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white"
+              style={{ background: activeProject?.color ?? "#6366f1" }}
+            >
+              {(activeProject?.key ?? "PR").slice(0, 3)}
+            </span>
+          )}
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-semibold leading-4">
+                  {activeProject ? activeProject.name : t("No projects")}
+                </span>
+                {activeProject && (
+                  <span className="block font-mono text-[10px] text-faint">{activeProject.key}</span>
+                )}
+              </span>
+              <Link
+                href="/projects"
+                onClick={onNavigate}
+                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition hover:bg-hover hover:text-foreground"
+                title={t("All projects")}
+              >
+                {t("Switch")}
+              </Link>
+            </>
+          )}
+        </div>
+      </div>
+
       <nav className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]", collapsed && "px-2.5")}>
         {navGroups.map((g) => (
           <div key={g.label}>
@@ -220,7 +269,7 @@ export function SidebarContent({
           </Tooltip>
         )}
         {bottomLink("/settings", "Settings", Settings)}
-        {bottomLink("/docs", "Documentation", BookOpen, () => setDocsOpen(true))}
+        {bottomLink("/docs", "Documentation", BookOpen)}
       </div>
 
       <div className={cn("space-y-0.5 border-t border-border p-2.5", collapsed && "px-2.5")}>

@@ -2,6 +2,8 @@
 
 export type Role = "owner" | "admin" | "member" | "viewer";
 export type AssignableRole = Exclude<Role, "owner">;
+export type ProjectRoleOverride = AssignableRole | "none";
+export type ProjectRole = Role | "none";
 export type Plan = "free" | "team" | "business" | "enterprise";
 
 export interface UserIdentity {

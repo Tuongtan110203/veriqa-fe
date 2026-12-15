@@ -2,8 +2,13 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import {
   Archive,
+  ArrowUpRight,
+  Building2,
+  Check,
+  ChevronsUpDown,
   Copy,
   ExternalLink,
   FolderKanban,
@@ -13,12 +18,15 @@ import {
   MoreHorizontal,
   Pencil,
   Play,
+  Plug,
   Plus,
   RotateCcw,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Bot,
   Trash2,
+  UserCog,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -41,23 +49,25 @@ import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { type ApiProject, projectAvatarSrc, projectsApi } from "@/lib/api/projects.api";
 import { errorMessage } from "@/lib/api/client";
-import { atLeast, useAuthed } from "@/lib/session";
+import { atLeast, PLAN_LABEL, useAuthed } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
+import { timeAgo } from "@/lib/format";
 import type { Environment, Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CreateProjectDialog } from "./create-project-dialog";
+import { ProjectAccessDialog } from "./project-access-dialog";
 import { t } from "@/lib/i18n";
 
 const ENVS: Environment[] = ["Production", "Staging", "UAT", "Development"];
 type Scope = "active" | "archived";
 
-/**
- * API project → the card/table model. Pass rate and runs arrive with phase 3,
- * so a fresh project shows zeros / "Never" (the UI already renders that state).
- */
-function toProject(p: ApiProject): Project & { api: ApiProject } {
+function toProject(p: ApiProject): Project & { api: ApiProject; hasRuns: boolean } {
+  const rate = p.passRate ?? 0;
   return {
     api: p,
+    hasRuns: !!p.lastRun,
     id: p.id,
     key: p.key,
     name: p.name,
@@ -65,10 +75,10 @@ function toProject(p: ApiProject): Project & { api: ApiProject } {
     environment: ENV_LABEL[p.defaultEnvironment],
     testCases: p.testCaseCount,
     automated: p.automatedCount,
-    passRate: 0,
-    passTrend: Array(10).fill(0),
-    lastExecution: "Never",
-    lastStatus: "Queued",
+    passRate: rate,
+    passTrend: p.passTrend?.length ? p.passTrend : [],
+    lastExecution: p.lastRun ? timeAgo(p.lastRun.finishedAt ?? p.lastRun.createdAt) : t("Never"),
+    lastStatus: p.lastRun ? RUN_STATUS_LABEL[p.lastRun.status] : "Queued",
     owner: p.owner?.name ?? "Unassigned",
     stack: p.stack,
     starred: p.starred,
@@ -84,9 +94,11 @@ function rateColor(r: number) {
 export function ProjectsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { workspace } = useAuthed();
+  const { workspace, workspaces, setWorkspaceId } = useAuthed();
+  const { select: selectProject } = useTestProject();
   const canEdit = atLeast(workspace?.role, "member");
   const canDelete = atLeast(workspace?.role, "admin");
+  const [accessFor, setAccessFor] = React.useState<ApiProject | null>(null);
   const [scope, setScope] = React.useState<Scope>("active");
   const archived = scope === "archived";
   const [deleteTarget, setDeleteTarget] = React.useState<Row | null>(null);
@@ -124,6 +136,10 @@ export function ProjectsView() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  useRealtime("projects", () => {
+    void load();
+  });
 
   React.useEffect(() => {
     if (params.get("new") && canEdit) {
@@ -215,13 +231,16 @@ export function ProjectsView() {
     }
   };
 
-  // Opens Test Cases with this project selected. Archived projects are read-only and not opened.
+  // Selects this project as active and opens its Dashboard. Archived projects are read-only and not opened.
   const openProject = (id: string) => {
-    if (!archived) router.push(`/test-cases?project=${encodeURIComponent(id)}`);
+    if (!archived) {
+      selectProject(id);
+      router.push(`/dashboard?project=${encodeURIComponent(id)}`);
+    }
   };
 
   const archivedMenu = (p: Row) =>
-    canEdit && (
+    atLeast(p.api.myRole, "member") && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label={t("Project actions")}>
@@ -231,7 +250,7 @@ export function ProjectsView() {
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw />{" "}{t("Restore")}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
-          {canDelete && (
+          {atLeast(p.api.myRole, "admin") && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
@@ -255,15 +274,16 @@ export function ProjectsView() {
         <DropdownMenuItem onSelect={() => setRunFor(p.id)}><Play />{" "}{t("Run suite…")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot />{" "}{t("Generate tests")}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        {canEdit && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
+        {canDelete && <DropdownMenuItem onSelect={() => setAccessFor(p.api)}><UserCog />{" "}{t("Access…")}</DropdownMenuItem>}
+        {atLeast(p.api.myRole, "member") && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
-        {canEdit && (
+        {atLeast(p.api.myRole, "member") && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => void archive(p)}>
               <Archive />{" "}{t("Archive")}
             </DropdownMenuItem>
-            {canDelete && (
+            {atLeast(p.api.myRole, "admin") && (
               <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
                 <Trash2 />{" "}{t("Delete permanently…")}
               </DropdownMenuItem>
@@ -278,20 +298,53 @@ export function ProjectsView() {
     <PageContainer>
       <PageHeader
         title={t("Projects")}
-        description={t("Every product under test, with its environments, coverage and health at a glance.")}
+        description={t("Choose a workspace and project to open its dashboard, test suites, and CI runs.")}
         actions={
-          canEdit && !archived && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus />{" "}{t("Create project")}
-            </Button>
-          )
+          <div className="flex flex-wrap items-center gap-2">
+            {workspace && workspaces.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-1.5">
+                    <Building2 className="size-3.5 text-muted-foreground" />
+                    <span className="text-muted-foreground">{t("Workspace")}:</span>
+                    <span className="font-medium">{workspace.name}</span>
+                    <ChevronsUpDown className="size-3.5 text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel>{t("Switch workspace")}</DropdownMenuLabel>
+                  {workspaces.map((w) => (
+                    <DropdownMenuItem
+                      key={w.id}
+                      onSelect={() => {
+                        if (w.id !== workspace.id) setWorkspaceId(w.id);
+                      }}
+                    >
+                      <span className="flex-1 truncate">{w.name}</span>
+                      {w.id === workspace.id && <Check className="size-3.5 text-primary" />}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {workspace && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                {PLAN_LABEL[workspace.plan]} {t("Plan")}
+              </span>
+            )}
+            {canEdit && !archived && (
+              <Button onClick={() => setCreateOpen(true)}>
+                <Plus />{" "}{t("Create project")}
+              </Button>
+            )}
+          </div>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder={t("Search projects…")} className="w-full sm:w-72" />
         <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-          <SelectTrigger className="w-[150px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[calc(50%-4px)] sm:w-[150px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="active">{t("Active")}</SelectItem>
             <SelectItem value="archived">{t("Archived")}</SelectItem>
@@ -326,7 +379,7 @@ export function ProjectsView() {
         </DropdownMenu>
         {view === "grid" && (
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">{t("Sort: Recent")}</SelectItem>
               <SelectItem value="name">{t("Sort: Name")}</SelectItem>
@@ -427,15 +480,15 @@ export function ProjectsView() {
                 </div>
                 <div className="flex items-center">
                   {archived ? (
-                    canEdit && (
-                      <Tooltip content="Restore">
+                    atLeast(p.api.myRole, "member") && (
+                      <Tooltip content={t("Restore")}>
                         <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void restore(p); }} aria-label={t("Restore {0}", { 0: String(p.name) })}>
                           <RotateCcw />
                         </Button>
                       </Tooltip>
                     )
                   ) : (
-                  <Tooltip content={p.starred ? "Unstar" : "Star"}>
+                  <Tooltip content={p.starred ? t("Unstar") : t("Star")}>
                     <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void toggleStar(p); }} aria-label={t("Star")}>
                       <Star className={cn(p.starred && "fill-flaky text-flaky")} />
                     </Button>
@@ -466,11 +519,17 @@ export function ProjectsView() {
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2.5">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <RunStatusBadge status={p.lastStatus} />
-                  <span>{p.lastExecution}</span>
+                  {p.hasRuns ? (
+                    <>
+                      <RunStatusBadge status={p.lastStatus} />
+                      <span>{p.lastExecution}</span>
+                    </>
+                  ) : (
+                    <span className="text-faint">{t("No runs yet")}</span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
-                  {p.passRate > 0 && <Sparkline data={p.passTrend} width={48} height={14} color={rateColor(p.passRate)} />}
+                  {p.passTrend.length >= 2 && <Sparkline data={p.passTrend} width={48} height={14} color={rateColor(p.passRate)} />}
                   <Tooltip content={t("Owner: {0}", { 0: String(p.owner) })}>
                     <span><Avatar name={p.owner} size={20} /></span>
                   </Tooltip>
@@ -528,17 +587,25 @@ export function ProjectsView() {
                   <td className="px-3 py-2.5"><EnvBadge env={p.environment} /></td>
                   <td className="tabular px-3 py-2.5 text-right">{p.testCases.toLocaleString()}</td>
                   <td className="px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-elevated">
-                        <div className="h-full rounded-full" style={{ width: `${p.passRate}%`, background: rateColor(p.passRate) }} />
+                    {p.api.passRate !== null ? (
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-elevated">
+                          <div className="h-full rounded-full" style={{ width: `${p.passRate}%`, background: rateColor(p.passRate) }} />
+                        </div>
+                        <span className="tabular text-xs">{p.passRate}%</span>
                       </div>
-                      <span className="tabular text-xs">{p.passRate}%</span>
-                    </div>
+                    ) : (
+                      <span className="text-xs text-faint">—</span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <RunStatusBadge status={p.lastStatus} /> {p.lastExecution}
-                    </div>
+                    {p.hasRuns ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <RunStatusBadge status={p.lastStatus} /> {p.lastExecution}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-faint">{t("No runs yet")}</span>
+                    )}
                   </td>
                   <td className="px-3 py-2.5"><Avatar name={p.owner} size={20} /></td>
                   <td className="px-3 py-2.5 text-right">{menu(p)}</td>
@@ -548,6 +615,53 @@ export function ProjectsView() {
           </table>
         </div>
       )}
+
+      <div className="mt-8 space-y-3 border-t border-border pt-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">{t("Veriqa apps")}</h2>
+          <Button variant="outline" size="xs" onClick={() => router.push("/docs")}>
+            {t("Read docs")}
+          </Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              title: t("AI Test Generator"),
+              desc: t("Turn PRDs and requirements into test cases"),
+              href: "/requirements",
+              icon: Sparkles,
+            },
+            {
+              title: t("MCP Server"),
+              desc: t("Your tests and runs in any AI IDE or agent"),
+              href: "/settings?tab=mcp",
+              icon: Plug,
+            },
+            {
+              title: t("AI Explorer"),
+              desc: t("Autonomous browser exploration to find bugs"),
+              href: "/ai-explorer",
+              icon: Bot,
+            },
+          ].map((app) => (
+            <button
+              key={app.title}
+              type="button"
+              onClick={() => router.push(app.href)}
+              className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5 text-left transition hover:border-border-strong hover:bg-hover/40"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <app.icon className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{app.title}</div>
+                <div className="truncate text-xs text-muted-foreground">{app.desc}</div>
+              </div>
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+            </button>
+          ))}
+        </div>
+      </div>
 
       <CreateProjectDialog
         open={createOpen || !!editing}
@@ -596,6 +710,7 @@ export function ProjectsView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ProjectAccessDialog project={accessFor} onClose={() => setAccessFor(null)} />
       <RunSuiteDialog key={runFor ?? "none"} open={!!runFor} onOpenChange={(v) => !v && setRunFor(null)} defaultProject={runFor ?? undefined} />
     </PageContainer>
   );

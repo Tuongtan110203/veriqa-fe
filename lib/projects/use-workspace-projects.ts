@@ -2,6 +2,7 @@
 import * as React from "react";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiEnvironment, type ApiProject, projectsApi } from "@/lib/api/projects.api";
+import { useRealtime } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
 import type { Environment } from "@/lib/types";
 
@@ -20,7 +21,10 @@ export function useWorkspaceProjects(enabled = true) {
   const { workspace } = useSession();
   const [projects, setProjects] = React.useState<ApiProject[] | null>(null);
   const [error, setError] = React.useState("");
+  const [version, setVersion] = React.useState(0);
   const wsId = workspace?.id;
+
+  useRealtime("projects", () => setVersion((v) => v + 1));
 
   React.useEffect(() => {
     if (!enabled || !wsId) return;
@@ -37,7 +41,7 @@ export function useWorkspaceProjects(enabled = true) {
     return () => {
       alive = false;
     };
-  }, [enabled, wsId]);
+  }, [enabled, wsId, version]);
 
   return { projects: wsId ? projects : [], loading: !!wsId && projects === null, error };
 }

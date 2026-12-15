@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bot, Code2, Copy, FileText, History, Loader2, Play, Trash2 } from "lucide-react";
+import { Bot, Code2, Copy, ExternalLink, FileText, GitPullRequest, History, Loader2, Play, Sparkles, Trash2 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, EmptyState } from "@/components/shared/primitives";
-import { CaseStatusBadge, PriorityIndicator, ResultBadge, TypeTag } from "@/components/shared/status";
+import { CaseStatusBadge, PriorityIndicator, ResultBadge, ScriptStatusBadge, TypeTag } from "@/components/shared/status";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
 import { type ApiCaseStatus, type ApiPriority, type ApiRevision, type ApiSuite, type ApiTestCaseDetail, testCasesApi } from "@/lib/api/test-management.api";
@@ -271,8 +271,19 @@ export function CaseDrawer({
                     <Play />{" "}{t("Run")}
                   </Button>
                 )}
-                <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/automation")}>
-                  <Bot />{" "}{t("Automate with AI")}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="text-ai"
+                  onClick={() =>
+                    router.push(
+                      tc.linkedScripts.length
+                        ? `/automation?project=${projectId}&script=${tc.linkedScripts[0].id}`
+                        : `/automation?project=${projectId}&generateFor=${tc.id}`,
+                    )
+                  }
+                >
+                  <Bot />{" "}{tc.linkedScripts.length ? t("Open script") : t("Automate with AI")}
                 </Button>
                 {canEdit && (
                   <>
@@ -293,7 +304,12 @@ export function CaseDrawer({
                   <TabsTrigger value="details">{t("Details")}</TabsTrigger>
                   <TabsTrigger value="runs">{t("Runs")}{" "}{runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                   <TabsTrigger value="history">{t("History")}{" "}{revisions && <span className="text-faint">{revisions.length}</span>}</TabsTrigger>
-                  <TabsTrigger value="links">{t("Traceability")}</TabsTrigger>
+                  <TabsTrigger value="links">
+                    {t("Traceability")}
+                    {(tc.linkedRequirements.length + tc.linkedScripts.length) > 0 && (
+                      <span className="ml-1 text-faint">{tc.linkedRequirements.length + tc.linkedScripts.length}</span>
+                    )}
+                  </TabsTrigger>
                 </TabsList>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
@@ -370,6 +386,31 @@ export function CaseDrawer({
                           <div className="flex flex-wrap items-center gap-x-2 text-sm">
                             <span className="font-medium">{describeRevision(r)}</span>
                             <span className="font-mono text-2xs text-faint">v{r.version}</span>
+                            {i > 0 && canEdit && (
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                className="ml-auto h-6 px-2 text-2xs"
+                                disabled={busy}
+                                onClick={async () => {
+                                  if (!tc) return;
+                                  setBusy(true);
+                                  try {
+                                    const restored = await testCasesApi.restoreRevision(projectId, tc.id, r.version);
+                                    setTc(restored);
+                                    void loadRevisions(restored.id);
+                                    onChanged();
+                                    toast.success(t("Restored to v{v}", { v: r.version }));
+                                  } catch (e) {
+                                    toast.error(errorMessage(e));
+                                  } finally {
+                                    setBusy(false);
+                                  }
+                                }}
+                              >
+                                {t("Restore")}
+                              </Button>
+                            )}
                           </div>
                           {diffRevision(r, revisions[i + 1], names).map((c) => (
                             <div key={c.label} className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs">
@@ -397,23 +438,101 @@ export function CaseDrawer({
                   )}
                 </TabsContent>
 
-                <TabsContent value="links" className="space-y-3 p-5">
-                  {[
-                    { icon: FileText, label: t("Requirement"), value: "Linking requirements arrives in phase 2", href: "/requirements" },
-                    { icon: Code2, label: t("Automation script"), value: tc.automated ? t("Script linking arrives in phase 6") : t("Manual test"), href: "/automation" },
-                  ].map((l) => (
-                    <button
-                      key={l.label}
-                      onClick={() => l.href && router.push(l.href)}
-                      className="flex w-full items-center gap-3 rounded-md border border-border p-3 text-left transition hover:border-border-strong hover:bg-hover/40"
-                    >
-                      <span className="flex size-8 items-center justify-center rounded-md bg-elevated text-muted-foreground"><l.icon className="size-4" /></span>
-                      <span className="min-w-0">
-                        <span className="block text-2xs text-faint">{l.label}</span>
-                        <span className="block truncate text-sm text-muted-foreground">{l.value}</span>
-                      </span>
-                    </button>
-                  ))}
+                <TabsContent value="links" className="space-y-5 p-5">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h4 className="text-2xs font-medium text-faint">{t("Requirements")}</h4>
+                      <Button variant="ghost" size="xs" onClick={() => router.push(`/requirements?project=${projectId}`)}>
+                        {t("Open Requirements")}
+                      </Button>
+                    </div>
+                    {tc.linkedRequirements.length ? (
+                      <div className="space-y-2">
+                        {tc.linkedRequirements.map((r) => (
+                          <button
+                            key={r.id}
+                            onClick={() => router.push(`/requirements?project=${projectId}&req=${r.id}`)}
+                            className="flex w-full items-start gap-3 rounded-lg border border-border p-3 text-left transition hover:border-border-strong hover:bg-hover/40"
+                          >
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-elevated text-muted-foreground">
+                              <FileText className="size-4" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center gap-2 text-sm font-medium">
+                                <span className="font-mono text-xs text-primary">{r.code}</span>
+                                <span className="truncate">{r.title}</span>
+                              </span>
+                              {r.criteria.length > 0 && (
+                                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                                  {r.criteria.map((c) => (
+                                    <span key={c.id} title={c.text} className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 py-0.5 text-2xs text-muted-foreground">
+                                      <span className="font-mono font-medium text-foreground">{c.code}</span>
+                                      <span className="max-w-[200px] truncate">{c.text}</span>
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                        {t("Not linked to a requirement yet. Link cases or generate them from Requirements.")}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="mb-2 flex items-center justify-between">
+                      <h4 className="text-2xs font-medium text-faint">{t("Automation scripts")}</h4>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => router.push(`/automation?project=${projectId}&generateFor=${tc.id}`)}
+                        >
+                          <Sparkles className="size-3 text-ai" /> {t("Generate script")}
+                        </Button>
+                      )}
+                    </div>
+                    {tc.linkedScripts.length ? (
+                      <div className="space-y-2">
+                        {tc.linkedScripts.map((s) => (
+                          <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-3 transition hover:border-border-strong hover:bg-hover/40">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-elevated text-run">
+                              <Code2 className="size-4" />
+                            </span>
+                            <button
+                              onClick={() => router.push(`/automation?project=${projectId}&script=${s.id}`)}
+                              className="min-w-0 flex-1 text-left"
+                            >
+                              <span className="block truncate font-mono text-xs font-medium text-foreground">{s.path}</span>
+                              <span className="mt-1 flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
+                                <ScriptStatusBadge status={s.status === "ai_generated" ? "AI Generated" : s.status === "in_review" ? "In Review" : s.status === "approved" ? "Approved" : "Draft"} />
+                                <ResultBadge result={RESULT_LABEL[s.lastResult]} />
+                                <span>{t("{n} lines", { n: s.lineCount })}</span>
+                              </span>
+                            </button>
+                            {s.pullRequest && (
+                              <a
+                                href={s.pullRequest.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2 py-1 text-2xs text-muted-foreground hover:text-foreground"
+                              >
+                                <GitPullRequest className="size-3" /> #{s.pullRequest.number} <ExternalLink className="size-2.5" />
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                        {tc.automated ? t("Marked automated — generate or link a Playwright spec in Automation.") : t("Manual test — generate a Playwright script when ready to automate.")}
+                      </div>
+                    )}
+                  </div>
                 </TabsContent>
               </div>
             </Tabs>

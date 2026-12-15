@@ -12,6 +12,7 @@ import {
   FileText,
   Hand,
   Loader2,
+  Share2,
   MoreHorizontal,
   Pencil,
   RotateCcw,
@@ -39,7 +40,8 @@ import {
   userOf,
 } from "@/lib/api/executions.api";
 import type { ApiEnvironment } from "@/lib/api/projects.api";
-import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
+import { projectMembersApi } from "@/lib/api/projects.api";
 import { formatMs, isOpen, MANUAL_LABEL, MARKS, resultLabel, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { timeAgo } from "@/lib/format";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
@@ -49,6 +51,7 @@ import { ResultPanel } from "./result-panel";
 import { AutomatedRunDetail } from "./automated-run-detail";
 import { RunDonutChart } from "./run-donut-chart";
 import { formatDateTime, t } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 type Filter = "all" | ApiManualResult;
 const FILTERS: Filter[] = ["all", "not_run", "failed", "blocked", "retest", "passed", "skipped"];
@@ -57,9 +60,10 @@ export function RunView({ runId }: { runId: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const projectId = params.get("project");
-  const { workspace, user } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
+  const { user } = useSession();
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
 
   const [run, setRun] = React.useState<ApiRun | null>(null);
   const [results, setResults] = React.useState<ApiRunResult[] | null>(null);
@@ -74,6 +78,23 @@ export function RunView({ runId }: { runId: string }) {
   const [acting, setActing] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
+  const [sharing, setSharing] = React.useState(false);
+
+  const shareRun = async () => {
+    if (!projectId) return;
+    setSharing(true);
+    try {
+      const { shareUrl } = await runsApi.share(projectId, runId);
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(t("Share link copied to clipboard"), {
+        description: t("Anyone with this link can view this read-only run report."),
+      });
+    } catch (e) {
+      toast.error(t("Couldn't create share link"), { description: errorMessage(e) });
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const exportAs = async (kind: "xlsx" | "pdf") => {
     if (!projectId) return;
@@ -111,8 +132,8 @@ export function RunView({ runId }: { runId: string }) {
     void load();
   }, [load]);
   React.useEffect(() => {
-    if (workspace) membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
-  }, [workspace]);
+    if (projectId) projectMembersApi.assignable(projectId).then(setMembers).catch(() => setMembers([]));
+  }, [projectId]);
 
   const refreshRun = React.useCallback(() => {
     if (projectId) runsApi.get(projectId, runId).then(setRun).catch(() => undefined);
@@ -292,6 +313,11 @@ export function RunView({ runId }: { runId: string }) {
                 <DropdownMenuItem onSelect={() => void exportAs("pdf")}><FileText /> PDF (.pdf)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            {canEdit && (
+              <Button variant="outline" disabled={sharing} onClick={() => void shareRun()}>
+                {sharing ? <Loader2 className="animate-spin" /> : <Share2 />} {t("Share")}
+              </Button>
+            )}
           {run.kind === "manual" && canEdit && (
             <div className="flex items-center gap-2">
               {open ? (
@@ -435,6 +461,11 @@ export function RunView({ runId }: { runId: string }) {
                       <p className="mt-0.5 flex items-center gap-1.5 truncate text-2xs text-faint">
                         {r.caseCode && <span className="font-mono">{r.caseCode}</span>}
                         {r.suiteName && <span className="truncate">{r.suiteName}</span>}
+                        {r.customStatus && (
+                          <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium text-foreground">
+                            {r.customStatus}
+                          </span>
+                        )}
                         {r.attachmentCount > 0 && <span>· 📎{r.attachmentCount}</span>}
                         {r.commentCount > 0 && <span>· 💬{r.commentCount}</span>}
                       </p>

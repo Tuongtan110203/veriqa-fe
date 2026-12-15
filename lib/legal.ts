@@ -1,18 +1,15 @@
 /**
- * Facts the Terms / Privacy / Status pages depend on. Placeholder values (contact addresses, legal entity)
- * must be replaced before a public launch — and both documents reviewed by legal counsel.
+ * Facts the Terms / Privacy / Status pages depend on. One personal mailbox receives everything until the
+ * product has its own domain. Both documents are still drafts: have legal counsel review them before selling.
  */
 export const LEGAL = {
   product: "Veriqa",
-  /** TODO: registered company name and address. */
+  /** Not a registered company yet: an independent product. Put the legal name and address here once there is one. */
   entity: "Veriqa",
-  /** TODO: real mailbox. */
-  contactEmail: "legal@veriqa.example",
-  /** TODO: real mailbox. */
-  supportEmail: "support@veriqa.example",
-  /** TODO: real mailbox. */
-  privacyEmail: "privacy@veriqa.example",
-  securityEmail: "security@veriqa.example",
+  contactEmail: "tuongtan110203@gmail.com",
+  supportEmail: "tuongtan110203@gmail.com",
+  privacyEmail: "tuongtan110203@gmail.com",
+  securityEmail: "tuongtan110203@gmail.com",
   governingLaw: "Vietnam",
   governingLawVi: "Việt Nam",
   effectiveDate: "November 27, 2026",

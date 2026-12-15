@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import type { ApiProject } from "@/lib/api/projects.api";
+import { type ApiProject, type ApiSharedStep, projectQaApi } from "@/lib/api/projects.api";
 import { type ApiPriority, type ApiSuite, type ApiTestCaseDetail, type ApiTestType, testCasesApi } from "@/lib/api/test-management.api";
 import { PRIORITIES, PRIORITY_LABEL, TYPE_LABEL, TYPES } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
@@ -40,6 +40,7 @@ export function CreateCaseDialog({
   const [pre, setPre] = React.useState("");
   const [tags, setTags] = React.useState<string[]>([]);
   const [steps, setSteps] = React.useState([blankStep()]);
+  const [sharedSteps, setSharedSteps] = React.useState<ApiSharedStep[]>([]);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const options = flattenTree(buildSuiteTree(suites));
@@ -49,8 +50,9 @@ export function CreateCaseDialog({
       setTitle(""); setModule(""); setPre(""); setTags([]); setSteps([blankStep()]); setErrors({});
       setPriority("medium"); setType("functional");
       setSuiteId(defaultSuiteId ?? NO_SUITE);
+      projectQaApi.listSharedSteps(project.id, { pageSize: 100 }).then((r) => setSharedSteps(r.items)).catch(() => setSharedSteps([]));
     }
-  }, [open, defaultSuiteId]);
+  }, [open, defaultSuiteId, project.id]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,11 +164,43 @@ export function CreateCaseDialog({
               <Textarea id="tc-pre" value={pre} onChange={(e) => setPre(e.target.value)} placeholder={t("User is logged in with a verified wallet…")} className="min-h-14" maxLength={5000} />
             </div>
             <div className="grid gap-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label>{t("Steps")}</Label>
-                <Button type="button" size="xs" variant="ghost" onClick={() => setSteps((s) => [...s, blankStep()])} disabled={steps.length >= 100}>
-                  <Plus />{" "}{t("Add step")}
-                </Button>
+                <div className="flex items-center gap-2">
+                  {sharedSteps.length > 0 && (
+                    <Select
+                      value=""
+                      onValueChange={(id) => {
+                        const found = sharedSteps.find((s) => s.id === id);
+                        if (!found) return;
+                        const mapped = found.steps.map((s) => ({
+                          action: s.action,
+                          data: s.data ?? "",
+                          expected: s.expected ?? "",
+                        }));
+                        setSteps((cur) => {
+                          const hasOnlyBlank =
+                            cur.length === 1 && !cur[0]!.action.trim() && !cur[0]!.expected.trim();
+                          return hasOnlyBlank ? mapped : [...cur, ...mapped];
+                        });
+                      }}
+                    >
+                      <SelectTrigger className="h-7 w-44 text-xs">
+                        <SelectValue placeholder={t("Insert shared step")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {sharedSteps.map((s) => (
+                          <SelectItem key={s.id} value={s.id}>
+                            {s.title} ({s.steps.length})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <Button type="button" size="xs" variant="ghost" onClick={() => setSteps((s) => [...s, blankStep()])} disabled={steps.length >= 100}>
+                    <Plus />{" "}{t("Add step")}
+                  </Button>
+                </div>
               </div>
               <div className="space-y-2">
                 {steps.map((s, i) => (

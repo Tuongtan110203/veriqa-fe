@@ -105,6 +105,9 @@ const en: DocArticle[] = [
       { h: "4. Workflow" },
       { p: "Test Executions → Connect CI shows a ready GitHub Actions workflow and a GitLab CI job. Starting runs from Veriqa works with GitHub only." },
       { p: "Tag test titles with the case code (@PAY-12) so results update the matching test case." },
+      { h: "5. Optional: tell PR Impact what each test runs" },
+      { p: "Attach a coverage file to a test and pull request analysis picks tests by the files they really run, not only by names. A list of paths, { \"files\": [...] } or Istanbul's coverage object all work; only tests linked to a case are kept." },
+      { code: "await testInfo.attach('veriqa-coverage.json', {\\n  body: JSON.stringify(filesThisTestRanThrough), // ['src/payments/fee.ts', …]\\n  contentType: 'application/json',\\n});" },
     ],
   },
   {
@@ -209,6 +212,9 @@ const vi: DocArticle[] = [
       { h: "4. Workflow" },
       { p: "Lần chạy test → Connect CI có sẵn workflow GitHub Actions và job GitLab CI. Chạy test từ Veriqa hiện chỉ hỗ trợ GitHub." },
       { p: "Gắn mã case (@PAY-12) vào tiêu đề test để kết quả cập nhật đúng test case." },
+      { h: "5. Không bắt buộc: cho PR Impact biết mỗi test chạy qua file nào" },
+      { p: "Đính kèm file coverage vào test thì phân tích pull request chọn test theo file nó thật sự chạy qua, không chỉ đoán theo tên. Nhận danh sách đường dẫn, { \"files\": [...] } hoặc object coverage của Istanbul; chỉ test đã gắn mã case mới được lưu." },
+      { code: "await testInfo.attach('veriqa-coverage.json', {\\n  body: JSON.stringify(filesThisTestRanThrough), // ['src/payments/fee.ts', …]\\n  contentType: 'application/json',\\n});" },
     ],
   },
   {

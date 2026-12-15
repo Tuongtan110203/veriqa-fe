@@ -3,9 +3,10 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { inboxApi, type Inbox } from "@/lib/api/inbox.api";
+import { useRealtimeInbox } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
 
-const EVERY_MS = 30_000;
+const FALLBACK_POLL_MS = 60_000;
 
 type State = {
   inbox: Inbox | null;
@@ -30,20 +31,24 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
     }
   }, [id]);
 
+  const { connected } = useRealtimeInbox(() => {
+    void load();
+  });
+
   // also on every change of screen: what was just done there shows without waiting
   React.useEffect(() => {
     void load();
   }, [load, pathname]);
 
   React.useEffect(() => {
-    const timer = setInterval(() => void load(), EVERY_MS);
     const onVisible = () => void load();
     document.addEventListener("visibilitychange", onVisible);
+    const timer = connected ? null : setInterval(() => void load(), FALLBACK_POLL_MS);
     return () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [load]);
+  }, [load, connected]);
 
   const markRead = React.useCallback(
     async (ids?: string[]) => {

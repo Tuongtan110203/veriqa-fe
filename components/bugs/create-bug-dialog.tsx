@@ -10,7 +10,8 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { bugsApi, type BugDetail, type BugDraft, type BugSeverity, type CreateBugBody } from "@/lib/api/bugs.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
+import { projectMembersApi } from "@/lib/api/projects.api";
 import { formatBytes } from "@/lib/executions/labels";
 import { useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
@@ -38,7 +39,7 @@ export function CreateBugDialog({
   onCreated?: (bug: BugDetail) => void;
 }) {
   const router = useRouter();
-  const { workspace, user } = useSession();
+  const { user } = useSession();
   const [form, setForm] = React.useState(EMPTY);
   const [severity, setSeverity] = React.useState<BugSeverity>("medium");
   const [priority, setPriority] = React.useState<BugSeverity>("medium");
@@ -67,7 +68,7 @@ export function CreateBugDialog({
     setCopyEvidence(true);
     setFiles([]);
     setError("");
-    if (workspace) membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
+    if (projectId) projectMembersApi.assignable(projectId).then(setMembers).catch(() => setMembers([]));
     if (!linked) return;
     let stale = false;
     setLoadingDraft(true);

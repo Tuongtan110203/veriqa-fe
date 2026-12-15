@@ -187,7 +187,21 @@ export const flakyApi = {
     }),
 };
 
+export interface AssistantRating {
+  id: string;
+  rating: "up" | "down";
+  question: string | null;
+  answer: string;
+  askedBy: string;
+  createdAt: string;
+}
+
+export type AssistantRatingMeta = { page: number; pageSize: number; total: number; up: number; down: number };
+
 export const assistantApi = {
+  ratings: (workspaceId: string, query: { rating?: "up" | "down"; page?: number; pageSize?: number }) =>
+    apiWithMeta<AssistantRating[], AssistantRatingMeta>(`/workspaces/${workspaceId}/assistant/feedback`, { query }),
+
   feedback: (workspaceId: string, messageId: string, rating: "up" | "down" | null) =>
     api<{ id: string }>(`/workspaces/${workspaceId}/assistant/messages/${messageId}/feedback`, { method: "PUT", body: { rating } }),
 

@@ -9,12 +9,14 @@ import {
   ChevronRight,
   Code2,
   Copy,
+  ExternalLink,
   Eye,
   FolderClosed,
   FolderInput,
   FolderOpen,
   FolderPlus,
   FolderX,
+  GitPullRequest,
   Hand,
   Layers,
   ListTree,
@@ -45,7 +47,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, EmptyState, SearchInput } from "@/components/shared/primitives";
-import { CaseStatusBadge, PriorityIndicator, ResultIcon, TypeTag } from "@/components/shared/status";
+import { CaseStatusBadge, PriorityIndicator, ResultBadge, ResultIcon, ScriptStatusBadge, TypeTag } from "@/components/shared/status";
+import { CodeView } from "@/components/shared/code-view";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
 import type { ApiProject } from "@/lib/api/projects.api";
@@ -454,7 +457,7 @@ export function SuitesWorkspace({
           <button
             onClick={() => setExpanded((s) => { const x = new Set(s); if (x.has(n.id)) x.delete(n.id); else x.add(n.id); return x; })}
             className={cn("flex size-4 shrink-0 items-center justify-center", !n.children.length && "invisible")}
-            aria-label={open ? "Collapse" : "Expand"}
+            aria-label={open ? t("Collapse") : t("Expand")}
           >
             {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
           </button>
@@ -560,7 +563,7 @@ export function SuitesWorkspace({
           <div className="flex items-center gap-0.5">
             {canEdit && (
               <DropdownMenu>
-                <Tooltip content="New folder or suite">
+                <Tooltip content={t("New folder or suite")}>
                   <DropdownMenuTrigger asChild>
                     <Button size="icon-xs" variant="ghost" aria-label={t("New folder or suite")}><Plus /></Button>
                   </DropdownMenuTrigger>
@@ -575,7 +578,7 @@ export function SuitesWorkspace({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Tooltip content="Expand all">
+            <Tooltip content={t("Expand all")}>
               <Button size="icon-xs" variant="ghost" onClick={() => setExpanded(new Set(suites.map((s) => s.id)))} aria-label={t("Expand all")}><Layers /></Button>
             </Tooltip>
           </div>
@@ -651,7 +654,7 @@ export function SuitesWorkspace({
                     className={cn("group flex cursor-pointer items-center gap-2.5 border-b border-border px-4 py-2.5 transition", activeId === r.id ? "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover")}
                   >
                     <ResultIcon result={r.lastResult} />
-                    <Tooltip content={r.automated ? "Automated" : "Manual"}>
+                    <Tooltip content={r.automated ? t("Automated") : t("Manual")}>
                       {r.automated ? <Code2 className="size-3.5 shrink-0 text-run" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
                     </Tooltip>
                     <div className="min-w-0 flex-1">
@@ -662,7 +665,7 @@ export function SuitesWorkspace({
                       </div>
                     </div>
                     <PriorityIndicator priority={r.priority} showLabel={false} />
-                    <Tooltip content="Open details">
+                    <Tooltip content={t("Open details")}>
                       <button
                         onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
                         className="reveal-on-hover rounded-sm p-1.5 text-faint hover:bg-hover hover:text-foreground"
@@ -789,7 +792,15 @@ export function SuitesWorkspace({
               <div className="px-5">
                 <TabsList>
                   <TabsTrigger value="desc">{t("Description")}</TabsTrigger>
-                  <TabsTrigger value="code">{t("Code")}{" "}{active.automated && <span className="size-1.5 rounded-full bg-run" />}</TabsTrigger>
+                  <TabsTrigger value="code">
+                    {t("Code")}{" "}
+                    {(active.linkedScripts.length > 0 || active.automated) && (
+                      <span className="ml-1 inline-flex items-center gap-1">
+                        <span className="size-1.5 rounded-full bg-run" />
+                        {active.linkedScripts.length > 0 && <span className="text-faint">{active.linkedScripts.length}</span>}
+                      </span>
+                    )}
+                  </TabsTrigger>
                   <TabsTrigger value="runs">{t("Runs")}{" "}{runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                 </TabsList>
               </div>
@@ -822,13 +833,57 @@ export function SuitesWorkspace({
                   )}
                 </TabsContent>
 
-                <TabsContent value="code" className="p-5">
-                  <EmptyState
-                    icon={<Bot />}
-                    title={active.automated ? t("Script not linked yet") : t("This is a manual test")}
-                    description={t("Generating and linking Playwright scripts arrives in phase 6.")}
-                    action={<Button variant="ai" size="sm" onClick={() => router.push("/automation")}><Sparkles />{" "}{t("Open Automation")}</Button>}
-                  />
+                <TabsContent value="code" className="space-y-4 p-5">
+                  {active.linkedScripts.length ? (
+                    active.linkedScripts.map((s) => (
+                      <div key={s.id} className="overflow-hidden rounded-xl border border-border bg-surface">
+                        <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2.5 text-xs">
+                          <Code2 className="size-3.5 shrink-0 text-run" />
+                          <span className="truncate font-mono font-medium">{s.path}</span>
+                          <ScriptStatusBadge status={s.status === "ai_generated" ? "AI Generated" : s.status === "in_review" ? "In Review" : s.status === "approved" ? "Approved" : "Draft"} />
+                          <ResultBadge result={RESULT_LABEL[s.lastResult]} />
+                          {s.pullRequest && (
+                            <a href={s.pullRequest.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                              <GitPullRequest className="size-3" /> #{s.pullRequest.number} <ExternalLink className="size-2.5" />
+                            </a>
+                          )}
+                          <div className="ml-auto flex items-center gap-1">
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(s.content);
+                                toast.success(t("Copied to clipboard"));
+                              }}
+                            >
+                              <Copy className="size-3" /> {t("Copy")}
+                            </Button>
+                            <Button size="xs" variant="secondary" onClick={() => router.push(`/automation?project=${project.id}&script=${s.id}`)}>
+                              {t("Open in Automation")}
+                            </Button>
+                          </div>
+                        </div>
+                        <CodeView code={s.content} compact className="max-h-96" />
+                      </div>
+                    ))
+                  ) : (
+                    <EmptyState
+                      icon={<Bot />}
+                      title={active.automated ? t("Script not linked yet") : t("This is a manual test")}
+                      description={t("Generate a Playwright script for this test case with AI, review it, and open a pull request.")}
+                      action={
+                        canEdit ? (
+                          <Button variant="ai" size="sm" onClick={() => router.push(`/automation?project=${project.id}&generateFor=${active.id}`)}>
+                            <Sparkles />{" "}{t("Generate Playwright script")}
+                          </Button>
+                        ) : (
+                          <Button variant="secondary" size="sm" onClick={() => router.push(`/automation?project=${project.id}`)}>
+                            {t("Open Automation")}
+                          </Button>
+                        )
+                      }
+                    />
+                  )}
                 </TabsContent>
 
                 <TabsContent value="runs" className="p-5">

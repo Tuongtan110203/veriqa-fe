@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import { Accessibility, Bug, Check, Compass, ExternalLink, Gauge, Loader2, MousePointer2, Play, Plus, ShieldAlert, Sparkles, Square, Terminal, Trash2, Undo2, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const POLL_MS = 3000;
 
@@ -73,10 +75,11 @@ export function AiExplorerView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { workspace, user } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
 
   const [list, setList] = React.useState<Exploration[] | null>(null);
   const [activeId, setActiveId] = React.useState<string | null>(null);
@@ -101,6 +104,10 @@ export function AiExplorerView() {
     setCreating(false);
     void load();
   }, [load]);
+
+  useRealtime("explorer", () => {
+    void load();
+  });
 
   React.useEffect(() => {
     setDetail((d) => (d?.id === activeId ? d : null));

@@ -14,7 +14,7 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
       {/* Form side */}
       <main id="main" className="flex min-h-full flex-col">
         <div className="flex items-center justify-between px-6 py-5 sm:px-10">
-          <Link href="/login" aria-label="Veriqa home"><Logo /></Link>
+          <Link href="/login" aria-label={t("Veriqa home")}><Logo /></Link>
           <LanguageSwitch />
         </div>
         <div className="flex flex-1 items-center justify-center px-6 pb-10 sm:px-10">

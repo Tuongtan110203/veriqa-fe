@@ -39,3 +39,15 @@ export const mcpApi = {
   activity: (workspaceId: string, query: { page?: number; pageSize?: number } = {}) =>
     apiWithMeta<McpActivity[], PageMeta>(`/workspaces/${workspaceId}/mcp/activity`, { query }),
 };
+
+export interface OAuthConsentInfo {
+  clientName: string;
+  returnsTo: string;
+  workspaces: { id: string; name: string; mcpEnabled: boolean; permission: McpPermission }[];
+}
+
+export const oauthConsentApi = {
+  info: (clientId: string, redirectUri: string) => api<OAuthConsentInfo>("/oauth/consent", { query: { clientId, redirectUri } }),
+  decide: (body: { clientId: string; redirectUri: string; codeChallenge: string; state?: string; approve: boolean; workspaceId?: string; scope?: string }) =>
+    api<{ redirectTo: string }>("/oauth/consent", { method: "POST", body }),
+};

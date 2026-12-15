@@ -81,12 +81,33 @@ export interface ApiTestCase {
   updatedAt: string;
 }
 
+export interface LinkedRequirementRef {
+  id: string;
+  code: string;
+  title: string;
+  status: string;
+  criteria: { id: string; code: string; text: string }[];
+}
+
+export interface LinkedScriptRef {
+  id: string;
+  path: string;
+  status: "ai_generated" | "draft" | "in_review" | "approved";
+  lineCount: number;
+  lastResult: ApiTestResult;
+  content: string;
+  pullRequest: { number: number; url: string; state: "open" | "closed" | "merged" } | null;
+  updatedAt: string;
+}
+
 export interface ApiTestCaseDetail extends ApiTestCase {
   preconditions: string;
   body: string | null;
   steps: ApiStep[];
   createdBy: string | null;
   deletedAt: string | null;
+  linkedRequirements: LinkedRequirementRef[];
+  linkedScripts: LinkedScriptRef[];
 }
 
 export interface TestCaseInput {
@@ -195,6 +216,10 @@ export const testCasesApi = {
     api<{ created: number; ids: string[] }>(`/projects/${projectId}/test-cases/import`, { body: { suiteId, cases } }),
   revisions: (projectId: string, caseId: string) =>
     api<ApiRevision[]>(`/projects/${projectId}/test-cases/${caseId}/revisions`),
+  restoreRevision: (projectId: string, caseId: string, version: number) =>
+    api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases/${caseId}/revisions/${version}/restore`, {
+      method: "POST",
+    }),
   stats: (projectId: string) => api<ApiCaseStats>(`/projects/${projectId}/test-cases/stats`),
 };
 

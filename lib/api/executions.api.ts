@@ -93,6 +93,8 @@ export const runsApi = {
     api<ApiRun>(`/projects/${projectId}/runs/${runId}/rerun`, { body }),
   /** Errors: NOT_YOUR_RUN */
   remove: (projectId: string, runId: string) => api<void>(`/projects/${projectId}/runs/${runId}`, { method: "DELETE" }),
+  share: (projectId: string, runId: string) =>
+    api<{ token: string; shareUrl: string }>(`/projects/${projectId}/runs/${runId}/share`, { method: "POST" }),
   /** Everything for the printable report (PDF via the browser). */
   report: (projectId: string, runId: string) => api<ApiRunReport>(`/projects/${projectId}/runs/${runId}/report`),
   /** Excel workbook (Summary, Results, Steps); dates in the browser's time zone. */
@@ -150,6 +152,7 @@ export interface ApiRunResult {
   suiteName: string | null;
   priority: ApiPriority | null;
   status: ApiTestResult;
+  customStatus?: string | null;
   browser: string | null;
   filePath: string | null;
   assignee: MaybeUser;
@@ -212,6 +215,7 @@ export interface ResultPatch {
   actualResult?: string;
   assigneeId?: string | null;
   durationMs?: number;
+  customStatus?: string | null;
 }
 
 const base = (projectId: string, runId: string) => `/projects/${projectId}/runs/${runId}/results`;

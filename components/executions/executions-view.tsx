@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import {
   AlertTriangle,
   ArrowRight,
@@ -57,6 +58,7 @@ import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
@@ -389,6 +391,9 @@ on:
       spec:
         description: Run only this spec file
         required: false
+      project:
+        description: Run only this Playwright project (browser)
+        required: false
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -398,10 +403,11 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx playwright test "\$SPEC"
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test "\$SPEC" \${PROJECT:+--project="\$PROJECT"}
         env:
           SPEC: \${{ inputs.spec }}
+          PROJECT: \${{ inputs.project }}
           VERIQA_API_URL: \${{ secrets.VERIQA_API_URL }}
           VERIQA_API_TOKEN: \${{ secrets.VERIQA_API_TOKEN }}
           VERIQA_PROJECT_ID: \${{ secrets.VERIQA_PROJECT_ID }}`;
@@ -796,9 +802,10 @@ export function ExecutionsView() {
   const router = useRouter();
   const params = useSearchParams();
   const { workspace } = useSession();
-  const canRun = atLeast(workspace?.role, "member");
   const canAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const role = useProjectRole(project?.id);
+  const canRun = atLeast(role, "member");
 
   const initialKind = params.get("kind");
   const [kind, setKind] = React.useState<KindTab>(
@@ -869,6 +876,11 @@ export function ExecutionsView() {
     }
   }, [project]);
 
+  useRealtime("executions", () => {
+    void load();
+    void loadCi();
+  });
+
   React.useEffect(() => {
     const gh = params.get("github");
     const ghErr = params.get("github_error");
@@ -935,7 +947,7 @@ export function ExecutionsView() {
         actions={
           <>
             <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-              <SelectTrigger className="w-[220px]" aria-label="Project">
+              <SelectTrigger className="w-[220px]" aria-label={t("Project")}>
                 <SelectValue placeholder={projectsLoading ? t("Loading projects…") : t("No projects")} />
               </SelectTrigger>
               <SelectContent>
@@ -1008,7 +1020,7 @@ export function ExecutionsView() {
               type="button"
               onClick={() => void loadCi()}
               className="rounded p-1 text-muted-foreground hover:bg-hover hover:text-foreground"
-              aria-label="Refresh GitHub status"
+              aria-label={t("Refresh GitHub status")}
             >
               <RefreshCw className="size-3" />
             </button>

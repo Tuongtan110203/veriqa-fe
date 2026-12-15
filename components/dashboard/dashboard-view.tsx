@@ -2,6 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useRealtime } from "@/lib/realtime";
 import {
   ArrowRight,
   CheckCircle2,
@@ -18,6 +19,7 @@ import {
   AlertTriangle,
   GitBranch,
   ChevronRight,
+  Zap,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -27,8 +29,10 @@ import { Panel, ResultMeter, Th } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
+import { projectAvatarSrc } from "@/lib/api/projects.api";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useSession } from "@/lib/session";
 import { formatDate, getLocale, t } from "@/lib/i18n";
 import { cn, formatDuration } from "@/lib/utils";
@@ -94,16 +98,22 @@ export function DashboardView() {
   const { user, workspace } = useSession();
   const canEdit = atLeast(workspace?.role, "member");
   const { projects, loading: projectsLoading } = useWorkspaceProjects();
+  const { project: activeProject } = useTestProject();
   const [overview, setOverview] = React.useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [dismissed, setDismissed] = React.useState<Set<string>>(new Set());
+  const [version, setVersion] = React.useState(0);
+
+  useRealtime(["projects", "test_cases", "executions", "bugs", "requirements"], () => {
+    setVersion((v) => v + 1);
+  });
 
   React.useEffect(() => {
     if (!workspace) return;
     let active = true;
     setLoading(true);
     analyticsApi
-      .overview(workspace.id, { days: 30 })
+      .overview(workspace.id, { projectId: activeProject?.id, days: 30 })
       .then((res) => {
         if (active) setOverview(res);
       })
@@ -116,7 +126,7 @@ export function DashboardView() {
     return () => {
       active = false;
     };
-  }, [workspace]);
+  }, [workspace, activeProject?.id, version]);
 
   const recent = React.useMemo(
     () => [...(projects ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4),
@@ -136,9 +146,9 @@ export function DashboardView() {
         list.push({
           id: "failed",
           tone: "fail",
-          title: `${overview.distribution.failed} failed test results in last 30 days`,
-          body: `${overview.summary.failedRuns} run(s) finished with failures. Review stack traces and screenshots in Executions.`,
-          cta: "Inspect runs",
+          title: t("{n} failed test results in last 30 days", { n: overview.distribution.failed }),
+          body: t("{n} run(s) finished with failures. Review stack traces and screenshots in Executions.", { n: overview.summary.failedRuns }),
+          cta: t("Inspect runs"),
           href: "/executions",
         });
       }
@@ -146,9 +156,9 @@ export function DashboardView() {
         list.push({
           id: "flaky",
           tone: "flaky",
-          title: `${overview.distribution.flaky} flaky executions detected (${overview.summary.flakyRate}%)`,
-          body: "Tests passed only on retry. Check timing or environment stability.",
-          cta: "View analytics",
+          title: t("{n} flaky executions detected ({rate}%)", { n: overview.distribution.flaky, rate: overview.summary.flakyRate }),
+          body: t("Tests passed only on retry. Check timing or environment stability."),
+          cta: t("View analytics"),
           href: "/analytics",
         });
       }
@@ -156,9 +166,12 @@ export function DashboardView() {
         list.push({
           id: "auto",
           tone: "ai",
-          title: `Automation coverage at ${overview.summary.automationRate}%`,
-          body: `${overview.summary.manualCases} of ${overview.summary.totalCases} cases are still manual. Connect Playwright CI to track automated runs.`,
-          cta: "API settings",
+          title: t("Automation coverage at {rate}%", { rate: overview.summary.automationRate }),
+          body: t("{manual} of {total} cases are still manual. Connect Playwright CI to track automated runs.", {
+            manual: overview.summary.manualCases,
+            total: overview.summary.totalCases,
+          }),
+          cta: t("API settings"),
           href: "/settings?tab=api",
         });
       }
@@ -183,14 +196,13 @@ export function DashboardView() {
 
   return (
     <PageContainer>
-      <div className="relative mb-6">
-        <div className="hero-glow pointer-events-none absolute -left-10 -top-8 h-56 w-[720px]" />
-        <div className="bg-grid pointer-events-none absolute -left-8 -top-6 h-40 w-[480px] opacity-50" />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mb-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="mb-1 text-xs text-muted-foreground" suppressHydrationWarning>
               {today}
               {workspace && ` · ${workspace.name}`}
+              {activeProject && ` · ${activeProject.name}`}
             </p>
             <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em]" suppressHydrationWarning>
               {greeting}
@@ -216,11 +228,20 @@ export function DashboardView() {
       </div>
 
       {/* KPI strip */}
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border md:grid-cols-3 xl:grid-cols-5">
-        <StatTile loading={loading || projectsLoading} label={t("Total Projects")} value={String(projects?.length ?? 0)} deltaLabel={t("active in workspace")} icon={<FolderKanban />} />
-        <StatTile loading={loading} label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{n}% automated", { n: sum.automationRate }) : t("in workspace")} icon={<ListChecks />} />
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3 xl:grid-cols-5">
+        <StatTile
+          loading={loading || projectsLoading}
+          href="/automation"
+          label={t("Automation Rate")}
+          value={String(sum?.automationRate ?? 0)}
+          unit="%"
+          deltaLabel={sum ? `${sum.automatedCases} / ${sum.totalCases}` : t("last 30 days")}
+          icon={<Zap />}
+        />
+        <StatTile loading={loading} href="/test-cases" label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{n}% automated", { n: sum.automationRate }) : t("in workspace")} icon={<ListChecks />} />
         <StatTile
           loading={loading}
+          href="/analytics"
           label={t("Test Pass Rate")}
           value={sum?.passRate != null ? String(sum.passRate) : "—"}
           unit={sum?.passRate != null ? "%" : undefined}
@@ -230,6 +251,7 @@ export function DashboardView() {
         />
         <StatTile
           loading={loading}
+          href="/executions"
           label={t("Executions (30d)")}
           value={(sum?.totalRuns ?? 0).toLocaleString()}
           deltaLabel={sum ? t("{p} passed · {f} failed", { p: sum.passedRuns, f: sum.failedRuns }) : t("last 30 days")}
@@ -238,6 +260,7 @@ export function DashboardView() {
         />
         <StatTile
           loading={loading}
+          href="/failure-analysis"
           label={t("Failed Results")}
           value={(overview?.distribution.failed ?? 0).toLocaleString()}
           deltaLabel={t("last 30 days")}
@@ -258,7 +281,7 @@ export function DashboardView() {
         <div className="lg:col-span-2">
           <ExecutionTrendChart trends={overview?.trends} />
         </div>
-        <DistributionChart distribution={overview?.distribution} />
+        <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
       </div>
 
       {/* Executions + Insights */}
@@ -353,7 +376,7 @@ export function DashboardView() {
           }
           description={t("From {n} runs in the last 30 days", { n: sum?.totalRuns ?? 0 })}
           actions={
-            <Tooltip content="Ask AI about quality">
+            <Tooltip content={t("Ask AI about quality")}>
               <Button variant="ghost" size="icon-xs" aria-label={t("Ask the AI assistant")} onClick={() => openAssistant("Which tests are flaky this week?")}>
                 <Sparkles />
               </Button>
@@ -405,65 +428,9 @@ export function DashboardView() {
         </Panel>
       </div>
 
-      {/* Projects + quick actions */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Panel
-          className="lg:col-span-2"
-          title={t("Recent projects")}
-          actions={
-            <Button variant="ghost" size="xs" asChild>
-              <Link href="/projects">
-                {t("All projects")}{" "}<ArrowRight />
-              </Link>
-            </Button>
-          }
-        >
-          {projectsLoading ? (
-            <div className="grid gap-px sm:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="m-3 h-10" />)}
-            </div>
-          ) : recent.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
-              {t("No projects in this workspace yet.")}
-              {canEdit && (
-                <Button variant="secondary" size="xs" onClick={() => router.push("/projects?new=1")}>
-                  <Plus />{" "}{t("Create project")}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="grid divide-border sm:grid-cols-2 sm:divide-x">
-              {[recent.slice(0, 2), recent.slice(2, 4)].map((col, ci) => (
-                <div key={ci} className="divide-y divide-border">
-                  {col.map((p) => {
-                    const st = projStats.get(p.id);
-                    return (
-                      <Link key={p.id} href={`/projects?focus=${p.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-hover/60">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white" style={{ background: p.color }}>
-                          {p.key}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{p.name}</div>
-                          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                            <EnvBadge env={ENV_LABEL[p.defaultEnvironment]} />
-                            <span className="truncate">
-                              {p.testCaseCount.toLocaleString()}{" "}{t("tests ·")}{" "}{st?.runs ? t("{0} runs", { 0: String(st.runs) }) : t("Never run")}
-                            </span>
-                          </div>
-                        </div>
-                        <div className={cn("tabular text-right text-sm font-medium", st?.passRate != null ? (st.passRate >= 90 ? "text-pass" : st.passRate < 80 ? "text-fail" : "text-foreground") : "text-faint")}>
-                          {st?.passRate != null ? `${st.passRate}%` : "—"}
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-
-        <Panel title={t("Quick actions")} bodyClassName="grid grid-cols-2 gap-px bg-border">
+      {/* Quick actions */}
+      <div>
+        <Panel title={t("Quick actions")} bodyClassName="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
           {quick.map((q) => (
             <button key={q.label} onClick={q.onClick} className="group flex flex-col items-start gap-3 bg-surface p-4 text-left transition hover:bg-elevated/60">
               <span

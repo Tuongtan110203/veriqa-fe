@@ -49,6 +49,7 @@ import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const KIND_LABEL: Record<ScenarioKind, string> = {
   positive: "Positive",
@@ -92,10 +93,11 @@ export function GeneratorView() {
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
-  const canEdit = atLeast(workspace?.role, "member");
   const { projects, project, select } = useTestProject(params.get("project"));
   const ai = useAiStatus();
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
 
   const [requirements, setRequirements] = React.useState<ApiRequirement[] | null>(null);
   const [reqId, setReqId] = React.useState<string | null>(params.get("req"));
@@ -564,12 +566,12 @@ export function GeneratorView() {
                                     <div className="flex justify-end gap-0.5">
                                       {c.status === "new" && (
                                         <>
-                                          <Tooltip content="Accept into Test Cases"><Button size="icon-xs" variant="ghost" className="hover:text-pass" disabled={reviewing} onClick={() => review({ accept: [c.id] })}><Check /></Button></Tooltip>
-                                          <Tooltip content="Reject"><Button size="icon-xs" variant="ghost" className="hover:text-fail" disabled={reviewing} onClick={() => review({ reject: [c.id] })}><X /></Button></Tooltip>
+                                          <Tooltip content={t("Accept into Test Cases")}><Button size="icon-xs" variant="ghost" className="hover:text-pass" disabled={reviewing} onClick={() => review({ accept: [c.id] })}><Check /></Button></Tooltip>
+                                          <Tooltip content={t("Reject")}><Button size="icon-xs" variant="ghost" className="hover:text-fail" disabled={reviewing} onClick={() => review({ reject: [c.id] })}><X /></Button></Tooltip>
                                         </>
                                       )}
                                       {c.status === "rejected" && (
-                                        <Tooltip content="Undo reject"><Button size="icon-xs" variant="ghost" disabled={reviewing} onClick={() => review({ restore: [c.id] })}><Undo2 /></Button></Tooltip>
+                                        <Tooltip content={t("Undo reject")}><Button size="icon-xs" variant="ghost" disabled={reviewing} onClick={() => review({ restore: [c.id] })}><Undo2 /></Button></Tooltip>
                                       )}
                                     </div>
                                   )}

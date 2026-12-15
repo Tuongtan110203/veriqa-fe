@@ -165,7 +165,7 @@ export function McpServerSettings() {
                       checked={!disabledTools.includes(tool.name)}
                       disabled={!canManage || saving}
                       onCheckedChange={(v) => void save({ disabledTools: v ? disabledTools.filter((x) => x !== tool.name) : [...disabledTools, tool.name] })}
-                      aria-label={`${t("Enable")} ${tool.name}`}
+                      aria-label={t("Enable {0}", { 0: tool.name })}
                     />
                   )}
                 </li>
@@ -199,6 +199,7 @@ export function McpServerSettings() {
                   <Link href="/settings?tab=api" className="font-medium text-primary hover:underline">{t("Create key")}</Link>
                 </span>
               </p>
+              <p className="mt-1.5 text-xs text-muted-foreground">{t("Or leave the header out: clients that support OAuth open a sign-in page and you approve them there (admins only).")}</p>
             </Tabs>
             <div className="ai-dashed mx-4 mb-4 rounded-md p-3 text-xs">
               <div className="mb-1 flex items-center gap-1.5 font-medium text-ai"><Sparkles className="size-3.5" /> {t("Try asking your assistant")}</div>

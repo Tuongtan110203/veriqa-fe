@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import {
   AlertTriangle,
   Check,
@@ -50,7 +51,8 @@ import { cn } from "@/lib/utils";
 import { fmtSize, FormatIcon, UploadDialog } from "./upload-dialog";
 import { NotionImportDialog, NotionMark } from "./notion-import-dialog";
 import { NotionSyncDialog } from "./notion-sync-dialog";
-import { t } from "@/lib/i18n";
+import { t, t as tr } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
   pending: "Pending",
@@ -66,7 +68,6 @@ export function RequirementsView() {
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
-  const canEdit = atLeast(workspace?.role, "member");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const ai = useAiStatus();
 
@@ -79,6 +80,8 @@ export function RequirementsView() {
   const [notionOpen, setNotionOpen] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState<ApiRequirement | null>(null);
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
 
   React.useEffect(() => {
     if (params.get("upload") && canEdit) {
@@ -120,6 +123,11 @@ export function RequirementsView() {
     void loadList();
   }, [loadList]);
   React.useEffect(() => void loadDetail(), [loadDetail]);
+
+  useRealtime("requirements", () => {
+    void loadList();
+    void loadDetail();
+  });
 
   // Pick the first requirement when nothing (valid) is selected.
   React.useEffect(() => {
@@ -753,8 +761,8 @@ function RequirementDetail({
                     <span className="font-mono text-2xs text-faint">{t.code}</span>
                     <Link href={`/test-cases?project=${projectId}&open=${t.id}`} className="min-w-0 flex-1 truncate text-sm hover:underline">{t.title}</Link>
                     {canEdit && (
-                      <Tooltip content="Unlink from this requirement">
-                        <Button size="icon-xs" variant="ghost" className="reveal-on-hover" onClick={() => unlink(t.id)} aria-label={`Unlink ${t.code}`}><Unlink /></Button>
+                      <Tooltip content={tr("Unlink from this requirement")}>
+                        <Button size="icon-xs" variant="ghost" className="reveal-on-hover" onClick={() => unlink(t.id)} aria-label={tr("Unlink {0}", { 0: t.code })}><Unlink /></Button>
                       </Tooltip>
                     )}
                   </div>

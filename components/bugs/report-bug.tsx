@@ -8,11 +8,12 @@ import { atLeast, useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { CreateBugDialog, type BugSource } from "./create-bug-dialog";
 import { STATUS_LABEL } from "./labels";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 /** The bugs already raised for a failure, plus a button to raise one (member+). */
 export function ReportBug({ projectId, source, defaultTitle }: { projectId: string; source: BugSource; defaultTitle?: string }) {
-  const { workspace } = useSession();
-  const canReport = atLeast(workspace?.role, "member");
+  const role = useProjectRole(projectId);
+  const canReport = atLeast(role, "member");
   const [bugs, setBugs] = React.useState<BugItem[]>([]);
   const [open, setOpen] = React.useState(false);
   const { resultId, clusterId } = source;

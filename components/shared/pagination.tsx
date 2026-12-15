@@ -68,7 +68,7 @@ export function PaginationBar({
             <div className="flex items-center gap-2">
               <span className="text-faint">{t("Rows")}</span>
               <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-                <SelectTrigger className="h-7 w-[68px] rounded-md border-border bg-surface px-2 text-xs font-medium text-foreground shadow-2xs" aria-label="Rows per page">
+                <SelectTrigger className="h-7 w-[68px] rounded-md border-border bg-surface px-2 text-xs font-medium text-foreground shadow-2xs" aria-label={t("Rows per page")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -89,7 +89,7 @@ export function PaginationBar({
           {t("Page")} {page} / {pages}
         </span>
         <nav
-          aria-label="Pagination"
+          aria-label={t("Pagination")}
           className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-elevated/60 p-0.5"
         >
           {pages > 5 && (
@@ -98,7 +98,7 @@ export function PaginationBar({
               className={navBtn}
               disabled={page <= 1}
               onClick={() => onPageChange(1)}
-              aria-label="First page"
+              aria-label={t("First page")}
             >
               <ChevronsLeft className="size-3.5" />
             </button>
@@ -151,7 +151,7 @@ export function PaginationBar({
               className={navBtn}
               disabled={page >= pages}
               onClick={() => onPageChange(pages)}
-              aria-label="Last page"
+              aria-label={t("Last page")}
             >
               <ChevronsRight className="size-3.5" />
             </button>

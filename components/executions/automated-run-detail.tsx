@@ -55,6 +55,7 @@ import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
 import { RunDonutChart } from "./run-donut-chart";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 type Filter = "all" | "failed" | "flaky" | "passed" | "skipped";
 
@@ -84,7 +85,8 @@ export function AutomatedRunDetail({
 }) {
   const router = useRouter();
   const { workspace } = useSession();
-  const isAdmin = atLeast(workspace?.role, "admin");
+  const role = useProjectRole(projectId);
+  const isAdmin = atLeast(role, "admin");
   const [analyzingFailures, setAnalyzingFailures] = React.useState(false);
   const [filter, setFilter] = React.useState<Filter>("all");
   const [q, setQ] = React.useState("");
@@ -389,7 +391,7 @@ export function AutomatedRunDetail({
                   </button>
                 ))}
               </div>
-              <SearchInput value={q} onChange={setQ} placeholder="Search tests, files, browsers…" className="w-64" />
+              <SearchInput value={q} onChange={setQ} placeholder={t("Search tests, files, browsers…")} className="w-64" />
             </div>
 
             {results === null ? (
@@ -399,7 +401,7 @@ export function AutomatedRunDetail({
                 ))}
               </div>
             ) : results.length === 0 ? (
-              <EmptyState icon={<ListTree />} title="No matching tests" description="Try another filter or search query." />
+              <EmptyState icon={<ListTree />} title={t("No matching tests")} description="Try another filter or search query." />
             ) : (
               results.map((r) => {
                 const open = expanded === r.id;
@@ -607,12 +609,12 @@ export function AutomatedRunDetail({
 
         <TabsContent value="logs">
           <Panel
-            title="Test logs & errors (current page)"
+            title={t("Test logs & errors (current page)")}
             description={loadingLogs ? t("Loading test output…") : t("{0} test(s) with output", { 0: String(logEntries.length) })}
             bodyClassName="p-4"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <SearchInput value={logQ} onChange={setLogQ} placeholder="Filter logs…" className="w-64" />
+              <SearchInput value={logQ} onChange={setLogQ} placeholder={t("Filter logs…")} className="w-64" />
             </div>
             {logEntries.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">
@@ -639,7 +641,7 @@ export function AutomatedRunDetail({
 
         <TabsContent value="artifacts">
           <Panel
-            title="Uploaded artifacts (current page)"
+            title={t("Uploaded artifacts (current page)")}
             description={loadingLogs ? t("Loading artifacts…") : t("{0} attachment(s)", { 0: String(allAttachments.length) })}
             bodyClassName="p-4"
           >

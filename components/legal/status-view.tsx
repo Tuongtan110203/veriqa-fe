@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { PublicPage } from "@/components/legal/public-page";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiHealth, healthApi, type HealthStatus } from "@/lib/api/health.api";
-import { usePreferences } from "@/lib/i18n";
+import { usePreferences, t } from "@/lib/i18n";
 import { LEGAL } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 
@@ -383,7 +383,7 @@ export function StatusView() {
         </div>
 
         {loading && !health && !error ? (
-          <ul className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label="Loading component status">
+          <ul className="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-label={t("Loading component status")}>
             {[0, 1, 2, 3].map((i) => (
               <li key={i} className="rounded-xl border border-border bg-surface p-4">
                 <div className="flex items-start gap-3">

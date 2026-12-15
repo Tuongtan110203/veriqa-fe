@@ -1,6 +1,21 @@
 /* BE module: auth — `/auth/*` (sign-up, email verification, sign-in/out, password reset). */
-import { api } from "./client";
+import { API_URL, api } from "./client";
 import type { UserIdentity } from "./types";
+
+export type SsoProvider = "google" | "microsoft";
+export type SsoProviders = Record<SsoProvider, boolean>;
+
+export function ssoStartUrl(
+  provider: SsoProvider,
+  opts?: { next?: string; invite?: string; remember?: boolean },
+): string {
+  const q = new URLSearchParams();
+  if (opts?.next) q.set("next", opts.next);
+  if (opts?.invite) q.set("invite", opts.invite);
+  if (opts?.remember === false) q.set("remember", "false");
+  const qs = q.toString();
+  return `${API_URL}/auth/${provider}/start${qs ? `?${qs}` : ""}`;
+}
 
 export type RegisterResult =
   | { email: string; verificationRequired: true; resendAfter: number }
@@ -15,6 +30,7 @@ export const authApi = {
     api<RegisterResult>("/auth/register", { body }),
   verifyEmail: (email: string, code: string) => api<{ user: UserIdentity }>("/auth/verify-email", { body: { email, code } }),
   resendCode: (email: string) => api<{ sent: true; resendAfter: number }>("/auth/verify-email/resend", { body: { email } }),
+  providers: () => api<SsoProviders>("/auth/providers"),
   login: (email: string, password: string, remember: boolean) =>
     api<{ user: UserIdentity }>("/auth/login", { body: { email, password, remember } }),
   logout: () => api<void>("/auth/logout", { method: "POST" }),

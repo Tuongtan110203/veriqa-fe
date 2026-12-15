@@ -2,12 +2,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ExternalLink, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, ExternalLink, Pencil, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Avatar } from "@/components/shared/primitives";
+import { cn } from "@/lib/utils";
 import { bugsApi, type BugDetail, type BugResolution, type BugSeverity, type BugStatus, type UpdateBugBody } from "@/lib/api/bugs.api";
 import { errorMessage } from "@/lib/api/client";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
@@ -16,6 +17,7 @@ import { formatDateTime, t, timeAgo } from "@/lib/i18n";
 import { AddFilesButton, EvidenceGrid, uploadEvidence } from "./bug-evidence";
 import { PersonSelect } from "./create-bug-dialog";
 import { BUG_RESOLUTIONS, BUG_SEVERITIES, BUG_STATUSES, DONE_STATUSES, RESOLUTION_LABEL, SEVERITY_LABEL, STATUS_LABEL } from "./labels";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 /** Text fields saved on blur. */
 type TextKey = "title" | "stepsToReproduce" | "expectedResult" | "actualResult" | "description" | "environment" | "foundInVersion" | "fixedInVersion";
@@ -36,8 +38,9 @@ export function BugDrawer({
   onChanged: () => void;
 }) {
   const { workspace, user } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
   const meId = user?.id;
   const [bug, setBug] = React.useState<BugDetail | null>(null);
   const [text, setText] = React.useState<Record<TextKey, string> | null>(null);
@@ -216,19 +219,78 @@ export function BugDrawer({
             )}
 
             {/* reproduction */}
-            <div className="grid gap-1.5">
-              <Label htmlFor="bug-drawer-steps">{t("Steps to reproduce")}</Label>
-              <Textarea id="bug-drawer-steps" rows={6} maxLength={20000} placeholder={"1. …\n2. …"} {...textProps("stepsToReproduce")} />
-            </div>
+            <EditableSection
+              id="bug-drawer-steps"
+              title={t("Steps to reproduce")}
+              value={text.stepsToReproduce}
+              canEdit={canEdit}
+              rows={5}
+              maxLength={20000}
+              placeholder={"1. …\n2. …"}
+              onChange={(v) => setText((cur) => (cur ? { ...cur, stepsToReproduce: v } : cur))}
+              onSave={() => save("stepsToReproduce")}
+              renderView={(val) => {
+                const lines = val
+                  .split(/\r?\n/)
+                  .map((l) => l.trim())
+                  .filter(Boolean)
+                  .map((l) => l.replace(/^(?:\d+[.)]\s*|[-*]\s*)/, ""));
+                if (!lines.length) {
+                  return <p className="text-xs italic text-faint">{t("No steps recorded yet")}</p>;
+                }
+                return (
+                  <ol className="space-y-2">
+                    {lines.map((step, i) => (
+                      <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed">
+                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-elevated text-2xs font-semibold text-muted-foreground">
+                          {i + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                );
+              }}
+            />
+
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor="bug-drawer-expected">{t("Expected result")}</Label>
-                <Textarea id="bug-drawer-expected" rows={3} maxLength={5000} {...textProps("expectedResult")} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="bug-drawer-actual">{t("Actual result")}</Label>
-                <Textarea id="bug-drawer-actual" rows={3} maxLength={5000} className="border-fail/30" {...textProps("actualResult")} />
-              </div>
+              <EditableSection
+                id="bug-drawer-expected"
+                title={t("Expected result")}
+                icon={<CheckCircle2 className="size-3.5 text-pass" />}
+                value={text.expectedResult}
+                canEdit={canEdit}
+                rows={4}
+                maxLength={5000}
+                onChange={(v) => setText((cur) => (cur ? { ...cur, expectedResult: v } : cur))}
+                onSave={() => save("expectedResult")}
+                renderView={(val) =>
+                  val.trim() ? (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{val}</p>
+                  ) : (
+                    <p className="text-xs italic text-faint">{t("Not specified")}</p>
+                  )
+                }
+              />
+              <EditableSection
+                id="bug-drawer-actual"
+                title={t("Actual result")}
+                icon={<XCircle className="size-3.5 text-fail" />}
+                tone="fail"
+                value={text.actualResult}
+                canEdit={canEdit}
+                rows={4}
+                maxLength={5000}
+                onChange={(v) => setText((cur) => (cur ? { ...cur, actualResult: v } : cur))}
+                onSave={() => save("actualResult")}
+                renderView={(val) =>
+                  val.trim() ? (
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{val}</p>
+                  ) : (
+                    <p className="text-xs italic text-faint">{t("Not specified")}</p>
+                  )
+                }
+              />
             </div>
 
             {/* evidence */}
@@ -259,10 +321,27 @@ export function BugDrawer({
               )}
             </section>
 
-            <div className="grid gap-1.5">
-              <Label htmlFor="bug-drawer-description">{t("Error log & notes")}</Label>
-              <Textarea id="bug-drawer-description" rows={6} maxLength={20000} className="font-mono text-xs" {...textProps("description")} />
-            </div>
+            <EditableSection
+              id="bug-drawer-description"
+              title={t("Error log & notes")}
+              mono
+              copyable
+              value={text.description}
+              canEdit={canEdit}
+              rows={6}
+              maxLength={20000}
+              onChange={(v) => setText((cur) => (cur ? { ...cur, description: v } : cur))}
+              onSave={() => save("description")}
+              renderView={(val) =>
+                val.trim() ? (
+                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground wrap-anywhere">
+                    {val}
+                  </pre>
+                ) : (
+                  <p className="text-xs italic text-faint">{t("No error log or notes.")}</p>
+                )
+              }
+            />
 
             <section className="grid gap-3">
               <h3 className="text-sm font-semibold">{t("Comments")}</h3>
@@ -333,5 +412,116 @@ function Item({ label, htmlFor, children }: { label: string; htmlFor?: string; c
       <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">{label}</Label>
       {children}
     </div>
+  );
+}
+
+function EditableSection({
+  id,
+  title,
+  icon,
+  tone,
+  mono,
+  copyable,
+  value,
+  canEdit,
+  rows,
+  maxLength,
+  placeholder,
+  onChange,
+  onSave,
+  renderView,
+}: {
+  id: string;
+  title: string;
+  icon?: React.ReactNode;
+  tone?: "fail";
+  mono?: boolean;
+  copyable?: boolean;
+  value: string;
+  canEdit: boolean;
+  rows: number;
+  maxLength: number;
+  placeholder?: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  renderView: (value: string) => React.ReactNode;
+}) {
+  const [editing, setEditing] = React.useState(false);
+
+  return (
+    <section
+      className={cn(
+        "rounded-xl border p-3.5 transition-colors",
+        tone === "fail" ? "border-fail/25 bg-fail/5" : mono ? "border-border bg-elevated/40" : "border-border bg-surface",
+      )}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <Label htmlFor={id} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          {icon}
+          {title}
+        </Label>
+        <div className="flex items-center gap-1">
+          {copyable && value.trim() && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="h-6 px-2 text-2xs text-muted-foreground"
+              onClick={() => {
+                void navigator.clipboard.writeText(value);
+                toast.success(t("Copied"));
+              }}
+            >
+              <Copy className="size-3" /> {t("Copy")}
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              type="button"
+              size="xs"
+              variant="ghost"
+              className="h-6 px-2 text-2xs text-muted-foreground"
+              onClick={() => {
+                if (editing) {
+                  onSave();
+                  setEditing(false);
+                } else {
+                  setEditing(true);
+                }
+              }}
+            >
+              {editing ? <Check className="size-3" /> : <Pencil className="size-3" />}
+              {editing ? t("Done") : t("Edit")}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {editing ? (
+        <Textarea
+          id={id}
+          rows={rows}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          autoFocus
+          className={cn(mono && "font-mono text-xs")}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={() => {
+            onSave();
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <div
+          className={cn(canEdit && "cursor-text rounded-md transition-colors hover:bg-hover/40")}
+          onClick={() => {
+            if (canEdit) setEditing(true);
+          }}
+        >
+          {renderView(value)}
+        </div>
+      )}
+    </section>
   );
 }

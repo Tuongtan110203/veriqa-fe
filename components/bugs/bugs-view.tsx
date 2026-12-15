@@ -2,6 +2,7 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Bug, Plus } from "lucide-react";
+import { useRealtime } from "@/lib/realtime";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,14 +10,15 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { Avatar, EmptyState, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
 import { bugsApi, type BugItem, type BugPerson, type BugSeverity } from "@/lib/api/bugs.api";
 import { errorMessage } from "@/lib/api/client";
-import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
-import { atLeast, useSession } from "@/lib/session";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
+import { projectMembersApi } from "@/lib/api/projects.api";
+import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { BugDrawer } from "./bug-drawer";
 import { CreateBugDialog } from "./create-bug-dialog";
 import { BUG_SEVERITIES, BUG_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const PAGE_SIZE = 20;
 /** what a tester means by "still to do" */
@@ -38,10 +40,10 @@ export function BugsView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const openId = params.get("bug");
-  const { workspace } = useSession();
-  const canReport = atLeast(workspace?.role, "member");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canReport = atLeast(role, "member");
 
   const [search, setSearch] = React.useState("");
   const [status, setStatus] = React.useState(ACTIVE);
@@ -56,9 +58,11 @@ export function BugsView() {
   const [version, setVersion] = React.useState(0);
   const reload = () => setVersion((v) => v + 1);
 
+  useRealtime("bugs", reload);
+
   React.useEffect(() => {
-    if (workspace) membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
-  }, [workspace]);
+    if (projectId) projectMembersApi.assignable(projectId).then(setMembers).catch(() => setMembers([]));
+  }, [projectId]);
 
   React.useEffect(() => setPage(1), [projectId, search, status, severity, assignee]);
   React.useEffect(() => setRows(null), [projectId]);
@@ -92,11 +96,15 @@ export function BugsView() {
     };
   }, [projectId, search, status, severity, assignee, page, version]);
 
+  React.useEffect(() => {
+    if (openId && projectId) {
+      router.replace(`/bugs/${openId}?project=${projectId}`);
+    }
+  }, [openId, projectId, router]);
+
   const open = (bugId: string | null) => {
-    const next = new URLSearchParams();
-    if (projectId) next.set("project", projectId);
-    if (bugId) next.set("bug", bugId);
-    router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    if (!bugId) return;
+    router.push(projectId ? `/bugs/${bugId}?project=${projectId}` : `/bugs/${bugId}`);
   };
 
   const filtered = !!search.trim() || status !== "all" || severity !== "all" || assignee !== "all";
@@ -204,10 +212,7 @@ export function BugsView() {
       )}
 
       {projectId && (
-        <>
-          <CreateBugDialog open={creating} onOpenChange={setCreating} projectId={projectId} onCreated={reload} />
-          <BugDrawer projectId={projectId} bugId={openId} members={members} onClose={() => open(null)} onChanged={reload} />
-        </>
+        <CreateBugDialog open={creating} onOpenChange={setCreating} projectId={projectId} onCreated={reload} />
       )}
     </PageContainer>
   );

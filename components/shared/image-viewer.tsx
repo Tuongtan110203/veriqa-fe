@@ -38,12 +38,12 @@ export function ImageViewer({
           <DialogPrimitive.Description className="sr-only">Enlarged image. Press Escape to close.</DialogPrimitive.Description>
           <div className="absolute right-4 top-4 flex gap-2">
             {downloadName && (
-              <Button asChild size="icon" variant="secondary" aria-label="Download image">
+              <Button asChild size="icon" variant="secondary" aria-label={t("Download image")}>
                 <a href={src} download={downloadName}><Download /></a>
               </Button>
             )}
             <DialogPrimitive.Close asChild>
-              <Button size="icon" variant="secondary" aria-label="Close"><X /></Button>
+              <Button size="icon" variant="secondary" aria-label={t("Close")}><X /></Button>
             </DialogPrimitive.Close>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- data URLs, nothing to optimise */}
@@ -82,7 +82,7 @@ export function ZoomableAvatar({
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("View {0}'s photo", { 0: String(name) })}
-        title="View photo"
+        title={t("View photo")}
         className={cn("shrink-0 cursor-zoom-in rounded-full transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background", className)}
       >
         {children}

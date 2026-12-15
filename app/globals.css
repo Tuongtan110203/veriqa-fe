@@ -226,6 +226,15 @@
   /* Grid items may shrink below their content width (otherwise wide rows push cards off-screen on phones) */
   .grid > * { min-width: 0; }
 
+  /* Table density: "compact" tightens row padding and font size across all data tables */
+  html[data-density="compact"] table th,
+  html[data-density="compact"] table td {
+    padding-top: 0.375rem !important;
+    padding-bottom: 0.375rem !important;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
   button:not(:disabled), [role="button"]:not(:disabled), a[href] { cursor: pointer; }
   :disabled { cursor: not-allowed; }
 

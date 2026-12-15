@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { PublicPage } from "@/components/legal/public-page";
 import { healthApi } from "@/lib/api/health.api";
-import { usePreferences } from "@/lib/i18n";
+import { usePreferences, t } from "@/lib/i18n";
 import { LEGAL } from "@/lib/legal";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -253,7 +253,7 @@ export function ContactContent() {
                       <button
                         type="button"
                         onClick={() => void copyText(c.email, "email")}
-                        aria-label={`Copy ${c.email}`}
+                        aria-label={t("Copy {0}", { 0: c.email })}
                         className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-elevated px-2 text-2xs text-muted-foreground hover:text-foreground"
                       >
                         {copiedEmail === c.email ? (

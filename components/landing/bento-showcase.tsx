@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 import { getLandingCopy } from "./landing-copy";
+import { t } from "@/lib/i18n";
 
 export function BentoShowcase({ locale }: { locale: Locale }) {
   const copy = getLandingCopy(locale).bento;
@@ -157,7 +158,7 @@ export function BentoShowcase({ locale }: { locale: Locale }) {
                 <Bandage className="size-3" aria-hidden="true" />
                 {copy.cards.heal.tag}
               </Badge>
-              <div className="inline-flex rounded-lg bg-elevated p-0.5 text-2xs" role="group" aria-label="Locator diff toggle">
+              <div className="inline-flex rounded-lg bg-elevated p-0.5 text-2xs" role="group" aria-label={t("Locator diff toggle")}>
                 {(["broken", "healed"] as const).map((m) => (
                   <button
                     key={m}

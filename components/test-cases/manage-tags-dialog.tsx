@@ -10,7 +10,7 @@ import { Input, Label } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiTag, tagsApi } from "@/lib/api/test-management.api";
 import { cn } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { t, t as tr } from "@/lib/i18n";
 
 const TAG_COLORS = [
   "#6366f1",
@@ -193,7 +193,7 @@ export function ManageTagsDialog({
                       checked={t.enabled}
                       disabled={busyId === t.id}
                       onCheckedChange={(v) => void toggleEnabled(t, v)}
-                      aria-label={`Toggle tag ${t.name}`}
+                      aria-label={tr("Toggle tag {0}", { 0: t.name })}
                     />
                     <Button
                       type="button"
@@ -201,7 +201,7 @@ export function ManageTagsDialog({
                       variant="ghost"
                       disabled={busyId === t.id}
                       onClick={() => void remove(t)}
-                      aria-label={`Delete tag ${t.name}`}
+                      aria-label={tr("Delete tag {0}", { 0: t.name })}
                       className="text-muted-foreground hover:text-fail"
                     >
                       <Trash2 className="size-3.5" />

@@ -28,11 +28,26 @@ export function useTestProject(preferred?: string | null) {
     });
   }, [workspace, projects, preferred]);
 
+  React.useEffect(() => {
+    if (!workspace) return;
+    const onChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ workspaceId: string; projectId: string }>).detail;
+      if (detail?.workspaceId === workspace.id && detail.projectId) {
+        setChosen(detail.projectId);
+      }
+    };
+    window.addEventListener("veriqa:project-changed", onChanged);
+    return () => window.removeEventListener("veriqa:project-changed", onChanged);
+  }, [workspace]);
+
   const select = React.useCallback(
     (id: string) => {
       setChosen(id);
       try {
-        if (workspace) localStorage.setItem(PROJECT_KEY(workspace.id), id);
+        if (workspace) {
+          localStorage.setItem(PROJECT_KEY(workspace.id), id);
+          window.dispatchEvent(new CustomEvent("veriqa:project-changed", { detail: { workspaceId: workspace.id, projectId: id } }));
+        }
       } catch {
         /* storage blocked */
       }

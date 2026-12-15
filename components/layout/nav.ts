@@ -5,8 +5,10 @@ import {
   Microscope,
   Compass,
   Eye,
+  Flag,
   FolderKanban,
   GitMerge,
+  Layers,
   LayoutGrid,
   ListChecks,
   PlayCircle,
@@ -27,10 +29,9 @@ export type NavItem = {
 
 export const navGroups: { label: string; items: NavItem[] }[] = [
   {
-    label: "Workspace",
+    label: "Project",
     items: [
       { href: "/dashboard", label: "Overview", icon: LayoutGrid },
-      { href: "/projects", label: "Projects", icon: FolderKanban },
     ],
   },
   {
@@ -38,6 +39,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/requirements", label: "Requirements", icon: BookOpen },
       { href: "/test-cases", label: "Test Cases", icon: ListChecks },
+      { href: "/shared-steps", label: "Shared Steps", icon: Layers },
       { href: "/test-generator", label: "AI Test Generator", icon: Wand2, ai: true },
       { href: "/automation", label: "Automation Scripts", icon: Zap },
     ],
@@ -46,6 +48,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Run",
     items: [
       { href: "/executions", label: "Test Executions", icon: PlayCircle, counter: { of: "runningRuns", tone: "run" } },
+      { href: "/test-plans", label: "Test Plans", icon: Flag },
       { href: "/bugs", label: "Bugs", icon: Bug },
       { href: "/pull-requests", label: "PR Impact Analysis", icon: GitMerge },
       { href: "/analytics", label: "Reports & Analytics", icon: BarChart3 },

@@ -19,6 +19,7 @@ import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { OverlayCompare, SnapshotCanvas } from "./snapshot-canvas";
 import { SitePanel } from "./site-panel";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const PAGE_SIZE = 30;
 const STATUS: Record<SnapshotStatus, { label: string; cls: string }> = {
@@ -50,11 +51,11 @@ export function VisualRegressionView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { workspace } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
   const ai = useAiStatus();
 
   const [tab, setTab] = React.useState<"review" | "site">(params.get("tab") === "site" ? "site" : "review");

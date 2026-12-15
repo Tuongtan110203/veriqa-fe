@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/logo";
-import { usePreferences } from "@/lib/i18n";
+import { usePreferences, t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { getLandingCopy } from "./landing-copy";
@@ -106,11 +106,11 @@ export function LandingPage() {
       <header className="sticky top-0 z-30 border-b border-border/75 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-6">
-            <Link href="/" aria-label="Veriqa home" className="shrink-0">
+            <Link href="/" aria-label={t("Veriqa home")} className="shrink-0">
               <Logo />
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Landing navigation">
+            <nav className="hidden items-center gap-1 md:flex" aria-label={t("Landing navigation")}>
               {[
                 { id: "features", label: copy.nav.features },
                 { id: "workflow", label: copy.nav.workflow },
@@ -136,7 +136,7 @@ export function LandingPage() {
 
           <div className="flex items-center gap-2">
             {/* Language switcher */}
-            <div className="flex rounded-lg bg-elevated p-0.5 text-xs" role="group" aria-label="Language">
+            <div className="flex rounded-lg bg-elevated p-0.5 text-xs" role="group" aria-label={t("Language")}>
               {(["vi", "en"] as const).map((l) => (
                 <button
                   key={l}
@@ -209,7 +209,7 @@ export function LandingPage() {
         {/* Mobile navigation drawer */}
         {mobileMenuOpen && (
           <div id="landing-mobile-nav" className="border-t border-border bg-surface px-4 py-4 md:hidden">
-            <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
+            <nav className="flex flex-col gap-1" aria-label={t("Mobile navigation")}>
               {[
                 { id: "features", label: copy.nav.features },
                 { id: "workflow", label: copy.nav.workflow },

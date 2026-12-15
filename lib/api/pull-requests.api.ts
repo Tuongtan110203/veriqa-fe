@@ -125,5 +125,6 @@ export const pullRequestsApi = {
   acceptAllProposed: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/accept-all`, { method: "POST" }),
   rejectProposed: (projectId: string, id: string, proposedId: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/${proposedId}/reject`, { method: "POST" }),
   run: (projectId: string, id: string) => api<PrRun>(`${base(projectId)}/${id}/run`, { method: "POST" }),
+  status: (projectId: string, id: string) => api<{ state: "pending" | "success"; description: string }>(`${base(projectId)}/${id}/status`, { method: "POST" }),
   comment: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/comment`, { method: "POST" }),
 };

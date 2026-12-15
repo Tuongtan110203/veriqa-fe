@@ -48,11 +48,96 @@ export interface InvitationPreview {
   expiresAt: string;
 }
 
+export interface WorkspaceBillingPlan {
+  id: Plan;
+  name: string;
+  monthlyPriceVnd: number | null;
+  annualMonthlyPriceVnd: number | null;
+  minEditors?: number;
+  limits: {
+    editors: number | null;
+    projects: number | null;
+    testCases: number | null;
+    aiTurnsPerMonth: number | null;
+    aiTurnsPerEditor: boolean;
+    retentionDays: number | null;
+    storageBytes: number | null;
+  };
+  features: {
+    core: boolean;
+    aiAssistant: boolean;
+    integrations: boolean;
+    automation: boolean;
+    prImpact: boolean;
+    selfHealing: boolean;
+    visualRegression: boolean;
+    aiExplorer: boolean;
+    projectRoles: boolean;
+    sso: boolean;
+  };
+}
+
+export interface BillingOrder {
+  id: string;
+  orderCode: number;
+  plan: "team" | "business";
+  cycle: "monthly" | "annual";
+  editorsBilled: number;
+  amountVnd: number;
+  status: string;
+  provider: string;
+  checkoutUrl: string | null;
+  qrCode: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface WorkspaceBillingOverview {
+  plan: Plan;
+  planCycle: string | null;
+  planExpiresAt: string | null;
+  trialAvailable: boolean;
+  billingAvailable: boolean;
+  sandboxAvailable: boolean;
+  bank: {
+    bankCode: string;
+    bankAccount: string;
+    accountName: string;
+  } | null;
+  plans: WorkspaceBillingPlan[];
+  orders: BillingOrder[];
+  usage: {
+    editors: number;
+    viewers: number;
+    projects: number;
+    archivedProjects: number;
+    testCases: number;
+    ai: {
+      jobsThisMonth: number;
+      usedUsd: number;
+      turnsUsed: number;
+      turnsLimit: number | null;
+      budgetUsd: number | null;
+    };
+    storage: {
+      usedBytes: number;
+      fileCount: number;
+    };
+  };
+}
+
 /** `/workspaces` */
 export const workspacesApi = {
   list: () => api<WorkspaceSummary[]>("/workspaces"),
   create: (name: string, color?: string) => api<WorkspaceDetail>("/workspaces", { body: { name, color } }),
   get: (id: string) => api<WorkspaceDetail>(`/workspaces/${id}`),
+  billing: (id: string) => api<WorkspaceBillingOverview>(`/workspaces/${id}/billing`),
+  billingStartTrial: (id: string) =>
+    api<WorkspaceBillingOverview>(`/workspaces/${id}/billing/trial`, { method: "POST" }),
+  billingCheckout: (id: string, body: { plan: "team" | "business"; cycle: "monthly" | "annual" }) =>
+    api<BillingOrder>(`/workspaces/${id}/billing/checkout`, { body }),
+  billingSyncOrder: (id: string, orderCode: number, simulate = false) =>
+    api<BillingOrder>(`/workspaces/${id}/billing/orders/${orderCode}/sync`, { body: { simulate } }),
   update: (id: string, patch: { name?: string; color?: string }) =>
     api<WorkspaceDetail>(`/workspaces/${id}`, { method: "PATCH", body: patch }),
   remove: (id: string) => api<void>(`/workspaces/${id}`, { method: "DELETE" }),

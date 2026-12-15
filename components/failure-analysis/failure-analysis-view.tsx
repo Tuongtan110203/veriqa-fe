@@ -65,6 +65,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { Environment, FailureClass, TestResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const CLASS_LABELS: Record<FailureClassApi, FailureClass> = {
   product_bug: "Product Bug",
@@ -126,9 +127,10 @@ function SectionLabel({ kind, children }: { kind: "evidence" | "ai"; children: R
 export function FailureAnalysisView() {
   const searchParams = useSearchParams();
   const { workspace } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
   const { project, projects, select: setProjectId, loading: projLoading } = useTestProject(searchParams.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
 
   const [tab, setTab] = React.useState<"clusters" | "flaky">("clusters");
   const [list, setList] = React.useState<FailureClusterItem[]>([]);
@@ -898,7 +900,7 @@ function RelatedRuns({
               <span className="flex-1 truncate">{r.name}</span>
               <EnvBadge env={envLabel} />
               <span className="w-28 text-right text-xs text-faint">{timeAgo(r.createdAt)}</span>
-              <Tooltip content="Open execution">
+              <Tooltip content={t("Open execution")}>
                 <ExternalLink className="size-3.5 text-faint" />
               </Tooltip>
             </button>

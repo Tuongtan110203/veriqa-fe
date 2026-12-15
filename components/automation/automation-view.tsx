@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import { Copy, Download, FileCode2, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ import type { ScriptStatus } from "@/lib/types";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { GenerateScriptDialog } from "./generate-script-dialog";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false });
 const RUN_STATUS = { queued: "Queued", running: "Running", passed: "Passed", failed: "Failed", cancelled: "Cancelled" } as const;
@@ -49,9 +51,10 @@ export function AutomationView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { workspace } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
   const ai = useAiStatus();
 
   const [list, setList] = React.useState<ScriptItem[] | null>(null);
@@ -62,9 +65,21 @@ export function AutomationView() {
   /** the support file being shown; null = the spec */
   const [tab, setTab] = React.useState<string | null>(null);
   const [jobId, setJobId] = React.useState<string | null>(null);
+  const generateFor = params.get("generateFor");
+  const [preselected, setPreselected] = React.useState<string[]>([]);
   const [generating, setGenerating] = React.useState(false);
+
+  React.useEffect(() => {
+    if (generateFor && canEdit && projectId) {
+      setPreselected([generateFor]);
+      setGenerating(true);
+      router.replace(`${pathname}?project=${projectId}`, { scroll: false });
+    }
+  }, [generateFor, canEdit, projectId, pathname, router]);
   const [busy, setBusy] = React.useState("");
   const [version, setVersion] = React.useState(0);
+
+  useRealtime("automation", () => setVersion((v) => v + 1));
 
   React.useEffect(() => {
     setList(null);
@@ -424,7 +439,7 @@ export function AutomationView() {
         </div>
       )}
 
-      {projectId && <GenerateScriptDialog open={generating} onOpenChange={setGenerating} projectId={projectId} onStarted={setJobId} />}
+      {projectId && <GenerateScriptDialog open={generating} onOpenChange={(v) => { setGenerating(v); if (!v) setPreselected([]); }} projectId={projectId} initialCaseIds={preselected} onStarted={setJobId} />}
     </div>
   );
 }

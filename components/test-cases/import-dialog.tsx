@@ -204,7 +204,7 @@ export function ImportTestsDialog({
         <DialogHeader>
           <DialogTitle>{t("Import test cases")}</DialogTitle>
           <DialogDescription>
-            {t("Into")}{" "}<span className="text-foreground">{project.name}</span>{t(". Upload a CSV or Excel export; importing from other tools over MCP arrives in phase 5.")}
+            {t("Into")}{" "}<span className="text-foreground">{project.name}</span>{t(". Upload a CSV or Excel export from any test management tool, or use our template.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -238,7 +238,7 @@ export function ImportTestsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
                       <span className="block text-xs text-muted-foreground">{t(s.desc)}</span>
-                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Phase 5 · via MCP")}</span>}
+                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Export CSV/XLSX")}</span>}
                     </span>
                   </button>
                 ))}
@@ -254,9 +254,12 @@ export function ImportTestsDialog({
                     <Button size="sm" variant="secondary" onClick={downloadTemplate}><Download />{" "}{t("Download template")}</Button>
                   </>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {t("Reading tests straight from")}{" "}{current.name}{" "}{t("over MCP arrives in phase 5. For now, export from")}{" "}{current.name}{" "}{t("to CSV/Excel and use the file import.")}
-                  </p>
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    <p>
+                      {t("Export your cases from")}{" "}{current.name}{" "}{t("to CSV or Excel and import them here, or connect an AI assistant via the Veriqa MCP Server to create cases directly.")}
+                    </p>
+                    <Button size="sm" variant="secondary" onClick={() => setSourceId("csv")}>{t("Use CSV / Excel import")}</Button>
+                  </div>
                 )}
               </div>
             </div>

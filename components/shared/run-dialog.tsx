@@ -10,11 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/controls";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { runsApi } from "@/lib/api/executions.api";
-import type { ApiEnvironment } from "@/lib/api/projects.api";
+import type { ApiEnvironment, ApiProjectEnvironment } from "@/lib/api/projects.api";
 import { type ApiSuite, type ApiTestCase, suitesApi, testCasesApi } from "@/lib/api/test-management.api";
-import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
+import type { WorkspaceMember } from "@/lib/api/workspaces.api";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
-import { useSession } from "@/lib/session";
+import { projectMembersApi, projectQaApi } from "@/lib/api/projects.api";
 import { buildSuiteTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -43,7 +43,6 @@ export function RunSuiteDialog({
   defaultName?: string;
 }) {
   const router = useRouter();
-  const { workspace } = useSession();
   const { projects, loading, error } = useWorkspaceProjects(open);
   const [project, setProject] = React.useState(defaultProject ?? "");
   const [env, setEnv] = React.useState<ApiEnvironment>("staging");
@@ -58,6 +57,8 @@ export function RunSuiteDialog({
   const [casesBySuite, setCasesBySuite] = React.useState<Record<string, ApiTestCase[]>>({});
   const [loadingSuite, setLoadingSuite] = React.useState<Record<string, boolean>>({});
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
+  const [envPresets, setEnvPresets] = React.useState<ApiProjectEnvironment[]>([]);
+  const [selectedPreset, setSelectedPreset] = React.useState<string>("custom");
   const [assignee, setAssignee] = React.useState("none");
   const [submitting, setSubmitting] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
@@ -88,6 +89,8 @@ export function RunSuiteDialog({
     setExpanded({});
     setCasesBySuite({});
     setLoadingSuite({});
+    setSelectedPreset("custom");
+    projectQaApi.listEnvironments(project).then((list) => alive && setEnvPresets(list)).catch(() => alive && setEnvPresets([]));
     suitesApi
       .list(project)
       .then((s) => alive && setSuites(s))
@@ -114,9 +117,9 @@ export function RunSuiteDialog({
   }, [open, project, scope]);
 
   React.useEffect(() => {
-    if (!open || !workspace) return;
-    membersApi.list(workspace.id).then(setMembers).catch(() => setMembers([]));
-  }, [open, workspace]);
+    if (!open || !project) return;
+    projectMembersApi.assignable(project).then(setMembers).catch(() => setMembers([]));
+  }, [open, project]);
 
   const pickProject = (id: string) => {
     setProject(id);
@@ -297,6 +300,33 @@ export function RunSuiteDialog({
             <Input id="run-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Test run {date}", { date: today() })} maxLength={200} />
             {fieldErrors.name && <p className="text-xs text-fail">{fieldErrors.name}</p>}
           </div>
+
+          {envPresets.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label>{t("Environment preset")}</Label>
+              <Select
+                value={selectedPreset}
+                onValueChange={(id) => {
+                  setSelectedPreset(id);
+                  const preset = envPresets.find((p) => p.id === id);
+                  if (preset) {
+                    setEnv(preset.environment);
+                    if (!name.trim()) setName(`${preset.name} · ${today()}`);
+                  }
+                }}
+              >
+                <SelectTrigger><SelectValue placeholder={t("Custom environment")} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="custom">{t("Custom environment")}</SelectItem>
+                  {envPresets.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} ({p.browser} · {p.os})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">

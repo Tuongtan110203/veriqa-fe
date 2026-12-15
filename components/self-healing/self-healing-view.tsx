@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import { BadgeCheck, Bandage, Check, CheckCircle2, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const STATUS: Record<HealStatus, { label: string; cls: string }> = {
   pending_review: { label: "Pending review", cls: "border-flaky/40 text-flaky" },
@@ -28,6 +30,40 @@ const FILTERS: (HealStatus | "all")[] = ["pending_review", "auto_applied", "appr
 const StatusLabel = ({ s }: { s: HealStatus }) => (
   <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", STATUS[s].cls)}>{t(STATUS[s].label)}</span>
 );
+
+const ALL_BROWSERS = "default";
+
+/** The page as Playwright saw it, with the chosen candidate's element marked. */
+function PageSnapshot({ text, lines }: { text: string; lines: number[] }) {
+  const box = React.useRef<HTMLPreElement>(null);
+  const first = lines[0];
+  // long pages: bring the marked line into the box without moving the whole screen
+  React.useEffect(() => {
+    const pre = box.current;
+    const line = pre?.querySelector<HTMLElement>("[data-hit]");
+    if (pre && line) pre.scrollTop = line.offsetTop - pre.offsetTop - pre.clientHeight / 3;
+  }, [text, first]);
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-surface">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+        <h3 className="text-sm font-semibold">{t("Page snapshot")}</h3>
+        <span className="text-xs text-muted-foreground" role="status">
+          {lines.length ? t("{0} matching lines marked", { 0: lines.length }) : t("The chosen locator is not visible in this snapshot")}
+        </span>
+      </header>
+      <pre ref={box} tabIndex={0} className="relative max-h-72 overflow-auto bg-code py-2 font-mono text-xs leading-5">
+        {text.split("\n").map((line, i) => {
+          const hit = lines.includes(i + 1);
+          return (
+            <div key={i} data-hit={hit || undefined} className={cn("px-4", hit && "border-l-2 border-ai bg-ai-soft font-semibold text-ai")}>
+              {line || " "}
+            </div>
+          );
+        })}
+      </pre>
+    </section>
+  );
+}
 
 function Confidence({ v }: { v: number }) {
   const pct = Math.round(v * 100);
@@ -51,11 +87,11 @@ export function SelfHealingView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { workspace } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
 
   const [list, setList] = React.useState<HealList | null>(null);
   const [policy, setPolicy] = React.useState<HealPolicy | null>(null);
@@ -79,6 +115,10 @@ export function SelfHealingView() {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  useRealtime("healing", () => {
+    void load();
+  });
 
   React.useEffect(() => {
     setHeal(null);
@@ -145,10 +185,11 @@ export function SelfHealingView() {
     }
   };
 
+  const [browser, setBrowser] = React.useState("");
   const verify = async () => {
     setBusy("verify");
     try {
-      const r = await healingApi.verify(projectId!, heal!.id);
+      const r = await healingApi.verify(projectId!, heal!.id, browser || undefined);
       toast.success(t("Started on GitHub CI"), { action: { label: t("Open"), onClick: () => router.push(`/executions/${r.runId}?project=${projectId}`) } });
     } catch (e) {
       toast.error(errorMessage(e));
@@ -180,7 +221,7 @@ export function SelfHealingView() {
             </Select>
             {policy && (
               <Select value={policy.mode} onValueChange={(v) => void changePolicy(v as HealMode)} disabled={!isAdmin}>
-                <SelectTrigger className="w-[330px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>
+                <SelectTrigger className="w-full sm:w-[300px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {(Object.keys(POLICY_LABEL) as HealMode[]).map((m) => <SelectItem key={m} value={m}>{t(POLICY_LABEL[m])}</SelectItem>)}
                 </SelectContent>
@@ -206,12 +247,24 @@ export function SelfHealingView() {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {(["pending_review", "auto_applied", "approved", "rejected"] as const).map((s) => (
-              <div key={s} className="rounded-xl border border-border bg-surface p-4">
-                <div className="text-xs text-muted-foreground">{t(STATUS[s].label)}</div>
-                <div className={cn("tabular mt-2 text-2xl font-semibold tracking-tight", s === "pending_review" && !!counts?.[s] && "text-flaky")}>{counts?.[s] ?? "–"}</div>
-              </div>
-            ))}
+            {(["pending_review", "auto_applied", "approved", "rejected"] as const).map((s) => {
+              const active = filter === s;
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setFilter(active ? "all" : s)}
+                  aria-pressed={active}
+                  className={cn(
+                    "rounded-xl border p-4 text-left transition",
+                    active ? "border-primary bg-primary-soft/30 shadow-sm" : "border-border bg-surface hover:border-border-strong hover:bg-hover/40",
+                  )}
+                >
+                  <div className="text-xs text-muted-foreground">{t(STATUS[s].label)}</div>
+                  <div className={cn("tabular mt-2 text-2xl font-semibold tracking-tight", s === "pending_review" && !!counts?.[s] && "text-flaky")}>{counts?.[s] ?? "–"}</div>
+                </button>
+              );
+            })}
           </div>
 
           <ResizableSplit storageKey="self-healing" breakpoint="lg" gap={12} panes={[{ defaultWidth: 340, minWidth: 240, maxWidth: 560 }, { minWidth: 360 }]}>
@@ -292,6 +345,15 @@ export function SelfHealingView() {
                               <GitPullRequest className="size-4" /> #{heal.pull.number} <ExternalLink className="size-3" />
                             </a>
                             {canEdit && (
+                              <Select value={browser || ALL_BROWSERS} onValueChange={(x) => setBrowser(x === ALL_BROWSERS ? "" : x)}>
+                                <SelectTrigger className="w-44" aria-label={t("Browser to verify on")} title={t("Choosing one needs a `project` input in your workflow")}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value={ALL_BROWSERS}>{t("Workflow default")}</SelectItem>
+                                  {["chromium", "firefox", "webkit"].map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            )}
+                            {canEdit && (
                               <Button variant="secondary" disabled={busy === "verify"} onClick={() => void verify()}>
                                 {busy === "verify" ? <Loader2 className="animate-spin" /> : <Play />} {t("Verify on CI")}
                               </Button>
@@ -346,6 +408,8 @@ export function SelfHealingView() {
                       )}
                     </section>
                   </div>
+
+                  {heal.snapshot && <PageSnapshot text={heal.snapshot} lines={chosenCandidate?.snapshotLines ?? []} />}
 
                   {chosenCandidate && (
                     <section className="overflow-hidden rounded-xl border border-border bg-surface">

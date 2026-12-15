@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { useRealtime } from "@/lib/realtime";
 import {
   Code2,
   FileSpreadsheet,
@@ -62,6 +63,7 @@ import { ImportTestsDialog } from "./import-dialog";
 import { MoveSuiteDialog } from "./move-suite-dialog";
 import { SuitesWorkspace } from "./suites-workspace";
 import { t } from "@/lib/i18n";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 type Filters = { priority: Priority[]; type: TestType[]; status: CaseStatus[]; result: TestResult[] };
 const EMPTY: Filters = { priority: [], type: [], status: [], result: [] };
@@ -116,10 +118,11 @@ export function TestCasesView() {
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
-  const canEdit = atLeast(workspace?.role, "member");
   /** From a link (⌘K, notifications): ?project=<id>&open=<caseId>. Kept after the URL is cleaned up. */
   const [linked, setLinked] = React.useState<{ project: string | null; open: string | null }>({ project: null, open: null });
   const { projects, project, select, loading: projectsLoading } = useTestProject(linked.project);
+  const role = useProjectRole(project?.id);
+  const canEdit = atLeast(role, "member");
 
   const [view, setView] = React.useState<"suites" | "table">("suites");
   const [suites, setSuites] = React.useState<ApiSuite[]>([]);
@@ -249,9 +252,11 @@ export function TestCasesView() {
                 <Import />{" "}{t("Import")}
               </Button>
             )}
-            <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
-              <Sparkles />{" "}{t("Generate")}
-            </Button>
+            {canEdit && (
+              <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
+                <Sparkles />{" "}{t("Generate")}
+              </Button>
+            )}
             {canEdit && (
               <Button onClick={() => openCreate()} disabled={!project}>
                 <Plus />{" "}{t("Create test case")}
@@ -411,6 +416,10 @@ function CasesTable({
   React.useEffect(() => {
     void load();
   }, [load, version]);
+
+  useRealtime(["test_cases", "requirements"], () => {
+    void load();
+  });
 
   const activeFilters = (Object.keys(f) as (keyof Filters)[]).flatMap((k) => (f[k] as string[]).map((v) => ({ k, v })));
   const toggleFilter = (k: keyof Filters, v: string) =>
@@ -623,7 +632,7 @@ function CasesTable({
                       <div className="flex items-center gap-1.5">
                         <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={t("Open {0}: {1}", { 0: String(r.code), 1: String(r.title) })}>{r.title}</button>
                         {r.automated && (
-                          <Tooltip content="Automated with Playwright">
+                          <Tooltip content={t("Automated with Playwright")}>
                             <Code2 className="size-3 shrink-0 text-faint" />
                           </Tooltip>
                         )}

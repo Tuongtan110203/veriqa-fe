@@ -28,6 +28,10 @@ import {
   GitMerge as Gitlab,
   Sparkles,
   BookOpenText,
+  GitBranch,
+  Globe,
+  Link2,
+  Tags,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -36,6 +40,8 @@ import { Checkbox, Progress, Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AssistantFeedback } from "@/components/settings/assistant-feedback";
+import { BillingPanel } from "@/components/settings/billing-panel";
 import { Avatar, PageHeader } from "@/components/shared/primitives";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { ZoomableAvatar } from "@/components/shared/image-viewer";
@@ -50,9 +56,15 @@ import { inboxApi, type NotificationEvent, type Preferences } from "@/lib/api/in
 import { type DeletionPlan } from "@/lib/api/profile.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed, useSession } from "@/lib/session";
+import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
 import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
+import { ProjectCiPanel } from "./project-ci-panel";
+import { CustomStatusesPanel } from "./custom-statuses-panel";
+import { ProjectEnvironmentsPanel } from "./project-environments-panel";
+import { IssueIntegrationsPanel } from "./issue-integrations-panel";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { logoSrc } from "@/lib/api/workspaces.api";
@@ -63,6 +75,10 @@ const SECTIONS = [
   { id: "general", label: "General", icon: SlidersHorizontal },
   { id: "workspace", label: "Workspace", icon: Building2 },
   { id: "profile", label: "Profile", icon: User },
+  { id: "ci", label: "Continuous integration", icon: GitBranch },
+  { id: "environments", label: "Environments", icon: Globe },
+  { id: "issues", label: "Jira & Linear", icon: Link2 },
+  { id: "statuses", label: "Custom statuses", icon: Tags },
   { id: "api", label: "API & integrations", icon: KeyRound },
   { id: "mcp", label: "MCP Server", icon: Plug },
   { id: "notifications", label: "Notifications", icon: Bell },
@@ -122,12 +138,12 @@ export function SettingsView() {
           { minWidth: 320 },
         ]}
       >
-        <nav className="flex gap-1 overflow-x-auto md:flex-col">
+        <nav className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:pb-0">
           {SECTIONS.map((s) => (
             <button
               key={s.id}
               onClick={() => setTab(s.id)}
-              className={cn("flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm transition", tab === s.id ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground")}
+              className={cn("flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm transition", tab === s.id ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground")}
             >
               <s.icon className="size-4" strokeWidth={1.75} />
               {t(s.label)}
@@ -136,8 +152,12 @@ export function SettingsView() {
         </nav>
         <div className="min-w-0 space-y-5 animate-in fade-in-0" key={tab}>
           {tab === "general" && <General />}
-          {tab === "workspace" && <Workspace />}
+          {tab === "workspace" && <><Workspace /><AssistantFeedback /></>}
           {tab === "profile" && <><Profile /><MyData /></>}
+          {tab === "ci" && <ProjectCiPanel />}
+          {tab === "environments" && <ProjectEnvironmentsPanel />}
+          {tab === "issues" && <IssueIntegrationsPanel />}
+          {tab === "statuses" && <CustomStatusesPanel />}
           {tab === "api" && <Api />}
           {tab === "mcp" && <McpServerSettings />}
           {tab === "notifications" && <Notifications />}
@@ -910,9 +930,45 @@ function Api() {
     }
   };
 
+  const { project: activeProject } = useTestProject();
+
   return (
     <>
-      <Section title="API keys" description="Use keys to upload Playwright test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).">
+      <Section title={t("Project ID")} description={t("Use your active Project ID when configuring Playwright CI reporter, webhooks, or API scripts.")}>
+        {activeProject ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs font-semibold text-muted-foreground">{activeProject.key}</span>
+              <span className="truncate font-medium">{activeProject.name}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <code
+                title={activeProject.id}
+                className="rounded-md bg-elevated/70 px-2.5 py-1 font-mono text-xs text-muted-foreground"
+              >
+                {activeProject.id.length > 20
+                  ? `${activeProject.id.slice(0, 8)}...${activeProject.id.slice(-12)}`
+                  : activeProject.id}
+              </code>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                onClick={() => {
+                  void navigator.clipboard.writeText(activeProject.id);
+                  toast.success(t("Copied project ID"));
+                }}
+              >
+                <Copy className="size-3.5" /> {t("Copy")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">{t("Select a project to view its Project ID.")}</p>
+        )}
+      </Section>
+
+      <Section title={t("API keys")} description="Use keys to upload Playwright test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).">
         {canManage && (
           <div className="mb-3 flex justify-end">
             <Button size="sm" onClick={() => setOpen(true)}><Plus /> Create key</Button>
@@ -946,7 +1002,7 @@ function Api() {
         </div>
       </Section>
 
-      <Section title="Integrations">
+      <Section title={t("Integrations")}>
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="flex items-center gap-3 rounded-md border border-border p-3">
             <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Github className="size-4" /></span>
@@ -1108,7 +1164,7 @@ function Api() {
             <div className="p-5">
               <div className="flex items-center gap-2 rounded-md border border-border bg-code p-2.5">
                 <code className="flex-1 truncate font-mono text-xs">{created}</code>
-                <Button size="icon-xs" variant="ghost" aria-label="Copy API key" onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
+                <Button size="icon-xs" variant="ghost" aria-label={t("Copy API key")} onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
               </div>
               <p className="mt-2 text-xs text-muted-foreground">Store this key in your CI secrets (e.g. VERIQA_API_TOKEN).</p>
             </div>
@@ -1116,7 +1172,7 @@ function Api() {
             <div className="grid gap-4 p-5">
               <div className="grid gap-1.5">
                 <Label>Name</Label>
-                <Input value={keyName} onChange={(e) => { setKeyName(e.target.value); setNameErr(""); }} placeholder="e.g. GitLab nightly pipeline" aria-invalid={!!nameErr} autoFocus />
+                <Input value={keyName} onChange={(e) => { setKeyName(e.target.value); setNameErr(""); }} placeholder={t("e.g. GitLab nightly pipeline")} aria-invalid={!!nameErr} autoFocus />
                 {nameErr && <p className="text-xs text-fail">{nameErr}</p>}
               </div>
               <div className="grid gap-1.5">
@@ -1153,7 +1209,7 @@ const NOTIFY: Record<NotificationEvent, { label: string; hint: string }> = {
   assigned: { label: "Something is assigned to you", hint: "Tests and bugs" },
   bug_activity: { label: "News about your bugs", hint: "Comments and bugs ready to verify" },
   ai_finished: { label: "The AI finished its work", hint: "Test generation, scripts, analysis and explorations" },
-  workspace: { label: "Workspace changes", hint: "New members, your role" },
+  workspace: { label: "Workspace changes", hint: "Projects, documents, members and your role" },
 };
 
 /** Saved as soon as a switch is pressed; per person and per workspace. */
@@ -1308,15 +1364,7 @@ function MyData() {
 }
 
 function Billing() {
-  const { workspace } = useSession();
-  return (
-    <Section title={t("Current plan")}>
-      <p className="text-sm">
-        {t("This workspace is on the {plan} plan.", { plan: workspace ? t(PLAN_LABEL[workspace.plan]!) : "—" })}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">{t("Online payment and invoices are not available yet. Nothing is charged.")}</p>
-    </Section>
-  );
+  return <BillingPanel />;
 }
 
 /** Upload (cropped to 256 px) / remove the workspace logo — admins only. */

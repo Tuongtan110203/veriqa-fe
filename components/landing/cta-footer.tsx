@@ -8,6 +8,7 @@ import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 import { getLandingCopy } from "./landing-copy";
+import { t } from "@/lib/i18n";
 
 export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: boolean }) {
   const copy = getLandingCopy(locale);
@@ -104,7 +105,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
             <Logo />
             <span>{copy.footer.rights}</span>
           </div>
-          <nav className="flex flex-wrap items-center gap-5" aria-label="Footer links">
+          <nav className="flex flex-wrap items-center gap-5" aria-label={t("Footer links")}>
             <Link href="/terms" className="hover:text-foreground">
               {copy.footer.terms}
             </Link>

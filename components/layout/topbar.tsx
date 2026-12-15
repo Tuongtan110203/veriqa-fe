@@ -51,7 +51,7 @@ function Breadcrumbs() {
   const base = allNav.find((n) => pathname.startsWith(n.href))?.href ?? (pathname.startsWith("/settings") ? "/settings" : "/dashboard");
   const { workspace } = useAuthed();
   return (
-    <nav className="flex min-w-0 items-center gap-1 text-sm" aria-label="Breadcrumb">
+    <nav className="flex min-w-0 items-center gap-1 text-sm" aria-label={t("Breadcrumb")}>
       <Link href="/dashboard" className="hidden text-muted-foreground transition hover:text-foreground sm:inline">
         {workspace?.name ?? "Veriqa"}
       </Link>
@@ -124,7 +124,7 @@ function Notifications() {
             <div className="px-6 py-12 text-center">
               <CheckCheck className="mx-auto mb-2 size-5 text-faint" />
               <div className="text-sm font-medium">{t("You're all caught up")}</div>
-              <div className="text-xs text-muted-foreground">{t("New alerts about runs and AI analyses appear here.")}</div>
+              <div className="text-xs text-muted-foreground">{t("Updates on projects, test runs, bugs and reviews appear here.")}</div>
             </div>
           ) : (
             list.map((n) => (
@@ -201,11 +201,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="hidden h-10 w-[300px] items-center gap-2.5 rounded-lg border border-transparent bg-elevated px-3.5 text-sm text-faint transition hover:border-border hover:text-muted-foreground md:flex"
+        className="hidden h-10 w-[320px] items-center gap-2.5 rounded-lg border border-transparent bg-elevated px-3.5 text-sm text-faint transition hover:border-border hover:text-muted-foreground md:flex lg:w-[380px]"
       >
-        <Search className="size-4" />
-        <span className="flex-1 text-left">{t("Search tests, runs, projects…")}</span>
-        <Kbd>⌘K</Kbd>
+        <Search className="size-4 shrink-0" />
+        <span className="flex-1 truncate whitespace-nowrap text-left">{t("Search tests, runs, projects…")}</span>
+        <Kbd className="shrink-0">⌘K</Kbd>
       </button>
       <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setCommandOpen(true)} aria-label={t("Search")}>
         <Search className="size-4" />

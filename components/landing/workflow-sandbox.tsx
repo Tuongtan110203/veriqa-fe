@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
 import { getLandingCopy } from "./landing-copy";
 import { TabPanelSkeleton } from "./skeletons";
+import { t } from "@/lib/i18n";
 
 const SAMPLE_ROWS = {
   cases: [
@@ -140,7 +141,7 @@ export function WorkflowSandbox({ locale }: { locale: Locale }) {
       {/* Interactive Live Workspace Preview with Skeleton transition */}
       <div className="mt-8 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Workspace modules preview">
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={t("Workspace modules preview")}>
             {copy.tabs.map((tab) => {
               const id = tab.id as keyof typeof SAMPLE_ROWS;
               const isActive = activeTab === id;

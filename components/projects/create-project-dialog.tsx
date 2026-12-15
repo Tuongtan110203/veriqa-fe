@@ -93,6 +93,7 @@ export function CreateProjectDialog({
 
   const validate = (): Errors => {
     const e: Errors = {};
+    if (!editing && !avatarFile) e.avatar = t("Please upload a project image.");
     if (name.trim().length < 2) e.name = "Project name must be at least 2 characters.";
     if (!KEY_RE.test(key)) e.key = "2–10 letters or digits, starting with a letter.";
     else if (key !== project?.key && existingKeys.includes(key)) e.key = `Key “${key}” is already used by another project.`;
@@ -208,7 +209,9 @@ export function CreateProjectDialog({
                 )}
               </div>
               <div className="min-w-0 flex-1 space-y-1">
-                <Label>{t("Project image")}</Label>
+                <Label>
+                  {t("Project image")} {!editing && <span className="text-fail">*</span>}
+                </Label>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={fileInputRef}

@@ -1,19 +1,25 @@
 "use client";
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/session";
 import { InboxProvider } from "@/lib/inbox";
+import { t } from "@/lib/i18n";
+import { RealtimeProvider } from "@/lib/realtime";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarContent } from "./sidebar";
 import { Topbar } from "./topbar";
 import { CommandPalette } from "./command-palette";
 import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
+import { ShortcutsDialog } from "./shortcuts-dialog";
+import { Logo } from "@/components/shared/logo";
+import Link from "next/link";
 
 // Full-bleed pages without the app chrome. Landing, auth pages + public pages (terms, privacy, status) need no session.
-const AUTH_ROUTES = ["/", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding", "/terms", "/privacy", "/status", "/contact"];
+const AUTH_ROUTES = ["/", "/docs", "/oauth/authorize", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding", "/terms", "/privacy", "/status", "/contact", "/share"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);
@@ -21,6 +27,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { status, workspaces } = useSession();
+
+  React.useEffect(() => {
+    try {
+      if (localStorage.getItem("veriqa:sidebar-collapsed") === "1") setCollapsed(true);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleCollapsed = React.useCallback(() => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem("veriqa:sidebar-collapsed", next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
   const isAuthRoute = AUTH_ROUTES.some((r) => (r === "/" ? pathname === "/" : pathname === r || pathname.startsWith(r + "/")));
   const needsWorkspace = status === "authenticated" && workspaces.length === 0;
 
@@ -37,13 +63,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, [contenteditable]")) return;
-      if (e.key === "[") setCollapsed((c) => !c);
+      if (e.key === "[") toggleCollapsed();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleCollapsed]);
 
   React.useEffect(() => setMobileOpen(false), [pathname]);
+
+  React.useEffect(() => {
+    const onLimit = (ev: Event) => {
+      const message = (ev as CustomEvent<string>).detail;
+      toast.warning(t("Plan limit reached"), {
+        description: message,
+        action: {
+          label: t("Upgrade plan"),
+          onClick: () => router.push("/settings?tab=billing"),
+        },
+      });
+    };
+    window.addEventListener("veriqa:plan-limit", onLimit);
+    return () => window.removeEventListener("veriqa:plan-limit", onLimit);
+  }, [router]);
 
   // Auth screens render full-bleed, without sidebar / top bar.
   if (isAuthRoute) return <>{children}</>;
@@ -56,8 +97,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const isHubRoute = pathname === "/projects";
+
+  if (isHubRoute) {
+    return (
+      <RealtimeProvider>
+      <InboxProvider>
+      <div className="flex h-dvh flex-col overflow-hidden bg-background">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+            <Link href="/projects" className="flex shrink-0 items-center">
+              <Logo />
+            </Link>
+            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
+              <Link
+                href="/projects"
+                className="shrink-0 whitespace-nowrap rounded-md bg-hover px-2.5 py-1.5 font-medium text-foreground sm:px-3"
+              >
+                {t("Projects")}
+              </Link>
+              <Link
+                href="/settings?tab=workspace"
+                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition hover:bg-hover/60 hover:text-foreground sm:px-3"
+              >
+                {t("Settings")}
+              </Link>
+              <Link
+                href="/docs"
+                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition hover:bg-hover/60 hover:text-foreground sm:px-3"
+              >
+                {t("Documentation")}
+              </Link>
+            </nav>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
+          {children}
+        </main>
+        <CommandPalette />
+        <AIAssistant />
+      </div>
+      </InboxProvider>
+      </RealtimeProvider>
+    );
+  }
+
   return (
+    <RealtimeProvider>
     <InboxProvider>
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-pop"
+    >
+      Skip to main content
+    </a>
     <div className="relative flex h-dvh overflow-clip">
       <aside
         className={cn(
@@ -65,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           collapsed ? "w-[68px]" : "w-[256px]"
         )}
       >
-        <SidebarContent collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+        <SidebarContent collapsed={collapsed} onToggle={toggleCollapsed} />
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -85,8 +178,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <AIAssistant />
       <DocsDialog />
+      <ShortcutsDialog />
     </div>
     </InboxProvider>
+    </RealtimeProvider>
   );
 }
 

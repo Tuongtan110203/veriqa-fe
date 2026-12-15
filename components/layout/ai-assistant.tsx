@@ -262,7 +262,7 @@ export function AIAssistant() {
               <ArrowUp className="size-4" />
             </Button>
           </div>
-          <p className="mt-1.5 text-center text-2xs text-faint">{t("AI responses may be inaccurate. Verify against evidence before acting.")}</p>
+          <p className="mt-1.5 text-center text-2xs text-faint">{t("AI responses may be inaccurate. Verify against evidence before acting.")} {t("Rated answers are visible to workspace admins.")}</p>
         </form>}
       </SheetContent>
     </Sheet>

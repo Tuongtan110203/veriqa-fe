@@ -119,7 +119,7 @@ export function MoveSuiteDialog({
               if (n.children.length > 0) toggle(n.id);
             }}
             className={cn("flex size-5 shrink-0 items-center justify-center rounded-sm text-faint hover:bg-hover", !n.children.length && "invisible")}
-            aria-label={isOpen ? "Collapse" : "Expand"}
+            aria-label={isOpen ? t("Collapse") : t("Expand")}
           >
             {isOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
           </button>

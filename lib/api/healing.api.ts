@@ -45,6 +45,8 @@ export interface HealCandidate {
   /** 0–1 */
   confidence: number;
   rationale: string;
+  /** 1-based lines of the snapshot that show the element. */
+  snapshotLines: number[];
 }
 
 export interface HealDetail {
@@ -64,6 +66,8 @@ export interface HealDetail {
   evidence: string[];
   error: string | null;
   hasSnapshot: boolean;
+  /** Playwright's ARIA text of the page when the test failed. */
+  snapshot: string | null;
   candidates: HealCandidate[];
   chosenCandidateId: string | null;
   pull: { number: number; url: string; state: string; branch: string } | null;
@@ -91,5 +95,5 @@ export const healingApi = {
   analyze: (projectId: string, id: string) => api<HealDetail>(`${base(projectId)}/${id}/analyze`, { method: "POST" }),
   approve: (projectId: string, id: string, candidateId?: string) => api<HealDetail>(`${base(projectId)}/${id}/approve`, { method: "POST", body: { candidateId } }),
   reject: (projectId: string, id: string) => api<HealDetail>(`${base(projectId)}/${id}/reject`, { method: "POST" }),
-  verify: (projectId: string, id: string) => api<{ triggered: boolean; runId: string; actionsUrl: string }>(`${base(projectId)}/${id}/verify`, { method: "POST" }),
+  verify: (projectId: string, id: string, browser?: string) => api<{ triggered: boolean; runId: string; actionsUrl: string }>(`${base(projectId)}/${id}/verify`, { method: "POST", body: { browser } }),
 };

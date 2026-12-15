@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /** Single shimmer bar reusing `.skeleton` defined in app/globals.css. */
 export function SkeletonBlock({ className }: { className?: string }) {
@@ -12,7 +13,7 @@ export function BentoShowcaseSkeleton() {
       className="mx-auto max-w-6xl px-4 py-20 sm:px-6"
       role="status"
       aria-busy="true"
-      aria-label="Loading platform capabilities"
+      aria-label={t("Loading platform capabilities")}
     >
       <div className="mx-auto max-w-2xl text-center">
         <SkeletonBlock className="mx-auto h-6 w-36 rounded-full" />
@@ -75,7 +76,7 @@ export function WorkflowSandboxSkeleton() {
       className="mx-auto max-w-6xl px-4 py-20 sm:px-6"
       role="status"
       aria-busy="true"
-      aria-label="Loading workflow and live preview"
+      aria-label={t("Loading workflow and live preview")}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-3">
@@ -110,7 +111,7 @@ export function WorkflowSandboxSkeleton() {
 /** Skeleton shown inside the sandbox tab panel during tab switching or replay. */
 export function TabPanelSkeleton() {
   return (
-    <div className="mt-5 space-y-3" role="status" aria-busy="true" aria-label="Loading preview tab">
+    <div className="mt-5 space-y-3" role="status" aria-busy="true" aria-label={t("Loading preview tab")}>
       <div className="grid gap-3 sm:grid-cols-3">
         <SkeletonBlock className="h-20 rounded-xl" />
         <SkeletonBlock className="h-20 rounded-xl" />
@@ -136,7 +137,7 @@ export function SocialProofFaqSkeleton() {
       className="mx-auto max-w-6xl px-4 py-20 sm:px-6"
       role="status"
       aria-busy="true"
-      aria-label="Loading FAQ"
+      aria-label={t("Loading FAQ")}
     >
       {/* FAQ skeleton with matching anchor id="faq" so header navigation always finds it */}
       <div id="faq" className="mx-auto mt-20 max-w-3xl scroll-mt-20">

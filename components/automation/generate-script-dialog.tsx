@@ -18,11 +18,13 @@ export function GenerateScriptDialog({
   open,
   onOpenChange,
   projectId,
+  initialCaseIds,
   onStarted,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
+  initialCaseIds?: string[];
   onStarted: (jobId: string) => void;
 }) {
   const [search, setSearch] = React.useState("");
@@ -54,10 +56,10 @@ export function GenerateScriptDialog({
   React.useEffect(() => {
     if (!open) return;
     setSearch("");
-    setPicked([]);
+    setPicked(initialCaseIds ?? []);
     setPath("");
     setError("");
-  }, [open, projectId]);
+  }, [open, projectId, initialCaseIds]);
 
   React.useEffect(() => {
     if (!open) return;

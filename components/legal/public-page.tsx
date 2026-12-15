@@ -7,7 +7,7 @@ import { ArrowUp, ArrowUpRight, Check, Copy, Moon, Printer, Sun } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/logo";
 import { LEGAL, PUBLIC_LINKS } from "@/lib/legal";
-import { usePreferences } from "@/lib/i18n";
+import { usePreferences, t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -80,12 +80,12 @@ export function PublicPage({
         {/* Top bar */}
         <header className="sticky top-0 z-30 border-b border-border/75 bg-background/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
-            <Link href="/" aria-label="Veriqa home" className="shrink-0">
+            <Link href="/" aria-label={t("Veriqa home")} className="shrink-0">
               <span className="sm:hidden"><Logo collapsed /></span>
               <span className="hidden sm:block"><Logo /></span>
             </Link>
             <span className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
-            <nav className="flex min-w-0 items-center gap-1 text-xs sm:text-sm" aria-label="Trust and status">
+            <nav className="flex min-w-0 items-center gap-1 text-xs sm:text-sm" aria-label={t("Trust and status")}>
               {PUBLIC_LINKS.map((l) => {
                 const on = pathname === l.href;
                 return (
@@ -107,7 +107,7 @@ export function PublicPage({
             </nav>
 
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <div className="hidden rounded-lg bg-elevated p-0.5 text-xs sm:flex" role="group" aria-label="Language">
+              <div className="hidden rounded-lg bg-elevated p-0.5 text-xs sm:flex" role="group" aria-label={t("Language")}>
                 {(["vi", "en"] as const).map((l) => (
                   <button
                     key={l}
@@ -225,7 +225,7 @@ export function PublicPage({
         <footer className="border-t border-border bg-surface/50">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-[1fr_auto] sm:px-6">
             <div>
-              <Link href="/" aria-label="Veriqa home" className="inline-block">
+              <Link href="/" aria-label={t("Veriqa home")} className="inline-block">
                 <Logo />
               </Link>
               <p className="mt-3 max-w-sm text-sm text-muted-foreground">
@@ -317,7 +317,7 @@ function Toc({ items, isVi }: { items: TocItem[]; isVi: boolean }) {
 
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
-      <nav aria-label="On this page" className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] lg:bg-surface/80">
+      <nav aria-label={t("On this page")} className="rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-card)] lg:bg-surface/80">
         <div className="mb-3 flex items-center justify-between text-xs font-semibold text-faint">
           <span>{isVi ? "Mục lục trang" : "On this page"}</span>
           <span className="tabular font-mono text-2xs text-primary">
@@ -379,7 +379,7 @@ export function Section({ id, n, title, children }: { id: string; n: number; tit
         <button
           type="button"
           onClick={() => void copyAnchor()}
-          aria-label={`Copy link to section ${title}`}
+          aria-label={t("Copy link to section {0}", { 0: title })}
           className="reveal-on-hover inline-flex h-7 items-center gap-1 rounded-md border border-border bg-surface px-2 text-2xs text-muted-foreground hover:bg-hover hover:text-foreground"
         >
           {copied ? <Check className="size-3 text-pass" aria-hidden="true" /> : <Copy className="size-3" aria-hidden="true" />}

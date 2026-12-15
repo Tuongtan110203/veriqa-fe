@@ -94,7 +94,13 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
   );
 }
 
-export function DistributionChart({ distribution }: { distribution?: AnalyticsOverview["distribution"] }) {
+export function DistributionChart({
+  distribution,
+  projectName,
+}: {
+  distribution?: AnalyticsOverview["distribution"];
+  projectName?: string;
+}) {
   const [active, setActive] = React.useState<number | null>(null);
   const dist = React.useMemo(
     () => [
@@ -109,7 +115,11 @@ export function DistributionChart({ distribution }: { distribution?: AnalyticsOv
   const shown = active === null ? { name: "Pass rate", value: dist[0].value } : dist[active];
 
   return (
-    <Panel title={t("Pass / fail distribution")} description={t("Last 30 days · all projects")} bodyClassName="p-4">
+    <Panel
+      title={t("Pass / fail distribution")}
+      description={projectName ? `${t("last 30 days")} · ${projectName}` : t("Last 30 days · all projects")}
+      bodyClassName="p-4"
+    >
       {total === 0 ? (
         <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
           {t("No test results recorded yet.")}

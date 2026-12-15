@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 export interface SplitPaneConfig {
   /** Initial width in px (for fixed-width side panes). Omit on the flexible `1fr` pane. */
@@ -152,7 +153,7 @@ export function ResizableSplit({
               <div
                 role="separator"
                 aria-orientation="vertical"
-                title="Drag to resize · Double-click to reset"
+                title={t("Drag to resize · Double-click to reset")}
                 onPointerDown={(e) => startDrag(i, e)}
                 onDoubleClick={resetAll}
                 style={{ width: Math.max(8, gap) }}

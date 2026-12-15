@@ -14,20 +14,44 @@ import { Divider, Field, PasswordInput, SsoButtons, TextInput, emailOk } from ".
 import { t } from "@/lib/i18n";
 
 /** Only same-app paths, never an absolute URL (open-redirect guard). */
-export const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith("//") ? v : "/dashboard");
+export const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith("//") ? v : "/projects");
+
+function ssoErrorMessage(code: string | null, rawProvider: string | null): string {
+  if (!code) return "";
+  const provider = rawProvider === "microsoft" ? "Microsoft" : rawProvider === "google" ? "Google" : "SSO";
+  switch (code) {
+    case "not_configured":
+      return t("{provider} sign-in is not configured on this server.", { provider });
+    case "access_denied":
+      return t("{provider} sign-in was cancelled.", { provider });
+    case "invalid_state":
+      return t("Your sign-in session expired. Please try again.");
+    case "missing_email":
+    case "email_unverified":
+      return t("Your {provider} account must have a verified email address to sign in.", { provider });
+    default:
+      return t("Could not sign in with {provider}. Please try again.", { provider });
+  }
+}
 
 export function LoginView() {
   const router = useRouter();
   const params = useSearchParams();
   const { refresh } = useSession();
   const next = safeNext(params.get("next"));
+  const ssoError = params.get("sso_error");
+  const ssoProvider = params.get("provider");
   const [email, setEmail] = React.useState(params.get("email") ?? "");
   const [password, setPassword] = React.useState("");
   const [remember, setRemember] = React.useState(true);
   const [errors, setErrors] = React.useState<{ email?: string; password?: string }>({});
-  const [formError, setFormError] = React.useState("");
+  const [formError, setFormError] = React.useState(() => ssoErrorMessage(ssoError, ssoProvider));
   const [loading, setLoading] = React.useState(false);
-  const [sso, setSso] = React.useState(false);
+
+  React.useEffect(() => {
+    const msg = ssoErrorMessage(ssoError, ssoProvider);
+    if (msg) setFormError(msg);
+  }, [ssoError, ssoProvider]);
 
   const validate = () => {
     const e: typeof errors = {};
@@ -53,7 +77,7 @@ export function LoginView() {
         // The BE has just emailed a fresh code.
         toast(e.message);
         const q = new URLSearchParams({ email: email.trim().toLowerCase(), sent: "1" });
-        if (next !== "/dashboard") q.set("next", next);
+        if (next !== "/projects") q.set("next", next);
         router.push(`/verify-email?${q}`);
         return;
       }
@@ -68,7 +92,7 @@ export function LoginView() {
   const inviteToken = next.startsWith("/invite?") ? new URLSearchParams(next.slice("/invite?".length)).get("token") : null;
   const registerHref = inviteToken
     ? `/register?invite=${encodeURIComponent(inviteToken)}`
-    : next !== "/dashboard"
+    : next !== "/projects"
       ? `/register?next=${encodeURIComponent(next)}`
       : "/register";
 
@@ -85,7 +109,11 @@ export function LoginView() {
         }
       />
 
-      <SsoButtons />
+      <SsoButtons
+        next={next !== "/projects" ? next : undefined}
+        invite={inviteToken ?? undefined}
+        remember={remember}
+      />
       <Divider>{t("or with email")}</Divider>
 
       {formError && (
@@ -126,17 +154,18 @@ export function LoginView() {
       </form>
 
       <div className="mt-4">
-        {sso ? (
-          <form
-            onSubmit={(e) => { e.preventDefault(); toast(t("Redirecting to your identity provider…"), { description: t("SAML/OIDC SSO is available on the Business plan.") }); }}
-            className="flex gap-2"
-          >
-            <TextInput id="sso-domain" placeholder="company.com" aria-label={t("Company domain")} autoFocus />
-            <Button type="submit" variant="secondary" className="h-11">{t("Continue")}</Button>
-          </form>
-        ) : (
-          <Button variant="ghost" className="h-10 w-full" onClick={() => setSso(true)}><KeyRound /> {t("Sign in with SSO")}</Button>
-        )}
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-10 w-full"
+          onClick={() =>
+            toast.info(t("Enterprise SSO is not available yet"), {
+              description: t("Please continue with Google or email. This option will be added in a future update."),
+            })
+          }
+        >
+          <KeyRound /> {t("Sign in with SSO")}
+        </Button>
       </div>
 
       <p className="mt-6 border-t border-border pt-5 text-center text-sm text-muted-foreground">

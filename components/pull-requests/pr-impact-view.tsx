@@ -3,7 +3,8 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Check, CheckCircle2, ExternalLink, FileCode2, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
+import { useRealtime } from "@/lib/realtime";
+import { AlertTriangle, Check, CheckCircle2, CircleCheck, ExternalLink, FileCode2, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,6 +18,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const RISK: Record<RiskLevel, { label: string; cls: string; bar: string }> = {
   low: { label: "Low risk", cls: "border-pass/30 text-pass", bar: "bg-pass" },
@@ -35,11 +37,11 @@ export function PrImpactView() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { workspace } = useSession();
-  const canEdit = atLeast(workspace?.role, "member");
-  const isAdmin = atLeast(workspace?.role, "admin");
   const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
+  const role = useProjectRole(projectId);
+  const canEdit = atLeast(role, "member");
+  const isAdmin = atLeast(role, "admin");
   const ai = useAiStatus();
 
   const [list, setList] = React.useState<PrList | null>(null);
@@ -64,6 +66,10 @@ export function PrImpactView() {
     void load();
   }, [load]);
 
+  useRealtime("pull_requests", () => {
+    void load();
+  });
+
   React.useEffect(() => {
     setPr(null);
     if (!projectId || !activeId) return;
@@ -86,6 +92,20 @@ export function PrImpactView() {
           : l,
       );
       return next;
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const marking = busy === "status";
+  const markOnGithub = async () => {
+    if (!projectId || !pr) return;
+    setBusy("status");
+    try {
+      const r = await pullRequestsApi.status(projectId, pr.id);
+      toast.success(t("Marked on GitHub"), { description: r.description });
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -223,6 +243,9 @@ export function PrImpactView() {
                           )}
                           <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void act("comment", () => pullRequestsApi.comment(projectId!, pr.id)).then((n) => n && toast.success(t("Comment written on the pull request")))}>
                             {busy === "comment" ? <Loader2 className="animate-spin" /> : <MessageSquare />} {a.commentPosted ? t("Update comment") : t("Comment on PR")}
+                          </Button>
+                          <Button size="sm" variant="secondary" disabled={!!busy} title={t("Puts a veriqa/impact check mark on the analyzed commit")} onClick={() => void markOnGithub()}>
+                            {marking ? <Loader2 className="animate-spin" /> : <CircleCheck />} {t("Mark on GitHub")}
                           </Button>
                         </>
                       )}

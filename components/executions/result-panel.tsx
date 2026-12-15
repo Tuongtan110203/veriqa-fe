@@ -24,6 +24,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Avatar } from "@/components/shared/primitives";
 import { PriorityIndicator, ResultIcon } from "@/components/shared/status";
 import { errorMessage, isApiError } from "@/lib/api/client";
+import { type CustomStatusesMap, projectSettingsApi } from "@/lib/api/projects.api";
 import {
   type ApiAttachment,
   type ApiManualResult,
@@ -160,8 +161,20 @@ export function ResultPanel({
   const [uploading, setUploading] = React.useState<string | null>(null);
   const [comment, setComment] = React.useState("");
   const [editing, setEditing] = React.useState<{ id: string; body: string } | null>(null);
+  const [customStatuses, setCustomStatuses] = React.useState<CustomStatusesMap | null>(null);
   const fileInput = React.useRef<HTMLInputElement>(null);
   const uploadStep = React.useRef<string | undefined>(undefined);
+
+  React.useEffect(() => {
+    let alive = true;
+    projectSettingsApi
+      .getCustomStatuses(projectId)
+      .then((res) => alive && setCustomStatuses(res))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
 
   React.useEffect(() => {
     let alive = true;
@@ -372,8 +385,40 @@ export function ResultPanel({
               ? editable
                 ? t("Untested — mark the steps below or the whole test (keys 1–5).")
                 : t("Untested.")
-              : <>{t("Marked")} <b className="font-medium text-muted-foreground">{MANUAL_LABEL[r.status as ApiManualResult] ?? r.status}</b>{executor && <> {t("by {name}", { name: executor.name })}</>} · {timeAgo(r.executedAt)}</>}
+              : (
+                <>
+                  {t("Marked")} <b className="font-medium text-muted-foreground">{MANUAL_LABEL[r.status as ApiManualResult] ?? r.status}</b>
+                  {r.customStatus && <span className="ml-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-600 dark:text-sky-400">{r.customStatus}</span>}
+                  {executor && <> {t("by {name}", { name: executor.name })}</>} · {timeAgo(r.executedAt)}
+                </>
+              )}
           </p>
+          {editable &&
+            customStatuses &&
+            (r.status === "passed" || r.status === "failed" || r.status === "skipped") &&
+            customStatuses[r.status].length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-xs font-medium text-muted-foreground">{t("Custom status")}:</span>
+                {customStatuses[r.status].map((tag) => {
+                  const active = r.customStatus === tag;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void patch({ customStatus: active ? null : tag })}
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        active
+                          ? "border-foreground bg-foreground text-background shadow-2xs"
+                          : "border-border-strong bg-surface text-foreground hover:bg-hover"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           {(r.status === "failed" || r.status === "blocked" || r.status === "retest") && (
             <ReportBug projectId={projectId} source={{ resultId }} defaultTitle={[r.caseCode, r.title].filter(Boolean).join(" ").slice(0, 300)} />
           )}
