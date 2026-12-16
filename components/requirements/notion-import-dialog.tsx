@@ -6,6 +6,7 @@ import {
   Database,
   ExternalLink,
   FileText,
+  Info,
   Link2,
   Loader2,
   Plug,
@@ -376,9 +377,14 @@ export function NotionImportDialog({
                 )}
               </div>
             </div>
-            <div className="border-b border-border bg-elevated/40 px-5 py-2 text-[11px] text-muted-foreground">
-              <strong className="font-medium text-foreground">{t("Missing a page?")}</strong>{" "}
-              {t("In Notion, open the page (or a parent page) → ··· → Connections → add Veriqa, then click Refresh. Child pages inside a shared parent page appear automatically.")}
+            <div className="flex items-start gap-2 border-b border-warn/25 bg-warn/10 px-5 py-2.5 text-xs leading-relaxed text-foreground">
+              <Info className="mt-0.5 size-3.5 shrink-0 text-warn" />
+              <div>
+                <strong className="font-semibold text-warn">{t("Missing a page?")}</strong>{" "}
+                <span className="text-foreground/90">
+                  {t("In Notion, open the page (or a parent page) → ··· → Connections → add Veriqa, then click Refresh. Child pages inside a shared parent page appear automatically.")}
+                </span>
+              </div>
             </div>
 
             <div className="grid md:grid-cols-[1fr_320px]">
