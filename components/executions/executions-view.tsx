@@ -69,7 +69,7 @@ import { RunGroupsTree } from "./run-groups-tree";
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
   { v: "manual", l: "Manual", I: Hand },
-  { v: "automated", l: "CI (Automated)", I: Zap },
+  { v: "automated", l: "Automated", I: Zap },
 ] as const;
 type KindTab = (typeof KIND_TABS)[number]["v"];
 
@@ -1367,7 +1367,7 @@ export function ExecutionsView() {
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="manual">{t("Manual")}</SelectItem>
-                          <SelectItem value="automated">{t("CI (Automated)")}</SelectItem>
+                          <SelectItem value="automated">{t("Automated")}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

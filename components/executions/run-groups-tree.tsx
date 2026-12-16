@@ -163,7 +163,7 @@ export function RunGroupsTree({
             </Link>
             <span className="inline-flex items-center gap-1 text-2xs text-faint">
               {r.kind === "manual" ? <Hand className="size-3" /> : <GitBranch className="size-3" />}
-              {r.kind === "manual" ? t("Manual") : "CI"}
+              {r.kind === "manual" ? t("Manual") : t("Automated")}
             </span>
             <EnvBadge env={ENV_LABEL[r.environment]} />
           </div>
@@ -266,7 +266,7 @@ export function RunGroupsTree({
             <span className="truncate text-sm font-semibold text-foreground">{node.name}</span>
             {showKindBadge && depth === 0 && (
               <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                {node.kind === "automated" ? "CI" : t("Manual")}
+                {node.kind === "automated" ? t("Automated") : t("Manual")}
               </span>
             )}
             <span className="shrink-0 text-xs text-faint">
