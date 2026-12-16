@@ -832,6 +832,7 @@ export function ExecutionsView() {
   const [defaultRunGroupId, setDefaultRunGroupId] = React.useState<string | null>(null);
   const [groupDialog, setGroupDialog] = React.useState<{ mode: "create" | "rename"; parentId?: string | null; group?: ApiRunGroup } | null>(null);
   const [groupName, setGroupName] = React.useState("");
+  const [groupKind, setGroupKind] = React.useState<ApiRunKind>("manual");
   const [savingGroup, setSavingGroup] = React.useState(false);
   const [ciOpen, setCiOpen] = React.useState(false);
   const [ciConn, setCiConn] = React.useState<ApiCiConnection | null>(null);
@@ -865,7 +866,7 @@ export function ExecutionsView() {
           page,
           pageSize,
         }),
-        runGroupsApi.list(project.id).catch(() => []),
+        runGroupsApi.list(project.id, kind === "all" ? undefined : (kind as ApiRunKind)).catch(() => []),
       ]);
       setRuns(res.data);
       setRunGroups(groups);
@@ -878,6 +879,7 @@ export function ExecutionsView() {
 
   const openCreateGroup = (parentId: string | null = null) => {
     setGroupName("");
+    setGroupKind(kind === "automated" ? "automated" : "manual");
     setGroupDialog({ mode: "create", parentId });
   };
 
@@ -892,7 +894,11 @@ export function ExecutionsView() {
     setSavingGroup(true);
     try {
       if (groupDialog.mode === "create") {
-        await runGroupsApi.create(project.id, { name: groupName.trim(), parentId: groupDialog.parentId ?? null });
+        await runGroupsApi.create(project.id, {
+          name: groupName.trim(),
+          kind: groupDialog.parentId ? undefined : groupKind,
+          parentId: groupDialog.parentId ?? null,
+        });
         toast.success(t("Group created"));
       } else if (groupDialog.group) {
         await runGroupsApi.update(project.id, groupDialog.group.id, { name: groupName.trim() });
@@ -1042,15 +1048,13 @@ export function ExecutionsView() {
                 {t("Run on GitHub CI")}
               </Button>
             )}
+            <Button variant="secondary" onClick={() => openCreateGroup(null)} disabled={!canRun || !project}>
+              <FolderPlus /> {t("New group")}
+            </Button>
             {kind !== "automated" && (
-              <>
-                <Button variant="secondary" onClick={() => openCreateGroup(null)} disabled={!canRun || !project}>
-                  <FolderPlus /> {t("New group")}
-                </Button>
-                <Button onClick={() => { setDefaultRunGroupId(null); setRunOpen(true); }} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
-                  <Play /> {t("New test run")}
-                </Button>
-              </>
+              <Button onClick={() => { setDefaultRunGroupId(null); setRunOpen(true); }} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
+                <Play /> {t("New test run")}
+              </Button>
             )}
           </>
         }
@@ -1170,6 +1174,7 @@ export function ExecutionsView() {
               groups={runGroups}
               runs={runs}
               canRun={canRun}
+              showKindBadge={kind === "all"}
               runHref={runHref}
               onNewRunInGroup={(groupId) => {
                 setDefaultRunGroupId(groupId);
@@ -1343,16 +1348,30 @@ export function ExecutionsView() {
                     {t("Organize manual and automated runs into release or feature folders.")}
                   </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-1.5 p-5">
-                  <Label htmlFor="run-group-name">{t("Group name")}</Label>
-                  <Input
-                    id="run-group-name"
-                    autoFocus
-                    value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
-                    placeholder={t("e.g. Manual, Release: BC, Smoke")}
-                    maxLength={120}
-                  />
+                <div className="grid gap-3 p-5">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="run-group-name">{t("Group name")}</Label>
+                    <Input
+                      id="run-group-name"
+                      autoFocus
+                      value={groupName}
+                      onChange={(e) => setGroupName(e.target.value)}
+                      placeholder={t("e.g. Manual, Release: BC, Smoke")}
+                      maxLength={120}
+                    />
+                  </div>
+                  {groupDialog?.mode === "create" && !groupDialog.parentId && kind === "all" && (
+                    <div className="grid gap-1.5">
+                      <Label>{t("Type")}</Label>
+                      <Select value={groupKind} onValueChange={(v) => setGroupKind(v as ApiRunKind)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="manual">{t("Manual")}</SelectItem>
+                          <SelectItem value="automated">{t("CI (Automated)")}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                 </div>
                 <DialogFooter>
                   <Button type="button" variant="ghost" onClick={() => setGroupDialog(null)}>

@@ -97,7 +97,7 @@ export function RunSuiteDialog({
     setLoadingSuite({});
     setSelectedPreset("custom");
     projectQaApi.listEnvironments(project).then((list) => alive && setEnvPresets(list)).catch(() => alive && setEnvPresets([]));
-    runGroupsApi.list(project).then((list) => alive && setRunGroups(list)).catch(() => alive && setRunGroups([]));
+    runGroupsApi.list(project, "manual").then((list) => alive && setRunGroups(list)).catch(() => alive && setRunGroups([]));
     suitesApi
       .list(project)
       .then((s) => alive && setSuites(s))

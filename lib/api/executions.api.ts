@@ -85,6 +85,7 @@ export interface ApiRunGroup {
   id: string;
   projectId: string;
   parentId: string | null;
+  kind: ApiRunKind;
   name: string;
   position: number;
   runCount: number;
@@ -94,8 +95,9 @@ export interface ApiRunGroup {
 }
 
 export const runGroupsApi = {
-  list: (projectId: string) => api<ApiRunGroup[]>(`/projects/${projectId}/run-groups`),
-  create: (projectId: string, body: { name: string; parentId?: string | null; position?: number }) =>
+  list: (projectId: string, kind?: ApiRunKind) =>
+    api<ApiRunGroup[]>(`/projects/${projectId}/run-groups`, { query: kind ? { kind } : undefined }),
+  create: (projectId: string, body: { name: string; kind?: ApiRunKind; parentId?: string | null; position?: number }) =>
     api<ApiRunGroup>(`/projects/${projectId}/run-groups`, { body }),
   update: (projectId: string, groupId: string, patch: { name?: string; parentId?: string | null; position?: number }) =>
     api<ApiRunGroup>(`/projects/${projectId}/run-groups/${groupId}`, { method: "PATCH", body: patch }),

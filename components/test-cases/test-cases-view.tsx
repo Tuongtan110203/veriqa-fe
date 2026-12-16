@@ -123,6 +123,35 @@ export function TestCasesView() {
   const [createSuite, setCreateSuite] = React.useState<string | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
   const [tagsOpen, setTagsOpen] = React.useState(false);
+  const [exportingHeader, setExportingHeader] = React.useState(false);
+
+  const exportFromHeader = async (format: "csv" | "xlsx" | "md") => {
+    if (!project) return;
+    setExportingHeader(true);
+    try {
+      const out: CaseRow[] = [];
+      for (let p = 1; p <= 25; p++) {
+        const res = await testCasesApi.list(project.id, { page: p, pageSize: 200 });
+        out.push(...res.data.map(toRow));
+        if (p * 200 >= res.meta.total) break;
+      }
+      if (format === "csv") downloadCsv(project, out);
+      else if (format === "md") downloadMarkdown(project, out);
+      else await downloadExcel(project, out);
+      toast.success(t("Exported {0} test cases", { 0: String(out.length) }), {
+        description:
+          format === "csv"
+            ? t("CSV opens directly in Excel / Google Sheets.")
+            : format === "xlsx"
+              ? t("Excel (.xlsx) workbook downloaded.")
+              : t("Markdown (.md) file downloaded."),
+      });
+    } catch (e) {
+      toast.error(t("Export failed"), { description: errorMessage(e) });
+    } finally {
+      setExportingHeader(false);
+    }
+  };
   const [presetResult, setPresetResult] = React.useState<TestResult | null>(null);
 
   React.useEffect(() => {
@@ -238,6 +267,25 @@ export function TestCasesView() {
                 <Import />{" "}{t("Import")}
               </Button>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
+                  {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
+                  {" "}{t("Export")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void exportFromHeader("xlsx")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportFromHeader("csv")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportFromHeader("md")}>
+                  <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {canEdit && (
               <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
                 <Sparkles />{" "}{t("Generate")}

@@ -97,6 +97,7 @@ export function RunGroupsTree({
   groups,
   runs,
   canRun,
+  showKindBadge = false,
   runHref,
   onNewRunInGroup,
   onNewSubgroup,
@@ -107,6 +108,7 @@ export function RunGroupsTree({
   groups: ApiRunGroup[];
   runs: ApiRun[];
   canRun: boolean;
+  showKindBadge?: boolean;
   runHref: (r: Pick<ApiRun, "id" | "projectId">) => string;
   onNewRunInGroup: (groupId: string) => void;
   onNewSubgroup: (parentId: string) => void;
@@ -194,7 +196,7 @@ export function RunGroupsTree({
           )}
         </div>
 
-        {canRun && groups.length > 0 && (
+        {canRun && groups.some((g) => g.kind === r.kind) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -213,12 +215,14 @@ export function RunGroupsTree({
               <DropdownMenuItem disabled={!r.runGroupId} onSelect={() => onMoveRun(r.id, null)}>
                 {t("Ungrouped")}
               </DropdownMenuItem>
-              {groups.map((g) => (
-                <DropdownMenuItem key={g.id} disabled={r.runGroupId === g.id} onSelect={() => onMoveRun(r.id, g.id)}>
-                  <FolderClosed className="size-3.5" />
-                  <span className="truncate">{labelOf(g)}</span>
-                </DropdownMenuItem>
-              ))}
+              {groups
+                .filter((g) => g.kind === r.kind)
+                .map((g) => (
+                  <DropdownMenuItem key={g.id} disabled={r.runGroupId === g.id} onSelect={() => onMoveRun(r.id, g.id)}>
+                    <FolderClosed className="size-3.5" />
+                    <span className="truncate">{labelOf(g)}</span>
+                  </DropdownMenuItem>
+                ))}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -260,6 +264,11 @@ export function RunGroupsTree({
               <FolderClosed className="size-4 shrink-0 text-muted-foreground" />
             )}
             <span className="truncate text-sm font-semibold text-foreground">{node.name}</span>
+            {showKindBadge && depth === 0 && (
+              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {node.kind === "automated" ? "CI" : t("Manual")}
+              </span>
+            )}
             <span className="shrink-0 text-xs text-faint">
               {t("{0} tests", { 0: String(node.totalTests) })} · {t("{0} runs", { 0: String(node.totalRuns) })}
             </span>
@@ -267,9 +276,11 @@ export function RunGroupsTree({
 
           {canRun && (
             <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-              <Button size="xs" variant="ghost" onClick={() => onNewRunInGroup(node.id)}>
-                <Play className="size-3" /> {t("Run")}
-              </Button>
+              {node.kind === "manual" && (
+                <Button size="xs" variant="ghost" onClick={() => onNewRunInGroup(node.id)}>
+                  <Play className="size-3" /> {t("Run")}
+                </Button>
+              )}
               <Button size="xs" variant="ghost" onClick={() => onNewSubgroup(node.id)}>
                 <FolderPlus className="size-3" /> {t("Subgroup")}
               </Button>
