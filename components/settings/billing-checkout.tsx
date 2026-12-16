@@ -25,23 +25,43 @@ function fmtCountdown(sec: number) {
   return `${m}:${r}`;
 }
 
-function CopyRow({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+function CopyRow({
+  label,
+  value,
+  mono = false,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  highlight?: boolean;
+}) {
   const copy = () => {
     void navigator.clipboard.writeText(value);
     toast.success(t("Copied {label}", { label }));
   };
   return (
-    <div className="flex items-center justify-between gap-3 py-2 text-xs">
+    <div className="flex items-center justify-between gap-4 py-3.5 text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <div className="flex items-center gap-1.5">
-        <span className={mono ? "font-mono font-semibold text-foreground" : "font-medium text-foreground"}>{value}</span>
+      <div className="flex items-center gap-2">
+        <span
+          className={
+            highlight
+              ? "font-mono text-base font-bold text-foreground"
+              : mono
+                ? "font-mono font-semibold text-foreground"
+                : "font-medium text-foreground"
+          }
+        >
+          {value}
+        </span>
         <button
           type="button"
           onClick={copy}
           aria-label={t("Copy {label}", { label })}
-          className="rounded p-1 text-faint transition hover:bg-hover hover:text-foreground"
+          className="rounded-md p-1.5 text-faint transition hover:bg-hover hover:text-foreground"
         >
-          <Copy className="size-3.5" />
+          <Copy className="size-4" />
         </button>
       </div>
     </div>
@@ -174,15 +194,15 @@ export function BillingCheckout() {
   if (!workspace) return null;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex items-center justify-between gap-3">
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+      <div className="mb-8 flex items-center justify-between gap-3">
         <Button variant="ghost" size="sm" onClick={() => void cancelAndBack()} className="-ml-2 text-muted-foreground">
           <ArrowLeft className="size-4" />
           {t("Back to Plan & billing")}
         </Button>
         {order?.status === "pending" && !expired && (
-          <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs">
-            <Clock className="size-3.5 text-warn" />
+          <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-1.5 text-sm">
+            <Clock className="size-4 text-warn" />
             <span className="text-muted-foreground">{t("Expires in")}</span>
             <span className="font-mono font-semibold text-foreground">{fmtCountdown(secondsLeft)}</span>
           </div>
@@ -190,19 +210,19 @@ export function BillingCheckout() {
       </div>
 
       {loading ? (
-        <Skeleton className="h-96 rounded-xl" />
+        <Skeleton className="h-[460px] rounded-xl" />
       ) : error || !order ? (
-        <div className="rounded-xl border border-border bg-surface p-8 text-center">
+        <div className="rounded-xl border border-border bg-surface p-10 text-center">
           <p className="text-sm text-fail">{error || t("Billing order not found.")}</p>
           <Button asChild size="sm" variant="outline" className="mt-4">
             <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>
           </Button>
         </div>
       ) : order.status === "paid" ? (
-        <div className="rounded-xl border border-pass/30 bg-surface p-10 text-center">
-          <CheckCircle2 className="mx-auto size-10 text-pass" />
-          <h1 className="mt-3 text-lg font-semibold">{t("Payment confirmed! Plan upgraded.")}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+        <div className="rounded-xl border border-pass/30 bg-surface p-12 text-center">
+          <CheckCircle2 className="mx-auto size-12 text-pass" />
+          <h1 className="mt-4 text-xl font-semibold">{t("Payment confirmed! Plan upgraded.")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {t("Order #{code} · {plan} ({cycle}) · {amount}", {
               code: String(order.orderCode),
               plan: t(PLAN_LABEL[order.plan] ?? order.plan),
@@ -210,61 +230,61 @@ export function BillingCheckout() {
               amount: fmtVnd(order.amountVnd),
             })}
           </p>
-          <Button asChild size="sm" className="mt-5">
+          <Button asChild size="sm" className="mt-6">
             <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>
           </Button>
         </div>
       ) : expired ? (
-        <div className="rounded-xl border border-border bg-surface p-10 text-center">
-          <Clock className="mx-auto size-9 text-muted-foreground" />
-          <h1 className="mt-3 text-base font-semibold">{t("Payment session expired")}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+        <div className="rounded-xl border border-border bg-surface p-12 text-center">
+          <Clock className="mx-auto size-10 text-muted-foreground" />
+          <h1 className="mt-4 text-lg font-semibold">{t("Payment session expired")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
             {t("The 5-minute payment window has ended. Please create a new upgrade order.")}
           </p>
-          <Button asChild size="sm" className="mt-5">
+          <Button asChild size="sm" className="mt-6">
             <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>
           </Button>
         </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-5">
+        <div className="grid gap-8 md:grid-cols-12">
           {/* QR code */}
-          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface p-6 md:col-span-2">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface p-8 md:col-span-5">
             {order.qrCode && (
-              <div className="rounded-xl border border-border bg-white p-3">
+              <div className="rounded-xl border border-border bg-white p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={
                     order.qrCode.startsWith("http")
                       ? order.qrCode
-                      : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(order.qrCode)}`
+                      : `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(order.qrCode)}`
                   }
                   alt="VietQR"
-                  className="size-52 object-contain"
+                  className="size-64 object-contain sm:size-72"
                 />
               </div>
             )}
-            <p className="mt-3 text-center text-xs text-muted-foreground">
+            <p className="mt-4 text-center text-sm text-muted-foreground">
               {t("Scan with TPBank or any banking app to pay via VietQR.")}
             </p>
-            <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin text-primary" />
+            <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-primary" />
               <span>{t("Waiting for transfer confirmation…")}</span>
             </div>
           </div>
 
           {/* Transfer details */}
-          <div className="flex flex-col justify-between rounded-xl border border-border bg-surface p-6 md:col-span-3">
+          <div className="flex flex-col justify-between rounded-xl border border-border bg-surface p-8 md:col-span-7">
             <div>
-              <div className="border-b border-border pb-3">
-                <h1 className="text-base font-semibold">
+              <div className="border-b border-border pb-4">
+                <h1 className="text-xl font-semibold">
                   {t(PLAN_LABEL[order.plan] ?? order.plan)} ({t(order.cycle === "annual" ? "Annual" : "Monthly")})
                 </h1>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground">
                   {t("Order #{code}", { code: String(order.orderCode) })} · {t("{0} editors", { 0: String(order.editorsBilled) })}
                 </p>
               </div>
 
-              <div className="mt-3 divide-y divide-border">
+              <div className="mt-4 divide-y divide-border">
                 {overview?.bank && (
                   <>
                     <CopyRow label={t("Bank")} value={overview.bank.bankCode} />
@@ -272,13 +292,13 @@ export function BillingCheckout() {
                     <CopyRow label={t("Account name")} value={overview.bank.accountName} />
                   </>
                 )}
-                <CopyRow label={t("Amount")} value={fmtVnd(order.amountVnd)} mono />
-                <CopyRow label={t("Transfer content")} value={`VQ${order.orderCode}`} mono />
+                <CopyRow label={t("Amount")} value={fmtVnd(order.amountVnd)} highlight />
+                <CopyRow label={t("Transfer content")} value={`VQ${order.orderCode}`} mono highlight />
               </div>
             </div>
 
-            <div className="mt-5 space-y-2 border-t border-border pt-4">
-              <p className="text-2xs text-muted-foreground">
+            <div className="mt-6 space-y-3 border-t border-border pt-5">
+              <p className="text-xs text-muted-foreground">
                 {t("Your plan will upgrade automatically as soon as the transfer is received.")}
               </p>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
