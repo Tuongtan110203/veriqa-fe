@@ -2196,4 +2196,7 @@ export const vi: Record<string, string> = {
   "Excel (.xlsx) workbook downloaded.": "Đã tải file Excel (.xlsx).",
   "Markdown (.md) file downloaded.": "Đã tải file Markdown (.md).",
   "New workspace": "Tạo workspace",
+  "Numbered list": "Danh sách đánh số",
+  "Numbered list (auto-increment on Enter)": "Danh sách đánh số (Enter tự tăng 1, 2, 3…)",
+  "Bullet list": "Danh sách gạch đầu dòng",
 };

@@ -16,6 +16,7 @@ import { formatBytes } from "@/lib/executions/labels";
 import { useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { AddFilesButton, PendingFiles, uploadEvidence } from "./bug-evidence";
+import { ListTextarea } from "@/components/shared/list-textarea";
 import { BUG_SEVERITIES, SEVERITY_LABEL } from "./labels";
 
 export type BugSource = Pick<CreateBugBody, "resultId" | "clusterId">;
@@ -185,14 +186,33 @@ export function CreateBugDialog({
             </div>
 
             <Field id="bug-steps" label={t("Steps to reproduce")}>
-              <Textarea id="bug-steps" rows={5} value={form.steps} maxLength={20000} onChange={set("steps")} placeholder={"1. …\n2. …"} />
+              <ListTextarea
+                id="bug-steps"
+                rows={5}
+                value={form.steps}
+                maxLength={20000}
+                onValueChange={(steps) => setForm((f) => ({ ...f, steps }))}
+                placeholder={"1. …\n2. …"}
+              />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field id="bug-expected" label={t("Expected result")}>
-                <Textarea id="bug-expected" rows={3} value={form.expected} maxLength={5000} onChange={set("expected")} />
+                <ListTextarea
+                  id="bug-expected"
+                  rows={3}
+                  value={form.expected}
+                  maxLength={5000}
+                  onValueChange={(expected) => setForm((f) => ({ ...f, expected }))}
+                />
               </Field>
               <Field id="bug-actual" label={t("Actual result")}>
-                <Textarea id="bug-actual" rows={3} value={form.actual} maxLength={5000} onChange={set("actual")} />
+                <ListTextarea
+                  id="bug-actual"
+                  rows={3}
+                  value={form.actual}
+                  maxLength={5000}
+                  onValueChange={(actual) => setForm((f) => ({ ...f, actual }))}
+                />
               </Field>
             </div>
 
