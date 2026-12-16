@@ -52,6 +52,7 @@ import { type ApiSuite, type BulkPatch, type CaseSort, type ListCasesQuery, suit
 import { atLeast, useAuthed } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
 import { toRow, type CaseRow } from "@/lib/test-cases/case-row";
+import { downloadCsv, downloadExcel, downloadMarkdown } from "@/lib/test-cases/export-cases";
 import { PRIORITY_LABEL, PRIORITY_VALUE, RESULT_LABEL, RESULT_VALUE, STATUS_LABEL, STATUS_VALUE, TYPE_LABEL, TYPE_VALUE } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
@@ -97,21 +98,6 @@ function useDebounced<T>(value: T, ms = 300) {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
-}
-
-function downloadCsv(project: ApiProject, rows: CaseRow[]) {
-  const header = ["ID", "Title", "Suite", "Module", "Priority", "Type", "Status", "Last result", "Automated", "Owner", "Tags", "Updated"];
-  const body = rows.map((r) => [
-    r.code, r.title, r.suiteName ?? "", r.module, r.priority, r.type, r.status, r.lastResult,
-    r.automated ? "Yes" : "No", r.owner, r.tags.join(", "), r.updatedAt,
-  ]);
-  const csv = [header, ...body].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `veriqa-${project.key.toLowerCase()}-test-cases-${rows.length}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
 }
 
 export function TestCasesView() {
@@ -473,7 +459,7 @@ function CasesTable({
   };
 
   /** Selection, or every case matching the filters (all pages, ≤ 5,000). */
-  const exportCases = async () => {
+  const exportCases = async (format: "csv" | "xlsx" | "md") => {
     setExporting(true);
     try {
       const out: CaseRow[] = [];
@@ -483,8 +469,21 @@ function CasesTable({
         if (p * 200 >= res.meta.total) break;
       }
       const set = selected.length ? out.filter((r) => selected.includes(r.id)) : out;
-      downloadCsv(project, set);
-      toast.success(t("Exported {0} test cases", { 0: String(set.length) }), { description: "CSV opens directly in Excel / Google Sheets." });
+      if (format === "csv") {
+        downloadCsv(project, set);
+      } else if (format === "md") {
+        downloadMarkdown(project, set);
+      } else {
+        await downloadExcel(project, set);
+      }
+      toast.success(t("Exported {0} test cases", { 0: String(set.length) }), {
+        description:
+          format === "csv"
+            ? t("CSV opens directly in Excel / Google Sheets.")
+            : format === "xlsx"
+              ? t("Excel (.xlsx) workbook downloaded.")
+              : t("Markdown (.md) file downloaded."),
+      });
     } catch (e) {
       toast.error(t("Export failed"), { description: errorMessage(e) });
     } finally {
@@ -522,9 +521,25 @@ function CasesTable({
             {t("Reset")}{" "}<X />
           </Button>
         )}
-        <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void exportCases()} disabled={exporting || !total}>
-          {exporting ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}{" "}{t("Export")}{selected.length ? ` ${selected.length}` : ""}{" "}{t("to Excel")}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="secondary" size="sm" className="ml-auto" disabled={exporting || !total}>
+              {exporting ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
+              {" "}{t("Export")}{selected.length ? ` ${selected.length}` : ""}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => void exportCases("xlsx")}>
+              <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void exportCases("csv")}>
+              <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void exportCases("md")}>
+              <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {activeFilters.length > 0 && (
         <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">

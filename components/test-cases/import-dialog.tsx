@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   FileSpreadsheet,
+  FileText,
   Loader2,
   Upload,
 } from "lucide-react";
@@ -33,11 +34,12 @@ const MCP_SOURCES = [
   { id: "testrail", name: "TestRail", mark: "TR", color: "#65c179", desc: "Projects, sections, cases with custom fields" },
 ];
 const CSV = { id: "csv", name: "CSV / Excel file", mark: "", color: "#199e70", desc: "An export from any tool, or our template" };
+const MD = { id: "markdown", name: "Markdown (.md)", mark: "MD", color: "#3b82f6", desc: "Markdown headings or pipe table" };
 
 function Mark({ s, size = 32 }: { s: { mark: string; color: string; id: string }; size?: number }) {
   return (
     <span className="flex shrink-0 items-center justify-center rounded-md font-bold text-white" style={{ background: s.color, width: size, height: size, fontSize: size * 0.38 }}>
-      {s.id === "csv" ? <FileSpreadsheet className="size-4" /> : s.mark}
+      {s.id === "csv" ? <FileSpreadsheet className="size-4" /> : s.id === "markdown" ? <FileText className="size-4" /> : s.mark}
     </span>
   );
 }
@@ -69,6 +71,31 @@ function downloadTemplate() {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
   a.download = "veriqa-test-cases-template.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function downloadMarkdownTemplate() {
+  const md = [
+    "## Payments",
+    "",
+    "### Pay merchant via valid VietQR code",
+    "- **Priority:** Critical",
+    "- **Type:** E2E",
+    "- **Status:** Active",
+    "- **Module:** Payments",
+    "- **Tags:** payments, smoke",
+    "- **Automated:** Yes",
+    "- **Preconditions:** User has 15,000,000 VND balance",
+    "",
+    "1. Open Scan QR -> Camera opens",
+    "2. Scan merchant code -> Amount pre-filled",
+    "3. Confirm with PIN -> Receipt shown within 3s",
+    "",
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+  a.download = "veriqa-test-cases-template.md";
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -195,8 +222,8 @@ export function ImportTestsDialog({
     }
   };
 
-  const current = [...MCP_SOURCES, CSV].find((s) => s.id === sourceId)!;
-  const canContinue = step === 0 ? sourceId === "csv" : step === 1 ? !!table && mapping.includes("title") : true;
+  const current = [...MCP_SOURCES, CSV, MD].find((s) => s.id === sourceId)!;
+  const canContinue = step === 0 ? sourceId === "csv" || sourceId === "markdown" : step === 1 ? !!table && mapping.includes("title") : true;
 
   return (
     <Dialog open={open} onOpenChange={(v) => progress === null && onOpenChange(v)}>
@@ -228,7 +255,7 @@ export function ImportTestsDialog({
           {step === 0 && (
             <div className="grid gap-4 p-5 md:grid-cols-[1fr_280px]">
               <div className="grid gap-2 sm:grid-cols-2">
-                {[CSV, ...MCP_SOURCES].map((s) => (
+                {[CSV, MD, ...MCP_SOURCES].map((s) => (
                   <button
                     key={s.id}
                     onClick={() => setSourceId(s.id)}
@@ -236,9 +263,9 @@ export function ImportTestsDialog({
                   >
                     <Mark s={s} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">{s.name}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-medium">{t(s.name)}</span>
                       <span className="block text-xs text-muted-foreground">{t(s.desc)}</span>
-                      {s.id !== "csv" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Export CSV/XLSX")}</span>}
+                      {s.id !== "csv" && s.id !== "markdown" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Export CSV/XLSX")}</span>}
                     </span>
                   </button>
                 ))}
@@ -252,6 +279,14 @@ export function ImportTestsDialog({
                     </p>
                     <p className="text-xs text-muted-foreground">{t("Steps and expected results go one per line inside their cell. Up to")}{" "}{MAX_ROWS}{" "}{t("rows per import.")}</p>
                     <Button size="sm" variant="secondary" onClick={downloadTemplate}><Download />{" "}{t("Download template")}</Button>
+                  </>
+                ) : sourceId === "markdown" ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {t("Upload a .md file using either a Markdown table (| Title | Suite | Priority | …) or structured headings (## Suite, ### Test Case Title, numbered steps with -> Expected).")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{t("Up to")}{" "}{MAX_ROWS}{" "}{t("test cases per import.")}</p>
+                    <Button size="sm" variant="secondary" onClick={downloadMarkdownTemplate}><Download />{" "}{t("Download .md template")}</Button>
                   </>
                 ) : (
                   <div className="space-y-2 text-xs text-muted-foreground">
@@ -276,13 +311,13 @@ export function ImportTestsDialog({
                 <input
                   ref={inputRef}
                   type="file"
-                  accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  accept=".csv,.tsv,.txt,.xlsx,.md,.markdown,text/csv,text/markdown,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) void readFile(f); e.target.value = ""; }}
                 />
                 {reading ? <Loader2 className="mb-2 size-5 animate-spin text-muted-foreground" /> : <Upload className="mb-2 size-5 text-muted-foreground" />}
-                <div className="text-sm font-medium">{file ? file.name : t("Drop a CSV / Excel file here")}</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{table ? t("{0} rows · {1} columns", { 0: String(table.length - 1), 1: String(table[0].length) }) : t(".csv or .xlsx, first row = column names")}</p>
+                <div className="text-sm font-medium">{file ? file.name : t("Drop a CSV, Excel, or Markdown file here")}</div>
+                <p className="mt-0.5 text-xs text-muted-foreground">{table ? t("{0} rows · {1} columns", { 0: String(table.length - 1), 1: String(table[0].length) }) : t(".csv, .xlsx, or .md")}</p>
                 <Button size="sm" variant="secondary" className="mt-3" onClick={() => inputRef.current?.click()} disabled={reading}>
                   {file ? t("Choose another file") : t("Choose file")}
                 </Button>

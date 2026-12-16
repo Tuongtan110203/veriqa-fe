@@ -28,10 +28,164 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((c) => c.trim() !== ""));
 }
 
-/** First sheet of a .xlsx, or a .csv/.tsv, as rows of trimmed strings. */
+/** Parse Markdown tables OR structured heading-based Markdown test cases into header + data rows. */
+export function parseMarkdownTestCases(text: string): string[][] {
+  const src = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+  const lines = src.split("\n");
+
+  // 1. Check if it's a Markdown pipe table (first non-empty line starts with |)
+  const firstNonEmpty = lines.find((l) => l.trim() !== "")?.trim() ?? "";
+  if (firstNonEmpty.startsWith("|")) {
+    const tableLines = lines.filter((l) => l.trim().startsWith("|"));
+    const splitRow = (line: string) =>
+      line
+        .trim()
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map((c) => c.replace(/<br\s*\/?>/gi, "\n").trim());
+    const rows = tableLines
+      .filter((l) => !/^\|[\s:|-]+\|$/.test(l.trim()))
+      .map(splitRow)
+      .filter((r) => r.some((c) => c !== ""));
+    if (rows.length >= 2) return rows;
+  }
+
+  // 2. Structured Markdown: ## Suite -> ### Test Case Title + bullet metadata + numbered steps
+  const HEADER = ["Title", "Suite", "Module", "Priority", "Type", "Status", "Preconditions", "Steps", "Expected", "Tags", "Automated"];
+  const out: string[][] = [HEADER];
+
+  type Draft = {
+    title: string;
+    suite: string;
+    module: string;
+    priority: string;
+    type: string;
+    status: string;
+    preconditions: string;
+    steps: string[];
+    expected: string[];
+    tags: string;
+    automated: string;
+  };
+
+  let currentSuite = "";
+  let cur: Draft | null = null;
+  let section: "none" | "preconditions" | "steps" | "expected" = "none";
+
+  const flush = () => {
+    if (!cur || !cur.title.trim()) return;
+    out.push([
+      cur.title.trim(),
+      cur.suite,
+      cur.module,
+      cur.priority,
+      cur.type,
+      cur.status,
+      cur.preconditions.trim(),
+      cur.steps.join("\n"),
+      cur.expected.join("\n"),
+      cur.tags,
+      cur.automated,
+    ]);
+    cur = null;
+    section = "none";
+  };
+
+  const newDraft = (title: string): Draft => ({
+    title,
+    suite: currentSuite,
+    module: "",
+    priority: "",
+    type: "",
+    status: "",
+    preconditions: "",
+    steps: [],
+    expected: [],
+    tags: "",
+    automated: "",
+  });
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+
+    // Suite heading: ## Suite: Name  or ## Name (when followed by ### cases)
+    const h2 = /^##\s+(.+)$/.exec(line);
+    if (h2 && !line.startsWith("###")) {
+      flush();
+      currentSuite = h2[1].replace(/^Suite:\s*/i, "").trim();
+      continue;
+    }
+
+    // Test case heading: ### Title (strip optional [CODE] prefix)
+    const h3 = /^###\s+(.+)$/.exec(line);
+    if (h3) {
+      flush();
+      const title = h3[1].replace(/^\[[^\]]+\]\s*/, "").trim();
+      cur = newDraft(title);
+      continue;
+    }
+
+    // Sub-section inside a test case: #### Steps / #### Expected / #### Preconditions
+    const h4 = /^####\s+(.+)$/.exec(line);
+    if (h4 && cur) {
+      const s = h4[1].toLowerCase();
+      if (s.includes("precondition")) section = "preconditions";
+      else if (s.includes("step")) section = "steps";
+      else if (s.includes("expect")) section = "expected";
+      continue;
+    }
+
+    if (!cur) continue;
+
+    // Bullet metadata: - **Priority:** High  or  - Priority: High
+    const meta = /^[-*]\s+\*{0,2}([A-Za-z ]+?)\*{0,2}:\*{0,2}\s*(.+)$/.exec(line);
+    if (meta) {
+      const k = meta[1].trim().toLowerCase();
+      const v = meta[2].trim();
+      if (k === "suite") cur.suite = v;
+      else if (k === "module") cur.module = v;
+      else if (k === "priority") cur.priority = v;
+      else if (k === "type") cur.type = v;
+      else if (k === "status") cur.status = v;
+      else if (k === "preconditions" || k === "precondition") cur.preconditions = v;
+      else if (k === "tags" || k === "tag") cur.tags = v;
+      else if (k === "automated") cur.automated = v;
+      continue;
+    }
+
+    // Numbered step: "1. Action -> Expected" or "1. Action | Expected"
+    const stepLine = /^\d+\.\s+(.+)$/.exec(line);
+    if (stepLine) {
+      const content = stepLine[1].trim();
+      if (section === "expected") {
+        cur.expected.push(content);
+      } else {
+        const parts = content.split(/\s*(?:->|=>|→|\|)\s*/);
+        cur.steps.push(parts[0]?.trim() ?? content);
+        if (parts[1]) cur.expected.push(parts[1].trim());
+      }
+      continue;
+    }
+
+    if (section === "preconditions") {
+      cur.preconditions = cur.preconditions ? `${cur.preconditions}\n${line}` : line;
+    }
+  }
+  flush();
+
+  if (out.length < 2) {
+    throw new Error("Could not find test cases in Markdown. Use a Markdown table or ### headings for each test case.");
+  }
+  return out;
+}
+
+/** First sheet of a .xlsx, or a .csv/.tsv/.md/.markdown, as rows of trimmed strings. */
 export async function readSpreadsheet(file: File): Promise<string[][]> {
+  if (/\.(md|markdown)$/i.test(file.name)) return parseMarkdownTestCases(await file.text());
   if (/\.(csv|tsv|txt)$/i.test(file.name)) return parseCsv(await file.text());
-  if (!/\.xlsx$/i.test(file.name)) throw new Error("Use a .csv or .xlsx file (old .xls files: save as .xlsx first).");
+  if (!/\.xlsx$/i.test(file.name)) throw new Error("Use a .csv, .xlsx, or .md file (old .xls files: save as .xlsx first).");
   const { readSheet } = await import("read-excel-file/browser");
   const data = await readSheet(file);
   return data

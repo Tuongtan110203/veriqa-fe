@@ -2187,4 +2187,12 @@ export const vi: Record<string, string> = {
   "Groups": "Theo nhóm",
   "Subgroup": "Nhóm con",
   "No runs in this group yet.": "Chưa có lần chạy nào trong nhóm này.",
+  "Markdown (.md)": "Markdown (.md)",
+  "Markdown headings or pipe table": "Tiêu đề Markdown hoặc bảng | ... |",
+  "Download .md template": "Tải mẫu .md",
+  "Drop a CSV, Excel, or Markdown file here": "Kéo thả file CSV, Excel hoặc Markdown vào đây",
+  "Excel (.xlsx)": "Excel (.xlsx)",
+  "Spreadsheet (.csv)": "Bảng tính (.csv)",
+  "Excel (.xlsx) workbook downloaded.": "Đã tải file Excel (.xlsx).",
+  "Markdown (.md) file downloaded.": "Đã tải file Markdown (.md).",
 };
