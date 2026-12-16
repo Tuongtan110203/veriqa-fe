@@ -135,8 +135,8 @@ export function TestCasesView() {
         out.push(...res.data.map(toRow));
         if (p * 200 >= res.meta.total) break;
       }
-      if (format === "csv") downloadCsv(project, out);
-      else if (format === "md") downloadMarkdown(project, out);
+      if (format === "csv") await downloadCsv(project, out);
+      else if (format === "md") await downloadMarkdown(project, out);
       else await downloadExcel(project, out);
       toast.success(t("Exported {0} test cases", { 0: String(out.length) }), {
         description:
@@ -518,9 +518,9 @@ function CasesTable({
       }
       const set = selected.length ? out.filter((r) => selected.includes(r.id)) : out;
       if (format === "csv") {
-        downloadCsv(project, set);
+        await downloadCsv(project, set);
       } else if (format === "md") {
-        downloadMarkdown(project, set);
+        await downloadMarkdown(project, set);
       } else {
         await downloadExcel(project, set);
       }
