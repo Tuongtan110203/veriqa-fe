@@ -7,8 +7,13 @@ export function toMarkdown(t: CaseText) {
   const lines = [`### Preconditions`, `- ${t.preconditions || "—"}`, ``, `### Steps`];
   t.steps.forEach((s, i) => {
     lines.push(`${i + 1}. ${s.action}${s.data ? ` — data: \`${s.data}\`` : ""}`);
-    lines.push(`   - *Expected:* ${s.expected}`);
   });
+  const expectedLines = t.steps
+    .map((s, i) => (s.expected ? `${i + 1}. ${s.expected}` : ""))
+    .filter(Boolean);
+  if (expectedLines.length) {
+    lines.push(``, `### Expected Result`, ...expectedLines);
+  }
   return lines.join("\n");
 }
 
@@ -23,21 +28,28 @@ export function toGherkin(t: CaseText) {
 }
 
 /**
- * Reads back the Markdown that toMarkdown() writes (### Preconditions / ### Steps / "1. action — data: `x`" /
- * "- *Expected:* y"). Returns null when the text has another shape — then it is saved as free Markdown.
+ * Reads back the Markdown that toMarkdown() writes (### Preconditions / ### Steps / ### Expected Result).
+ * Also supports legacy inline "- *Expected:* y" under steps. Returns null when the text has another shape.
  */
 export function parseMarkdownSteps(md: string): { preconditions: string; steps: ApiStep[] } | null {
   const lines = md.split("\n");
-  let section: "pre" | "steps" | null = null;
+  let section: "pre" | "steps" | "expected" | null = null;
   const pre: string[] = [];
   const steps: ApiStep[] = [];
+  const expectedList: string[] = [];
   for (const raw of lines) {
     const l = raw.trimEnd();
     if (/^###\s+preconditions/i.test(l)) { section = "pre"; continue; }
     if (/^###\s+steps/i.test(l)) { section = "steps"; continue; }
+    if (/^###\s+expected/i.test(l)) { section = "expected"; continue; }
     if (!l.trim()) continue;
     if (section === "pre") {
       pre.push(l.replace(/^-\s+/, "").trim());
+      continue;
+    }
+    if (section === "expected") {
+      const num = l.match(/^\d+\.\s+(.*)$/);
+      expectedList.push((num ? num[1] : l.replace(/^-\s+/, "")).trim());
       continue;
     }
     if (section !== "steps") return null;
@@ -55,6 +67,9 @@ export function parseMarkdownSteps(md: string): { preconditions: string; steps: 
     return null;
   }
   if (!steps.length) return null;
+  expectedList.forEach((exp, i) => {
+    if (steps[i]) steps[i].expected = exp;
+  });
   const preconditions = pre.join(" ").trim();
   return { preconditions: preconditions === "—" ? "" : preconditions, steps };
 }

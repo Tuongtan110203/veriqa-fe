@@ -834,7 +834,7 @@ export function SuitesWorkspace({
                         <span className="text-2xs text-faint">
                           {format === "bdd"
                             ? t("Gherkin · Feature / Scenario / Given / When / Then / And, @tags — saved as text")
-                            : t("Markdown · keep “### Steps”, “1. …” and “- *Expected:* …” to save structured steps")}
+                            : t("Markdown · keep “### Steps” and “### Expected Result” to save structured steps")}
                         </span>
                         <div className="flex shrink-0 gap-0.5 rounded-md border border-border bg-elevated p-0.5 text-xs">
                           {([["Write", false], ["Preview", true]] as const).map(([l, v]) => (
