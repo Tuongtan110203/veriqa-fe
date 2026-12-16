@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { List, ListOrdered } from "lucide-react";
+import { Bold, CheckSquare, Code, Italic, List, ListOrdered, Quote } from "lucide-react";
 import { Textarea } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { t } from "@/lib/i18n";
@@ -9,33 +9,52 @@ import { cn } from "@/lib/utils";
 type Props = Omit<React.ComponentProps<typeof Textarea>, "onChange" | "value"> & {
   value: string;
   onValueChange: (next: string) => void;
+  compact?: boolean;
 };
 
 /**
- * Textarea with Word-style bullet (UL) & numbered (OL) quick buttons
+ * Textarea with Word/Markdown formatting toolbar (icon-only)
  * and automatic list continuation on Enter.
  */
-export function ListTextarea({ value, onValueChange, className, onKeyDown, ...rest }: Props) {
+export function ListTextarea({ value, onValueChange, className, onKeyDown, compact = false, ...rest }: Props) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
 
-  const setCursor = (pos: number) => {
+  const setSelection = (start: number, end = start) => {
     requestAnimationFrame(() => {
       const el = ref.current;
       if (!el) return;
       el.focus();
-      el.setSelectionRange(pos, pos);
+      el.setSelectionRange(start, end);
     });
   };
 
-  const applyList = (mode: "ol" | "ul") => {
+  const wrapInline = (token: string, placeholder: string) => {
+    const el = ref.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? value.length;
+    const selected = value.slice(start, end);
+    const inner = selected || placeholder;
+    const inserted = `${token}${inner}${token}`;
+    const next = value.slice(0, start) + inserted + value.slice(end);
+    onValueChange(next);
+    if (selected) {
+      setSelection(start + inserted.length);
+    } else {
+      setSelection(start + token.length, start + token.length + inner.length);
+    }
+  };
+
+  const applyLinePrefix = (mode: "ol" | "ul" | "todo" | "quote") => {
     const el = ref.current;
     const start = el?.selectionStart ?? value.length;
     const end = el?.selectionEnd ?? value.length;
 
+    const initialPrefix =
+      mode === "ol" ? "1. " : mode === "todo" ? "- [ ] " : mode === "quote" ? "> " : "- ";
+
     if (!value) {
-      const prefix = mode === "ol" ? "1. " : "- ";
-      onValueChange(prefix);
-      setCursor(prefix.length);
+      onValueChange(initialPrefix);
+      setSelection(initialPrefix.length);
       return;
     }
 
@@ -45,10 +64,16 @@ export function ListTextarea({ value, onValueChange, className, onKeyDown, ...re
     const block = value.slice(lineStart, lineEnd);
     const lines = block.split("\n");
 
-    const allMatch =
+    const matcher =
       mode === "ol"
-        ? lines.every((l) => /^\d+\.\s/.test(l))
-        : lines.every((l) => /^[-*•]\s/.test(l));
+        ? /^\d+\.\s/
+        : mode === "todo"
+          ? /^-\s\[[ xX]\]\s/
+          : mode === "quote"
+            ? /^>\s/
+            : /^[-*•]\s(?!\[[ xX]\])/;
+
+    const allMatch = lines.every((l) => matcher.test(l));
 
     let num = 1;
     if (mode === "ol" && !allMatch && lineStart > 0) {
@@ -60,15 +85,18 @@ export function ListTextarea({ value, onValueChange, className, onKeyDown, ...re
 
     const transformed = lines
       .map((l) => {
-        const clean = l.replace(/^(?:\d+\.\s+|[-*•]\s+)/, "");
+        const clean = l.replace(/^(?:\d+\.\s+|-\s\[[ xX]\]\s+|[-*•]\s+|>\s+)/, "");
         if (allMatch) return clean;
-        return mode === "ol" ? `${num++}. ${clean}` : `- ${clean}`;
+        if (mode === "ol") return `${num++}. ${clean}`;
+        if (mode === "todo") return `- [ ] ${clean}`;
+        if (mode === "quote") return `> ${clean}`;
+        return `- ${clean}`;
       })
       .join("\n");
 
     const next = value.slice(0, lineStart) + transformed + value.slice(lineEnd);
     onValueChange(next);
-    setCursor(lineStart + transformed.length);
+    setSelection(lineStart + transformed.length);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -88,60 +116,72 @@ export function ListTextarea({ value, onValueChange, className, onKeyDown, ...re
       e.preventDefault();
       const [, indent, numStr, content] = olMatch;
       if (content.trim() === "") {
-        const next = value.slice(0, lineStart) + value.slice(start);
-        onValueChange(next);
-        setCursor(lineStart);
+        onValueChange(value.slice(0, lineStart) + value.slice(start));
+        setSelection(lineStart);
       } else {
         const insert = `\n${indent}${Number(numStr) + 1}. `;
-        const next = value.slice(0, start) + insert + value.slice(end);
-        onValueChange(next);
-        setCursor(start + insert.length);
+        onValueChange(value.slice(0, start) + insert + value.slice(end));
+        setSelection(start + insert.length);
       }
       return;
     }
 
-    const ulMatch = /^(\s*)([-*•])\s(.*)$/.exec(lineBeforeCursor);
+    const todoMatch = /^(\s*)-\s\[[ xX]\]\s(.*)$/.exec(lineBeforeCursor);
+    if (todoMatch) {
+      e.preventDefault();
+      const [, indent, content] = todoMatch;
+      if (content.trim() === "") {
+        onValueChange(value.slice(0, lineStart) + value.slice(start));
+        setSelection(lineStart);
+      } else {
+        const insert = `\n${indent}- [ ] `;
+        onValueChange(value.slice(0, start) + insert + value.slice(end));
+        setSelection(start + insert.length);
+      }
+      return;
+    }
+
+    const ulMatch = /^(\s*)([-*•>])\s(.*)$/.exec(lineBeforeCursor);
     if (ulMatch) {
       e.preventDefault();
       const [, indent, bullet, content] = ulMatch;
       if (content.trim() === "") {
-        const next = value.slice(0, lineStart) + value.slice(start);
-        onValueChange(next);
-        setCursor(lineStart);
+        onValueChange(value.slice(0, lineStart) + value.slice(start));
+        setSelection(lineStart);
       } else {
         const insert = `\n${indent}${bullet} `;
-        const next = value.slice(0, start) + insert + value.slice(end);
-        onValueChange(next);
-        setCursor(start + insert.length);
+        onValueChange(value.slice(0, start) + insert + value.slice(end));
+        setSelection(start + insert.length);
       }
     }
   };
 
+  const tools = [
+    { key: "bold", label: t("Bold"), icon: Bold, onClick: () => wrapInline("**", "bold") },
+    { key: "italic", label: t("Italic"), icon: Italic, onClick: () => wrapInline("*", "italic") },
+    { key: "code", label: t("Code"), icon: Code, onClick: () => wrapInline("`", "code") },
+    { key: "ol", label: t("Numbered list"), icon: ListOrdered, onClick: () => applyLinePrefix("ol") },
+    { key: "ul", label: t("Bullet list"), icon: List, onClick: () => applyLinePrefix("ul") },
+    { key: "todo", label: t("Checklist"), icon: CheckSquare, onClick: () => applyLinePrefix("todo") },
+    { key: "quote", label: t("Quote"), icon: Quote, onClick: () => applyLinePrefix("quote") },
+  ];
+
   return (
     <div className="overflow-hidden rounded-md border border-border-strong bg-surface focus-within:border-foreground/50">
-      <div className="flex items-center gap-1 border-b border-border bg-elevated/40 px-2 py-1">
-        <Tooltip content={t("Numbered list (auto-increment on Enter)")}>
-          <button
-            type="button"
-            onClick={() => applyList("ol")}
-            aria-label={t("Numbered list")}
-            className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground transition hover:bg-hover hover:text-foreground"
-          >
-            <ListOrdered className="size-3.5" />
-            <span>1. 2. 3.</span>
-          </button>
-        </Tooltip>
-        <Tooltip content={t("Bullet list")}>
-          <button
-            type="button"
-            onClick={() => applyList("ul")}
-            aria-label={t("Bullet list")}
-            className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground transition hover:bg-hover hover:text-foreground"
-          >
-            <List className="size-3.5" />
-            <span>•</span>
-          </button>
-        </Tooltip>
+      <div className={cn("flex flex-wrap items-center gap-0.5 border-b border-border bg-elevated/40 px-1.5", compact ? "py-0.5" : "py-1")}>
+        {tools.map((tool) => (
+          <Tooltip key={tool.key} content={tool.label}>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={tool.onClick}
+              aria-label={tool.label}
+              className="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition hover:bg-hover hover:text-foreground"
+            >
+              <tool.icon className="size-3.5" />
+            </button>
+          </Tooltip>
+        ))}
       </div>
       <Textarea
         ref={ref}

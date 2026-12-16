@@ -2199,4 +2199,8 @@ export const vi: Record<string, string> = {
   "Numbered list": "Danh sách đánh số",
   "Numbered list (auto-increment on Enter)": "Danh sách đánh số (Enter tự tăng 1, 2, 3…)",
   "Bullet list": "Danh sách gạch đầu dòng",
+  "Bold": "In đậm",
+  "Italic": "In nghiêng",
+  "Checklist": "Danh sách kiểm tra",
+  "Quote": "Trích dẫn",
 };

@@ -4,7 +4,8 @@ import { GripVertical, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
+import { ListTextarea } from "@/components/shared/list-textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { type ApiProject, type ApiSharedStep, projectQaApi } from "@/lib/api/projects.api";
@@ -161,7 +162,7 @@ export function CreateCaseDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="tc-pre">{t("Preconditions")}</Label>
-              <Textarea id="tc-pre" value={pre} onChange={(e) => setPre(e.target.value)} placeholder={t("User is logged in with a verified wallet…")} className="min-h-14" maxLength={5000} />
+              <ListTextarea id="tc-pre" value={pre} onValueChange={setPre} placeholder={t("User is logged in with a verified wallet…")} className="min-h-14" maxLength={5000} compact />
             </div>
             <div className="grid gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -208,13 +209,14 @@ export function CreateCaseDialog({
                     <GripVertical className="mt-2 size-4 text-faint" />
                     <span className="mt-1.5 font-mono text-xs text-faint">{i + 1}</span>
                     <div className="grid gap-1">
-                      <Textarea
+                      <ListTextarea
                         value={s.action}
-                        onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, action: e.target.value } : x)))}
+                        onValueChange={(action) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, action } : x)))}
                         placeholder={t("Action")}
                         className="min-h-9 py-1.5"
                         aria-invalid={!!errors[`a${i}`]}
                         aria-label={t("Step {0} action", { 0: String(i + 1) })}
+                        compact
                       />
                       <Input
                         value={s.data}
@@ -224,12 +226,13 @@ export function CreateCaseDialog({
                         aria-label={t("Step {0} data", { 0: String(i + 1) })}
                       />
                     </div>
-                    <Textarea
+                    <ListTextarea
                       value={s.expected}
-                      onChange={(e) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, expected: e.target.value } : x)))}
+                      onValueChange={(expected) => setSteps((xs) => xs.map((x, j) => (j === i ? { ...x, expected } : x)))}
                       placeholder={t("Expected result")}
                       className="min-h-9 py-1.5"
                       aria-label={t("Step {0} expected result", { 0: String(i + 1) })}
+                      compact
                     />
                     <Button type="button" variant="ghost" size="icon-sm" disabled={steps.length === 1} onClick={() => setSteps((xs) => xs.filter((_, j) => j !== i))} aria-label={t("Remove step")}>
                       <Trash2 />

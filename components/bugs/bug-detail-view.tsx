@@ -20,6 +20,7 @@ import { useProjectRole } from "@/lib/projects/use-project-role";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { AddFilesButton, EvidenceGrid, PendingFiles, uploadEvidence } from "./bug-evidence";
 import { PersonSelect } from "./create-bug-dialog";
+import { ListTextarea } from "@/components/shared/list-textarea";
 import { BUG_RESOLUTIONS, BUG_SEVERITIES, BUG_STATUSES, DONE_STATUSES, RESOLUTION_LABEL, SEVERITY_LABEL, STATUS_LABEL } from "./labels";
 
 type TextKey = "title" | "stepsToReproduce" | "expectedResult" | "actualResult" | "description" | "environment" | "foundInVersion" | "fixedInVersion";
@@ -609,20 +610,36 @@ function EditableSection({
       </div>
 
       {editing ? (
-        <Textarea
-          id={id}
-          rows={rows}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          autoFocus
-          className={cn(mono && "font-mono text-xs")}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onBlur={() => {
-            onSave();
-            setEditing(false);
-          }}
-        />
+        mono ? (
+          <Textarea
+            id={id}
+            rows={rows}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            autoFocus
+            className="font-mono text-xs"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={() => {
+              onSave();
+              setEditing(false);
+            }}
+          />
+        ) : (
+          <ListTextarea
+            id={id}
+            rows={rows}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            autoFocus
+            value={value}
+            onValueChange={onChange}
+            onBlur={() => {
+              onSave();
+              setEditing(false);
+            }}
+          />
+        )
       ) : (
         <div
           className={cn(canEdit && "cursor-text rounded-md py-0.5 transition-colors hover:bg-hover/40")}
