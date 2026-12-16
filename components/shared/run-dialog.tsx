@@ -9,7 +9,7 @@ import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/controls";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { runsApi } from "@/lib/api/executions.api";
+import { type ApiRunGroup, runGroupsApi, runsApi } from "@/lib/api/executions.api";
 import type { ApiEnvironment, ApiProjectEnvironment } from "@/lib/api/projects.api";
 import { type ApiSuite, type ApiTestCase, suitesApi, testCasesApi } from "@/lib/api/test-management.api";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
@@ -33,6 +33,7 @@ export function RunSuiteDialog({
   defaultProject,
   caseIds,
   defaultName,
+  defaultGroupId,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -41,6 +42,8 @@ export function RunSuiteDialog({
   caseIds?: string[];
   /** Name the run starts with (e.g. the pull request it checks). */
   defaultName?: string;
+  /** Pre-selected run group / subgroup when starting a run from a group folder. */
+  defaultGroupId?: string | null;
 }) {
   const router = useRouter();
   const { projects, loading, error } = useWorkspaceProjects(open);
@@ -60,6 +63,8 @@ export function RunSuiteDialog({
   const [envPresets, setEnvPresets] = React.useState<ApiProjectEnvironment[]>([]);
   const [selectedPreset, setSelectedPreset] = React.useState<string>("custom");
   const [assignee, setAssignee] = React.useState("none");
+  const [runGroups, setRunGroups] = React.useState<ApiRunGroup[]>([]);
+  const [runGroupId, setRunGroupId] = React.useState<string>("none");
   const [submitting, setSubmitting] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
 
@@ -68,9 +73,10 @@ export function RunSuiteDialog({
       setScope(caseIds?.length ? "selected" : "all");
       setFieldErrors({});
       setName(defaultName ?? "");
+      setRunGroupId(defaultGroupId ?? "none");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset when opened, not when the parent passes a new array
-  }, [open]);
+  }, [open, defaultGroupId]);
 
   // Once the real list arrives, fall back to the first project when the chosen one isn't in it.
   React.useEffect(() => {
@@ -91,6 +97,7 @@ export function RunSuiteDialog({
     setLoadingSuite({});
     setSelectedPreset("custom");
     projectQaApi.listEnvironments(project).then((list) => alive && setEnvPresets(list)).catch(() => alive && setEnvPresets([]));
+    runGroupsApi.list(project).then((list) => alive && setRunGroups(list)).catch(() => alive && setRunGroups([]));
     suitesApi
       .list(project)
       .then((s) => alive && setSuites(s))
@@ -253,6 +260,7 @@ export function RunSuiteDialog({
         suiteIds: scope === "suites" && picked.length ? picked : undefined,
         caseIds: scope === "selected" ? caseIds : scope === "suites" && pickedCases.length ? pickedCases : undefined,
         assigneeId: assignee === "none" ? null : assignee,
+        runGroupId: runGroupId === "none" ? null : runGroupId,
       });
       onOpenChange(false);
       setName("");
@@ -343,6 +351,35 @@ export function RunSuiteDialog({
               <Input id="run-build" value={build} onChange={(e) => setBuild(e.target.value)} placeholder="2.3.0-rc.1" maxLength={100} />
             </div>
           </div>
+
+          {runGroups.length > 0 && (
+            <div className="grid gap-1.5">
+              <Label>{t("Run group")}</Label>
+              <Select value={runGroupId} onValueChange={setRunGroupId}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t("Ungrouped")}</SelectItem>
+                  {(() => {
+                    const byId = new Map(runGroups.map((g) => [g.id, g]));
+                    const labelOf = (g: ApiRunGroup) => {
+                      const parts: string[] = [g.name];
+                      let cur = g.parentId ? byId.get(g.parentId) : undefined;
+                      const seen = new Set<string>([g.id]);
+                      while (cur && !seen.has(cur.id)) {
+                        seen.add(cur.id);
+                        parts.unshift(cur.name);
+                        cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+                      }
+                      return parts.join(" / ");
+                    };
+                    return runGroups.map((g) => (
+                      <SelectItem key={g.id} value={g.id}>{labelOf(g)}</SelectItem>
+                    ));
+                  })()}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="grid gap-2">
             <Label>{t("Test cases")}</Label>

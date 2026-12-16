@@ -37,6 +37,7 @@ export interface ApiRun {
   ciUrl: string | null;
   browsers: string[];
   rerunOfId: string | null;
+  runGroupId: string | null;
   createdBy: MaybeUser;
   total: number;
   passed: number;
@@ -60,6 +61,7 @@ export interface RunListQuery {
   /** comma-separated */
   status?: string;
   environment?: ApiEnvironment;
+  runGroupId?: string;
   q?: string;
   page?: number;
   pageSize?: number;
@@ -74,9 +76,32 @@ export interface CreateRunInput {
   suiteIds?: string[];
   all?: boolean;
   assigneeId?: string | null;
+  runGroupId?: string | null;
 }
 
-export type RunPatch = Partial<Pick<CreateRunInput, "name" | "description" | "environment" | "build">>;
+export type RunPatch = Partial<Pick<CreateRunInput, "name" | "description" | "environment" | "build" | "runGroupId">>;
+
+export interface ApiRunGroup {
+  id: string;
+  projectId: string;
+  parentId: string | null;
+  name: string;
+  position: number;
+  runCount: number;
+  testCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const runGroupsApi = {
+  list: (projectId: string) => api<ApiRunGroup[]>(`/projects/${projectId}/run-groups`),
+  create: (projectId: string, body: { name: string; parentId?: string | null; position?: number }) =>
+    api<ApiRunGroup>(`/projects/${projectId}/run-groups`, { body }),
+  update: (projectId: string, groupId: string, patch: { name?: string; parentId?: string | null; position?: number }) =>
+    api<ApiRunGroup>(`/projects/${projectId}/run-groups/${groupId}`, { method: "PATCH", body: patch }),
+  remove: (projectId: string, groupId: string) =>
+    api<{ deleted: boolean; id: string }>(`/projects/${projectId}/run-groups/${groupId}`, { method: "DELETE" }),
+};
 
 export const runsApi = {
   list: (projectId: string, query: RunListQuery = {}) =>

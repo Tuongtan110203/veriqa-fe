@@ -12,10 +12,13 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  FolderPlus,
+  FolderTree,
   GitBranch,
   Hand,
   KeyRound,
   Layers,
+  List,
   Loader2,
   Play,
   PlayCircle,
@@ -43,9 +46,11 @@ import {
   type ApiGithubWorkflow,
   type ApiGithubWorkflowRun,
   type ApiRun,
+  type ApiRunGroup,
   type ApiRunKind,
   type ApiWorkspaceGithubStatus,
   ciConnectionApi,
+  runGroupsApi,
   runsApi,
   userOf,
   workspaceGithubApi,
@@ -59,6 +64,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { RunGroupsTree } from "./run-groups-tree";
 
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
@@ -818,9 +824,15 @@ export function ExecutionsView() {
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(25);
   const [runs, setRuns] = React.useState<ApiRun[] | null>(null);
+  const [runGroups, setRunGroups] = React.useState<ApiRunGroup[]>([]);
+  const [viewMode, setViewMode] = React.useState<"tree" | "table">("tree");
   const [meta, setMeta] = React.useState<PageMeta | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [runOpen, setRunOpen] = React.useState(false);
+  const [defaultRunGroupId, setDefaultRunGroupId] = React.useState<string | null>(null);
+  const [groupDialog, setGroupDialog] = React.useState<{ mode: "create" | "rename"; parentId?: string | null; group?: ApiRunGroup } | null>(null);
+  const [groupName, setGroupName] = React.useState("");
+  const [savingGroup, setSavingGroup] = React.useState(false);
   const [ciOpen, setCiOpen] = React.useState(false);
   const [ciConn, setCiConn] = React.useState<ApiCiConnection | null>(null);
   const [ghRuns, setGhRuns] = React.useState<ApiGithubWorkflowRun[]>([]);
@@ -844,21 +856,78 @@ export function ExecutionsView() {
   const load = React.useCallback(async () => {
     if (!project) return;
     try {
-      const res = await runsApi.list(project.id, {
-        kind: kind === "all" ? undefined : (kind as ApiRunKind),
-        status: tab === "all" ? undefined : tab,
-        environment: env === "all" ? undefined : (env as ApiEnvironment),
-        q: query || undefined,
-        page,
-        pageSize,
-      });
+      const [res, groups] = await Promise.all([
+        runsApi.list(project.id, {
+          kind: kind === "all" ? undefined : (kind as ApiRunKind),
+          status: tab === "all" ? undefined : tab,
+          environment: env === "all" ? undefined : (env as ApiEnvironment),
+          q: query || undefined,
+          page,
+          pageSize,
+        }),
+        runGroupsApi.list(project.id).catch(() => []),
+      ]);
       setRuns(res.data);
+      setRunGroups(groups);
       setMeta(res.meta);
       setError(null);
     } catch (e) {
       setError(errorMessage(e));
     }
   }, [project, kind, tab, env, query, page, pageSize]);
+
+  const openCreateGroup = (parentId: string | null = null) => {
+    setGroupName("");
+    setGroupDialog({ mode: "create", parentId });
+  };
+
+  const openRenameGroup = (group: ApiRunGroup) => {
+    setGroupName(group.name);
+    setGroupDialog({ mode: "rename", group });
+  };
+
+  const saveGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!project || !groupDialog || !groupName.trim()) return;
+    setSavingGroup(true);
+    try {
+      if (groupDialog.mode === "create") {
+        await runGroupsApi.create(project.id, { name: groupName.trim(), parentId: groupDialog.parentId ?? null });
+        toast.success(t("Group created"));
+      } else if (groupDialog.group) {
+        await runGroupsApi.update(project.id, groupDialog.group.id, { name: groupName.trim() });
+        toast.success(t("Group renamed"));
+      }
+      setGroupDialog(null);
+      void load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSavingGroup(false);
+    }
+  };
+
+  const deleteGroup = async (group: ApiRunGroup) => {
+    if (!project) return;
+    try {
+      await runGroupsApi.remove(project.id, group.id);
+      toast.success(t("Group deleted"));
+      void load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
+
+  const moveRunToGroup = async (runId: string, runGroupId: string | null) => {
+    if (!project) return;
+    try {
+      await runsApi.update(project.id, runId, { runGroupId });
+      toast.success(t("Run moved"));
+      void load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
+  };
 
   const loadCi = React.useCallback(async () => {
     if (!project) return;
@@ -974,9 +1043,14 @@ export function ExecutionsView() {
               </Button>
             )}
             {kind !== "automated" && (
-              <Button onClick={() => setRunOpen(true)} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
-                <Play /> {t("New test run")}
-              </Button>
+              <>
+                <Button variant="secondary" onClick={() => openCreateGroup(null)} disabled={!canRun || !project}>
+                  <FolderPlus /> {t("New group")}
+                </Button>
+                <Button onClick={() => { setDefaultRunGroupId(null); setRunOpen(true); }} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
+                  <Play /> {t("New test run")}
+                </Button>
+              </>
             )}
           </>
         }
@@ -1071,10 +1145,42 @@ export function ExecutionsView() {
                 {(Object.keys(ENV_LABEL) as ApiEnvironment[]).map((e) => <SelectItem key={e} value={e}>{t(ENV_LABEL[e])}</SelectItem>)}
               </SelectContent>
             </Select>
+            <div className="inline-flex rounded-lg border border-border bg-elevated/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("tree")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${viewMode === "tree" ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <FolderTree className="size-3.5" /> {t("Groups")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("table")}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${viewMode === "table" ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <List className="size-3.5" /> {t("Table")}
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="overflow-x-auto">
+          {viewMode === "tree" && !error && runs && (runGroups.length > 0 || runs.length > 0) ? (
+            <RunGroupsTree
+              groups={runGroups}
+              runs={runs}
+              canRun={canRun}
+              runHref={runHref}
+              onNewRunInGroup={(groupId) => {
+                setDefaultRunGroupId(groupId);
+                setRunOpen(true);
+              }}
+              onNewSubgroup={(parentId) => openCreateGroup(parentId)}
+              onRenameGroup={openRenameGroup}
+              onDeleteGroup={(g) => void deleteGroup(g)}
+              onMoveRun={(runId, runGroupId) => void moveRunToGroup(runId, runGroupId)}
+            />
+          ) : (
           <table className="w-full min-w-[980px] text-sm">
             <thead className="border-b border-border bg-elevated/30">
               <tr>
@@ -1169,6 +1275,7 @@ export function ExecutionsView() {
                   })}
             </tbody>
           </table>
+          )}
           {error && (
             <EmptyState icon={<PlayCircle />} title={t("Couldn't load runs")} description={error} action={<Button variant="secondary" onClick={() => void load()}>{t("Try again")}</Button>} />
           )}
@@ -1220,7 +1327,45 @@ export function ExecutionsView() {
 
       {project && (
         <>
-          <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} />
+          <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} defaultGroupId={defaultRunGroupId} />
+          <Dialog open={!!groupDialog} onOpenChange={(v) => !v && setGroupDialog(null)}>
+            <DialogContent className="max-w-md">
+              <form onSubmit={(e) => void saveGroup(e)}>
+                <DialogHeader>
+                  <DialogTitle>
+                    {groupDialog?.mode === "rename"
+                      ? t("Rename group")
+                      : groupDialog?.parentId
+                        ? t("New subgroup")
+                        : t("New run group")}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {t("Organize manual and automated runs into release or feature folders.")}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-1.5 p-5">
+                  <Label htmlFor="run-group-name">{t("Group name")}</Label>
+                  <Input
+                    id="run-group-name"
+                    autoFocus
+                    value={groupName}
+                    onChange={(e) => setGroupName(e.target.value)}
+                    placeholder={t("e.g. Manual, Release: BC, Smoke")}
+                    maxLength={120}
+                  />
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={() => setGroupDialog(null)}>
+                    {t("Cancel")}
+                  </Button>
+                  <Button type="submit" disabled={savingGroup || !groupName.trim()}>
+                    {savingGroup && <Loader2 className="animate-spin" />}
+                    {groupDialog?.mode === "rename" ? t("Save") : t("Create")}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
           <ConnectCiDialog
             open={ciOpen}
             onOpenChange={setCiOpen}
