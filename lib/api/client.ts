@@ -87,6 +87,9 @@ export async function apiWithMeta<T, M = Record<string, unknown>>(
     if (code === "PLAN_LIMIT_REACHED" && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("veriqa:plan-limit", { detail: message }));
     }
+    if ((res.status === 401 || code === "UNAUTHENTICATED") && !path.startsWith("/auth/") && path !== "/me" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("veriqa:unauthorized", { detail: message }));
+    }
     throw new ApiError(res.status, code, message, details);
   }
   throw new ApiError(res.status, "UNEXPECTED_RESPONSE", "The server sent an unexpected response. Please try again.");

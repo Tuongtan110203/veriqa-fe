@@ -2143,4 +2143,6 @@ export const vi: Record<string, string> = {
   "Next / previous test in execution": "Chuyển test tiếp theo / trước đó",
   "Custom status": "Trạng thái tùy chỉnh",
   "All readiness": "Tất cả mức sẵn sàng",
+  "Session expired": "Phiên đăng nhập đã hết hạn",
+  "Your session has expired or you were signed out. Please sign in again.": "Token đã hết hạn hoặc bạn đã bị đăng xuất. Vui lòng đăng nhập lại.",
 };

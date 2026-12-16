@@ -1,6 +1,8 @@
 "use client";
 import * as React from "react";
+import { toast } from "sonner";
 import { isApiError } from "@/lib/api/client";
+import { t } from "@/lib/i18n";
 import { authApi } from "@/lib/api/auth.api";
 import { type Me, type Profile, profileApi } from "@/lib/api/profile.api";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
@@ -42,10 +44,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = React.useState<Status>("loading");
   const [me, setMe] = React.useState<Me | null>(null);
   const [wsId, setWsId] = React.useState<string | null>(null);
+  const wasAuthedRef = React.useRef(false);
+
+  const notifySessionExpired = React.useCallback(() => {
+    toast.warning(t("Session expired"), {
+      id: "session-expired",
+      description: t("Your session has expired or you were signed out. Please sign in again."),
+    });
+  }, []);
 
   const refresh = React.useCallback(async () => {
     try {
       const data = await profileApi.me();
+      wasAuthedRef.current = true;
       setMe(data);
       setStatus("authenticated");
       setWsId((cur) => {
@@ -54,6 +65,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       });
       return data;
     } catch (e) {
+      if (isApiError(e, "UNAUTHENTICATED") && wasAuthedRef.current) {
+        wasAuthedRef.current = false;
+        notifySessionExpired();
+      }
       if (isApiError(e, "UNAUTHENTICATED")) {
         setMe(null);
         setStatus("anonymous");
@@ -64,11 +79,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setStatus("anonymous");
       return null;
     }
-  }, []);
+  }, [notifySessionExpired]);
 
   React.useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  React.useEffect(() => {
+    const onUnauthorized = () => {
+      if (!wasAuthedRef.current) return;
+      wasAuthedRef.current = false;
+      setMe(null);
+      setStatus("anonymous");
+      notifySessionExpired();
+    };
+    window.addEventListener("veriqa:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("veriqa:unauthorized", onUnauthorized);
+  }, [notifySessionExpired]);
 
   const setWorkspaceId = React.useCallback((id: string) => {
     setWsId(id);
@@ -76,6 +103,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = React.useCallback(async () => {
+    wasAuthedRef.current = false;
     try {
       await authApi.logout();
     } finally {
