@@ -88,10 +88,7 @@ export function BillingCheckout() {
     handledPaidRef.current = true;
     toast.success(t("Payment confirmed! Plan upgraded."));
     await refreshSession();
-    setTimeout(() => {
-      router.replace("/settings?tab=billing");
-    }, 1400);
-  }, [refreshSession, router]);
+  }, [refreshSession]);
 
   const loadOverview = React.useCallback(async () => {
     if (!workspace || !orderCode) return;
@@ -219,20 +216,54 @@ export function BillingCheckout() {
           </Button>
         </div>
       ) : order.status === "paid" ? (
-        <div className="rounded-xl border border-pass/30 bg-surface p-14 text-center">
-          <CheckCircle2 className="mx-auto size-12 text-pass" />
-          <h1 className="mt-4 text-2xl font-semibold">{t("Payment confirmed! Plan upgraded.")}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("Order #{code} · {plan} ({cycle}) · {amount}", {
-              code: String(order.orderCode),
-              plan: t(PLAN_LABEL[order.plan] ?? order.plan),
-              cycle: t(order.cycle === "annual" ? "Annual" : "Monthly"),
-              amount: fmtVnd(order.amountVnd),
-            })}
-          </p>
-          <Button asChild size="default" className="mt-6">
-            <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>
-          </Button>
+        <div className="mx-auto max-w-xl rounded-2xl border border-border bg-surface p-8 shadow-sm sm:p-10">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex size-14 items-center justify-center rounded-full border border-pass/25 bg-pass/10 text-pass">
+              <CheckCircle2 className="size-7" />
+            </div>
+            <h1 className="mt-4 text-2xl font-semibold tracking-tight">{t("Payment confirmed")}</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {t("Your workspace has been upgraded to {plan}.", {
+                plan: t(PLAN_LABEL[order.plan] ?? order.plan),
+              })}
+            </p>
+          </div>
+
+          <div className="mt-7 divide-y divide-border rounded-xl border border-border bg-elevated/40 px-5 text-sm">
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-muted-foreground">{t("Order")}</span>
+              <span className="font-mono font-semibold text-foreground">#{order.orderCode}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-muted-foreground">{t("Plan")}</span>
+              <span className="font-medium text-foreground">
+                {t(PLAN_LABEL[order.plan] ?? order.plan)} ({t(order.cycle === "annual" ? "Annual" : "Monthly")})
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-muted-foreground">{t("Seats")}</span>
+              <span className="font-medium text-foreground">{t("{0} editors", { 0: String(order.editorsBilled) })}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-muted-foreground">{t("Amount paid")}</span>
+              <span className="font-mono text-base font-bold text-pass">{fmtVnd(order.amountVnd)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="text-muted-foreground">{t("Paid at")}</span>
+              <span className="font-medium text-foreground">
+                {new Date(order.paidAt ?? order.createdAt).toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <Button asChild size="default" className="min-w-44">
+              <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>
+            </Button>
+            <Button asChild size="default" variant="outline">
+              <Link href="/dashboard">{t("Go to Dashboard")}</Link>
+            </Button>
+          </div>
         </div>
       ) : expired ? (
         <div className="rounded-xl border border-border bg-surface p-14 text-center">

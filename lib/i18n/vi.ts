@@ -2157,4 +2157,11 @@ export const vi: Record<string, string> = {
   "Account name": "Chủ tài khoản",
   "Amount": "Số tiền",
   "Included in {plan}": "Đã bao gồm trong gói {plan}",
+  "Payment confirmed": "Thanh toán thành công",
+  "Your workspace has been upgraded to {plan}.": "Workspace của bạn đã được nâng cấp lên gói {plan}.",
+  "Order": "Mã đơn",
+  "Seats": "Số lượng",
+  "Amount paid": "Số tiền đã thanh toán",
+  "Paid at": "Thời gian thanh toán",
+  "Go to Dashboard": "Về trang Tổng quan",
 };
