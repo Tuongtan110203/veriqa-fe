@@ -314,53 +314,6 @@ export function SidebarContent({
       </div>
 
       <div className={cn("space-y-0.5 border-t border-border p-2.5", collapsed && "px-2.5")}>
-        {/* Workspace switcher */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-hover",
-                collapsed && "justify-center px-0"
-              )}
-            >
-              <WorkspaceLogo ws={ws} size={28} />
-              {!collapsed && (
-                <>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold leading-5">{ws?.name ?? t("No workspace")}</span>
-                    <span className="block text-2xs text-faint">{ws ? t("{plan} plan · {role}", { plan: t(PLAN_LABEL[ws.plan]!), role: t(ROLE_LABEL[ws.role]!) }) : t("Create one to start")}</span>
-                  </span>
-                  <ChevronsUpDown className="size-3.5 text-faint" />
-                </>
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-60">
-            <DropdownMenuLabel>{t("Workspaces")}</DropdownMenuLabel>
-            {workspaces.map((w, i) => (
-              <DropdownMenuItem
-                key={w.id}
-                onSelect={() => {
-                  setWorkspaceId(w.id);
-                  toast.success(t("Switched to {name}", { name: w.name }));
-                }}
-              >
-                <WorkspaceLogo ws={w} size={20} />
-                <span className="flex-1 truncate">{w.name}</span>
-                {ws?.id === w.id ? <Check className="!text-foreground" /> : i < 9 ? <DropdownMenuShortcut>⌘{i + 1}</DropdownMenuShortcut> : null}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => router.push("/settings?tab=workspace")}>
-              <Settings /> {t("Workspace settings")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
-              <Plus /> {t("Create workspace")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} />
-
         {/* User profile */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
