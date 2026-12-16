@@ -2145,4 +2145,5 @@ export const vi: Record<string, string> = {
   "All readiness": "Tất cả mức sẵn sàng",
   "Session expired": "Phiên đăng nhập đã hết hạn",
   "Your session has expired or you were signed out. Please sign in again.": "Token đã hết hạn hoặc bạn đã bị đăng xuất. Vui lòng đăng nhập lại.",
+  "Order cancelled": "Đã hủy đơn thanh toán",
 };

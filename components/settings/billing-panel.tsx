@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, CheckCircle2, Copy, CreditCard, Database, FolderKanban, Info, ListChecks, Loader2, Minus, QrCode, RefreshCw, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy, Database, FolderKanban, Info, ListChecks, Loader2, Minus, QrCode, RefreshCw, Sparkles, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -87,6 +87,7 @@ export function BillingPanel() {
   const [activeOrder, setActiveOrder] = React.useState<BillingOrder | null>(null);
   const [syncing, setSyncing] = React.useState(false);
   const [startingTrial, setStartingTrial] = React.useState(false);
+  const [cancellingCode, setCancellingCode] = React.useState<number | null>(null);
 
   const load = React.useCallback(async () => {
     if (!workspace) return;
@@ -148,6 +149,20 @@ export function BillingPanel() {
     }
   };
 
+  const cancelOrder = async (orderCode: number) => {
+    setCancellingCode(orderCode);
+    try {
+      const updated = await workspacesApi.billingCancelOrder(workspace.id, orderCode);
+      setData(updated);
+      if (activeOrder?.orderCode === orderCode) setActiveOrder(null);
+      toast.success(t("Order cancelled"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setCancellingCode(null);
+    }
+  };
+
   const syncOrder = async (simulate: boolean) => {
     if (!activeOrder) return;
     setSyncing(true);
@@ -173,27 +188,22 @@ export function BillingPanel() {
       {/* Current plan & live usage */}
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary-soft text-primary">
-              <CreditCard className="size-4" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold">{t("Current plan")}</h2>
-                <span className="inline-flex h-5 items-center rounded-full bg-primary-soft px-2.5 text-2xs font-semibold text-primary">
-                  {t(PLAN_LABEL[data?.plan ?? workspace.plan] ?? "Free")}
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">{t("Current plan")}</h2>
+              <span className="inline-flex h-5 items-center rounded-full bg-primary-soft px-2.5 text-2xs font-semibold text-primary">
+                {t(PLAN_LABEL[data?.plan ?? workspace.plan] ?? "Free")}
+              </span>
+              {data?.planCycle === "trial" && (
+                <span className="inline-flex h-5 items-center rounded-full bg-elevated px-2.5 text-2xs font-semibold text-foreground">
+                  {t("14-day trial")}
                 </span>
-                {data?.planCycle === "trial" && (
-                  <span className="inline-flex h-5 items-center rounded-full bg-ai/15 px-2.5 text-2xs font-semibold text-ai">
-                    {t("14-day trial")}
-                  </span>
-                )}
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {t("This workspace is on the {plan} plan.", { plan: t(PLAN_LABEL[data?.plan ?? workspace.plan]!) })}
-                {data?.planExpiresAt && ` · ${data.planCycle === "trial" ? t("Ends") : t("Renews")} ${new Date(data.planExpiresAt).toLocaleDateString()}`}
-              </p>
+              )}
             </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {t("This workspace is on the {plan} plan.", { plan: t(PLAN_LABEL[data?.plan ?? workspace.plan]!) })}
+              {data?.planExpiresAt && ` · ${data.planCycle === "trial" ? t("Ends") : t("Renews")} ${new Date(data.planExpiresAt).toLocaleDateString()}`}
+            </p>
           </div>
           <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-1.5 text-xs text-muted-foreground">
             <Info className="size-3.5 shrink-0 text-faint" />
@@ -209,14 +219,11 @@ export function BillingPanel() {
 
         <div className="p-5">
           {data?.trialAvailable && canManage && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ai/30 bg-ai/5 px-4 py-3">
-              <div className="flex items-center gap-2.5 text-xs">
-                <Sparkles className="size-4 shrink-0 text-ai" />
-                <div>
-                  <div className="font-semibold text-foreground">{t("Try Business free for 14 days")}</div>
-                  <div className="text-muted-foreground">
-                    {t("Unlock unlimited projects, Self-Healing, Visual Regression and AI Explorer with no card required.")}
-                  </div>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated/40 px-4 py-3">
+              <div className="text-xs">
+                <div className="font-semibold text-foreground">{t("Try Business free for 14 days")}</div>
+                <div className="mt-0.5 text-muted-foreground">
+                  {t("Unlock unlimited projects, Self-Healing, Visual Regression and AI Explorer with no card required.")}
                 </div>
               </div>
               <Button size="sm" variant="secondary" disabled={startingTrial} onClick={() => void startTrial()}>
@@ -441,20 +448,36 @@ export function BillingPanel() {
                     {t("{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.createdAt)}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <span className="tabular font-semibold">{fmtVnd(o.amountVnd)}</span>
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 text-2xs font-semibold",
-                      o.status === "paid" ? "bg-pass/15 text-pass" : "bg-warn/15 text-warn",
+                      o.status === "paid"
+                        ? "bg-pass/15 text-pass"
+                        : o.status === "cancelled"
+                          ? "bg-elevated text-muted-foreground"
+                          : "bg-warn/15 text-warn",
                     )}
                   >
-                    {o.status === "paid" ? t("Paid") : t("Pending")}
+                    {o.status === "paid" ? t("Paid") : o.status === "cancelled" ? t("Cancelled") : t("Pending")}
                   </span>
                   {o.status === "pending" && canManage && (
-                    <Button size="xs" variant="secondary" onClick={() => setActiveOrder(o)}>
-                      <QrCode /> {t("Pay")}
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      <Button size="xs" variant="secondary" onClick={() => setActiveOrder(o)}>
+                        <QrCode /> {t("Pay")}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        disabled={cancellingCode === o.orderCode}
+                        onClick={() => void cancelOrder(o.orderCode)}
+                        className="text-muted-foreground hover:text-fail"
+                      >
+                        {cancellingCode === o.orderCode ? <Loader2 className="animate-spin" /> : <X />}
+                        {t("Cancel")}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </div>

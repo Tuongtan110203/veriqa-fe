@@ -138,6 +138,8 @@ export const workspacesApi = {
     api<BillingOrder>(`/workspaces/${id}/billing/checkout`, { body }),
   billingSyncOrder: (id: string, orderCode: number, simulate = false) =>
     api<BillingOrder>(`/workspaces/${id}/billing/orders/${orderCode}/sync`, { body: { simulate } }),
+  billingCancelOrder: (id: string, orderCode: number) =>
+    api<WorkspaceBillingOverview>(`/workspaces/${id}/billing/orders/${orderCode}/cancel`, { method: "POST" }),
   update: (id: string, patch: { name?: string; color?: string }) =>
     api<WorkspaceDetail>(`/workspaces/${id}`, { method: "PATCH", body: patch }),
   remove: (id: string) => api<void>(`/workspaces/${id}`, { method: "DELETE" }),
