@@ -59,12 +59,23 @@ function Breadcrumbs() {
       <Link href={base} className={cn("truncate transition hover:text-foreground", parts.length > 1 ? "text-muted-foreground" : "font-medium text-foreground")}>
         {t(section)}
       </Link>
-      {parts.length > 1 && (
-        <>
-          <ChevronRight className="size-3.5 text-faint" />
-          <span className="truncate font-mono text-xs font-medium">{decodeURIComponent(parts[parts.length - 1])}</span>
-        </>
-      )}
+      {parts.length > 1 && (() => {
+        const last = decodeURIComponent(parts[parts.length - 1]);
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(last);
+        const label = isUuid
+          ? pathname.startsWith("/executions")
+            ? t("Run detail")
+            : pathname.startsWith("/bugs")
+              ? t("Bug detail")
+              : t("Detail")
+          : last;
+        return (
+          <>
+            <ChevronRight className="size-3.5 text-faint" />
+            <span className={cn("truncate text-xs font-medium", !isUuid && "font-mono")}>{label}</span>
+          </>
+        );
+      })()}
     </nav>
   );
 }

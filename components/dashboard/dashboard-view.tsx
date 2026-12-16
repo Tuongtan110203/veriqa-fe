@@ -210,7 +210,7 @@ export function DashboardView() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {sum && sum.totalRuns > 0
-                ? t("{n} test runs in the last 30 days · pass rate {rate}%.", { n: sum.totalRuns, rate: sum.passRate ?? "—" })
+                ? t(sum.totalRuns === 1 ? "{n} test run in the last 30 days · pass rate {rate}%." : "{n} test runs in the last 30 days · pass rate {rate}%.", { n: sum.totalRuns, rate: sum.passRate ?? "—" })
                 : t("Create a project, upload requirements, or connect Playwright CI to start tracking quality.")}
             </p>
           </div>
@@ -374,7 +374,7 @@ export function DashboardView() {
               <Sparkles className="size-3.5 text-ai" />{" "}{t("Quality Highlights")}
             </span>
           }
-          description={t("From {n} runs in the last 30 days", { n: sum?.totalRuns ?? 0 })}
+          description={t((sum?.totalRuns ?? 0) === 1 ? "From {n} run in the last 30 days" : "From {n} runs in the last 30 days", { n: sum?.totalRuns ?? 0 })}
           actions={
             <Tooltip content={t("Ask AI about quality")}>
               <Button variant="ghost" size="icon-xs" aria-label={t("Ask the AI assistant")} onClick={() => openAssistant("Which tests are flaky this week?")}>

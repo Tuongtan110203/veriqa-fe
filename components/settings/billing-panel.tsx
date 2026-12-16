@@ -276,7 +276,7 @@ export function BillingPanel() {
                     : fmtBytes(u.storage.usedBytes)
                 }
                 pct={activePlan.limits.storageBytes ? (u.storage.usedBytes / activePlan.limits.storageBytes) * 100 : null}
-                subtext={t("{0} stored files · {1}d retention", {
+                subtext={t(u.storage.fileCount === 1 ? "{0} stored file · {1}d retention" : "{0} stored files · {1}d retention", {
                   0: String(u.storage.fileCount),
                   1: activePlan.limits.retentionDays ? String(activePlan.limits.retentionDays) : "∞",
                 })}
@@ -374,6 +374,11 @@ export function BillingPanel() {
                     })}
                   </ul>
 
+                  {p.id === "free" && (
+                    <Button size="sm" variant="outline" className="mt-4 w-full" disabled>
+                      {isCurrent ? t("Current plan") : t("Included")}
+                    </Button>
+                  )}
                   {(p.id === "team" || p.id === "business") && canManage && (data.billingAvailable || data.sandboxAvailable) && (
                     isLowerTier ? (
                       <Button size="sm" variant="outline" className="mt-4 w-full" disabled>
@@ -418,7 +423,7 @@ export function BillingPanel() {
                     #{o.orderCode} · {t(PLAN_LABEL[o.plan] ?? o.plan)} ({t(o.cycle === "annual" ? "Annual" : "Monthly")})
                   </div>
                   <div className="text-muted-foreground">
-                    {t("{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.paidAt ?? o.createdAt)}
+                    {t(o.editorsBilled === 1 ? "{0} editor" : "{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.paidAt ?? o.createdAt)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">

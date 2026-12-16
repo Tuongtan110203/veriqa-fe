@@ -232,11 +232,11 @@ export function TestCasesView() {
     <PageContainer wide>
       <PageHeader
         title={t("Test Cases")}
-        description={t("The single source of truth for manual and automated tests of each project.")}
+        description={t("The single source of truth for manual and automated tests.")}
         actions={
           <>
             <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-              <SelectTrigger className="w-[240px]" aria-label={t("Project")}>
+              <SelectTrigger className="h-8 w-[180px]" aria-label={t("Project")}>
                 <SelectValue placeholder={t("Loading projects…")} />
               </SelectTrigger>
               <SelectContent>
@@ -258,18 +258,18 @@ export function TestCasesView() {
               </TabsList>
             </Tabs>
             {canEdit && (
-              <Button variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
+              <Button size="sm" variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
                 <Tag />{" "}{t("Tags")}
               </Button>
             )}
             {canEdit && (
-              <Button variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
+              <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
                 <Import />{" "}{t("Import")}
               </Button>
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
+                <Button size="sm" variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
                   {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
                   {" "}{t("Export")}
                 </Button>
@@ -287,12 +287,12 @@ export function TestCasesView() {
               </DropdownMenuContent>
             </DropdownMenu>
             {canEdit && (
-              <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
+              <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
                 <Sparkles />{" "}{t("Generate")}
               </Button>
             )}
             {canEdit && (
-              <Button onClick={() => openCreate()} disabled={!project}>
+              <Button size="sm" onClick={() => openCreate()} disabled={!project}>
                 <Plus />{" "}{t("Create test case")}
               </Button>
             )}

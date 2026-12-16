@@ -734,7 +734,7 @@ export function SuitesWorkspace({
             <div className="border-b border-border px-5 pb-3 pt-4">
               <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
                 <button className="xl:hidden" onClick={() => { if (!editing) setActiveId(null); }} aria-label={t("Back to list")}><ChevronRight className="size-3.5 rotate-180" /></button>
-                <span className="font-mono">@{active.code}</span>
+                <span className="shrink-0 whitespace-nowrap font-mono">@{active.code}</span>
                 <span className="text-faint">·</span>
                 <span className="truncate">{project.name} / {active.suite?.name ?? t("No suite")}</span>
                 <div className="ml-auto flex items-center gap-1">

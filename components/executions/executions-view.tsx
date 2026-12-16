@@ -1141,9 +1141,9 @@ export function ExecutionsView() {
             </TabsList>
           </Tabs>
           <div className="ml-auto flex flex-wrap gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-60" />
+            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-72" />
             <Select value={env} onValueChange={setEnv}>
-              <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All environments")}</SelectItem>
                 {(Object.keys(ENV_LABEL) as ApiEnvironment[]).map((e) => <SelectItem key={e} value={e}>{t(ENV_LABEL[e])}</SelectItem>)}

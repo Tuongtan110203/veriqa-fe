@@ -275,13 +275,13 @@ export function RequirementsView() {
         <section className="flex min-h-[560px] flex-col rounded-xl border border-border bg-surface">
           <div className="space-y-2 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder={t("Search documents…")} />
-            <div className="flex flex-wrap gap-1">
+            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {FILTERS.map((f) => (
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
                   aria-pressed={filter === f}
-                  className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
+                  className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
                 >
                   {f}
                   <span className="ml-1 opacity-60">{f === "all" ? list?.length ?? 0 : (list ?? []).filter((r) => r.status === f).length}</span>

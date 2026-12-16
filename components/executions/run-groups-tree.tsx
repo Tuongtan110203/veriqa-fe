@@ -270,7 +270,7 @@ export function RunGroupsTree({
               </span>
             )}
             <span className="shrink-0 text-xs text-faint">
-              {t("{0} tests", { 0: String(node.totalTests) })} · {t("{0} runs", { 0: String(node.totalRuns) })}
+              {t(node.totalTests === 1 ? "{0} test" : "{0} tests", { 0: String(node.totalTests) })} · {t(node.totalRuns === 1 ? "{0} run" : "{0} runs", { 0: String(node.totalRuns) })}
             </span>
           </button>
 
