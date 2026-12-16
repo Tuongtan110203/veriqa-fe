@@ -2,13 +2,15 @@
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSession } from "@/lib/session";
+import { PLAN_LABEL, useSession } from "@/lib/session";
 import { InboxProvider } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
 import { RealtimeProvider } from "@/lib/realtime";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { isPlanAtLeast, requiredPlanForPath } from "./nav";
 import { SidebarContent } from "./sidebar";
 import { Topbar, Notifications, ThemeSwitcher, AccountMenu } from "./topbar";
 import { CommandPalette } from "./command-palette";
@@ -26,7 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { status, workspaces } = useSession();
+  const { status, workspaces, workspace } = useSession();
 
   React.useEffect(() => {
     try {
@@ -137,7 +139,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
-          {children}
+          {(() => {
+            const neededPlan = requiredPlanForPath(pathname);
+            if (neededPlan && !isPlanAtLeast(workspace?.plan, neededPlan)) {
+              const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
+              return (
+                <div className="flex h-full items-center justify-center p-6">
+                  <div className="max-w-md rounded-xl border border-border bg-surface p-8 text-center">
+                    <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
+                      <Lock className="size-5" />
+                    </div>
+                    <h1 className="mt-4 text-base font-semibold">
+                      {t("Requires {plan} plan", { plan: planLabel })}
+                    </h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      {t("Upgrade your workspace plan to unlock this feature.")}
+                    </p>
+                    <Button asChild size="sm" className="mt-5">
+                      <Link href="/settings?tab=billing">{t("Upgrade plan")}</Link>
+                    </Button>
+                  </div>
+                </div>
+              );
+            }
+            return children;
+          })()}
         </main>
         <CommandPalette />
         <AIAssistant />

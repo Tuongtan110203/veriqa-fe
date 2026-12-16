@@ -6,6 +6,7 @@ import {
   BookOpen,
   Check,
   ChevronsUpDown,
+  Lock,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -35,7 +36,8 @@ import { Loader2 } from "lucide-react";
 import { workspacesApi } from "@/lib/api/workspaces.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, initials, useAuthed } from "@/lib/session";
-import { navGroups, type NavItem } from "./nav";
+import { isPlanAtLeast, navGroups, type NavItem } from "./nav";
+import type { Plan } from "@/lib/api/types";
 import { useUI } from "./ui-store";
 import * as React from "react";
 import { WorkspaceLogo } from "@/components/shared/workspace-logo";
@@ -93,13 +95,48 @@ function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenCh
   );
 }
 
-function NavLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
+function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collapsed: boolean; plan?: Plan; onNavigate?: () => void }) {
   const pathname = usePathname();
   const active = pathname === item.href || pathname.startsWith(item.href + "/");
   const Icon = item.icon;
   const { inbox } = useInbox();
   const count = item.counter ? (inbox?.badges[item.counter.of] ?? 0) : 0;
   const badge = count > 0 ? { text: count > 99 ? "99+" : String(count), tone: item.counter!.tone } : null;
+  const locked = !isPlanAtLeast(plan, item.minPlan);
+
+  if (locked) {
+    const requiredLabel = t(PLAN_LABEL[item.minPlan!] ?? item.minPlan!);
+    const lockedRow = (
+      <div
+        aria-disabled="true"
+        className={cn(
+          "group relative flex h-9 cursor-not-allowed select-none items-center gap-3 rounded-lg px-3 text-sm font-medium text-faint opacity-55",
+          collapsed && "justify-center px-0",
+        )}
+      >
+        <Icon className="size-[18px] shrink-0 text-faint" strokeWidth={1.75} />
+        {!collapsed && <span className="truncate">{t(item.label)}</span>}
+        {!collapsed && (
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <Lock className="size-2.5" />
+            {requiredLabel}
+          </span>
+        )}
+      </div>
+    );
+    return (
+      <Tooltip
+        content={
+          collapsed
+            ? `${t(item.label)} · ${t("Requires {plan} plan", { plan: requiredLabel })}`
+            : t("Requires {plan} plan", { plan: requiredLabel })
+        }
+        side="right"
+      >
+        {lockedRow}
+      </Tooltip>
+    );
+  }
   const link = (
     <Link
       href={item.href}
@@ -264,7 +301,7 @@ export function SidebarContent({
             )}
             <div className="space-y-0.5">
               {g.items.map((item) => (
-                <NavLink key={item.href} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+                <NavLink key={item.href} item={item} collapsed={collapsed} plan={ws?.plan} onNavigate={onNavigate} />
               ))}
             </div>
           </div>

@@ -17,6 +17,7 @@ import {
   KeyRound,
   Plug,
   Loader2,
+  Lock,
   Monitor,
   Moon,
   Plus,
@@ -71,16 +72,16 @@ import { logoSrc } from "@/lib/api/workspaces.api";
 import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
 
-const SECTIONS = [
+const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: "team" | "business" }[] = [
   { id: "general", label: "General", icon: SlidersHorizontal },
   { id: "workspace", label: "Workspace", icon: Building2 },
   { id: "profile", label: "Profile", icon: User },
-  { id: "ci", label: "Continuous integration", icon: GitBranch },
+  { id: "ci", label: "Continuous integration", icon: GitBranch, minPlan: "team" },
   { id: "environments", label: "Environments", icon: Globe },
-  { id: "issues", label: "Jira & Linear", icon: Link2 },
+  { id: "issues", label: "Jira & Linear", icon: Link2, minPlan: "team" },
   { id: "statuses", label: "Custom statuses", icon: Tags },
   { id: "api", label: "API & integrations", icon: KeyRound },
-  { id: "mcp", label: "MCP Server", icon: Plug },
+  { id: "mcp", label: "MCP Server", icon: Plug, minPlan: "team" },
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "billing", label: "Plan & billing", icon: CreditCard },
 ];
@@ -112,6 +113,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 
 export function SettingsView() {
+  const { workspace } = useSession();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -139,29 +141,57 @@ export function SettingsView() {
         ]}
       >
         <nav className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:pb-0">
-          {SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setTab(s.id)}
-              className={cn("flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm transition", tab === s.id ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground")}
-            >
-              <s.icon className="size-4" strokeWidth={1.75} />
-              {t(s.label)}
-            </button>
-          ))}
+          {SECTIONS.map((s) => {
+            const locked = s.minPlan === "team" && (workspace?.plan ?? "free") === "free";
+            return (
+              <button
+                key={s.id}
+                disabled={locked}
+                title={locked ? t("Requires {plan} plan", { plan: t("Team") }) : undefined}
+                onClick={() => !locked && setTab(s.id)}
+                className={cn(
+                  "flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm transition",
+                  locked
+                    ? "cursor-not-allowed text-faint opacity-55"
+                    : tab === s.id
+                      ? "bg-hover text-foreground"
+                      : "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
+                )}
+              >
+                <s.icon className="size-4" strokeWidth={1.75} />
+                {t(s.label)}
+                {locked && <Lock className="ml-auto size-3" />}
+              </button>
+            );
+          })}
         </nav>
         <div className="min-w-0 space-y-5 animate-in fade-in-0" key={tab}>
-          {tab === "general" && <General />}
-          {tab === "workspace" && <><Workspace /><AssistantFeedback /></>}
-          {tab === "profile" && <><Profile /><MyData /></>}
-          {tab === "ci" && <ProjectCiPanel />}
-          {tab === "environments" && <ProjectEnvironmentsPanel />}
-          {tab === "issues" && <IssueIntegrationsPanel />}
-          {tab === "statuses" && <CustomStatusesPanel />}
-          {tab === "api" && <Api />}
-          {tab === "mcp" && <McpServerSettings />}
-          {tab === "notifications" && <Notifications />}
-          {tab === "billing" && <Billing />}
+          {SECTIONS.find((s) => s.id === tab)?.minPlan === "team" && (workspace?.plan ?? "free") === "free" ? (
+            <div className="rounded-xl border border-border bg-surface p-8 text-center">
+              <div className="mx-auto flex size-10 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
+                <Lock className="size-4" />
+              </div>
+              <h2 className="mt-3 text-sm font-semibold">{t("Requires {plan} plan", { plan: t("Team") })}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">{t("Upgrade your workspace plan to unlock this feature.")}</p>
+              <Button size="sm" className="mt-4" onClick={() => setTab("billing")}>
+                {t("Upgrade plan")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {tab === "general" && <General />}
+              {tab === "workspace" && <><Workspace /><AssistantFeedback /></>}
+              {tab === "profile" && <><Profile /><MyData /></>}
+              {tab === "ci" && <ProjectCiPanel />}
+              {tab === "environments" && <ProjectEnvironmentsPanel />}
+              {tab === "issues" && <IssueIntegrationsPanel />}
+              {tab === "statuses" && <CustomStatusesPanel />}
+              {tab === "api" && <Api />}
+              {tab === "mcp" && <McpServerSettings />}
+              {tab === "notifications" && <Notifications />}
+              {tab === "billing" && <Billing />}
+            </>
+          )}
         </div>
       </ResizableSplit>
     </PageContainer>

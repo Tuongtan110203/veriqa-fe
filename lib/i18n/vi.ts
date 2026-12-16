@@ -2168,4 +2168,6 @@ export const vi: Record<string, string> = {
   "In Notion, open the page (or a parent page) → ··· → Connections → add Veriqa, then click Refresh. Child pages inside a shared parent page appear automatically.": "Trên Notion, mở trang (hoặc trang cha) → ··· → Connections → thêm Veriqa rồi bấm Refresh. Các trang con bên trong trang cha sẽ tự động hiện.",
   "In Notion, open the page → ··· → Connections → add Veriqa, then click Refresh (or paste the page URL above).": "Trên Notion, mở trang → ··· → Connections → thêm Veriqa rồi bấm Refresh (hoặc dán link trang vào ô trên).",
   "Tip: Share one parent page once — all new sub-pages inside it inherit access automatically.": "Mẹo: Chỉ cần share 1 trang cha duy nhất — mọi trang con tạo mới bên trong sẽ tự động có quyền.",
+  "Requires {plan} plan": "Yêu cầu gói {plan}",
+  "Upgrade your workspace plan to unlock this feature.": "Nâng cấp gói workspace để mở khóa tính năng này.",
 };

@@ -13,7 +13,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { ResultIcon } from "@/components/shared/status";
-import { allNav } from "./nav";
+import { allNav, isPlanAtLeast } from "./nav";
 import { useUI } from "./ui-store";
 import { atLeast, useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
@@ -133,11 +133,13 @@ export function CommandPalette() {
                 </CommandItem>
               </CommandGroup>
               <CommandGroup heading="Navigate">
-                {allNav.map((n) => (
-                  <CommandItem key={n.href} onSelect={() => go(n.href)} value={`go ${n.label}`}>
-                    <n.icon /> {n.label}
-                  </CommandItem>
-                ))}
+                {allNav
+                  .filter((n) => isPlanAtLeast(workspace?.plan, n.minPlan))
+                  .map((n) => (
+                    <CommandItem key={n.href} onSelect={() => go(n.href)} value={`go ${n.label}`}>
+                      <n.icon /> {n.label}
+                    </CommandItem>
+                  ))}
                 <CommandItem onSelect={() => go("/settings")} value="go settings">
                   <Settings />{" "}{t("Settings")}
                 </CommandItem>
