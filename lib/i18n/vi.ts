@@ -2195,4 +2195,5 @@ export const vi: Record<string, string> = {
   "Spreadsheet (.csv)": "Bảng tính (.csv)",
   "Excel (.xlsx) workbook downloaded.": "Đã tải file Excel (.xlsx).",
   "Markdown (.md) file downloaded.": "Đã tải file Markdown (.md).",
+  "New workspace": "Tạo workspace",
 };

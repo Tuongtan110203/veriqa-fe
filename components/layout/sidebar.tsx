@@ -46,7 +46,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { useInbox } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
 
-function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { refresh, setWorkspaceId } = useAuthed();
   const [name, setName] = React.useState("");
   const [error, setError] = React.useState("");

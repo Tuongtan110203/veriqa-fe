@@ -21,6 +21,7 @@ import {
   Plug,
   Plus,
   RotateCcw,
+  Settings,
   SlidersHorizontal,
   Sparkles,
   Star,
@@ -31,6 +32,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PageContainer } from "@/components/layout/app-shell";
+import { CreateWorkspaceDialog } from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -113,6 +115,7 @@ export function ProjectsView() {
   const [view, setView] = React.useState<"grid" | "table">("grid");
   const [sortBy, setSortBy] = React.useState("recent");
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [createWsOpen, setCreateWsOpen] = React.useState(false);
   const [runFor, setRunFor] = React.useState<string | null>(null);
   const [highlight, setHighlight] = React.useState<string | null>(null);
 
@@ -324,9 +327,19 @@ export function ProjectsView() {
                       {w.id === workspace.id && <Check className="size-3.5 text-primary" />}
                     </DropdownMenuItem>
                   ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => router.push("/settings?tab=workspace")}>
+                    <Settings className="size-3.5" /> {t("Workspace settings")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setCreateWsOpen(true)}>
+                    <Plus className="size-3.5" /> {t("Create workspace")}
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
+            <Button variant="outline" size="sm" onClick={() => setCreateWsOpen(true)} className="gap-1.5">
+              <Plus className="size-3.5" /> {t("New workspace")}
+            </Button>
             {workspace && (
               <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated px-2.5 py-1 text-xs font-medium text-muted-foreground">
                 {PLAN_LABEL[workspace.plan]} {t("Plan")}
@@ -712,6 +725,7 @@ export function ProjectsView() {
       </Dialog>
       <ProjectAccessDialog project={accessFor} onClose={() => setAccessFor(null)} />
       <RunSuiteDialog key={runFor ?? "none"} open={!!runFor} onOpenChange={(v) => !v && setRunFor(null)} defaultProject={runFor ?? undefined} />
+      <CreateWorkspaceDialog open={createWsOpen} onOpenChange={setCreateWsOpen} />
     </PageContainer>
   );
 }
