@@ -533,14 +533,6 @@ export function NotionImportDialog({
                     <pre className="mt-3 max-h-[170px] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
                       {preview.excerpt || "(Empty page body)"}
                     </pre>
-                    <div className="ai-dashed mt-3 rounded-md p-2.5 text-xs">
-                      <div className="flex items-center gap-1.5 font-medium text-ai">
-                        <Sparkles className="size-3" />{" "}{t("Ready for extraction")}
-                      </div>
-                      <div className="mt-0.5 text-2xs text-muted-foreground">
-                        {t("Blocks converted to Markdown cleanly for AI criteria & risk analysis.")}
-                      </div>
-                    </div>
                   </>
                 ) : (
                   <div className="m-auto text-center text-xs text-muted-foreground">
