@@ -376,6 +376,10 @@ export function NotionImportDialog({
                 )}
               </div>
             </div>
+            <div className="border-b border-border bg-elevated/40 px-5 py-2 text-[11px] text-muted-foreground">
+              <strong className="font-medium text-foreground">{t("Missing a page?")}</strong>{" "}
+              {t("In Notion, open the page (or a parent page) → ··· → Connections → add Veriqa, then click Refresh. Child pages inside a shared parent page appear automatically.")}
+            </div>
 
             <div className="grid md:grid-cols-[1fr_320px]">
               {/* Left: Search + Page list + Direct URL */}
@@ -431,8 +435,11 @@ export function NotionImportDialog({
                   ) : pages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center p-6 text-center text-xs text-muted-foreground">
                       <p className="font-medium text-foreground">{t("No Notion pages found")}</p>
-                      <p className="mt-1 max-w-xs">
-                        {t("Make sure you shared the pages with your Notion integration (Connections → Add connection), or paste a page URL above.")}
+                      <p className="mt-1.5 max-w-xs leading-relaxed">
+                        {t("In Notion, open the page → ··· → Connections → add Veriqa, then click Refresh (or paste the page URL above).")}
+                      </p>
+                      <p className="mt-2 max-w-xs text-[11px] text-faint">
+                        {t("Tip: Share one parent page once — all new sub-pages inside it inherit access automatically.")}
                       </p>
                     </div>
                   ) : (

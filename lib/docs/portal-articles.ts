@@ -95,6 +95,15 @@ export const PORTAL_ARTICLES: Record<"en" | "vi", PortalDocArticle[]> = {
           type: "p",
           text: "Upload PDF, DOCX, TXT, or Markdown files directly, or import pages from your connected Notion workspace.",
         },
+        { type: "h2", text: "Importing from Notion" },
+        {
+          type: "list",
+          items: [
+            "Notion API only exposes pages explicitly shared with the Veriqa integration.",
+            "On any Notion page, click ··· (top right) → Connections → add Veriqa, then click Refresh in Veriqa.",
+            "Tip: Share one parent page (e.g., Product Specs) once — every new child page created inside it inherits access automatically.",
+          ],
+        },
         { type: "h2", text: "Best Practices for AI Analysis" },
         {
           type: "list",
@@ -272,6 +281,15 @@ VERIQA_PROJECT_ID=<your-active-project-id>`,
         {
           type: "p",
           text: "Hỗ trợ tải trực tiếp file PDF, DOCX, TXT, Markdown hoặc đồng bộ trang tài liệu từ Notion workspace.",
+        },
+        { type: "h2", text: "Cách kết nối & cấp quyền đọc trang Notion" },
+        {
+          type: "list",
+          items: [
+            "Theo cơ chế bảo mật của Notion API, Veriqa chỉ đọc được các trang đã được share quyền cho integration.",
+            "Mở trang cần import trên Notion → bấm ··· (góc trên phải) → Connections → chọn Veriqa, sau đó bấm Refresh bên Veriqa.",
+            "Mẹo: Share quyền cho 1 trang cha duy nhất (vd: Product Specs) — mọi trang con tạo mới bên trong sẽ tự động thừa kế quyền mà không cần add lại.",
+          ],
         },
         { type: "h2", text: "Mẹo viết Requirement để AI phân tích chuẩn" },
         {
