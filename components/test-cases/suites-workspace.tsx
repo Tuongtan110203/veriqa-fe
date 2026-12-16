@@ -598,6 +598,28 @@ export function SuitesWorkspace({
             </p>
           )}
           {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases}{" "}{t("tests in suites")}</p>}
+          {canEdit && (
+            <div className="mt-3 flex flex-wrap gap-1.5 px-1.5">
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="flex-1 justify-center gap-1.5"
+                onClick={() => { setAdding({ parentId: null, kind: "folder" }); setSuiteName(""); }}
+              >
+                <FolderPlus className="size-3.5" /> {t("New folder")}
+              </Button>
+              <Button
+                type="button"
+                size="xs"
+                variant="outline"
+                className="flex-1 justify-center gap-1.5"
+                onClick={() => { setAdding({ parentId: null, kind: "suite" }); setSuiteName(""); }}
+              >
+                <ListTree className="size-3.5" /> {t("New suite")}
+              </Button>
+            </div>
+          )}
         </div>
       </aside>
 
