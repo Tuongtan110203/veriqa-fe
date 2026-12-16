@@ -184,14 +184,25 @@ export function SidebarContent({
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn("flex h-16 shrink-0 items-center justify-between px-5", collapsed && "justify-center px-0")}>
-        <Link href="/dashboard" onClick={onNavigate}>
+      <div className={cn("flex h-16 shrink-0 items-center justify-between px-5", collapsed && "h-auto flex-col justify-center gap-2 px-2.5 pb-2 pt-3.5")}>
+        <Link href="/dashboard" onClick={onNavigate} className={cn(collapsed && "flex justify-center")}>
           <Logo collapsed={collapsed} />
         </Link>
         {onToggle && !collapsed && (
           <Tooltip content={t("Collapse sidebar")} shortcut="[">
             <button onClick={onToggle} aria-label={t("Collapse sidebar")} className="rounded-lg p-1.5 text-faint transition hover:bg-hover hover:text-foreground">
               <PanelLeftClose className="size-4" />
+            </button>
+          </Tooltip>
+        )}
+        {onToggle && collapsed && (
+          <Tooltip content={t("Expand sidebar")} shortcut="[" side="right">
+            <button
+              onClick={onToggle}
+              aria-label={t("Expand sidebar")}
+              className="flex h-9 w-full items-center justify-center rounded-lg text-faint transition hover:bg-hover hover:text-foreground"
+            >
+              <PanelLeftOpen className="size-4" />
             </button>
           </Tooltip>
         )}
@@ -243,7 +254,7 @@ export function SidebarContent({
         </div>
       </div>
 
-      <nav className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]", collapsed && "px-2.5")}>
+      <nav className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]", collapsed && "px-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden")}>
         {navGroups.map((g) => (
           <div key={g.label}>
             {!collapsed ? (
@@ -261,13 +272,6 @@ export function SidebarContent({
       </nav>
 
       <div className={cn("space-y-0.5 border-t border-border px-3 py-2", collapsed && "px-2.5")}>
-        {collapsed && onToggle && (
-          <Tooltip content={t("Expand sidebar")} side="right">
-            <button onClick={onToggle} className="flex h-8 w-full items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground">
-              <PanelLeftOpen className="size-4" />
-            </button>
-          </Tooltip>
-        )}
         {bottomLink("/settings", "Settings", Settings)}
         {bottomLink("/docs", "Documentation", BookOpen)}
       </div>
@@ -279,7 +283,7 @@ export function SidebarContent({
             <button
               className={cn(
                 "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-hover",
-                collapsed && "justify-center"
+                collapsed && "justify-center px-0"
               )}
             >
               <WorkspaceLogo ws={ws} size={28} />
@@ -323,7 +327,7 @@ export function SidebarContent({
         {/* User profile */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-hover", collapsed && "justify-center")}>
+            <button className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-hover", collapsed && "justify-center px-0")}>
               <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={28} className="ring-0" />
               {!collapsed && (
                 <span className="min-w-0 flex-1">
