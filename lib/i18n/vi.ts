@@ -2156,4 +2156,5 @@ export const vi: Record<string, string> = {
   "Simulate payment (dev)": "Giả lập thanh toán (dev)",
   "Account name": "Chủ tài khoản",
   "Amount": "Số tiền",
+  "Included in {plan}": "Đã bao gồm trong gói {plan}",
 };

@@ -14,6 +14,13 @@ import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+const PLAN_RANK: Record<string, number> = {
+  free: 0,
+  team: 1,
+  business: 2,
+  enterprise: 3,
+};
+
 function fmtBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -299,6 +306,10 @@ export function BillingPanel() {
           <div className="grid gap-3 p-5 md:grid-cols-2 xl:grid-cols-4">
             {data.plans.map((p) => {
               const isCurrent = p.id === data.plan;
+              const currentRank = PLAN_RANK[data.plan] ?? 0;
+              const cardRank = PLAN_RANK[p.id] ?? 0;
+              const isLowerTier = cardRank < currentRank;
+              const isPaidCurrent = isCurrent && data.planCycle !== "trial";
               const price = cycle === "annual" ? p.annualMonthlyPriceVnd : p.monthlyPriceVnd;
               return (
                 <div
@@ -364,16 +375,22 @@ export function BillingPanel() {
                   </ul>
 
                   {(p.id === "team" || p.id === "business") && canManage && (data.billingAvailable || data.sandboxAvailable) && (
-                    <Button
-                      size="sm"
-                      variant={isCurrent ? "outline" : "default"}
-                      className="mt-4 w-full"
-                      disabled={busyPlan !== null}
-                      onClick={() => void startCheckout(p.id as "team" | "business")}
-                    >
-                      {busyPlan === p.id && <Loader2 className="animate-spin" />}
-                      {isCurrent ? t("Extend / Renew") : t("Upgrade plan")}
-                    </Button>
+                    isLowerTier ? (
+                      <Button size="sm" variant="outline" className="mt-4 w-full" disabled>
+                        {t("Included in {plan}", { plan: t(PLAN_LABEL[data.plan] ?? data.plan) })}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={isPaidCurrent ? "outline" : "default"}
+                        className="mt-4 w-full"
+                        disabled={busyPlan !== null}
+                        onClick={() => void startCheckout(p.id as "team" | "business")}
+                      >
+                        {busyPlan === p.id && <Loader2 className="animate-spin" />}
+                        {isPaidCurrent ? t("Extend / Renew") : t("Upgrade plan")}
+                      </Button>
+                    )
                   )}
                   {p.id === "enterprise" && (
                     <Button asChild size="sm" variant="outline" className="mt-4 w-full">
