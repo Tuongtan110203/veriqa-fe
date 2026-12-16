@@ -69,7 +69,7 @@ function Breadcrumbs() {
   );
 }
 
-function Notifications() {
+export function Notifications() {
   const router = useRouter();
   const { inbox, markRead } = useInbox();
   const [open, setOpen] = React.useState(false);
@@ -155,7 +155,7 @@ function Notifications() {
   );
 }
 
-function ThemeSwitcher() {
+export function ThemeSwitcher() {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
@@ -186,10 +186,39 @@ function ThemeSwitcher() {
   );
 }
 
-export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { setCommandOpen, openAssistant } = useUI();
+export function AccountMenu() {
   const { user } = useAuthed();
   const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t("Account menu")}>
+          <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={32} className="ring-0" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <div className="px-2 py-1.5">
+          <div className="text-sm font-medium">{user.name}</div>
+          <div className="text-xs text-muted-foreground">{user.email}</div>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => router.push("/settings?tab=profile")}>
+          <User /> {t("Profile")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/settings")}>
+          <Settings /> {t("Settings")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => router.push("/logout")}>
+          <LogOut /> {t("Sign out")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { setCommandOpen, openAssistant } = useUI();
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur-md sm:px-6">
       <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
@@ -220,31 +249,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <Notifications />
       <ThemeSwitcher />
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t("Account menu")}>
-            <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={32} className="ring-0" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
-          <div className="px-2 py-1.5">
-            <div className="text-sm font-medium">{user.name}</div>
-            <div className="text-xs text-muted-foreground">{user.email}</div>
-          </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => router.push("/settings?tab=profile")}>
-            <User /> {t("Profile")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => router.push("/settings")}>
-            <Settings /> {t("Settings")}
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => router.push("/logout")}>
-            <LogOut /> {t("Sign out")}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AccountMenu />
     </header>
   );
 }

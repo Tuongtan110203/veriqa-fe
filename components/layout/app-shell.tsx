@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 import { RealtimeProvider } from "@/lib/realtime";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarContent } from "./sidebar";
-import { Topbar } from "./topbar";
+import { Topbar, Notifications, ThemeSwitcher, AccountMenu } from "./topbar";
 import { CommandPalette } from "./command-palette";
 import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
@@ -129,6 +129,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {t("Documentation")}
               </Link>
             </nav>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Notifications />
+            <ThemeSwitcher />
+            <AccountMenu />
           </div>
         </header>
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
