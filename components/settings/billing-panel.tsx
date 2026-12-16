@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, CheckCircle2, Copy, Database, FolderKanban, Info, ListChecks, Loader2, Minus, QrCode, RefreshCw, Sparkles, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Minus, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress, Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { workspacesApi, type BillingOrder, type WorkspaceBillingOverview, type WorkspaceBillingPlan } from "@/lib/api/workspaces.api";
+import { workspacesApi, type WorkspaceBillingOverview, type WorkspaceBillingPlan } from "@/lib/api/workspaces.api";
 import { errorMessage } from "@/lib/api/client";
 import { useRealtime } from "@/lib/realtime";
 import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
@@ -79,15 +79,13 @@ const FEATURE_ROWS: Array<{ key: keyof WorkspaceBillingPlan["features"]; label: 
 ];
 
 export function BillingPanel() {
+  const router = useRouter();
   const { workspace, refresh: refreshSession } = useSession();
   const [cycle, setCycle] = React.useState<"monthly" | "annual">("monthly");
   const [data, setData] = React.useState<WorkspaceBillingOverview | null>(null);
   const [error, setError] = React.useState("");
   const [busyPlan, setBusyPlan] = React.useState<string | null>(null);
-  const [activeOrder, setActiveOrder] = React.useState<BillingOrder | null>(null);
-  const [syncing, setSyncing] = React.useState(false);
   const [startingTrial, setStartingTrial] = React.useState(false);
-  const [cancellingCode, setCancellingCode] = React.useState<number | null>(null);
 
   const load = React.useCallback(async () => {
     if (!workspace) return;
@@ -95,18 +93,10 @@ export function BillingPanel() {
     try {
       const res = await workspacesApi.billing(workspace.id);
       setData(res);
-      if (activeOrder) {
-        const updated = res.orders.find((o) => o.orderCode === activeOrder.orderCode);
-        if (updated?.status === "paid") {
-          setActiveOrder(null);
-          toast.success(t("Payment confirmed! Plan upgraded."));
-          void refreshSession();
-        }
-      }
     } catch (e) {
       setError(errorMessage(e));
     }
-  }, [workspace, activeOrder, refreshSession]);
+  }, [workspace]);
 
   React.useEffect(() => {
     void load();
@@ -126,11 +116,9 @@ export function BillingPanel() {
     setBusyPlan(plan);
     try {
       const order = await workspacesApi.billingCheckout(workspace.id, { plan, cycle });
-      setActiveOrder(order);
-      void load();
+      router.push(`/settings/billing/checkout?order=${order.orderCode}`);
     } catch (e) {
       toast.error(errorMessage(e));
-    } finally {
       setBusyPlan(null);
     }
   };
@@ -149,39 +137,7 @@ export function BillingPanel() {
     }
   };
 
-  const cancelOrder = async (orderCode: number) => {
-    setCancellingCode(orderCode);
-    try {
-      const updated = await workspacesApi.billingCancelOrder(workspace.id, orderCode);
-      setData(updated);
-      if (activeOrder?.orderCode === orderCode) setActiveOrder(null);
-      toast.success(t("Order cancelled"));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setCancellingCode(null);
-    }
-  };
-
-  const syncOrder = async (simulate: boolean) => {
-    if (!activeOrder) return;
-    setSyncing(true);
-    try {
-      const updated = await workspacesApi.billingSyncOrder(workspace.id, activeOrder.orderCode, simulate);
-      if (updated.status === "paid") {
-        setActiveOrder(null);
-        toast.success(t("Payment confirmed! Plan upgraded."));
-        await refreshSession();
-        await load();
-      } else {
-        toast.info(t("Payment is still pending. Please complete the VietQR transfer first."));
-      }
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setSyncing(false);
-    }
-  };
+  const paidOrders = data?.orders.filter((o) => o.status === "paid") ?? [];
 
   return (
     <div className="space-y-5">
@@ -431,143 +387,34 @@ export function BillingPanel() {
         </section>
       )}
 
-      {/* Payment history */}
-      {data && data.orders.length > 0 && (
+      {/* Payment history (completed transfers only) */}
+      {paidOrders.length > 0 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-5 py-4">
             <h2 className="text-sm font-semibold">{t("Payment history")}</h2>
           </div>
           <div className="divide-y divide-border">
-            {data.orders.map((o) => (
+            {paidOrders.map((o) => (
               <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
                 <div className="space-y-0.5">
                   <div className="font-medium">
                     #{o.orderCode} · {t(PLAN_LABEL[o.plan] ?? o.plan)} ({t(o.cycle === "annual" ? "Annual" : "Monthly")})
                   </div>
                   <div className="text-muted-foreground">
-                    {t("{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.createdAt)}
+                    {t("{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.paidAt ?? o.createdAt)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="tabular font-semibold">{fmtVnd(o.amountVnd)}</span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-2xs font-semibold",
-                      o.status === "paid"
-                        ? "bg-pass/15 text-pass"
-                        : o.status === "cancelled"
-                          ? "bg-elevated text-muted-foreground"
-                          : "bg-warn/15 text-warn",
-                    )}
-                  >
-                    {o.status === "paid" ? t("Paid") : o.status === "cancelled" ? t("Cancelled") : t("Pending")}
+                  <span className="rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-semibold text-pass">
+                    {t("Paid")}
                   </span>
-                  {o.status === "pending" && canManage && (
-                    <div className="flex items-center gap-1.5">
-                      <Button size="xs" variant="secondary" onClick={() => setActiveOrder(o)}>
-                        <QrCode /> {t("Pay")}
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={cancellingCode === o.orderCode}
-                        onClick={() => void cancelOrder(o.orderCode)}
-                        className="text-muted-foreground hover:text-fail"
-                      >
-                        {cancellingCode === o.orderCode ? <Loader2 className="animate-spin" /> : <X />}
-                        {t("Cancel")}
-                      </Button>
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
           </div>
         </section>
       )}
-
-      {/* SePay VietQR checkout dialog */}
-      <Dialog open={!!activeOrder} onOpenChange={(v) => !v && setActiveOrder(null)}>
-        <DialogContent className="max-w-[440px]">
-          <DialogHeader>
-            <DialogTitle>{t("VietQR Bank Transfer")}</DialogTitle>
-            <DialogDescription>
-              {activeOrder &&
-                t("Order #{code} · {plan} ({cycle}) · {amount}", {
-                  code: String(activeOrder.orderCode),
-                  plan: t(PLAN_LABEL[activeOrder.plan] ?? activeOrder.plan),
-                  cycle: t(activeOrder.cycle === "annual" ? "Annual" : "Monthly"),
-                  amount: fmtVnd(activeOrder.amountVnd),
-                })}
-            </DialogDescription>
-          </DialogHeader>
-          {activeOrder && (
-            <div className="space-y-4 p-5 pt-2">
-              {activeOrder.qrCode && (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-white p-4">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={
-                      activeOrder.qrCode.startsWith("http")
-                        ? activeOrder.qrCode
-                        : `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(activeOrder.qrCode)}`
-                    }
-                    alt="SePay VietQR"
-                    className="size-52 object-contain"
-                  />
-                  <p className="text-center text-2xs text-neutral-600">
-                    {data?.sandboxAvailable
-                      ? t("Test QR preview (no transfer required)")
-                      : t("Scan with TPBank or any banking app to pay via VietQR.")}
-                  </p>
-                </div>
-              )}
-              {data?.bank && (
-                <div className="space-y-1.5 rounded-lg border border-border bg-elevated/40 p-3 text-xs">
-                  <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">{t("Bank")}</span>
-                    <span className="font-medium">{data.bank.bankCode}</span>
-                  </div>
-                  <div className="flex justify-between gap-2">
-                    <span className="text-muted-foreground">{t("Account number")}</span>
-                    <span className="font-mono font-semibold">{data.bank.bankAccount}</span>
-                  </div>
-                  {data.bank.accountName && (
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">{t("Account holder")}</span>
-                      <span className="font-medium">{data.bank.accountName}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between gap-2 border-t border-border pt-1.5">
-                    <span className="text-muted-foreground">{t("Transfer content")}</span>
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 font-mono font-semibold text-primary hover:underline"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(`VQ${activeOrder.orderCode}`);
-                        toast.success(t("Copied transfer content"));
-                      }}
-                    >
-                      VQ{activeOrder.orderCode} <Copy className="size-3" />
-                    </button>
-                  </div>
-                </div>
-              )}
-              <div className="flex flex-col gap-2">
-                <Button className="w-full" disabled={syncing} onClick={() => void syncOrder(false)}>
-                  {syncing ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-                  {t("I've transferred — Check payment")}
-                </Button>
-                {data?.sandboxAvailable && (
-                  <Button variant="secondary" className="w-full" disabled={syncing} onClick={() => void syncOrder(true)}>
-                    <CheckCircle2 /> {t("Confirm test payment")}
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
