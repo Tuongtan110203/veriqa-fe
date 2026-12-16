@@ -12,7 +12,7 @@ import { useRealtime } from "@/lib/realtime";
 import { PLAN_LABEL, useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 
-const CHECKOUT_TTL_SECONDS = 15 * 60;
+const CHECKOUT_TTL_SECONDS = 5 * 60;
 
 function fmtVnd(amount: number) {
   return `${amount.toLocaleString("vi-VN")} ₫`;
@@ -219,7 +219,7 @@ export function BillingCheckout() {
           <Clock className="mx-auto size-9 text-muted-foreground" />
           <h1 className="mt-3 text-base font-semibold">{t("Payment session expired")}</h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            {t("The 15-minute payment window has ended. Please create a new upgrade order.")}
+            {t("The 5-minute payment window has ended. Please create a new upgrade order.")}
           </p>
           <Button asChild size="sm" className="mt-5">
             <Link href="/settings?tab=billing">{t("Back to Plan & billing")}</Link>

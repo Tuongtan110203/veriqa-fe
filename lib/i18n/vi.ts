@@ -2151,7 +2151,7 @@ export const vi: Record<string, string> = {
   "Waiting for transfer confirmation…": "Đang chờ xác nhận chuyển khoản…",
   "Your plan will upgrade automatically as soon as the transfer is received.": "Gói dịch vụ sẽ tự động nâng cấp ngay khi nhận được tiền chuyển khoản.",
   "Payment session expired": "Phiên thanh toán đã hết hạn",
-  "The 15-minute payment window has ended. Please create a new upgrade order.": "Thời gian thanh toán 15 phút đã kết thúc. Vui lòng tạo đơn nâng cấp mới.",
+  "The 5-minute payment window has ended. Please create a new upgrade order.": "Thời gian thanh toán 5 phút đã kết thúc. Vui lòng tạo đơn nâng cấp mới.",
   "Cancel order": "Hủy đơn",
   "Simulate payment (dev)": "Giả lập thanh toán (dev)",
   "Account name": "Chủ tài khoản",
