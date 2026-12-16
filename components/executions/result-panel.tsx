@@ -443,15 +443,9 @@ export function ResultPanel({
                   <li key={s.id} className={cn("rounded-lg border border-border p-3", s.status === "failed" && "border-fail/40", s.status === "blocked" && "border-flaky/40")}>
                     <div className="flex items-start gap-3">
                       <span className="tabular mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-elevated text-2xs font-semibold">{s.position}</span>
-                      <div className="grid min-w-0 flex-1 gap-1.5 sm:grid-cols-2 sm:gap-4">
-                        <div className="min-w-0">
-                          <p className="whitespace-pre-wrap wrap-anywhere text-sm">{s.action}</p>
-                          {s.data && <p className="mt-1 whitespace-pre-wrap wrap-anywhere font-mono text-xs text-muted-foreground">{s.data}</p>}
-                        </div>
-                        <p className="whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">
-                          <span className="text-2xs uppercase tracking-wide text-faint sm:hidden">{t("Expected")} · </span>
-                          {s.expected || <span className="text-faint">—</span>}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="whitespace-pre-wrap wrap-anywhere text-sm">{s.action}</p>
+                        {s.data && <p className="mt-1 whitespace-pre-wrap wrap-anywhere font-mono text-xs text-muted-foreground">{s.data}</p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
                         <MarkButtons compact value={s.status} onMark={(st) => void markStep(s, { status: st })} disabled={!editable} />
@@ -490,6 +484,22 @@ export function ResultPanel({
           </section>
         ) : (
           <p className="text-sm text-faint">{t("This test case has no steps.")}</p>
+        )}
+
+        {r.steps.some((s) => s.expected?.trim()) && (
+          <section>
+            <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Expected result")}</h3>
+            <ol className="space-y-1.5 rounded-md bg-elevated/50 px-3 py-2.5 text-sm">
+              {r.steps.map((s) =>
+                s.expected?.trim() ? (
+                  <li key={s.id} className="flex items-start gap-2">
+                    <span className="tabular shrink-0 font-mono text-xs text-faint">{s.position}.</span>
+                    <span className="whitespace-pre-wrap wrap-anywhere">{s.expected}</span>
+                  </li>
+                ) : null,
+              )}
+            </ol>
+          </section>
         )}
 
         <section>
