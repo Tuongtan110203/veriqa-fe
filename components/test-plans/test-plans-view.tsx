@@ -47,6 +47,9 @@ export function TestPlansView() {
   const [runs, setRuns] = React.useState<ApiRun[]>([]);
   const [runGroups, setRunGroups] = React.useState<ApiRunGroup[]>([]);
   const [attachKind, setAttachKind] = React.useState<"all" | "manual" | "automated">("all");
+  const [attachSearch, setAttachSearch] = React.useState("");
+  const [debouncedAttachSearch, setDebouncedAttachSearch] = React.useState("");
+  const [attachLoading, setAttachLoading] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
 
   const [query, setQuery] = React.useState("");
@@ -74,6 +77,36 @@ export function TestPlansView() {
     const id = setTimeout(() => setDebouncedQuery(query.trim()), 250);
     return () => clearTimeout(id);
   }, [query]);
+
+  React.useEffect(() => {
+    const tmr = setTimeout(() => setDebouncedAttachSearch(attachSearch.trim()), 250);
+    return () => clearTimeout(tmr);
+  }, [attachSearch]);
+
+  React.useEffect(() => {
+    if (!attachPlan || !project?.id) return;
+    let alive = true;
+    const cleanQ = debouncedAttachSearch.replace(/^#/, "").trim();
+    setAttachLoading(true);
+    runsApi
+      .list(project.id, {
+        kind: attachKind === "all" ? undefined : attachKind,
+        q: cleanQ || undefined,
+        pageSize: 50,
+      })
+      .then((res) => {
+        if (alive) setRuns(res.data);
+      })
+      .catch((e) => {
+        if (alive) toast.error(errorMessage(e));
+      })
+      .finally(() => {
+        if (alive) setAttachLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [attachPlan, project?.id, attachKind, debouncedAttachSearch]);
 
   React.useEffect(() => {
     setPage(1);
@@ -582,6 +615,8 @@ export function TestPlansView() {
           if (!o) {
             setAttachPlan(null);
             setAttachKind("all");
+            setAttachSearch("");
+            setDebouncedAttachSearch("");
           }
         }}
       >
@@ -589,21 +624,31 @@ export function TestPlansView() {
           <DialogHeader>
             <DialogTitle>{t("Attach runs to")} {attachPlan?.name}</DialogTitle>
           </DialogHeader>
-          <div className="flex items-center gap-1.5 border-b border-border px-6 pt-3 pb-2.5">
-            {(["all", "manual", "automated"] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setAttachKind(k)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                  attachKind === k
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-hover hover:text-foreground"
-                }`}
-              >
-                {k === "all" ? t("All") : k === "manual" ? t("Manual") : t("Automated")}
-              </button>
-            ))}
+          <div className="space-y-2.5 border-b border-border px-6 pt-3 pb-3">
+            <SearchInput
+              value={attachSearch}
+              onChange={setAttachSearch}
+              placeholder={t("Search by run #number, name, branch, or build...")}
+            />
+            <div className="flex items-center gap-1.5">
+              {(["all", "manual", "automated"] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setAttachKind(k)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                    attachKind === k
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-hover hover:text-foreground"
+                  }`}
+                >
+                  {k === "all" ? t("All") : k === "manual" ? t("Manual") : t("Automated")}
+                </button>
+              ))}
+              {attachLoading && (
+                <span className="ml-auto text-2xs text-muted-foreground">{t("Searching...")}</span>
+              )}
+            </div>
           </div>
           <div className="max-h-80 space-y-1.5 overflow-y-auto px-6 py-4">
             {(() => {
@@ -620,11 +665,10 @@ export function TestPlansView() {
                 }
                 return parts.length ? parts.join(" / ") : t("Ungrouped");
               };
-              const visibleRuns = runs.filter((r) => attachKind === "all" || r.kind === attachKind);
-              if (visibleRuns.length === 0) {
-                return <p className="text-xs text-muted-foreground">{t("No test runs found in this project.")}</p>;
+              if (!attachLoading && runs.length === 0) {
+                return <p className="text-xs text-muted-foreground">{t("No matching test runs found.")}</p>;
               }
-              return visibleRuns.map((run) => {
+              return runs.map((run) => {
                 const checked = selectedRuns.includes(run.id);
                 const isAuto = run.kind === "automated";
                 return (
