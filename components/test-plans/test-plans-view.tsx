@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronRight,
   Flag,
+  FolderClosed,
+  Hand,
   Link2,
   Pencil,
   Plus,
@@ -13,6 +15,7 @@ import {
   ShieldCheck,
   Trash2,
   Unlink,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "@/components/layout/app-shell";
@@ -24,7 +27,7 @@ import { Progress } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { type ApiTestPlan, projectQaApi } from "@/lib/api/projects.api";
-import { type ApiRun, runsApi } from "@/lib/api/executions.api";
+import { type ApiRun, type ApiRunGroup, runGroupsApi, runsApi } from "@/lib/api/executions.api";
 import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
@@ -42,6 +45,8 @@ export function TestPlansView() {
   const [plans, setPlans] = React.useState<ApiTestPlan[]>([]);
   const [total, setTotal] = React.useState(0);
   const [runs, setRuns] = React.useState<ApiRun[]>([]);
+  const [runGroups, setRunGroups] = React.useState<ApiRunGroup[]>([]);
+  const [attachKind, setAttachKind] = React.useState<"all" | "manual" | "automated">("all");
   const [loading, setLoading] = React.useState(false);
 
   const [query, setQuery] = React.useState("");
@@ -78,7 +83,7 @@ export function TestPlansView() {
     if (!project?.id) return;
     setLoading(true);
     try {
-      const [pRes, rList] = await Promise.all([
+      const [pRes, rList, gList] = await Promise.all([
         projectQaApi.listPlans(project.id, {
           q: debouncedQuery || undefined,
           status: statusFilter === "all" ? undefined : statusFilter,
@@ -88,10 +93,12 @@ export function TestPlansView() {
           pageSize,
         }),
         runsApi.list(project.id, { pageSize: 50 }),
+        runGroupsApi.list(project.id).catch(() => []),
       ]);
       setPlans(pRes.items);
       setTotal(pRes.total);
       setRuns(rList.data);
+      setRunGroups(gList);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -569,31 +576,89 @@ export function TestPlansView() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={attachPlan !== null} onOpenChange={(o) => !o && setAttachPlan(null)}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={attachPlan !== null}
+        onOpenChange={(o) => {
+          if (!o) {
+            setAttachPlan(null);
+            setAttachKind("all");
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("Attach runs to")} {attachPlan?.name}</DialogTitle>
           </DialogHeader>
-          <div className="max-h-72 space-y-1.5 overflow-y-auto px-6 py-4">
-            {runs.map((run) => {
-              const checked = selectedRuns.includes(run.id);
-              return (
-                <label key={run.id} className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-xs hover:bg-hover">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) =>
-                      setSelectedRuns((prev) =>
-                        e.target.checked ? [...prev, run.id] : prev.filter((id) => id !== run.id),
-                      )
-                    }
-                  />
-                  <span className="flex-1 truncate font-medium">#{run.number} · {run.name}</span>
-                  <span className="text-muted-foreground">{run.passed}/{run.total}</span>
-                </label>
-              );
-            })}
-            {runs.length === 0 && <p className="text-xs text-muted-foreground">{t("No test runs found in this project.")}</p>}
+          <div className="flex items-center gap-1.5 border-b border-border px-6 pt-3 pb-2.5">
+            {(["all", "manual", "automated"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setAttachKind(k)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  attachKind === k
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-hover hover:text-foreground"
+                }`}
+              >
+                {k === "all" ? t("All") : k === "manual" ? t("Manual") : t("Automated")}
+              </button>
+            ))}
+          </div>
+          <div className="max-h-80 space-y-1.5 overflow-y-auto px-6 py-4">
+            {(() => {
+              const groupById = new Map(runGroups.map((g) => [g.id, g]));
+              const groupPath = (id: string | null | undefined): string => {
+                if (!id) return t("Ungrouped");
+                const parts: string[] = [];
+                const seen = new Set<string>();
+                let cur = groupById.get(id);
+                while (cur && !seen.has(cur.id)) {
+                  seen.add(cur.id);
+                  parts.unshift(cur.name);
+                  cur = cur.parentId ? groupById.get(cur.parentId) : undefined;
+                }
+                return parts.length ? parts.join(" / ") : t("Ungrouped");
+              };
+              const visibleRuns = runs.filter((r) => attachKind === "all" || r.kind === attachKind);
+              if (visibleRuns.length === 0) {
+                return <p className="text-xs text-muted-foreground">{t("No test runs found in this project.")}</p>;
+              }
+              return visibleRuns.map((run) => {
+                const checked = selectedRuns.includes(run.id);
+                const isAuto = run.kind === "automated";
+                return (
+                  <label key={run.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 text-xs hover:bg-hover">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={checked}
+                      onChange={(e) =>
+                        setSelectedRuns((prev) =>
+                          e.target.checked ? [...prev, run.id] : prev.filter((id) => id !== run.id),
+                        )
+                      }
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-foreground">#{run.number} · {run.name}</span>
+                        <span className="shrink-0 font-mono text-muted-foreground">{run.passed}/{run.total}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1 rounded bg-elevated px-1.5 py-0.5 font-medium text-foreground">
+                          {isAuto ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />}
+                          {isAuto ? t("Automated") : t("Manual")}
+                        </span>
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <FolderClosed className="size-3 shrink-0" />
+                          <span className="truncate">{groupPath(run.runGroupId)}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </label>
+                );
+              });
+            })()}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAttachPlan(null)}>{t("Cancel")}</Button>
