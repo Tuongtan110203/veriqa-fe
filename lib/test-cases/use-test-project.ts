@@ -7,20 +7,24 @@ import { useSession } from "@/lib/session";
 
 const PROJECT_KEY = (ws: string) => `veriqa.testCases.project.${ws}`;
 
+const readStored = (wsId: string | undefined): string | null => {
+  if (!wsId || typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(PROJECT_KEY(wsId));
+  } catch {
+    return null;
+  }
+};
+
 /** Projects of the workspace + the one the Test Cases screens work on (remembered per workspace). */
 export function useTestProject(preferred?: string | null) {
   const { workspace } = useSession();
   const { projects, loading, error } = useWorkspaceProjects();
-  const [chosen, setChosen] = React.useState<string | null>(null);
+  const [chosen, setChosen] = React.useState<string | null>(() => readStored(workspace?.id));
 
   React.useEffect(() => {
     if (!workspace || !projects?.length) return;
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(PROJECT_KEY(workspace.id));
-    } catch {
-      /* storage blocked */
-    }
+    const stored = readStored(workspace.id);
     setChosen((cur) => {
       for (const id of [preferred, cur, stored])
         if (id && projects.some((p) => p.id === id)) return id;
@@ -55,6 +59,11 @@ export function useTestProject(preferred?: string | null) {
     [workspace],
   );
 
-  const project: ApiProject | null = projects?.find((p) => p.id === chosen) ?? null;
-  return { projects: projects ?? [], project, select, loading, error };
+  const list = projects ?? [];
+  const activeId =
+    [preferred, chosen, readStored(workspace?.id)].find(
+      (id) => id && list.some((p) => p.id === id),
+    ) ?? list[0]?.id ?? null;
+  const project: ApiProject | null = list.find((p) => p.id === activeId) ?? null;
+  return { projects: list, project, select, loading, error };
 }

@@ -63,6 +63,7 @@ import { CreateCaseDialog } from "./create-case-dialog";
 import { ImportTestsDialog } from "./import-dialog";
 import { MoveSuiteDialog } from "./move-suite-dialog";
 import { SuitesWorkspace } from "./suites-workspace";
+import { getCached, setCached } from "@/lib/cache/swr-cache";
 import { t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
@@ -434,14 +435,24 @@ function CasesTable({
   React.useEffect(() => setPage(1), [query]);
 
   const load = React.useCallback(async () => {
-    setLoading(true);
+    const cacheKey = `cases:${project.id}:${JSON.stringify(query)}:${page}`;
+    const cached = getCached<{ rows: CaseRow[]; total: number }>(cacheKey);
+    if (cached) {
+      setRows(cached.rows);
+      setTotal(cached.total);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setLoadError("");
     try {
       const res = await testCasesApi.list(project.id, { ...query, page, pageSize: PAGE });
-      setRows(res.data.map(toRow));
+      const nextRows = res.data.map(toRow);
+      setRows(nextRows);
       setTotal(res.meta.total);
+      setCached(cacheKey, { rows: nextRows, total: res.meta.total });
     } catch (e) {
-      setLoadError(errorMessage(e));
+      if (!cached) setLoadError(errorMessage(e));
     } finally {
       setLoading(false);
     }

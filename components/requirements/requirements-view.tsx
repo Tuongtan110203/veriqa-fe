@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
+import { getCached, setCached } from "@/lib/cache/swr-cache";
 import {
   AlertTriangle,
   Check,
@@ -100,7 +101,9 @@ export function RequirementsView() {
   const loadList = React.useCallback(async () => {
     if (!projectId) return;
     try {
-      setList(await requirementsApi.list(projectId));
+      const items = await requirementsApi.list(projectId);
+      setList(items);
+      setCached(`requirements:${projectId}`, items);
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -110,18 +113,28 @@ export function RequirementsView() {
   const selectedInList = !!list?.some((r) => r.id === selectedId);
   const loadDetail = React.useCallback(async () => {
     if (!projectId || !selectedId || !selectedInList) return setDetail(null);
+    const cacheKey = `requirement-detail:${projectId}:${selectedId}`;
+    const cached = getCached<ApiRequirementDetail>(cacheKey);
+    if (cached) setDetail(cached);
     try {
-      setDetail(await requirementsApi.get(projectId, selectedId));
+      const d = await requirementsApi.get(projectId, selectedId);
+      setDetail(d);
+      setCached(cacheKey, d);
     } catch (e) {
       if (isApiError(e, "REQUIREMENT_NOT_FOUND")) setSelectedId(null);
-      else toast.error(errorMessage(e));
+      else if (!cached) toast.error(errorMessage(e));
     }
   }, [projectId, selectedId, selectedInList]);
 
   React.useEffect(() => {
-    setList(null);
+    if (!projectId) {
+      setList(null);
+      return;
+    }
+    const cached = getCached<ApiRequirement[]>(`requirements:${projectId}`);
+    setList(cached ?? null);
     void loadList();
-  }, [loadList]);
+  }, [loadList, projectId]);
   React.useEffect(() => void loadDetail(), [loadDetail]);
 
   useRealtime("requirements", () => {

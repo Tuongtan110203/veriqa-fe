@@ -59,6 +59,7 @@ import type { ApiEnvironment } from "@/lib/api/projects.api";
 import type { PageMeta } from "@/lib/api/types";
 import { formatCiSource, formatMs, formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { RelativeTime } from "@/components/shared/relative-time";
+import { getCached, setCached } from "@/lib/cache/swr-cache";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
@@ -870,6 +871,7 @@ export function ExecutionsView() {
 
   const load = React.useCallback(async () => {
     if (!project) return;
+    const cacheKey = `executions:${project.id}:${kind}:${tab}:${env}:${query}:${page}:${pageSize}`;
     try {
       const [res, groups] = await Promise.all([
         runsApi.list(project.id, {
@@ -886,6 +888,7 @@ export function ExecutionsView() {
       setRunGroups(groups);
       setMeta(res.meta);
       setError(null);
+      setCached(cacheKey, { runs: res.data, groups, meta: res.meta });
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -987,9 +990,18 @@ export function ExecutionsView() {
   }, [params, router, canAdmin]);
 
   React.useEffect(() => {
-    setRuns(null);
+    if (!project) return;
+    const cacheKey = `executions:${project.id}:${kind}:${tab}:${env}:${query}:${page}:${pageSize}`;
+    const cached = getCached<{ runs: ApiRun[]; groups: ApiRunGroup[]; meta: PageMeta }>(cacheKey);
+    if (cached) {
+      setRuns(cached.runs);
+      setRunGroups(cached.groups);
+      setMeta(cached.meta);
+    } else {
+      setRuns(null);
+    }
     void load();
-  }, [load]);
+  }, [load, project, kind, tab, env, query, page, pageSize]);
 
   React.useEffect(() => {
     void loadCi();

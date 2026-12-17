@@ -14,6 +14,7 @@ import type { WorkspaceMember } from "@/lib/api/workspaces.api";
 import { projectMembersApi } from "@/lib/api/projects.api";
 import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { getCached, setCached } from "@/lib/cache/swr-cache";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CreateBugDialog } from "./create-bug-dialog";
@@ -65,12 +66,19 @@ export function BugsView() {
   }, [projectId]);
 
   React.useEffect(() => setPage(1), [projectId, search, status, severity, assignee]);
-  React.useEffect(() => setRows(null), [projectId]);
-
   React.useEffect(() => {
     if (!projectId) return;
     let stale = false;
-    const timer = setTimeout(() => {
+    const cacheKey = `bugs:${projectId}:${search.trim()}:${status}:${severity}:${assignee}:${page}`;
+    const cached = getCached<{ data: BugItem[]; total: number }>(cacheKey);
+    if (cached) {
+      setRows(cached.data);
+      setTotal(cached.total);
+    } else {
+      setRows(null);
+    }
+
+    const fetchList = () => {
       bugsApi
         .list(projectId, {
           q: search.trim() || undefined,
@@ -85,11 +93,21 @@ export function BugsView() {
           setError("");
           setRows(res.data);
           setTotal(res.meta.total);
+          setCached(cacheKey, { data: res.data, total: res.meta.total });
         })
         .catch((e) => {
-          if (!stale) setError(errorMessage(e));
+          if (!stale && !cached) setError(errorMessage(e));
         });
-    }, 200);
+    };
+
+    if (!search.trim()) {
+      fetchList();
+      return () => {
+        stale = true;
+      };
+    }
+
+    const timer = setTimeout(fetchList, 200);
     return () => {
       stale = true;
       clearTimeout(timer);
