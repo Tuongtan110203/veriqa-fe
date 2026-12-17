@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       Skip to main content
     </a>
-    <div className="relative flex h-dvh overflow-clip">
+    <div className="relative flex h-full overflow-clip">
       <aside
         className={cn(
           "hidden shrink-0 border-r border-border bg-sidebar transition-[width] duration-200 ease-out lg:block",
