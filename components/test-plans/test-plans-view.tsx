@@ -376,11 +376,11 @@ export function TestPlansView() {
                             className="cursor-pointer transition-colors hover:bg-hover/60"
                           >
                             <td className="px-3 py-3">
-                              <div className="flex items-start gap-2">
+                              <div className="flex items-center gap-2">
                                 {isOpen ? (
-                                  <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
                                 ) : (
-                                  <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                                 )}
                                 <div className="min-w-0">
                                   <div className="flex flex-wrap items-center gap-2">
