@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { Copy, Download, FileCode2, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Copy, Download, FileCode2, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -377,10 +377,32 @@ export function AutomationView() {
                   {script.lastRun && (
                     <Link
                       href={`/executions/${script.lastRun.id}?project=${script.projectId}`}
-                      className={cn("inline-flex items-center gap-1 hover:underline", script.lastRun.status === "passed" ? "text-pass" : script.lastRun.status === "failed" ? "text-fail" : "text-run")}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition hover:opacity-90",
+                        script.lastRun.status === "passed"
+                          ? "border-pass/30 bg-pass/10 text-pass"
+                          : script.lastRun.status === "failed"
+                            ? "border-fail/30 bg-fail/10 text-fail"
+                            : "border-run/30 bg-run/10 text-run",
+                      )}
                     >
-                      <Play className="size-3.5" /> {t("Run #{n}", { n: script.lastRun.number })} · {t(RUN_STATUS[script.lastRun.status])}
-                      {(script.lastRun.passed > 0 || script.lastRun.failed > 0) && ` (${script.lastRun.passed} ✓ ${script.lastRun.failed} ✗)`}
+                      {script.lastRun.status === "passed" ? (
+                        <CheckCircle2 className="size-3 shrink-0" />
+                      ) : script.lastRun.status === "failed" ? (
+                        <XCircle className="size-3 shrink-0" />
+                      ) : (
+                        <Loader2 className="size-3 shrink-0 animate-spin" />
+                      )}
+                      <span>
+                        {t("Run #{n}", { n: script.lastRun.number })} · {t(RUN_STATUS[script.lastRun.status])}
+                      </span>
+                      {(script.lastRun.passed > 0 || script.lastRun.failed > 0) && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-1.5 py-0.2 font-mono text-[10px] text-foreground">
+                          <span className="text-pass">{script.lastRun.passed}✓</span>
+                          {script.lastRun.failed > 0 && <span className="text-fail">{script.lastRun.failed}✗</span>}
+                        </span>
+                      )}
+                      <ArrowUpRight className="size-3 shrink-0 opacity-70" />
                     </Link>
                   )}
                   <span className="ml-auto text-faint">{t("{n} lines", { n: script.lineCount })} · {timeAgo(script.updatedAt)}</span>
