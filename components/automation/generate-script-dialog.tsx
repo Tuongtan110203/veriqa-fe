@@ -1,7 +1,8 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { FolderGit2, Loader2, Sparkles } from "lucide-react";
+import { Code2, FolderGit2, Loader2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -68,7 +69,6 @@ export function GenerateScriptDialog({
       testCasesApi
         .list(projectId, {
           q: search.trim() || undefined,
-          unautomated: true,
           pageSize: 50,
         })
         .then((res) => !stale && setCases(res.data))
@@ -121,17 +121,41 @@ export function GenerateScriptDialog({
                 ) : !cases.length ? (
                   <p className="px-3 py-4 text-center text-xs text-muted-foreground">{t("No test cases found.")}</p>
                 ) : (
-                  cases.map((c) => (
-                    <label key={c.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-hover">
-                      <Checkbox
-                        checked={picked.includes(c.id)}
-                        disabled={!picked.includes(c.id) && picked.length >= MAX_CASES}
-                        onCheckedChange={(v) => setPicked((s) => (v ? [...s, c.id] : s.filter((x) => x !== c.id)))}
-                      />
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">{c.code}</span>
-                      <span className="truncate">{c.title}</span>
-                    </label>
-                  ))
+                  cases.map((c) => {
+                    const isAutomated = c.automated;
+                    return (
+                      <label
+                        key={c.id}
+                        onClick={(e) => {
+                          if (!isAutomated) return;
+                          e.preventDefault();
+                          toast.info(t("This test case is already automated."));
+                        }}
+                        className={`flex items-center gap-3 px-3 py-2 text-sm ${
+                          isAutomated
+                            ? "cursor-not-allowed bg-elevated/30 opacity-60"
+                            : "cursor-pointer hover:bg-hover"
+                        }`}
+                      >
+                        <Checkbox
+                          checked={picked.includes(c.id)}
+                          disabled={isAutomated || (!picked.includes(c.id) && picked.length >= MAX_CASES)}
+                          onCheckedChange={(v) => {
+                            if (isAutomated) return;
+                            setPicked((s) => (v ? [...s, c.id] : s.filter((x) => x !== c.id)));
+                          }}
+                        />
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">{c.code}</span>
+                        <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                        {isAutomated && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
+                            <Code2 className="size-3" />
+                            {t("Automated")}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })
                 )}
               </div>
             </div>
