@@ -532,7 +532,10 @@ export function AutomationView() {
                   </details>
                 )}
                 {files.length > 0 && (
-                  <div className="flex shrink-0 overflow-x-auto border-b border-border bg-surface/60" role="tablist" aria-label={t("Files in this change")}>
+                  <div className="flex shrink-0 items-center overflow-x-auto border-b border-border bg-surface" role="tablist" aria-label={t("Files in this change")}>
+                    <span className="shrink-0 border-r border-border px-3 py-2 text-[11px] font-medium text-muted-foreground">
+                      {t("Files changed ({n})", { n: files.length + 1 })}
+                    </span>
                     {[{ path: script.path, isNew: !script.pullRequest, spec: true }, ...files.map((f) => ({ ...f, spec: false }))].map((f) => {
                       const on = f.spec ? !support : support?.path === f.path;
                       return (
@@ -542,14 +545,27 @@ export function AutomationView() {
                           aria-selected={on}
                           title={f.path}
                           onClick={() => setTab(f.spec ? null : f.path)}
-                          className={cn("flex shrink-0 items-center gap-1.5 border-r border-border px-3 py-1.5 font-mono text-xs", on ? "bg-code text-foreground" : "text-muted-foreground hover:text-foreground")}
-                        >
-                          {fileName(f.path)}
-                          {!f.spec && (
-                            <span className={cn("rounded-full px-1.5 font-sans text-2xs", f.isNew ? "bg-pass/10 text-pass" : "bg-elevated text-warn")}>
-                              {f.isNew ? t("New") : t("Changed")}
-                            </span>
+                          className={cn(
+                            "flex shrink-0 items-center gap-1.5 border-r border-border px-3 py-2 font-mono text-xs transition",
+                            on
+                              ? "border-b-2 border-b-primary bg-code font-semibold text-foreground"
+                              : "text-muted-foreground hover:bg-hover/40 hover:text-foreground",
                           )}
+                        >
+                          <FileCode2 className={cn("size-3.5 shrink-0", on ? "text-primary" : "text-muted-foreground")} />
+                          <span>{fileName(f.path)}</span>
+                          <span
+                            className={cn(
+                              "rounded-full border px-1.5 py-0.2 font-sans text-[10px] font-medium",
+                              f.spec
+                                ? "border-primary/30 bg-primary/10 text-primary"
+                                : f.isNew
+                                  ? "border-pass/30 bg-pass/10 text-pass"
+                                  : "border-warn/30 bg-warn/15 text-warn",
+                            )}
+                          >
+                            {f.spec ? t("Spec") : f.isNew ? t("New") : t("Changed")}
+                          </span>
                         </button>
                       );
                     })}

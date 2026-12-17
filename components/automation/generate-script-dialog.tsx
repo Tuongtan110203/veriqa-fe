@@ -150,7 +150,7 @@ export function GenerateScriptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-xl flex-col overflow-hidden p-0">
+      <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-2xl flex-col overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-6 pb-3 pt-5">
           <DialogTitle>{t("Generate Playwright script")}</DialogTitle>
           <DialogDescription>{t("AI writes one spec file from the test cases you pick. Review it before it goes to your repository.")}</DialogDescription>
@@ -206,11 +206,11 @@ export function GenerateScriptDialog({
                   <SelectTrigger className="h-9 text-xs" aria-label={t("Suite")}>
                     <SelectValue placeholder={t("All suites")} />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("All suites")}</SelectItem>
-                    <SelectItem value="none">{t("No suite")}</SelectItem>
+                  <SelectContent className="min-w-[260px] max-w-[380px]">
+                    <SelectItem value="all" className="whitespace-nowrap">{t("All suites")}</SelectItem>
+                    <SelectItem value="none" className="whitespace-nowrap">{t("No suite")}</SelectItem>
                     {flatSuites.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
+                      <SelectItem key={s.id} value={s.id} className="whitespace-nowrap">
                         {"— ".repeat(s.depth)}{s.name} ({s.caseCount})
                       </SelectItem>
                     ))}
@@ -235,7 +235,7 @@ export function GenerateScriptDialog({
                           e.preventDefault();
                           toast.info(t("This test case is already automated."));
                         }}
-                        className={`flex items-center gap-3 px-3 py-2 text-sm ${
+                        className={`flex items-start gap-3 px-3 py-2.5 text-sm ${
                           isAutomated
                             ? "cursor-not-allowed bg-elevated/30 opacity-60"
                             : "cursor-pointer hover:bg-hover"
@@ -243,6 +243,7 @@ export function GenerateScriptDialog({
                       >
                         <Checkbox
                           checked={isChecked}
+                          className="mt-0.5"
                           disabled={isAutomated || (!isChecked && picked.length >= MAX_CASES)}
                           onCheckedChange={(v) => {
                             if (isAutomated) return;
@@ -255,19 +256,26 @@ export function GenerateScriptDialog({
                             }
                           }}
                         />
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">{c.code}</span>
-                        <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                        {suiteId === "all" && sName && (
-                          <span className="hidden max-w-28 shrink-0 truncate rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
-                            {sName}
-                          </span>
-                        )}
-                        {isAutomated && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
-                            <Zap className="size-3" />
-                            {t("Automated")}
-                          </span>
-                        )}
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate font-medium text-foreground">{c.title}</span>
+                            {isAutomated && (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
+                                <Zap className="size-3" />
+                                {t("Automated")}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <span className="font-mono">{c.code}</span>
+                            {suiteId === "all" && sName && (
+                              <>
+                                <span>·</span>
+                                <span className="truncate">{sName}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </label>
                     );
                   })
