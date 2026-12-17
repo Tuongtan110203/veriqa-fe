@@ -58,7 +58,7 @@ import {
 import type { ApiEnvironment } from "@/lib/api/projects.api";
 import type { PageMeta } from "@/lib/api/types";
 import { formatCiSource, formatMs, formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
-import { timeAgo } from "@/lib/format";
+import { RelativeTime } from "@/components/shared/relative-time";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
@@ -1280,7 +1280,7 @@ export function ExecutionsView() {
                           )}
                         </td>
                         <td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground" title={r.startedAt ?? r.createdAt}>
-                          {timeAgo(r.startedAt ?? r.createdAt)}
+                          <RelativeTime value={r.startedAt ?? r.createdAt} />
                         </td>
                         <td className="px-3 py-3 text-right">
                           <Button size="xs" variant="ghost" asChild onClick={(ev) => ev.stopPropagation()}>

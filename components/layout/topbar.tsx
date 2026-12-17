@@ -42,7 +42,8 @@ import { useInbox } from "@/lib/inbox";
 import { useAuthed } from "@/lib/session";
 import { titleFor, allNav } from "./nav";
 import { useUI } from "./ui-store";
-import { t, timeAgo } from "@/lib/i18n";
+import { RelativeTime } from "@/components/shared/relative-time";
+import { t } from "@/lib/i18n";
 
 function Breadcrumbs() {
   const pathname = usePathname();
@@ -155,7 +156,7 @@ export function Notifications() {
                     {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-ai" />}
                   </span>
                   <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{n.body}</span>
-                  <span className="mt-1 block text-2xs text-faint">{timeAgo(n.createdAt)}</span>
+                  <RelativeTime value={n.createdAt} className="mt-1 block text-2xs text-faint" />
                 </span>
               </button>
             ))

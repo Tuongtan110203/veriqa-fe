@@ -43,6 +43,7 @@ import type { ApiEnvironment } from "@/lib/api/projects.api";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
 import { projectMembersApi } from "@/lib/api/projects.api";
 import { formatMs, isOpen, MANUAL_LABEL, MARKS, resultLabel, RUN_STATUS_LABEL } from "@/lib/executions/labels";
+import { useRelativeTick } from "@/components/shared/relative-time";
 import { timeAgo } from "@/lib/format";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
@@ -57,6 +58,7 @@ type Filter = "all" | ApiManualResult;
 const FILTERS: Filter[] = ["all", "not_run", "failed", "blocked", "retest", "passed", "skipped"];
 
 export function RunView({ runId }: { runId: string }) {
+  useRelativeTick();
   const router = useRouter();
   const params = useSearchParams();
   const projectId = params.get("project");

@@ -31,7 +31,7 @@ import { Progress } from "@/components/ui/controls";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import type { ApiRun, ApiRunGroup } from "@/lib/api/executions.api";
 import { formatMs, formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
-import { timeAgo } from "@/lib/format";
+import { RelativeTime } from "@/components/shared/relative-time";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -174,7 +174,7 @@ export function RunGroupsTree({
             <span>·</span>
             <span>{formatMs(r.durationMs)}</span>
             <span>·</span>
-            <span>{timeAgo(r.startedAt ?? r.createdAt)}</span>
+            <RelativeTime value={r.startedAt ?? r.createdAt} />
           </div>
         </div>
 
