@@ -431,4 +431,9 @@ export const ciConnectionApi = {
       `/projects/${projectId}/ci-connection/trigger`,
       { method: "POST", body },
     ),
+  setupWorkflow: (projectId: string) =>
+    api<{ number: number; url: string; branch: string; path: string }>(
+      `/projects/${projectId}/ci-connection/setup-workflow`,
+      { method: "POST" },
+    ),
 };

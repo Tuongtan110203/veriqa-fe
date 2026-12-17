@@ -15,6 +15,7 @@ import {
   FolderPlus,
   FolderTree,
   GitBranch,
+  GitPullRequest,
   Hand,
   KeyRound,
   Layers,
@@ -137,6 +138,22 @@ function ConnectCiDialog({
   const [ghTokenInput, setGhTokenInput] = React.useState("");
   const [showPatFallback, setShowPatFallback] = React.useState(false);
   const [ghBusy, setGhBusy] = React.useState(false);
+  const [settingUpWorkflow, setSettingUpWorkflow] = React.useState(false);
+
+  const handleSetupWorkflow = async () => {
+    setSettingUpWorkflow(true);
+    try {
+      const pr = await ciConnectionApi.setupWorkflow(projectId);
+      toast.success(t("Opened workflow PR #{n}", { n: pr.number }), {
+        description: pr.path,
+        action: { label: t("Open PR"), onClick: () => window.open(pr.url, "_blank", "noopener") },
+      });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSettingUpWorkflow(false);
+    }
+  };
 
   const [repos, setRepos] = React.useState<ApiGithubRepo[]>([]);
   const [reposLoading, setReposLoading] = React.useState(false);
@@ -696,23 +713,39 @@ jobs:
                     {ghStatus?.connected && repo && !metaLoading && workflows.length === 0 && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-flaky/40 bg-flaky/10 px-3 py-2 text-xs text-foreground">
                         <span>{t("No workflow files found in this repo yet. Add .github/workflows/playwright.yml in Step 1 first.")}</span>
-                        <Button type="button" size="xs" variant="outline" onClick={() => setCiTab("reporter")}>
-                          {t("View Step 1")}
-                        </Button>
+                        <div className="flex items-center gap-1.5">
+                          {connection && canAdmin && (
+                            <Button type="button" size="xs" variant="default" disabled={settingUpWorkflow} onClick={() => void handleSetupWorkflow()}>
+                              {settingUpWorkflow ? <Loader2 className="animate-spin" /> : <GitPullRequest />}
+                              {t("1-Click Setup PR")}
+                            </Button>
+                          )}
+                          <Button type="button" size="xs" variant="outline" onClick={() => setCiTab("reporter")}>
+                            {t("View Step 1")}
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </>
                 )}
 
                 {canAdmin && (
-                  <div className="flex items-center justify-between pt-1">
-                    {connection ? (
-                      <Button type="button" variant="ghost" className="text-fail hover:text-fail" disabled={busy} onClick={() => void disconnectGithub()}>
-                        <Unplug className="size-3.5" /> {t("Disconnect project")}
-                      </Button>
-                    ) : (
-                      <span />
-                    )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-2">
+                      {connection ? (
+                        <>
+                          <Button type="button" variant="ghost" className="text-fail hover:text-fail" disabled={busy} onClick={() => void disconnectGithub()}>
+                            <Unplug className="size-3.5" /> {t("Disconnect project")}
+                          </Button>
+                          <Button type="button" variant="outline" size="sm" disabled={settingUpWorkflow} onClick={() => void handleSetupWorkflow()}>
+                            {settingUpWorkflow ? <Loader2 className="size-3.5 animate-spin" /> : <GitPullRequest className="size-3.5" />}
+                            {t("Setup workflow PR")}
+                          </Button>
+                        </>
+                      ) : (
+                        <span />
+                      )}
+                    </div>
                     <Button type="submit" disabled={busy || !owner.trim() || !repo.trim()}>
                       {busy ? t("Saving…") : connection ? t("Save connection") : t("Link repository")}
                     </Button>
