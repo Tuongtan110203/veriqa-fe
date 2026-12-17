@@ -15,7 +15,7 @@ import { t } from "@/lib/i18n";
  */
 export function BrandPanel() {
   return (
-    <aside className="relative sticky top-3 m-3 ml-0 hidden h-[calc(100dvh-1.5rem)] flex-col items-center self-start overflow-hidden rounded-3xl bg-gradient-to-br from-[#e2e1fb] via-[#efeefd] to-[#f5eafb] px-8 pb-6 pt-8 dark:from-[#1e1d38] dark:via-[#191a27] dark:to-[#241c33] lg:flex xl:px-12 [@media(min-height:860px)]:pt-14">
+    <aside className="relative sticky top-3 m-3 ml-0 hidden h-[calc(125dvh-1.5rem)] flex-col items-center self-start overflow-hidden rounded-3xl bg-gradient-to-br from-[#e2e1fb] via-[#efeefd] to-[#f5eafb] px-8 pb-6 pt-8 dark:from-[#1e1d38] dark:via-[#191a27] dark:to-[#241c33] lg:flex xl:px-12 [@media(min-height:860px)]:pt-14">
       <h2 className="anim-fade-up text-balance text-center text-[28px] font-bold leading-[1.2] tracking-[-0.025em] xl:text-[36px]">
         <span className="bg-gradient-to-r from-[#4f46e5] to-[#9333ea] bg-clip-text text-transparent dark:from-[#a5b4fc] dark:to-[#d8b4fe]">
           <Sparkles className="mr-1.5 inline size-5 -translate-y-3 text-[#6366f1] dark:text-[#a5b4fc]" aria-hidden />

@@ -66,7 +66,7 @@ export default function PublicRunSharePage() {
 
   if (error) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center px-6 text-center">
+      <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center px-6 text-center">
         <XCircle className="mb-3 size-9 text-fail" />
         <h1 className="text-lg font-semibold">{t("Report link unavailable")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{error}</p>
@@ -79,7 +79,7 @@ export default function PublicRunSharePage() {
 
   if (!data) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
+      <div className="flex min-h-full items-center justify-center text-sm text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" /> {t("Loading report…")}
       </div>
     );
@@ -89,7 +89,7 @@ export default function PublicRunSharePage() {
   const passRate = run.total > 0 ? Math.round((run.passed / run.total) * 100) : 0;
 
   return (
-    <div className="h-dvh overflow-y-auto bg-background">
+    <div className="h-full overflow-y-auto bg-background">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div>

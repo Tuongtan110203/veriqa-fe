@@ -150,7 +150,7 @@ export function GenerateScriptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-2xl flex-col overflow-hidden p-0">
+      <DialogContent className="flex max-h-[calc(125vh-32px)] max-w-2xl flex-col overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-6 pb-3 pt-5">
           <DialogTitle>{t("Generate Playwright script")}</DialogTitle>
           <DialogDescription>{t("AI writes one spec file from the test cases you pick. Review it before it goes to your repository.")}</DialogDescription>

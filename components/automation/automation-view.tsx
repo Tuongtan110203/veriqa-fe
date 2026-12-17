@@ -309,7 +309,7 @@ export function AutomationView() {
   const canGenerate = canEdit && !!projectId && ai.ready && !jobId;
 
   return (
-    <div className="flex h-[calc(100dvh-64px)] flex-col">
+    <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-semibold tracking-tight">{t("Automation Scripts")}</h1>

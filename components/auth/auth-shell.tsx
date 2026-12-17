@@ -10,7 +10,7 @@ import { t, usePreferences } from "@/lib/i18n";
 /** Split-screen layout for all auth pages: form (left) + brand panel (right). */
 export function AuthShell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
-    <div className="grid h-dvh overflow-y-auto bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid h-full overflow-y-auto bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       {/* Form side */}
       <main id="main" className="flex min-h-full flex-col">
         <div className="flex items-center justify-between px-6 py-5 sm:px-10">

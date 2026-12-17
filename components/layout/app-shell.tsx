@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (status !== "authenticated" || needsWorkspace) {
     return (
-      <div className="flex h-dvh items-center justify-center text-muted-foreground" aria-live="polite">
+      <div className="flex h-full items-center justify-center text-muted-foreground" aria-live="polite">
         <Loader2 className="mr-2 size-4 animate-spin" /> Loading your workspace…
       </div>
     );
@@ -105,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <RealtimeProvider>
       <InboxProvider>
-      <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      <div className="flex h-full flex-col overflow-hidden bg-background">
         <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link href="/projects" className="flex shrink-0 items-center">
