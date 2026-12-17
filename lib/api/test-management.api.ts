@@ -139,6 +139,7 @@ export interface ListCasesQuery {
   lastResult?: ApiTestResult[];
   tags?: string[];
   automated?: boolean;
+  unautomated?: boolean;
   ownerId?: string;
   sort?: CaseSort;
   order?: "asc" | "desc";

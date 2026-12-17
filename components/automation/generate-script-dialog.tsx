@@ -66,7 +66,11 @@ export function GenerateScriptDialog({
     let stale = false;
     const timer = setTimeout(() => {
       testCasesApi
-        .list(projectId, { q: search.trim() || undefined, pageSize: 50 })
+        .list(projectId, {
+          q: search.trim() || undefined,
+          unautomated: true,
+          pageSize: 50,
+        })
         .then((res) => !stale && setCases(res.data))
         .catch((e) => !stale && setError(errorMessage(e)));
     }, 200);
