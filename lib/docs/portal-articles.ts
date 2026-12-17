@@ -137,8 +137,23 @@ export const PORTAL_ARTICLES: Record<"en" | "vi", PortalDocArticle[]> = {
 
 export default defineConfig({
   use: { screenshot: 'on', trace: 'retain-on-failure' },
-  reporter: [['list'], ['@veriqa-digiex/playwright-reporter']],
+  reporter: [
+    ['list'],
+    [
+      '@veriqa-digiex/playwright-reporter',
+      {
+        apiUrl: process.env.VERIQA_API_URL || 'https://api.veriqa.io',
+        apiToken: process.env.VERIQA_API_TOKEN,
+        projectId: process.env.VERIQA_PROJECT_ID,
+        environment: process.env.VERIQA_ENVIRONMENT || 'staging',
+      },
+    ],
+  ],
 });`,
+        },
+        {
+          type: "p",
+          text: "Note: Pass apiUrl, apiToken, projectId, and environment in the reporter options (or provide them via environment variables) so Playwright streams results to your Veriqa project.",
         },
         { type: "h2", text: "3. Set Environment Variables" },
         {
@@ -324,8 +339,23 @@ VERIQA_PROJECT_ID=<your-active-project-id>`,
 
 export default defineConfig({
   use: { screenshot: 'on', trace: 'retain-on-failure' },
-  reporter: [['list'], ['@veriqa-digiex/playwright-reporter']],
+  reporter: [
+    ['list'],
+    [
+      '@veriqa-digiex/playwright-reporter',
+      {
+        apiUrl: process.env.VERIQA_API_URL || 'https://api.veriqa.io',
+        apiToken: process.env.VERIQA_API_TOKEN,
+        projectId: process.env.VERIQA_PROJECT_ID,
+        environment: process.env.VERIQA_ENVIRONMENT || 'staging',
+      },
+    ],
+  ],
 });`,
+        },
+        {
+          type: "p",
+          text: "Lưu ý: Truyền đầy đủ apiUrl, apiToken, projectId và environment trong phần cấu hình reporter (hoặc qua biến môi trường ở bước 3) để Playwright gửi kết quả về đúng project trên Veriqa.",
         },
         { type: "h2", text: "3. Cấu hình biến môi trường" },
         {

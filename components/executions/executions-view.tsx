@@ -374,6 +374,8 @@ function ConnectCiDialog({
     return list;
   }, [repos, owner]);
 
+  const veriqaApiUrl = ghStatus?.apiUrl || API_URL;
+
   const pwConfig = `import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
@@ -383,7 +385,15 @@ export default defineConfig({
   },
   reporter: [
     ['list'],
-    ['@veriqa-digiex/playwright-reporter'],
+    [
+      '@veriqa-digiex/playwright-reporter',
+      {
+        apiUrl: process.env.VERIQA_API_URL || '${veriqaApiUrl}',
+        apiToken: process.env.VERIQA_API_TOKEN,
+        projectId: process.env.VERIQA_PROJECT_ID,
+        environment: process.env.VERIQA_ENVIRONMENT || 'staging',
+      },
+    ],
   ],
 });`;
 
@@ -711,6 +721,10 @@ jobs:
             </div>
             <CopySnippet label={t("1. Install reporter in your test repo")} code="npm install -D @veriqa-digiex/playwright-reporter" />
             <CopySnippet label={t("2. Add reporter to playwright.config.ts")} code={pwConfig} />
+            <p className="rounded-md border border-border/70 bg-elevated/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              <span className="font-medium text-foreground">{t("Note:")}</span>{" "}
+              {t("Pass apiUrl, apiToken, projectId, and environment in the reporter options (or set VERIQA_API_URL, VERIQA_API_TOKEN, VERIQA_PROJECT_ID, and VERIQA_ENVIRONMENT in .env / CI Secrets) so Playwright streams results to the right project.")}
+            </p>
             <CopySnippet label={t("3. Add workflow file (.github/workflows/playwright.yml)")} code={ghAction} />
             <CopySnippet label={t("Using GitLab instead? Add this to .gitlab-ci.yml")} code={gitlabCi} />
             <div className="space-y-2">
