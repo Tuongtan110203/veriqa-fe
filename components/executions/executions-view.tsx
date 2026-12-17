@@ -408,9 +408,15 @@ on:
       spec:
         description: Run only this spec file
         required: false
+        default: ""
+      grep:
+        description: Filter tests by tag or title (e.g. SD123587)
+        required: false
+        default: ""
       project:
         description: Run only this Playwright project (browser)
         required: false
+        default: ""
 jobs:
   e2e:
     runs-on: ubuntu-latest
@@ -421,9 +427,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npx playwright test "\$SPEC" \${PROJECT:+--project="\$PROJECT"}
+      - run: npx playwright test \${SPEC:+"\$SPEC"} \${PROJECT:+--project="\$PROJECT"} \${GREP:+--grep "\$GREP"}
         env:
           SPEC: \${{ inputs.spec }}
+          GREP: \${{ inputs.grep }}
           PROJECT: \${{ inputs.project }}
           VERIQA_API_URL: \${{ secrets.VERIQA_API_URL }}
           VERIQA_API_TOKEN: \${{ secrets.VERIQA_API_TOKEN }}
