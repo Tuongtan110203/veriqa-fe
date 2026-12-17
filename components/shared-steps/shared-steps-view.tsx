@@ -156,14 +156,6 @@ export function SharedStepsView() {
       <PageHeader
         title={t("Shared Steps")}
         description={t("Reusable step blocks (e.g. Login, Checkout) that can be referenced across multiple test cases.")}
-        actions={
-          canEdit &&
-          project && (
-            <Button onClick={openCreate}>
-              <Plus /> {t("New Shared Step")}
-            </Button>
-          )
-        }
       />
 
       {!project ? (
@@ -192,9 +184,11 @@ export function SharedStepsView() {
                 {allExpanded ? t("Collapse all") : t("Expand all")}
               </Button>
             )}
-            <span className="ml-auto text-xs text-muted-foreground">
-              {total} {t("shared steps")}
-            </span>
+            {canEdit && (
+              <Button size="sm" className="ml-auto" onClick={openCreate}>
+                <Plus /> {t("New Shared Step")}
+              </Button>
+            )}
           </div>
 
           {loading ? (

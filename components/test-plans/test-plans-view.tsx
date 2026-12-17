@@ -243,14 +243,6 @@ export function TestPlansView() {
       <PageHeader
         title={t("Test Plans & Milestones")}
         description={t("Group multiple test runs under a release milestone and track Go / No-Go readiness.")}
-        actions={
-          canEdit &&
-          project && (
-            <Button onClick={openCreate}>
-              <Plus /> {t("New Test Plan")}
-            </Button>
-          )
-        }
       />
 
       {!project ? (
@@ -300,9 +292,11 @@ export function TestPlansView() {
                 <SelectItem value="due_date">{t("Sort: Due date")}</SelectItem>
               </SelectContent>
             </Select>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {total} {t("plans")}
-            </span>
+            {canEdit && (
+              <Button size="sm" className="ml-auto" onClick={openCreate}>
+                <Plus /> {t("New Test Plan")}
+              </Button>
+            )}
           </div>
 
           {loading ? (

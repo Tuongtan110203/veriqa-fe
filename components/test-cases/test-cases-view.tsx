@@ -235,90 +235,91 @@ export function TestCasesView() {
       <PageHeader
         title={t("Test Cases")}
         description={t("The single source of truth for manual and automated tests.")}
-        actions={
-          <>
-            <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-              <SelectTrigger className="h-8 w-[180px]" aria-label={t("Project")}>
-                <SelectValue placeholder={t("Loading projects…")} />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <span className="inline-flex items-center gap-2">
-                      <span className="size-2 rounded-full" style={{ background: p.color }} />
-                      {p.name}
-                      <span className="font-mono text-2xs text-faint">{p.key}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
-              <TabsList variant="segmented">
-                <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>
-                <TabsTrigger value="table"><Table2 />{" "}{t("Table")}</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            {canEdit && (
-              <Button size="sm" variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
-                <Tag />{" "}{t("Tags")}
-              </Button>
-            )}
-            {canEdit && (
-              <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
-                <Import />{" "}{t("Import")}
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
-                  {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
-                  {" "}{t("Export")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => void exportFromHeader("xlsx")}>
-                  <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void exportFromHeader("csv")}>
-                  <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void exportFromHeader("md")}>
-                  <Code2 className="size-3.5" /> {t("Markdown (.md)")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {canEdit && (
-              <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
-                <Sparkles />{" "}{t("Generate")}
-              </Button>
-            )}
-            {canEdit && (
-              <Button size="sm" onClick={() => openCreate()} disabled={!project}>
-                <Plus />{" "}{t("Create test case")}
-              </Button>
-            )}
-          </>
-        }
       />
 
-      <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {stats ? (
-          <>
-            <span className="text-muted-foreground"><span className="tabular font-medium text-foreground">{stats.total}</span>{" "}{t("test cases")}</span>
-            <span className="text-muted-foreground">
-              <span className="tabular font-medium text-foreground">{stats.total ? Math.round((stats.automated / stats.total) * 100) : 0}%</span>{" "}{t("automated")}
-            </span>
-            <button onClick={() => { setView("table"); setPresetResult("Failed"); }} className="text-muted-foreground transition hover:text-foreground">
-              <span className="tabular font-medium text-fail">{stats.failing}</span>{" "}{t("failing")}
-            </button>
-            <button onClick={() => { setView("table"); setPresetResult("Flaky"); }} className="text-muted-foreground transition hover:text-foreground">
-              <span className="tabular font-medium text-flaky">{stats.flaky}</span>{" "}{t("flaky")}
-            </button>
-          </>
-        ) : (
-          <Skeleton className="h-5 w-72" />
-        )}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          {stats ? (
+            <>
+              <span className="text-muted-foreground"><span className="tabular font-medium text-foreground">{stats.total}</span>{" "}{t("test cases")}</span>
+              <span className="text-muted-foreground">
+                <span className="tabular font-medium text-foreground">{stats.total ? Math.round((stats.automated / stats.total) * 100) : 0}%</span>{" "}{t("automated")}
+              </span>
+              <button onClick={() => { setView("table"); setPresetResult("Failed"); }} className="text-muted-foreground transition hover:text-foreground">
+                <span className="tabular font-medium text-fail">{stats.failing}</span>{" "}{t("failing")}
+              </button>
+              <button onClick={() => { setView("table"); setPresetResult("Flaky"); }} className="text-muted-foreground transition hover:text-foreground">
+                <span className="tabular font-medium text-flaky">{stats.flaky}</span>{" "}{t("flaky")}
+              </button>
+            </>
+          ) : (
+            <Skeleton className="h-5 w-72" />
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
+            <SelectTrigger className="h-8 w-[180px]" aria-label={t("Project")}>
+              <SelectValue placeholder={t("Loading projects…")} />
+            </SelectTrigger>
+            <SelectContent>
+              {projects.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="size-2 rounded-full" style={{ background: p.color }} />
+                    {p.name}
+                    <span className="font-mono text-2xs text-faint">{p.key}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
+            <TabsList variant="segmented">
+              <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>
+              <TabsTrigger value="table"><Table2 />{" "}{t("Table")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {canEdit && (
+            <Button size="sm" variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
+              <Tag />{" "}{t("Tags")}
+            </Button>
+          )}
+          {canEdit && (
+            <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
+              <Import />{" "}{t("Import")}
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
+                {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
+                {" "}{t("Export")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => void exportFromHeader("xlsx")}>
+                <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportFromHeader("csv")}>
+                <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void exportFromHeader("md")}>
+                <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {canEdit && (
+            <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
+              <Sparkles />{" "}{t("Generate")}
+            </Button>
+          )}
+          {canEdit && (
+            <Button size="sm" onClick={() => openCreate()} disabled={!project}>
+              <Plus />{" "}{t("Create test case")}
+            </Button>
+          )}
+        </div>
       </div>
 
       {!project ? (
