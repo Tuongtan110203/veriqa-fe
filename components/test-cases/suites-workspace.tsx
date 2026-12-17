@@ -29,6 +29,7 @@ import {
   Sparkles,
   Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd, Textarea } from "@/components/ui/input";
@@ -677,7 +678,7 @@ export function SuitesWorkspace({
                   >
                     <ResultIcon result={r.lastResult} />
                     <Tooltip content={r.automated ? t("Automated") : t("Manual")}>
-                      {r.automated ? <Code2 className="size-3.5 shrink-0 text-run" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
+                      {r.automated ? <Zap className="size-3.5 shrink-0 text-primary" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
                     </Tooltip>
                     <div className="min-w-0 flex-1">
                       <div className={cn("truncate text-sm font-medium", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
@@ -804,7 +805,7 @@ export function SuitesWorkspace({
                 )}
                 <TypeTag type={TYPE_LABEL[active.type]} />
                 <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", active.automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
-                  {active.automated ? <Code2 className="size-3" /> : <Hand className="size-3" />} {active.automated ? t("Automated") : t("Manual")}
+                  {active.automated ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />} {active.automated ? t("Automated") : t("Manual")}
                 </span>
                 <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? "Unassigned"} size={18} /> {active.owner?.name ?? "Unassigned"}</span>
               </div>
@@ -860,7 +861,7 @@ export function SuitesWorkspace({
                     active.linkedScripts.map((s) => (
                       <div key={s.id} className="overflow-hidden rounded-xl border border-border bg-surface">
                         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2.5 text-xs">
-                          <Code2 className="size-3.5 shrink-0 text-run" />
+                          <Zap className="size-3.5 shrink-0 text-primary" />
                           <span className="truncate font-mono font-medium">{s.path}</span>
                           <ScriptStatusBadge status={s.status === "ai_generated" ? "AI Generated" : s.status === "in_review" ? "In Review" : s.status === "approved" ? "Approved" : "Draft"} />
                           <ResultBadge result={RESULT_LABEL[s.lastResult]} />

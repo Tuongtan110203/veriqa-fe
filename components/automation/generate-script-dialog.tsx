@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Code2, FolderGit2, Loader2, Sparkles } from "lucide-react";
+import { FolderGit2, Loader2, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
@@ -149,7 +149,7 @@ export function GenerateScriptDialog({
                         <span className="min-w-0 flex-1 truncate">{c.title}</span>
                         {isAutomated && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
-                            <Code2 className="size-3" />
+                            <Zap className="size-3" />
                             {t("Automated")}
                           </span>
                         )}

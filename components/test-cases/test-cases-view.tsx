@@ -22,6 +22,7 @@ import {
   Trash2,
   UserPlus,
   X,
+  Zap,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { PaginationBar } from "@/components/shared/pagination";
@@ -707,7 +708,7 @@ function CasesTable({
                         <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={t("Open {0}: {1}", { 0: String(r.code), 1: String(r.title) })}>{r.title}</button>
                         {r.automated && (
                           <Tooltip content={t("Automated with Playwright")}>
-                            <Code2 className="size-3 shrink-0 text-faint" />
+                            <Zap className="size-3.5 shrink-0 text-primary" />
                           </Tooltip>
                         )}
                       </div>

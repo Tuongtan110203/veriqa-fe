@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bot, Code2, Copy, ExternalLink, FileText, GitPullRequest, History, Loader2, Play, Sparkles, Trash2 } from "lucide-react";
+import { Bot, Copy, ExternalLink, FileText, GitPullRequest, History, Loader2, Play, Sparkles, Trash2, Zap } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
@@ -261,7 +261,7 @@ export function CaseDrawer({
                 <ResultBadge result={RESULT_LABEL[tc.lastResult]} />
                 {tc.automated && (
                   <span className="inline-flex h-5 items-center gap-1 rounded-sm border border-border px-1.5 text-2xs text-muted-foreground">
-                    <Code2 className="size-3" />{" "}{t("Automated")}
+                    <Zap className="size-3 text-primary" />{" "}{t("Automated")}
                   </span>
                 )}
               </div>
@@ -501,7 +501,7 @@ export function CaseDrawer({
                         {tc.linkedScripts.map((s) => (
                           <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-3 transition hover:border-border-strong hover:bg-hover/40">
                             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-elevated text-run">
-                              <Code2 className="size-4" />
+                              <Zap className="size-4 text-primary" />
                             </span>
                             <button
                               onClick={() => router.push(`/automation?project=${projectId}&script=${s.id}`)}
