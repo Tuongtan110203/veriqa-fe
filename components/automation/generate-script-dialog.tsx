@@ -7,13 +7,29 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchInput } from "@/components/shared/primitives";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { scriptsApi, type RepoSummary } from "@/lib/api/scripts.api";
-import { testCasesApi, type ApiTestCase } from "@/lib/api/test-management.api";
+import { suitesApi, testCasesApi, type ApiSuite, type ApiTestCase } from "@/lib/api/test-management.api";
+import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { t } from "@/lib/i18n";
 
 const MAX_CASES = 10;
+const HINT_PRESETS = [
+  {
+    label: "+ Page URL",
+    text: "Page URL: /login",
+  },
+  {
+    label: "+ Credentials env",
+    text: "Use process.env.TEST_USER_EMAIL and process.env.TEST_USER_PASSWORD",
+  },
+  {
+    label: "+ Locators / test-ids",
+    text: "Key locators: #email, #password, button 'Sign in'",
+  },
+] as const;
 
 export function GenerateScriptDialog({
   open,
@@ -29,6 +45,8 @@ export function GenerateScriptDialog({
   onStarted: (jobId: string) => void;
 }) {
   const [search, setSearch] = React.useState("");
+  const [suiteId, setSuiteId] = React.useState<string>("all");
+  const [suites, setSuites] = React.useState<ApiSuite[]>([]);
   const [cases, setCases] = React.useState<ApiTestCase[] | null>(null);
   const [picked, setPicked] = React.useState<string[]>([]);
   const [pickedMeta, setPickedMeta] = React.useState<Record<string, { code: string; title: string }>>({});
@@ -58,10 +76,15 @@ export function GenerateScriptDialog({
   React.useEffect(() => {
     if (!open) return;
     setSearch("");
+    setSuiteId("all");
     setPicked(initialCaseIds ?? []);
     setPickedMeta({});
     setPath("");
     setError("");
+    suitesApi
+      .list(projectId)
+      .then(setSuites)
+      .catch(() => setSuites([]));
   }, [open, projectId, initialCaseIds]);
 
   React.useEffect(() => {
@@ -86,6 +109,7 @@ export function GenerateScriptDialog({
       testCasesApi
         .list(projectId, {
           q: search.trim() || undefined,
+          suiteId: suiteId === "all" ? undefined : suiteId,
           pageSize: 50,
         })
         .then((res) => !stale && setCases(res.data))
@@ -95,7 +119,13 @@ export function GenerateScriptDialog({
       stale = true;
       clearTimeout(timer);
     };
-  }, [open, projectId, search]);
+  }, [open, projectId, search, suiteId]);
+
+  const flatSuites = React.useMemo(() => flattenTree(buildSuiteTree(suites)), [suites]);
+  const pathPlaceholder = React.useMemo(() => {
+    const dir = (repo?.connected ? repo.testDir : "")?.replace(/\/+$/, "") || "tests";
+    return `${dir}/auth/login.spec.ts`;
+  }, [repo]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,13 +150,13 @@ export function GenerateScriptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-xl flex-col overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-6 pb-3 pt-5">
           <DialogTitle>{t("Generate Playwright script")}</DialogTitle>
           <DialogDescription>{t("AI writes one spec file from the test cases you pick. Review it before it goes to your repository.")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit}>
-          <div className="grid gap-4 p-5">
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between">
                 <Label>
@@ -170,7 +200,23 @@ export function GenerateScriptDialog({
                   })}
                 </div>
               )}
-              <SearchInput value={search} onChange={setSearch} placeholder={t("Search test cases")} />
+              <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
+                <SearchInput value={search} onChange={setSearch} placeholder={t("Search test cases")} />
+                <Select value={suiteId} onValueChange={setSuiteId}>
+                  <SelectTrigger className="h-9 text-xs" aria-label={t("Suite")}>
+                    <SelectValue placeholder={t("All suites")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("All suites")}</SelectItem>
+                    <SelectItem value="none">{t("No suite")}</SelectItem>
+                    {flatSuites.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {"— ".repeat(s.depth)}{s.name} ({s.caseCount})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="max-h-52 divide-y divide-border overflow-y-auto rounded-md border border-border">
                 {cases === null ? (
                   <p className="px-3 py-4 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
@@ -180,6 +226,7 @@ export function GenerateScriptDialog({
                   cases.map((c) => {
                     const isAutomated = c.automated;
                     const isChecked = picked.includes(c.id);
+                    const sName = c.suite?.name;
                     return (
                       <label
                         key={c.id}
@@ -210,6 +257,11 @@ export function GenerateScriptDialog({
                         />
                         <span className="shrink-0 font-mono text-xs text-muted-foreground">{c.code}</span>
                         <span className="min-w-0 flex-1 truncate">{c.title}</span>
+                        {suiteId === "all" && sName && (
+                          <span className="hidden max-w-28 shrink-0 truncate rounded bg-elevated px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
+                            {sName}
+                          </span>
+                        )}
                         {isAutomated && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
                             <Zap className="size-3" />
@@ -253,10 +305,26 @@ export function GenerateScriptDialog({
               )}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="script-hints">{t("Notes for the AI (optional)")}</Label>
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <Label htmlFor="script-hints">{t("Notes for the AI (optional)")}</Label>
+                <div className="flex flex-wrap gap-1">
+                  {HINT_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() =>
+                        setHints((cur) => (cur.trim() ? `${cur.trimEnd()}\n${p.text}` : p.text))
+                      }
+                      className="rounded border border-border bg-elevated/60 px-1.5 py-0.5 text-[11px] text-muted-foreground transition hover:bg-hover hover:text-foreground"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <Textarea
                 id="script-hints"
-                rows={4}
+                rows={3}
                 maxLength={8000}
                 value={hints}
                 onChange={(e) => setHints(e.target.value)}
@@ -265,11 +333,21 @@ export function GenerateScriptDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="script-path">{t("File path (optional)")}</Label>
-              <Input id="script-path" value={path} maxLength={200} onChange={(e) => setPath(e.target.value)} placeholder="tests/auth/logout.spec.ts" className="font-mono text-xs" />
+              <Input
+                id="script-path"
+                value={path}
+                maxLength={200}
+                onChange={(e) => setPath(e.target.value)}
+                placeholder={pathPlaceholder}
+                className="font-mono text-xs"
+              />
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                {t("Leave blank to create a new spec file automatically, or enter an existing path (e.g. {example}) to update that file.", { example: pathPlaceholder })}
+              </p>
             </div>
             {error && <p className="text-xs text-fail" role="alert">{error}</p>}
           </div>
-          <DialogFooter>
+          <DialogFooter className="shrink-0 bg-surface">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" variant="ai" disabled={busy || (!repo && !repoError)}>
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("Generate")}

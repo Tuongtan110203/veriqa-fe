@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { ArrowUpRight, CheckCircle2, Copy, Download, FileCode2, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileCode2, FolderClosed, FolderOpen, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -44,6 +44,59 @@ const WORKFLOW_SNIPPET = `on:
           SPEC: \${{ inputs.spec }}
 `;
 const fileName = (path: string) => path.split("/").pop()!;
+
+type ScriptTreeFolder = {
+  kind: "folder";
+  name: string;
+  fullPath: string;
+  children: ScriptTreeNode[];
+  count: number;
+};
+type ScriptTreeFile = {
+  kind: "file";
+  name: string;
+  script: ScriptItem;
+};
+type ScriptTreeNode = ScriptTreeFolder | ScriptTreeFile;
+
+type MutableTreeDir = {
+  name: string;
+  fullPath: string;
+  folders: Map<string, MutableTreeDir>;
+  files: ScriptTreeFile[];
+};
+
+function buildScriptTree(items: ScriptItem[]): ScriptTreeNode[] {
+  const root: MutableTreeDir = { name: "", fullPath: "", folders: new Map(), files: [] };
+  for (const s of items) {
+    const parts = s.path.split("/").filter(Boolean);
+    const name = parts.pop() ?? s.path;
+    let cur = root;
+    let acc = "";
+    for (const dir of parts) {
+      acc = acc ? `${acc}/${dir}` : dir;
+      let next = cur.folders.get(dir);
+      if (!next) {
+        next = { name: dir, fullPath: acc, folders: new Map(), files: [] };
+        cur.folders.set(dir, next);
+      }
+      cur = next;
+    }
+    cur.files.push({ kind: "file", name, script: s });
+  }
+  const toNodes = (node: MutableTreeDir): ScriptTreeNode[] => {
+    const folderNodes: ScriptTreeFolder[] = Array.from(node.folders.values())
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((f) => {
+        const children = toNodes(f);
+        const count = children.reduce((sum, ch) => sum + (ch.kind === "file" ? 1 : ch.count), 0);
+        return { kind: "folder", name: f.name, fullPath: f.fullPath, children, count };
+      });
+    const fileNodes = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
+    return [...folderNodes, ...fileNodes];
+  };
+  return toNodes(root);
+}
 const PR_STATE = { open: "Open", closed: "Closed", merged: "Merged" } as const;
 
 export function AutomationView() {
@@ -78,6 +131,14 @@ export function AutomationView() {
   }, [generateFor, canEdit, projectId, pathname, router]);
   const [busy, setBusy] = React.useState("");
   const [version, setVersion] = React.useState(0);
+  const [collapsedDirs, setCollapsedDirs] = React.useState<Set<string>>(new Set());
+  const toggleDir = (dir: string) =>
+    setCollapsedDirs((prev) => {
+      const next = new Set(prev);
+      if (next.has(dir)) next.delete(dir);
+      else next.add(dir);
+      return next;
+    });
 
   useRealtime("automation", () => setVersion((v) => v + 1));
 
@@ -288,21 +349,64 @@ export function AutomationView() {
               ) : !shown.length ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">{list?.length ? t("No files match.") : t("No scripts yet. Generate one from your test cases.")}</p>
               ) : (
-                shown.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => open(s.id)}
-                    aria-current={s.id === activeId}
-                    className={cn("mb-0.5 w-full rounded-md px-2 py-2 text-left transition", s.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60")}
-                  >
-                    <div className="truncate font-mono text-xs">{fileName(s.path)}</div>
-                    <div className="truncate text-2xs text-faint">{s.path.slice(0, -fileName(s.path).length) || "./"}</div>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <ScriptStatusBadge status={STATUS[s.status]} />
-                      <span className="ml-auto truncate font-mono text-2xs text-faint">{s.testCases.map((c) => c.code).join(", ")}</span>
-                    </div>
-                  </button>
-                ))
+                (() => {
+                  const tree = buildScriptTree(shown);
+                  const renderNodes = (nodes: ScriptTreeNode[], depth = 0): React.ReactNode =>
+                    nodes.map((node) => {
+                      if (node.kind === "folder") {
+                        const closed = !search.trim() && collapsedDirs.has(node.fullPath);
+                        return (
+                          <div key={`dir:${node.fullPath}`}>
+                            <button
+                              type="button"
+                              onClick={() => toggleDir(node.fullPath)}
+                              style={{ paddingLeft: `${8 + depth * 12}px` }}
+                              className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-medium text-muted-foreground transition hover:bg-hover/60 hover:text-foreground"
+                            >
+                              {closed ? (
+                                <ChevronRight className="size-3.5 shrink-0" />
+                              ) : (
+                                <ChevronDown className="size-3.5 shrink-0" />
+                              )}
+                              {closed ? (
+                                <FolderClosed className="size-3.5 shrink-0 text-muted-foreground" />
+                              ) : (
+                                <FolderOpen className="size-3.5 shrink-0 text-primary" />
+                              )}
+                              <span className="truncate font-mono">{node.name}</span>
+                              <span className="ml-auto text-2xs text-faint">{node.count}</span>
+                            </button>
+                            {!closed && renderNodes(node.children, depth + 1)}
+                          </div>
+                        );
+                      }
+                      const s = node.script;
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => open(s.id)}
+                          aria-current={s.id === activeId}
+                          style={{ paddingLeft: `${8 + depth * 12}px` }}
+                          className={cn(
+                            "mb-0.5 flex w-full flex-col rounded-md py-2 pr-2 text-left transition",
+                            s.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60",
+                          )}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="truncate font-mono text-xs">{node.name}</span>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 pl-5">
+                            <ScriptStatusBadge status={STATUS[s.status]} />
+                            <span className="ml-auto truncate font-mono text-2xs text-faint">
+                              {s.testCases.map((c) => c.code).join(", ")}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    });
+                  return renderNodes(tree);
+                })()
               )}
             </div>
           </aside>
