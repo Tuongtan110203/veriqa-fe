@@ -501,9 +501,12 @@ export function AutomationView() {
                         {t("Run #{n}", { n: script.lastRun.number })} · {t(RUN_STATUS[script.lastRun.status])}
                       </span>
                       {(script.lastRun.passed > 0 || script.lastRun.failed > 0) && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-background/70 px-1.5 py-0.2 font-mono text-[10px] text-foreground">
-                          <span className="text-pass">{script.lastRun.passed}✓</span>
-                          {script.lastRun.failed > 0 && <span className="text-fail">{script.lastRun.failed}✗</span>}
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-foreground">
+                          <span className="text-pass">{t("{n} passed", { n: script.lastRun.passed })}</span>
+                          <span className="text-faint">·</span>
+                          <span className={script.lastRun.failed > 0 ? "text-fail" : "text-muted-foreground"}>
+                            {t("{n} failed", { n: script.lastRun.failed })}
+                          </span>
                         </span>
                       )}
                       <ArrowUpRight className="size-3 shrink-0 opacity-70" />
