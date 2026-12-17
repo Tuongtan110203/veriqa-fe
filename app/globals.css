@@ -199,7 +199,7 @@
 
 @layer base {
   * { border-color: var(--border); }
-  html { color-scheme: light; overflow: hidden; height: 125%; zoom: 0.8; }
+  html { color-scheme: light; overflow: hidden; height: 100%; }
   body { height: 100%; overflow: hidden; }
   html.dark { color-scheme: dark; }
   body {

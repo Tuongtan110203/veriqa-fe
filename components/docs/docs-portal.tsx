@@ -116,7 +116,7 @@ export function DocsPortal() {
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-background text-foreground">
+    <div className="h-dvh overflow-y-auto bg-background text-foreground">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">

@@ -76,7 +76,7 @@ export function PublicPage({
 
   return (
     <ScrollRoot.Provider value={scrollRef}>
-      <div ref={scrollRef} className="h-full overflow-y-auto overflow-x-hidden scroll-smooth bg-background text-foreground">
+      <div ref={scrollRef} className="h-dvh overflow-y-auto overflow-x-hidden scroll-smooth bg-background text-foreground">
         {/* Top bar */}
         <header className="sticky top-0 z-30 border-b border-border/75 bg-background/85 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-6">

@@ -100,7 +100,7 @@ export function LandingPage() {
   return (
     <div
       ref={scrollRef}
-      className="h-full overflow-y-auto overflow-x-hidden scroll-smooth bg-background text-foreground"
+      className="h-dvh overflow-y-auto overflow-x-hidden scroll-smooth bg-background text-foreground"
     >
       {/* Sticky header with scroll progress */}
       <header className="sticky top-0 z-30 border-b border-border/75 bg-background/85 backdrop-blur-md">

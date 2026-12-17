@@ -546,7 +546,7 @@ export function SuitesWorkspace({
   const listTitle = sel.kind === "all" ? t("All tests") : sel.kind === "none" ? t("No suite") : (selectedSuite?.name ?? "Suite");
 
   return (
-    <div className="h-[calc(125dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
       <ResizableSplit
         storageKey="suites-workspace"
         breakpoint="md"

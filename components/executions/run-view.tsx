@@ -386,7 +386,7 @@ export function RunView({ runId }: { runId: string }) {
           { minWidth: 360 },
         ]}
       >
-        <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-surface lg:max-h-[calc(125vh-180px)]">
+        <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-180px)]">
           <div className="grid gap-2 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder={t("Search tests…")} />
             <div className="flex flex-wrap gap-1">
@@ -499,7 +499,7 @@ export function RunView({ runId }: { runId: string }) {
           </ul>
         </aside>
 
-        <section className="min-h-0 overflow-hidden rounded-xl border border-border bg-surface lg:max-h-[calc(125vh-180px)] lg:overflow-y-auto">
+        <section className="min-h-0 overflow-hidden rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-180px)] lg:overflow-y-auto">
           {selectedId ? (
             <ResultPanel
               key={selectedId}
