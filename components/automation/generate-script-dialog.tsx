@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { FolderGit2, Loader2, Sparkles, Zap } from "lucide-react";
+import { FolderGit2, Loader2, Sparkles, X, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
@@ -31,6 +31,7 @@ export function GenerateScriptDialog({
   const [search, setSearch] = React.useState("");
   const [cases, setCases] = React.useState<ApiTestCase[] | null>(null);
   const [picked, setPicked] = React.useState<string[]>([]);
+  const [pickedMeta, setPickedMeta] = React.useState<Record<string, { code: string; title: string }>>({});
   const [hints, setHints] = React.useState("");
   const [path, setPath] = React.useState("");
   const [error, setError] = React.useState("");
@@ -58,9 +59,25 @@ export function GenerateScriptDialog({
     if (!open) return;
     setSearch("");
     setPicked(initialCaseIds ?? []);
+    setPickedMeta({});
     setPath("");
     setError("");
   }, [open, projectId, initialCaseIds]);
+
+  React.useEffect(() => {
+    if (!cases?.length) return;
+    setPickedMeta((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const c of cases) {
+        if (picked.includes(c.id) && !next[c.id]) {
+          next[c.id] = { code: c.code, title: c.title };
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [cases, picked]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -111,9 +128,48 @@ export function GenerateScriptDialog({
         <form onSubmit={submit}>
           <div className="grid gap-4 p-5">
             <div className="grid gap-1.5">
-              <Label>
-                {t("Test cases")} <span className="font-normal text-faint">({picked.length}/{MAX_CASES})</span>
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label>
+                  {t("Test cases")} <span className="font-normal text-faint">({picked.length}/{MAX_CASES})</span>
+                </Label>
+                {picked.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPicked([]);
+                      setPickedMeta({});
+                    }}
+                    className="text-2xs text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    {t("Clear all")}
+                  </button>
+                )}
+              </div>
+              {picked.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 rounded-md border border-border bg-elevated/30 p-2">
+                  {picked.map((id) => {
+                    const meta = pickedMeta[id];
+                    return (
+                      <span
+                        key={id}
+                        title={meta ? `${meta.code} · ${meta.title}` : id}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs text-foreground"
+                      >
+                        <span className="font-mono font-medium text-primary">{meta?.code ?? id.slice(0, 8)}</span>
+                        {meta?.title && <span className="max-w-44 truncate text-muted-foreground">{meta.title}</span>}
+                        <button
+                          type="button"
+                          aria-label={t("Remove")}
+                          onClick={() => setPicked((s) => s.filter((x) => x !== id))}
+                          className="rounded-sm text-muted-foreground hover:text-foreground"
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
               <SearchInput value={search} onChange={setSearch} placeholder={t("Search test cases")} />
               <div className="max-h-52 divide-y divide-border overflow-y-auto rounded-md border border-border">
                 {cases === null ? (
@@ -123,6 +179,7 @@ export function GenerateScriptDialog({
                 ) : (
                   cases.map((c) => {
                     const isAutomated = c.automated;
+                    const isChecked = picked.includes(c.id);
                     return (
                       <label
                         key={c.id}
@@ -138,11 +195,17 @@ export function GenerateScriptDialog({
                         }`}
                       >
                         <Checkbox
-                          checked={picked.includes(c.id)}
-                          disabled={isAutomated || (!picked.includes(c.id) && picked.length >= MAX_CASES)}
+                          checked={isChecked}
+                          disabled={isAutomated || (!isChecked && picked.length >= MAX_CASES)}
                           onCheckedChange={(v) => {
                             if (isAutomated) return;
-                            setPicked((s) => (v ? [...s, c.id] : s.filter((x) => x !== c.id)));
+                            if (v) {
+                              setPicked((s) => (s.includes(c.id) ? s : [...s, c.id]));
+                              setPickedMeta((m) => ({ ...m, [c.id]: { code: c.code, title: c.title } }));
+                              if (search.trim()) setSearch("");
+                            } else {
+                              setPicked((s) => s.filter((x) => x !== c.id));
+                            }
                           }}
                         />
                         <span className="shrink-0 font-mono text-xs text-muted-foreground">{c.code}</span>
