@@ -1,13 +1,14 @@
 "use client";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Compass, Copy, RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUp, Compass, Copy, History, RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/primitives";
-import { assistantApi } from "@/lib/api/failure-analysis.api";
+import { type AssistantConversationSummary, assistantApi } from "@/lib/api/failure-analysis.api";
 import { errorMessage } from "@/lib/api/client";
+import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { titleFor } from "./nav";
@@ -15,6 +16,9 @@ import { useUI } from "./ui-store";
 import { t } from "@/lib/i18n";
 
 type Msg = { id: string; role: "user" | "assistant"; text: string; rating?: "up" | "down" | null };
+
+/** The API stores a rating as 1 / -1; the UI uses "up" / "down". */
+const ratingOf = (feedback: number | null | undefined): Msg["rating"] => (feedback === 1 ? "up" : feedback === -1 ? "down" : null);
 
 function renderRich(text: string) {
   return text.split("\n").map((line, i) => {
@@ -38,6 +42,9 @@ export function AIAssistant() {
   const [followUps, setFollowUps] = React.useState<string[]>([]);
   const [input, setInput] = React.useState("");
   const [thinking, setThinking] = React.useState(false);
+  const [view, setView] = React.useState<"chat" | "history">("chat");
+  const [history, setHistory] = React.useState<AssistantConversationSummary[] | null>(null);
+  const [opening, setOpening] = React.useState<string | null>(null);
   const endRef = React.useRef<HTMLDivElement>(null);
 
   // asking costs the workspace AI budget: members only
@@ -48,6 +55,7 @@ export function AIAssistant() {
       const trimmed = text.trim();
       if (!trimmed || !workspace?.id || !canAsk) return;
       const tempId = `local-${Date.now()}`;
+      setView("chat");
       setMsgs((m) => [...m, { id: tempId, role: "user", text: trimmed }]);
       setInput("");
       setThinking(true);
@@ -90,6 +98,36 @@ export function AIAssistant() {
     setFollowUps([]);
   };
 
+  /** The caller's own saved conversations, newest first. */
+  const openHistory = async () => {
+    if (!workspace?.id) return;
+    setView("history");
+    setHistory(null);
+    try {
+      setHistory(await assistantApi.listConversations(workspace.id));
+    } catch (e) {
+      setHistory([]);
+      toast.error(errorMessage(e));
+    }
+  };
+
+  /** Loads a saved conversation with its messages and ratings, so the user can go on with it. */
+  const openConversation = async (id: string) => {
+    if (!workspace?.id) return;
+    setOpening(id);
+    try {
+      const { messages } = await assistantApi.getConversation(workspace.id, id);
+      setConversationId(id);
+      setMsgs(messages.map((m) => ({ id: m.id, role: m.role, text: m.content, rating: ratingOf(m.feedback) })));
+      setFollowUps([]);
+      setView("chat");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setOpening(null);
+    }
+  };
+
   /** Pressing the chosen one again takes it back. */
   const rate = async (msg: Msg, choice: "up" | "down") => {
     if (!workspace) return;
@@ -128,6 +166,15 @@ export function AIAssistant() {
               {workspace ? ` · ${workspace.name}` : ""}
             </SheetDescription>
           </div>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-pressed={view === "history"}
+            onClick={() => (view === "history" ? setView("chat") : void openHistory())}
+            aria-label={t("Past conversations")}
+          >
+            <History />
+          </Button>
           {msgs.length > 0 && (
             <Button variant="ghost" size="icon-xs" onClick={resetChat} aria-label={t("New chat")}>
               <RotateCcw />
@@ -136,6 +183,27 @@ export function AIAssistant() {
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-4">
+          {view === "history" ? (
+            <div className="space-y-1.5">
+              {history === null ? (
+                <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
+              ) : history.length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("No past conversations yet.")}</p>
+              ) : (
+                history.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => void openConversation(c.id)}
+                    disabled={opening !== null}
+                    className="flex w-full items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-left text-sm transition hover:border-border-strong hover:bg-hover disabled:opacity-60"
+                  >
+                    <span className="min-w-0 flex-1 truncate">{c.title || t("Untitled conversation")}</span>
+                    <span className="shrink-0 text-2xs text-faint">{timeAgo(c.updatedAt)}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : (<>
           {msgs.length === 0 && (
             <div className="flex h-full flex-col justify-end">
               <div className="mb-6">
@@ -235,9 +303,10 @@ export function AIAssistant() {
             )}
             <div ref={endRef} />
           </div>
+          </>)}
         </div>
 
-        {canAsk && <form
+        {canAsk && view === "chat" && <form
           onSubmit={(e) => {
             e.preventDefault();
             void send(input);

@@ -74,6 +74,8 @@ export interface AssistantMessageItem {
   role: "user" | "assistant";
   content: string;
   createdAt: string;
+  /** 1 = helpful, -1 = not helpful, null = not rated (only set when listed from a saved conversation). */
+  feedback?: number | null;
 }
 
 export interface AssistantConversationSummary {
