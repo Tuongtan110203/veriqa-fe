@@ -18,8 +18,26 @@ export interface QualityScoreBreakdown {
   weights: { pass: number; auto: number; stab: number };
 }
 
+/** Runs of one kind (manual or automated) in the chosen window. Rates use executed results. */
+export interface KindStats {
+  totalRuns: number;
+  passedRuns: number;
+  failedRuns: number;
+  passed: number;
+  failed: number;
+  skipped: number;
+  flaky: number;
+  blocked: number;
+  retest: number;
+  executed: number;
+  passRate: number | null;
+  flakyRate: number | null;
+  avgDurationMs: number;
+}
+
 export interface AnalyticsOverview {
   days: number;
+  byKind: { manual: KindStats; automated: KindStats };
   summary: {
     totalCases: number;
     automatedCases: number;
