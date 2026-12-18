@@ -3,7 +3,27 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Check, Copy, ExternalLink, Loader2, Paperclip, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArrowLeft,
+  Ban,
+  Check,
+  CheckCircle2,
+  CircleDot,
+  Clock3,
+  Copy,
+  ExternalLink,
+  Flag,
+  ImageIcon,
+  Link2,
+  ListOrdered,
+  Loader2,
+  MessageSquare,
+  Paperclip,
+  Terminal,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -21,11 +41,35 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { AddFilesButton, EvidenceGrid, PendingFiles, uploadEvidence } from "./bug-evidence";
 import { PersonSelect } from "./create-bug-dialog";
 import { ListTextarea } from "@/components/shared/list-textarea";
-import { BUG_RESOLUTIONS, BUG_SEVERITIES, BUG_STATUSES, DONE_STATUSES, RESOLUTION_LABEL, SEVERITY_LABEL, STATUS_LABEL } from "./labels";
+import { BUG_RESOLUTIONS, BUG_SEVERITIES, BUG_STATUSES, DONE_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
 
 type TextKey = "title" | "stepsToReproduce" | "expectedResult" | "actualResult" | "description" | "environment" | "foundInVersion" | "fixedInVersion";
 const TEXT_KEYS: TextKey[] = ["title", "stepsToReproduce", "expectedResult", "actualResult", "description", "environment", "foundInVersion", "fixedInVersion"];
 const pick = (b: BugDetail) => Object.fromEntries(TEXT_KEYS.map((k) => [k, b[k]])) as Record<TextKey, string>;
+
+type Icon = React.ComponentType<{ className?: string }>;
+
+/** Status is always an icon plus a label, never colour alone. */
+const STATUS_ICON: Record<BugStatus, Icon> = {
+  open: CircleDot,
+  in_progress: Clock3,
+  resolved: CheckCircle2,
+  closed: Archive,
+  rejected: Ban,
+};
+const STATUS_TINT: Record<BugStatus, string> = {
+  open: "bg-fail/10",
+  in_progress: "bg-flaky/10",
+  resolved: "bg-pass/10",
+  closed: "bg-elevated",
+  rejected: "bg-elevated",
+};
+const SEVERITY_TINT: Record<BugSeverity, string> = {
+  critical: "bg-fail/10",
+  high: "bg-fail/5",
+  medium: "bg-flaky/10",
+  low: "bg-elevated",
+};
 
 export function BugDetailView({ bugId }: { bugId: string }) {
   const router = useRouter();
@@ -48,6 +92,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
   const [loadError, setLoadError] = React.useState("");
 
   const commentFileRef = React.useRef<HTMLInputElement>(null);
+  const titleRef = React.useRef<HTMLTextAreaElement>(null);
 
   const show = React.useCallback((b: BugDetail) => {
     setBug(b);
@@ -69,6 +114,14 @@ export function BugDetailView({ bugId }: { bugId: string }) {
       .catch((e) => { if (!stale) setLoadError(errorMessage(e)); });
     return () => { stale = true; };
   }, [projectId, bugId, show]);
+
+  // the title grows with its text, so a long one is never cut off
+  React.useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [bug, text?.title]);
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -144,7 +197,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
         <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-3.5" /> {t("Back to bugs")}
         </Link>
-        <div className="mt-6 rounded-xl border border-fail/30 bg-fail/10 p-6 text-sm text-fail">{loadError}</div>
+        <div className="mt-6 rounded-xl border border-fail/30 bg-fail/10 p-6 text-sm text-fail" role="alert">{loadError}</div>
       </PageContainer>
     );
   }
@@ -152,8 +205,23 @@ export function BugDetailView({ bugId }: { bugId: string }) {
   if (!bug || !text) {
     return (
       <PageContainer wide>
-        <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {t("Loading…")}
+        <div className="space-y-6" aria-busy="true" aria-label={t("Loading…")}>
+          <div className="space-y-3">
+            <div className="skeleton h-4 w-24 rounded" />
+            <div className="skeleton h-8 w-2/3 rounded-md" />
+            <div className="skeleton h-4 w-1/3 rounded" />
+          </div>
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <div className="space-y-4">
+              <div className="skeleton h-44 rounded-xl" />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="skeleton h-28 rounded-xl" />
+                <div className="skeleton h-28 rounded-xl" />
+              </div>
+              <div className="skeleton h-40 rounded-xl" />
+            </div>
+            <div className="skeleton h-96 rounded-xl" />
+          </div>
         </div>
       </PageContainer>
     );
@@ -161,46 +229,46 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
   const people = members.filter((m) => m.role !== "viewer");
   const done = DONE_STATUSES.includes(bug.status);
+  const StatusIcon = STATUS_ICON[bug.status];
+  const canDelete = canEdit && (bug.reporter?.id === meId || isAdmin);
 
   return (
     <PageContainer wide>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <Link href={backHref} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-3.5" /> {t("Back to bugs")}
-          </Link>
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">{bug.code}</span>
-            <span className="text-xs text-muted-foreground">
-              {t("Reported by {name} · {when}", { name: bug.reporter?.name ?? "—", when: formatDateTime(bug.createdAt) })}
-            </span>
-          </div>
-        </div>
-        {canEdit && (bug.reporter?.id === meId || isAdmin) && (
-          <Button size="sm" variant="ghost" className="text-fail hover:text-fail" onClick={remove} disabled={busy}>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <Link href={backHref} className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition hover:text-foreground">
+          <ArrowLeft className="size-4" /> {t("Back to bugs")}
+        </Link>
+        {canDelete && (
+          <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-fail" onClick={remove} disabled={busy}>
             <Trash2 /> {t("Delete bug")}
           </Button>
         )}
       </div>
 
-      <div className="mb-5 space-y-2">
+      <header className="mb-8">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-md bg-elevated px-2 py-1 font-mono text-xs font-semibold text-muted-foreground">{bug.code}</span>
+          <Pill icon={StatusIcon} className={cn(STATUS_CLASS[bug.status], STATUS_TINT[bug.status])}>
+            {t(STATUS_LABEL[bug.status])}
+          </Pill>
+          <Pill icon={Flag} className={cn(SEVERITY_CLASS[bug.severity], SEVERITY_TINT[bug.severity])}>
+            {t("{level} severity", { level: t(SEVERITY_LABEL[bug.severity]) })}
+          </Pill>
+          <Pill icon={Flag} className={cn("border-border text-muted-foreground", "bg-surface")}>
+            {t("{level} priority", { level: t(SEVERITY_LABEL[bug.priority]) })}
+          </Pill>
+        </div>
+
         <Label htmlFor="bug-page-title" className="sr-only">{t("Title")}</Label>
         <Textarea
+          ref={titleRef}
           id="bug-page-title"
           rows={1}
           maxLength={300}
-          className="min-h-0 resize-none overflow-hidden border-0 bg-transparent px-1 py-0.5 text-2xl font-bold leading-snug tracking-tight text-foreground shadow-none outline-none transition hover:bg-hover/50 focus:bg-surface focus:ring-2 focus:ring-ring"
+          className="-ml-2 min-h-0 w-full resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-1 text-2xl font-semibold leading-snug tracking-tight text-foreground shadow-none outline-none transition hover:bg-hover/50 focus:bg-surface focus:ring-2 focus:ring-ring"
           value={text.title}
           disabled={!canEdit}
-          onChange={(e) => {
-            setText((cur) => (cur ? { ...cur, title: e.target.value } : cur));
-            e.target.style.height = "auto";
-            e.target.style.height = `${e.target.scrollHeight}px`;
-          }}
-          onFocus={(e) => {
-            e.target.style.height = "auto";
-            e.target.style.height = `${e.target.scrollHeight}px`;
-          }}
+          onChange={(e) => setText((cur) => (cur ? { ...cur, title: e.target.value } : cur))}
           onBlur={() => save("title")}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -209,297 +277,309 @@ export function BugDetailView({ bugId }: { bugId: string }) {
             }
           }}
         />
-        {(bug.testCaseId || bug.runId || bug.failureClusterId) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-muted-foreground">
-            <span>{t("Found in")}</span>
-            {bug.testCaseId && (
-              <Link className="inline-flex items-center gap-1 text-primary hover:underline" href={`/test-cases?project=${projectId}&open=${bug.testCaseId}`}>
-                {bug.testCaseCode} <ExternalLink className="size-3" />
-              </Link>
-            )}
-            {bug.runId && (
-              <Link className="inline-flex items-center gap-1 text-primary hover:underline" href={`/executions/${bug.runId}?project=${projectId}`}>
-                {t("Run #{n}", { n: bug.runNumber ?? "" })} <ExternalLink className="size-3" />
-              </Link>
-            )}
-            {bug.failureClusterId && (
-              <Link className="inline-flex items-center gap-1 text-primary hover:underline" href={`/failure-analysis?project=${projectId}`}>
-                {t("Failure analysis")} <ExternalLink className="size-3" />
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[1fr_300px]">
-        <div className="min-w-0 space-y-6">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          <span className="inline-flex items-center gap-2">
+            <Avatar name={bug.reporter?.name ?? "?"} size={20} />
+            {t("Reported by {name} · {when}", { name: bug.reporter?.name ?? "—", when: formatDateTime(bug.createdAt) })}
+          </span>
+          {(bug.testCaseId || bug.runId || bug.failureClusterId) && (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span>{t("Found in")}</span>
+              {bug.testCaseId && (
+                <SourceLink href={`/test-cases?project=${projectId}&open=${bug.testCaseId}`}>{bug.testCaseCode}</SourceLink>
+              )}
+              {bug.runId && (
+                <SourceLink href={`/executions/${bug.runId}?project=${projectId}`}>{t("Run #{n}", { n: bug.runNumber ?? "" })}</SourceLink>
+              )}
+              {bug.failureClusterId && (
+                <SourceLink href={`/failure-analysis?project=${projectId}`}>{t("Failure analysis")}</SourceLink>
+              )}
+            </span>
+          )}
+        </div>
+      </header>
 
-          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <EditableSection
+            id="bug-page-steps"
+            icon={ListOrdered}
+            title={t("Steps to reproduce")}
+            value={text.stepsToReproduce}
+            canEdit={canEdit}
+            rows={5}
+            maxLength={20000}
+            placeholder={"1. …\n2. …"}
+            onChange={(v) => setText((cur) => (cur ? { ...cur, stepsToReproduce: v } : cur))}
+            onSave={() => save("stepsToReproduce")}
+            renderView={(val) => {
+              const lines = val
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .map((l) => l.replace(/^(?:\d+[.)]\s*|[-*]\s*)/, ""));
+              if (!lines.length) return <EmptyHint>{t("No steps recorded yet")}</EmptyHint>;
+              return (
+                <ol className="space-y-3">
+                  {lines.map((step, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="tabular mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xs font-semibold text-primary">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              );
+            }}
+          />
+
+          <div className="grid gap-4 md:grid-cols-2">
             <EditableSection
-              id="bug-page-steps"
-              title={t("Steps to reproduce")}
-              value={text.stepsToReproduce}
+              id="bug-page-expected"
+              icon={CheckCircle2}
+              iconClass="text-pass"
+              accent="border-l-pass"
+              title={t("Expected result")}
+              value={text.expectedResult}
               canEdit={canEdit}
-              rows={5}
-              maxLength={20000}
-              placeholder={"1. …\n2. …"}
-              onChange={(v) => setText((cur) => (cur ? { ...cur, stepsToReproduce: v } : cur))}
-              onSave={() => save("stepsToReproduce")}
-              renderView={(val) => {
-                const lines = val
-                  .split(/\r?\n/)
-                  .map((l) => l.trim())
-                  .filter(Boolean)
-                  .map((l) => l.replace(/^(?:\d+[.)]\s*|[-*]\s*)/, ""));
-                if (!lines.length) {
-                  return <p className="text-xs text-faint">{t("No steps recorded yet")}</p>;
-                }
-                return (
-                  <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
-                    {lines.map((step, i) => (
-                      <li key={i} className="whitespace-pre-wrap wrap-anywhere">
-                        {step}
-                      </li>
-                    ))}
-                  </ol>
-                );
-              }}
-            />
-
-            <div className="grid divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <EditableSection
-                id="bug-page-expected"
-                title={t("Expected result")}
-                value={text.expectedResult}
-                canEdit={canEdit}
-                rows={4}
-                maxLength={5000}
-                onChange={(v) => setText((cur) => (cur ? { ...cur, expectedResult: v } : cur))}
-                onSave={() => save("expectedResult")}
-                renderView={(val) =>
-                  val.trim() ? (
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{val}</p>
-                  ) : (
-                    <p className="text-xs text-faint">{t("Not specified")}</p>
-                  )
-                }
-              />
-              <EditableSection
-                id="bug-page-actual"
-                title={t("Actual result")}
-                value={text.actualResult}
-                canEdit={canEdit}
-                rows={4}
-                maxLength={5000}
-                onChange={(v) => setText((cur) => (cur ? { ...cur, actualResult: v } : cur))}
-                onSave={() => save("actualResult")}
-                renderView={(val) =>
-                  val.trim() ? (
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed wrap-anywhere">{val}</p>
-                  ) : (
-                    <p className="text-xs text-faint">{t("Not specified")}</p>
-                  )
-                }
-              />
-            </div>
-
-            <EditableSection
-              id="bug-page-description"
-              title={t("Error log & notes")}
-              mono
-              copyable
-              value={text.description}
-              canEdit={canEdit}
-              rows={6}
-              maxLength={20000}
-              onChange={(v) => setText((cur) => (cur ? { ...cur, description: v } : cur))}
-              onSave={() => save("description")}
+              rows={4}
+              maxLength={5000}
+              onChange={(v) => setText((cur) => (cur ? { ...cur, expectedResult: v } : cur))}
+              onSave={() => save("expectedResult")}
               renderView={(val) =>
-                val.trim() ? (
-                  <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/60 p-3 font-mono text-xs leading-relaxed text-foreground wrap-anywhere">
-                    {val}
-                  </pre>
-                ) : (
-                  <p className="text-xs text-faint">{t("No error log or notes.")}</p>
-                )
+                val.trim() ? <p className="whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{val}</p> : <EmptyHint>{t("Not specified")}</EmptyHint>
               }
             />
-
-            <div className="p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t("Evidence")} ({bug.attachments.length})
-                </h3>
-                {canEdit && <AddFilesButton busy={uploading} onFiles={(f) => void addFiles(f)} />}
-              </div>
-              {bug.attachments.length ? (
-                <EvidenceGrid
-                  projectId={projectId}
-                  bugId={bug.id}
-                  files={bug.attachments}
-                  canDelete={(a) => canEdit && (a.uploadedBy?.id === meId || isAdmin)}
-                  onDelete={(a) =>
-                    void run(async () => {
-                      await bugsApi.removeAttachment(projectId, bug.id, a.id);
-                      setBug((cur) => (cur ? { ...cur, attachments: cur.attachments.filter((x) => x.id !== a.id) } : cur));
-                    })
-                  }
-                />
-              ) : (
-                <p className="text-xs text-faint">
-                  {t("No screenshots or logs yet.")}
-                </p>
-              )}
-            </div>
+            <EditableSection
+              id="bug-page-actual"
+              icon={XCircle}
+              iconClass="text-fail"
+              accent="border-l-fail"
+              title={t("Actual result")}
+              value={text.actualResult}
+              canEdit={canEdit}
+              rows={4}
+              maxLength={5000}
+              onChange={(v) => setText((cur) => (cur ? { ...cur, actualResult: v } : cur))}
+              onSave={() => save("actualResult")}
+              renderView={(val) =>
+                val.trim() ? <p className="whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{val}</p> : <EmptyHint>{t("Not specified")}</EmptyHint>
+              }
+            />
           </div>
 
-          <section className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-            <div className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("Comments")} ({bug.comments.length})
-            </div>
-            {bug.comments.map((c) => (
-              <div key={c.id} className="flex items-start gap-3 px-4 py-3.5">
-                <Avatar name={c.author?.name ?? "?"} size={26} />
-                <div className="min-w-0 flex-1">
-                  <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                    <div>
-                      <span className="font-medium text-foreground">{c.author?.name ?? "—"}</span>
-                      <span className="ml-2 text-faint">{timeAgo(c.createdAt)}</span>
-                    </div>
-                    {canEdit && (c.author?.id === meId || isAdmin) && (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={t("Delete comment")}
-                        onClick={() =>
-                          void run(async () => {
-                            await bugsApi.removeComment(projectId, bug.id, c.id);
-                            show(await bugsApi.get(projectId, bug.id));
-                          })
-                        }
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                  <p className="whitespace-pre-wrap text-sm wrap-anywhere">{c.body}</p>
-                </div>
+          <EditableSection
+            id="bug-page-description"
+            icon={Terminal}
+            title={t("Error log & notes")}
+            mono
+            copyable
+            value={text.description}
+            canEdit={canEdit}
+            rows={6}
+            maxLength={20000}
+            onChange={(v) => setText((cur) => (cur ? { ...cur, description: v } : cur))}
+            onSave={() => save("description")}
+            renderView={(val) =>
+              val.trim() ? (
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-elevated p-3.5 font-mono text-[12.5px] leading-6 text-foreground wrap-anywhere">
+                  {val}
+                </pre>
+              ) : (
+                <EmptyHint>{t("No error log or notes.")}</EmptyHint>
+              )
+            }
+          />
+
+          <SectionCard
+            icon={ImageIcon}
+            title={t("Evidence")}
+            count={bug.attachments.length}
+            actions={canEdit && <AddFilesButton busy={uploading} onFiles={(f) => void addFiles(f)} />}
+          >
+            {bug.attachments.length ? (
+              <EvidenceGrid
+                projectId={projectId}
+                bugId={bug.id}
+                files={bug.attachments}
+                canDelete={(a) => canEdit && (a.uploadedBy?.id === meId || isAdmin)}
+                onDelete={(a) =>
+                  void run(async () => {
+                    await bugsApi.removeAttachment(projectId, bug.id, a.id);
+                    setBug((cur) => (cur ? { ...cur, attachments: cur.attachments.filter((x) => x.id !== a.id) } : cur));
+                  })
+                }
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-border px-6 py-8 text-center">
+                <ImageIcon className="size-5 text-faint" />
+                <p className="text-sm font-medium">{t("No evidence yet")}</p>
+                <p className="max-w-sm text-xs leading-5 text-muted-foreground">
+                  {canEdit ? t("Add screenshots, videos or logs that show the problem.") : t("No screenshots or logs yet.")}
+                </p>
               </div>
-            ))}
+            )}
+          </SectionCard>
+
+          <SectionCard icon={MessageSquare} title={t("Comments")} count={bug.comments.length}>
+            {bug.comments.length === 0 && !canEdit && <EmptyHint>{t("No comments yet.")}</EmptyHint>}
+            {bug.comments.length > 0 && (
+              <ul className="space-y-4">
+                {bug.comments.map((c) => (
+                  <li key={c.id} className="flex items-start gap-3">
+                    <Avatar name={c.author?.name ?? "?"} size={28} />
+                    <div className="min-w-0 flex-1 rounded-lg bg-elevated/60 px-3.5 py-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0 truncate">
+                          <span className="font-medium text-foreground">{c.author?.name ?? "—"}</span>
+                          <span className="ml-2 text-faint">{timeAgo(c.createdAt)}</span>
+                        </div>
+                        {canEdit && (c.author?.id === meId || isAdmin) && (
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            className="-mr-1.5 text-muted-foreground hover:text-fail"
+                            aria-label={t("Delete comment")}
+                            disabled={busy}
+                            onClick={() =>
+                              void run(async () => {
+                                await bugsApi.removeComment(projectId, bug.id, c.id);
+                                show(await bugsApi.get(projectId, bug.id));
+                              })
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{c.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
             {canEdit && (
-              <div className="space-y-2.5 bg-elevated/20 p-4">
-                <Textarea
-                  rows={2}
-                  value={comment}
-                  maxLength={5000}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder={t("Add a comment...")}
-                  aria-label={t("Add a comment")}
-                  className="bg-surface"
-                />
-                {commentFiles.length > 0 && (
-                  <PendingFiles
-                    files={commentFiles}
-                    onRemove={(idx) => setCommentFiles((xs) => xs.filter((_, i) => i !== idx))}
+              <div className={cn("flex items-start gap-3", bug.comments.length > 0 && "mt-5 border-t border-border pt-5")}>
+                <Avatar name={user?.name ?? "?"} size={28} />
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <Textarea
+                    rows={3}
+                    value={comment}
+                    maxLength={5000}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder={bug.comments.length ? t("Add a comment...") : t("Start the discussion…")}
+                    aria-label={t("Add a comment")}
+                    className="bg-surface"
                   />
-                )}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <input
-                      ref={commentFileRef}
-                      type="file"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files ?? []);
-                        e.target.value = "";
-                        if (files.length) setCommentFiles((prev) => [...prev, ...files]);
-                      }}
-                    />
-                    <Button type="button" size="xs" variant="ghost" onClick={() => commentFileRef.current?.click()}>
-                      <Paperclip className="size-3.5" /> {t("Attach files")}
+                  {commentFiles.length > 0 && (
+                    <PendingFiles files={commentFiles} onRemove={(idx) => setCommentFiles((xs) => xs.filter((_, i) => i !== idx))} />
+                  )}
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <input
+                        ref={commentFileRef}
+                        type="file"
+                        multiple
+                        className="hidden"
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files ?? []);
+                          e.target.value = "";
+                          if (files.length) setCommentFiles((prev) => [...prev, ...files]);
+                        }}
+                      />
+                      <Button type="button" size="xs" variant="ghost" onClick={() => commentFileRef.current?.click()}>
+                        <Paperclip className="size-3.5" /> {t("Attach files")}
+                      </Button>
+                    </div>
+                    <Button size="sm" disabled={(!comment.trim() && commentFiles.length === 0) || busy} onClick={() => void submitComment()}>
+                      {busy && <Loader2 className="animate-spin" />} {t("Comment")}
                     </Button>
                   </div>
-                  <Button
-                    size="sm"
-                    disabled={(!comment.trim() && commentFiles.length === 0) || busy}
-                    onClick={() => void submitComment()}
-                  >
-                    {t("Comment")}
-                  </Button>
                 </div>
               </div>
             )}
-          </section>
+          </SectionCard>
         </div>
 
-        <aside className="space-y-4">
-          <section className="divide-y divide-border rounded-xl border border-border bg-surface">
-            <div className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("Details")}
-            </div>
-            <div className="space-y-3 p-4">
-              <Item label={t("Status")}>
-                <Select
-                  value={bug.status}
-                  disabled={!canEdit || busy}
-                  onValueChange={(v) => {
-                    const status = v as BugStatus;
-                    const toDone = DONE_STATUSES.includes(status) && !bug.resolution;
-                    void patch(toDone ? { status, resolution: status === "rejected" ? "not_a_bug" : "fixed" } : { status });
-                  }}
-                >
-                  <SelectTrigger className="h-8 text-xs" aria-label={t("Status")}><SelectValue /></SelectTrigger>
-                  <SelectContent>{BUG_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(STATUS_LABEL[s])}</SelectItem>)}</SelectContent>
-                </Select>
-              </Item>
-              <Item label={t("Resolution")}>
-                <Select value={bug.resolution ?? "none"} disabled={!canEdit || busy || !done} onValueChange={(v) => void patch({ resolution: v as BugResolution })}>
-                  <SelectTrigger className="h-8 text-xs" aria-label={t("Resolution")}><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none" disabled>{done ? t("Not set") : t("Unresolved")}</SelectItem>
-                    {BUG_RESOLUTIONS.map((r) => <SelectItem key={r} value={r}>{t(RESOLUTION_LABEL[r])}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </Item>
-              <Item label={t("Severity")}>
-                <Select value={bug.severity} disabled={!canEdit || busy} onValueChange={(v) => void patch({ severity: v as BugSeverity })}>
-                  <SelectTrigger className="h-8 text-xs" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
-                  <SelectContent>{BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}</SelectContent>
-                </Select>
-              </Item>
-              <Item label={t("Priority")}>
-                <Select value={bug.priority} disabled={!canEdit || busy} onValueChange={(v) => void patch({ priority: v as BugSeverity })}>
-                  <SelectTrigger className="h-8 text-xs" aria-label={t("Priority")}><SelectValue /></SelectTrigger>
-                  <SelectContent>{BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}</SelectContent>
-                </Select>
-              </Item>
-              <Item label={t("Developer")}>
-                <PersonSelect label={t("Developer")} value={bug.assignee?.id ?? "none"} current={bug.assignee} people={people} meId={meId} disabled={!canEdit || busy} onChange={(v) => void patch({ assigneeId: v === "none" ? null : v })} />
-              </Item>
-              <Item label={t("QA")}>
-                <PersonSelect label={t("QA")} value={bug.qaAssignee?.id ?? "none"} current={bug.qaAssignee} people={people} meId={meId} disabled={!canEdit || busy} onChange={(v) => void patch({ qaAssigneeId: v === "none" ? null : v })} />
-              </Item>
-              <Item label={t("Environment")} htmlFor="bug-page-env">
-                <Input id="bug-page-env" className="h-8 text-xs" maxLength={80} placeholder="staging" {...textProps("environment")} />
-              </Item>
-              <Item label={t("Found in")} htmlFor="bug-page-found">
-                <Input id="bug-page-found" className="h-8 text-xs" maxLength={80} placeholder="1.4.0" {...textProps("foundInVersion")} />
-              </Item>
-              <Item label={t("Fixed in")} htmlFor="bug-page-fixed">
-                <Input id="bug-page-fixed" className="h-8 text-xs" maxLength={80} placeholder="1.4.1" {...textProps("fixedInVersion")} />
-              </Item>
+        <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+          <section className="rounded-xl border border-border bg-surface">
+            <h2 className="px-5 pt-4 text-sm font-semibold">{t("Details")}</h2>
+            <div className="mt-2 divide-y divide-border">
+              <Group title={t("Workflow")}>
+                <Item label={t("Status")}>
+                  <Select
+                    value={bug.status}
+                    disabled={!canEdit || busy}
+                    onValueChange={(v) => {
+                      const status = v as BugStatus;
+                      const toDone = DONE_STATUSES.includes(status) && !bug.resolution;
+                      void patch(toDone ? { status, resolution: status === "rejected" ? "not_a_bug" : "fixed" } : { status });
+                    }}
+                  >
+                    <SelectTrigger className="h-8 text-xs" aria-label={t("Status")}><SelectValue /></SelectTrigger>
+                    <SelectContent>{BUG_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(STATUS_LABEL[s])}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Item>
+                <Item label={t("Resolution")}>
+                  <Select value={bug.resolution ?? "none"} disabled={!canEdit || busy || !done} onValueChange={(v) => void patch({ resolution: v as BugResolution })}>
+                    <SelectTrigger className="h-8 text-xs" aria-label={t("Resolution")}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none" disabled>{done ? t("Not set") : t("Unresolved")}</SelectItem>
+                      {BUG_RESOLUTIONS.map((r) => <SelectItem key={r} value={r}>{t(RESOLUTION_LABEL[r])}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </Item>
+              </Group>
+
+              <Group title={t("Priority")}>
+                <Item label={t("Severity")}>
+                  <Select value={bug.severity} disabled={!canEdit || busy} onValueChange={(v) => void patch({ severity: v as BugSeverity })}>
+                    <SelectTrigger className="h-8 text-xs" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
+                    <SelectContent>{BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Item>
+                <Item label={t("Priority")}>
+                  <Select value={bug.priority} disabled={!canEdit || busy} onValueChange={(v) => void patch({ priority: v as BugSeverity })}>
+                    <SelectTrigger className="h-8 text-xs" aria-label={t("Priority")}><SelectValue /></SelectTrigger>
+                    <SelectContent>{BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Item>
+              </Group>
+
+              <Group title={t("People")}>
+                <Item label={t("Developer")}>
+                  <PersonSelect label={t("Developer")} value={bug.assignee?.id ?? "none"} current={bug.assignee} people={people} meId={meId} disabled={!canEdit || busy} onChange={(v) => void patch({ assigneeId: v === "none" ? null : v })} />
+                </Item>
+                <Item label={t("QA")}>
+                  <PersonSelect label={t("QA")} value={bug.qaAssignee?.id ?? "none"} current={bug.qaAssignee} people={people} meId={meId} disabled={!canEdit || busy} onChange={(v) => void patch({ qaAssigneeId: v === "none" ? null : v })} />
+                </Item>
+              </Group>
+
+              <Group title={t("Context")}>
+                <Item label={t("Environment")} htmlFor="bug-page-env">
+                  <Input id="bug-page-env" className="h-8 text-xs" maxLength={80} placeholder="staging" {...textProps("environment")} />
+                </Item>
+                <Item label={t("Found in")} htmlFor="bug-page-found">
+                  <Input id="bug-page-found" className="h-8 text-xs" maxLength={80} placeholder="1.4.0" {...textProps("foundInVersion")} />
+                </Item>
+                <Item label={t("Fixed in")} htmlFor="bug-page-fixed">
+                  <Input id="bug-page-fixed" className="h-8 text-xs" maxLength={80} placeholder="1.4.1" {...textProps("fixedInVersion")} />
+                </Item>
+              </Group>
             </div>
           </section>
 
           {canEdit && (
-            <section className="space-y-2.5 rounded-xl border border-border bg-surface p-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {t("External Issue")}
-              </h3>
-              <div className="grid grid-cols-2 gap-2">
+            <section className="rounded-xl border border-border bg-surface p-5">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Link2 className="size-4 text-muted-foreground" /> {t("External issue")}
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Create a matching issue in your tracker.")}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   disabled={busy}
                   onClick={() =>
@@ -512,7 +592,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                   {t("Push to Jira")}
                 </Button>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   disabled={busy}
                   onClick={() =>
@@ -533,9 +613,78 @@ export function BugDetailView({ bugId }: { bugId: string }) {
   );
 }
 
+function Pill({ icon: IconC, className, children }: { icon: Icon; className?: string; children: React.ReactNode }) {
+  return (
+    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium", className)}>
+      <IconC className="size-3.5" />
+      {children}
+    </span>
+  );
+}
+
+function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-xs font-medium text-primary transition hover:border-border-strong hover:bg-hover"
+    >
+      {children} <ExternalLink className="size-3" />
+    </Link>
+  );
+}
+
+function EmptyHint({ children }: { children: React.ReactNode }) {
+  return <p className="text-sm text-faint">{children}</p>;
+}
+
+/** One card of the main column: icon, title, an optional count and actions. */
+function SectionCard({
+  icon: IconC,
+  iconClass,
+  accent,
+  title,
+  count,
+  actions,
+  children,
+  className,
+}: {
+  icon: Icon;
+  iconClass?: string;
+  accent?: string;
+  title: string;
+  count?: number;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("rounded-xl border border-border bg-surface", accent && cn("border-l-[3px]", accent), className)}>
+      <header className="flex min-h-12 items-center justify-between gap-3 px-5 pt-4">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <IconC className={cn("size-4", iconClass ?? "text-muted-foreground")} />
+          {title}
+          {count != null && <span className="tabular rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-muted-foreground">{count}</span>}
+        </h2>
+        {actions && <div className="flex items-center gap-1">{actions}</div>}
+      </header>
+      <div className="px-5 pb-5 pt-2">{children}</div>
+    </section>
+  );
+}
+
+/** A group of rows in the Details card. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-3 px-5 py-4">
+      <h3 className="text-xs font-medium text-faint">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 function Item({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[96px_1fr] items-center gap-2">
+    <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-2">
       <Label htmlFor={htmlFor} className="truncate text-xs text-muted-foreground">{label}</Label>
       <div className="min-w-0">{children}</div>
     </div>
@@ -544,6 +693,9 @@ function Item({ label, htmlFor, children }: { label: string; htmlFor?: string; c
 
 function EditableSection({
   id,
+  icon,
+  iconClass,
+  accent,
   title,
   mono,
   copyable,
@@ -557,6 +709,9 @@ function EditableSection({
   renderView,
 }: {
   id: string;
+  icon: Icon;
+  iconClass?: string;
+  accent?: string;
   title: string;
   mono?: boolean;
   copyable?: boolean;
@@ -571,44 +726,42 @@ function EditableSection({
 }) {
   const [editing, setEditing] = React.useState(false);
 
-  return (
-    <section className="p-5">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <Label htmlFor={id} className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </Label>
-        <div className="flex items-center gap-1">
-          {copyable && value.trim() && (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              className="h-6 px-2 text-2xs text-muted-foreground"
-              onClick={() => {
-                void navigator.clipboard.writeText(value);
-                toast.success(t("Copied"));
-              }}
-            >
-              <Copy className="size-3" /> {t("Copy")}
-            </Button>
-          )}
-          {canEdit && editing && (
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              className="h-6 px-2 text-2xs text-primary"
-              onClick={() => {
-                onSave();
-                setEditing(false);
-              }}
-            >
-              <Check className="size-3" /> {t("Done")}
-            </Button>
-          )}
-        </div>
-      </div>
+  const actions = (
+    <>
+      {copyable && value.trim() && (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="text-muted-foreground"
+          onClick={() => {
+            void navigator.clipboard.writeText(value);
+            toast.success(t("Copied"));
+          }}
+        >
+          <Copy className="size-3.5" /> {t("Copy")}
+        </Button>
+      )}
+      {canEdit && editing && (
+        <Button
+          type="button"
+          size="xs"
+          variant="ghost"
+          className="text-primary"
+          onClick={() => {
+            onSave();
+            setEditing(false);
+          }}
+        >
+          <Check className="size-3.5" /> {t("Done")}
+        </Button>
+      )}
+    </>
+  );
 
+  return (
+    <SectionCard icon={icon} iconClass={iconClass} accent={accent} title={title} actions={actions}>
+      <Label htmlFor={id} className="sr-only">{title}</Label>
       {editing ? (
         mono ? (
           <Textarea
@@ -642,7 +795,8 @@ function EditableSection({
         )
       ) : (
         <div
-          className={cn(canEdit && "cursor-text rounded-md py-0.5 transition-colors hover:bg-hover/40")}
+          className={cn(canEdit && "-mx-2 cursor-text rounded-lg px-2 py-1 transition-colors hover:bg-hover/50")}
+          title={canEdit ? t("Click to edit") : undefined}
           onClick={() => {
             if (canEdit) setEditing(true);
           }}
@@ -650,6 +804,6 @@ function EditableSection({
           {renderView(value)}
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }
