@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
@@ -11,9 +12,9 @@ import {
   ChevronRight,
   Copy,
   Globe,
+  Hash,
   Info,
   Lightbulb,
-  AlertTriangle,
   Menu,
   Search,
   X,
@@ -26,52 +27,74 @@ import { Input } from "@/components/ui/input";
 function slugify(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[^a-z0-9\u00C0-\u024F\s-]/g, "")
+    .replace(/[^a-z0-9À-ɏ\s-]/g, "")
     .trim()
     .replace(/\s+/g, "-");
 }
 
-function CodeBlock({ block }: { block: Extract<PortalDocBlock, { type: "code" }> }) {
+/** Headings of the page, in order; used by the "On this page" list. */
+type Heading = { text: string; id: string; level: "h2" | "h3" };
+
+const CALLOUT_STYLE = {
+  info: { border: "border-l-primary", icon: Info, iconClass: "text-primary", label: { en: "Note", vi: "Ghi chú" } },
+  tip: { border: "border-l-pass", icon: Lightbulb, iconClass: "text-pass", label: { en: "Tip", vi: "Mẹo" } },
+  warn: { border: "border-l-flaky", icon: AlertTriangle, iconClass: "text-flaky", label: { en: "Warning", vi: "Lưu ý" } },
+} as const;
+
+function CodeBlock({ block, lang }: { block: Extract<PortalDocBlock, { type: "code" }>; lang: "en" | "vi" }) {
   const [copied, setCopied] = React.useState(false);
   const copy = () => {
-    void navigator.clipboard.writeText(block.code);
+    void navigator.clipboard?.writeText(block.code);
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-[#0f1117] text-[#e6edf3]">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-xs text-white/60">
+    <div className="overflow-hidden rounded-xl border border-border bg-elevated">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2 text-xs text-muted-foreground">
         <span className="font-mono">{block.filename || block.lang || "code"}</span>
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] hover:bg-white/10 hover:text-white"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition hover:bg-hover hover:text-foreground"
         >
-          {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? <Check className="size-3 text-pass" /> : <Copy className="size-3" />}
+          {copied ? (lang === "vi" ? "Đã chép" : "Copied") : lang === "vi" ? "Chép" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-6">
+      <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-6 text-foreground">
         <code>{block.code}</code>
       </pre>
     </div>
   );
 }
 
+function HeadingLink({ id, className, children, Tag }: { id: string; className: string; children: React.ReactNode; Tag: "h2" | "h3" }) {
+  return (
+    <Tag id={id} className={cn("group scroll-mt-24", className)}>
+      {children}
+      <a
+        href={`#${id}`}
+        aria-label="Link to this section"
+        className="ml-2 inline-flex size-5 translate-y-[-2px] items-center justify-center rounded text-faint opacity-0 transition group-hover:opacity-100 focus-visible:opacity-100"
+      >
+        <Hash className="size-3.5" />
+      </a>
+    </Tag>
+  );
+}
+
 export function DocsPortal() {
   const params = useSearchParams();
   const router = useRouter();
-  const [lang, setLang] = React.useState<"en" | "vi">(
-    params.get("lang") === "vi" ? "vi" : "en",
-  );
+  const [lang, setLang] = React.useState<"en" | "vi">(params.get("lang") === "vi" ? "vi" : "en");
   const [query, setQuery] = React.useState("");
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
+  const [activeHeading, setActiveHeading] = React.useState<string | null>(null);
 
   const articles = PORTAL_ARTICLES[lang];
   const requestedId = params.get("article") || "getting-started";
-  const active: PortalDocArticle =
-    articles.find((a) => a.id === requestedId) ?? articles[0];
+  const active: PortalDocArticle = articles.find((a) => a.id === requestedId) ?? articles[0];
 
   const activeIdx = articles.findIndex((a) => a.id === active.id);
   const prev = activeIdx > 0 ? articles[activeIdx - 1] : null;
@@ -81,10 +104,7 @@ export function DocsPortal() {
     const q = query.trim().toLowerCase();
     if (!q) return articles;
     return articles.filter(
-      (a) =>
-        a.title.toLowerCase().includes(q) ||
-        a.desc.toLowerCase().includes(q) ||
-        a.cat.toLowerCase().includes(q),
+      (a) => a.title.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q),
     );
   }, [articles, query]);
 
@@ -98,51 +118,64 @@ export function DocsPortal() {
     return Array.from(map.entries());
   }, [filtered]);
 
-  const headings = React.useMemo(
+  const headings = React.useMemo<Heading[]>(
     () =>
       active.blocks
-        .filter((b): b is Extract<PortalDocBlock, { type: "h2" | "h3" }> =>
-          b.type === "h2" || b.type === "h3",
-        )
+        .filter((b): b is Extract<PortalDocBlock, { type: "h2" | "h3" }> => b.type === "h2" || b.type === "h3")
         .map((b) => ({ text: b.text, id: slugify(b.text), level: b.type })),
     [active],
   );
 
+  // highlight the section being read in "On this page"
+  React.useEffect(() => {
+    setActiveHeading(headings[0]?.id ?? null);
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).map((e) => e.target.id);
+        if (visible.length) setActiveHeading(visible[0]);
+      },
+      { rootMargin: "-80px 0px -65% 0px" },
+    );
+    headings.forEach((h) => {
+      const el = document.getElementById(h.id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [headings]);
+
   const selectArticle = (id: string, nextLang = lang) => {
     setMobileNavOpen(false);
-    router.replace(`/docs?article=${encodeURIComponent(id)}&lang=${nextLang}`, {
-      scroll: true,
-    });
+    router.replace(`/docs?article=${encodeURIComponent(id)}&lang=${nextLang}`, { scroll: true });
   };
+
+  const searchInput = (className: string) => (
+    <div className={cn("relative", className)}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={lang === "vi" ? "Tìm trong tài liệu…" : "Search the docs…"}
+        aria-label={lang === "vi" ? "Tìm trong tài liệu" : "Search the docs"}
+        className="h-9 pl-8 text-sm"
+      />
+    </div>
+  );
 
   return (
     <div className="h-dvh overflow-y-auto bg-background text-foreground">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link href="/projects" className="flex items-center gap-2 font-semibold">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
-                V
-              </span>
-              <span>Veriqa</span>
-            </Link>
-            <span className="rounded bg-elevated px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              Docs
-            </span>
-          </div>
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
+          <Link href="/projects" className="flex shrink-0 items-center gap-2 font-semibold">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">V</span>
+            <span>Veriqa</span>
+          </Link>
+          <span className="hidden rounded-md bg-elevated px-2 py-0.5 text-xs font-medium text-muted-foreground sm:inline">Docs</span>
 
-          <div className="relative hidden max-w-sm flex-1 md:block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={lang === "vi" ? "Tìm tài liệu Veriqa..." : "Search Veriqa documentation..."}
-              className="h-8 pl-8 text-xs"
-            />
-          </div>
+          <div className="ml-auto hidden w-full max-w-sm md:block">{searchInput("")}</div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
             <Button
               variant="outline"
               size="xs"
@@ -158,23 +191,17 @@ export function DocsPortal() {
             <Button size="xs" asChild>
               <Link href="/projects">
                 <ArrowLeft className="mr-1 size-3.5" />
-                {lang === "vi" ? "Mở ứng dụng" : "Open App"}
+                {lang === "vi" ? "Mở ứng dụng" : "Open app"}
               </Link>
             </Button>
           </div>
         </div>
       </header>
 
-      {/* 3-Column Docs Body */}
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)_220px] lg:gap-8 lg:py-8">
-        <div className="lg:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full justify-between"
-            onClick={() => setMobileNavOpen((v) => !v)}
-          >
+      <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[252px_minmax(0,1fr)_212px]">
+        {/* Mobile: open the navigation */}
+        <div className="border-b border-border p-4 lg:hidden">
+          <Button type="button" variant="outline" size="sm" className="w-full justify-between" onClick={() => setMobileNavOpen((v) => !v)}>
             <span className="inline-flex items-center gap-2">
               {mobileNavOpen ? <X className="size-4" /> : <Menu className="size-4" />}
               {lang === "vi" ? "Danh mục tài liệu" : "Browse documentation"}
@@ -183,170 +210,179 @@ export function DocsPortal() {
           </Button>
         </div>
 
-        {/* Left Navigation */}
-        <aside className={cn("space-y-6 lg:sticky lg:top-20 lg:block lg:self-start", mobileNavOpen ? "block" : "hidden")}>
-          <div className="relative md:hidden">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={lang === "vi" ? "Tìm tài liệu..." : "Search docs..."}
-              className="h-8 pl-8 text-xs"
-            />
-          </div>
-          {categories.map(([cat, items]) => (
-            <div key={cat} className="space-y-1.5">
-              <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                {cat}
+        {/* Left: navigation grouped by category */}
+        <aside
+          className={cn(
+            "border-r border-border px-4 py-6 lg:sticky lg:top-14 lg:block lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:py-8",
+            mobileNavOpen ? "block" : "hidden",
+          )}
+        >
+          <div className="mb-6 md:hidden">{searchInput("")}</div>
+          {categories.length === 0 && (
+            <p className="px-2 text-sm text-muted-foreground">{lang === "vi" ? "Không có bài nào khớp." : "No article matches."}</p>
+          )}
+          <div className="space-y-6">
+            {categories.map(([cat, items]) => (
+              <div key={cat}>
+                <div className="mb-2 px-2.5 text-xs font-semibold text-muted-foreground">{cat}</div>
+                <nav className="space-y-0.5">
+                  {items.map((item) => {
+                    const isActive = item.id === active.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectArticle(item.id)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={cn(
+                          "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition",
+                          isActive
+                            ? "bg-primary-soft font-medium text-primary"
+                            : "text-muted-foreground hover:bg-hover hover:text-foreground",
+                        )}
+                      >
+                        {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
+                        <BookOpen className={cn("size-3.5 shrink-0", isActive ? "opacity-100" : "opacity-60")} />
+                        <span className="truncate">{item.title}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
-              <nav className="space-y-0.5">
-                {items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => selectArticle(item.id)}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition",
-                      item.id === active.id
-                        ? "bg-primary/10 font-medium text-primary"
-                        : "text-muted-foreground hover:bg-hover hover:text-foreground",
-                    )}
-                  >
-                    <BookOpen className="size-3.5 shrink-0 opacity-70" />
-                    <span className="truncate">{item.title}</span>
-                  </button>
-                ))}
-              </nav>
-            </div>
-          ))}
+            ))}
+          </div>
         </aside>
 
-        {/* Center Article */}
-        <main className="min-w-0">
-          <div className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{active.cat}</span>
-            <ChevronRight className="size-3.5" />
-            <span className="text-foreground">{active.title}</span>
-          </div>
+        {/* Centre: the article */}
+        <main className="min-w-0 px-5 py-8 sm:px-10 lg:py-10">
+          <article className="mx-auto max-w-[46rem]">
+            <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{active.cat}</span>
+              <ChevronRight className="size-3.5" />
+              <span className="truncate text-foreground">{active.title}</span>
+            </nav>
 
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{active.title}</h1>
-          <p className="mt-2 text-base text-muted-foreground">{active.desc}</p>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{active.title}</h1>
+            <p className="mt-3 text-base leading-7 text-muted-foreground">{active.desc}</p>
 
-          <div className="mt-8 space-y-5 border-t border-border pt-6">
-            {active.blocks.map((block, idx) => {
-              if (block.type === "h2") {
-                return (
-                  <h2
-                    key={idx}
-                    id={slugify(block.text)}
-                    className="scroll-mt-20 pt-3 text-xl font-semibold tracking-tight"
-                  >
-                    {block.text}
-                  </h2>
-                );
-              }
-              if (block.type === "h3") {
-                return (
-                  <h3
-                    key={idx}
-                    id={slugify(block.text)}
-                    className="scroll-mt-20 pt-2 text-base font-semibold"
-                  >
-                    {block.text}
-                  </h3>
-                );
-              }
-              if (block.type === "p") {
-                return (
-                  <p key={idx} className="text-sm leading-7 text-foreground/90">
-                    {block.text}
-                  </p>
-                );
-              }
-              if (block.type === "list") {
-                return (
-                  <ul key={idx} className="list-disc space-y-2 pl-5 text-sm leading-6 text-foreground/90">
-                    {block.items.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                );
-              }
-              if (block.type === "callout") {
-                const Icon =
-                  block.tone === "warn"
-                    ? AlertTriangle
-                    : block.tone === "tip"
-                      ? Lightbulb
-                      : Info;
-                return (
-                  <div
-                    key={idx}
-                    className="flex gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm"
-                  >
-                    <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
-                    <div className="space-y-1">
-                      <div className="font-semibold text-foreground">{block.title}</div>
-                      <p className="text-xs leading-relaxed text-muted-foreground">{block.text}</p>
+            <div className="mt-8 border-t border-border pt-2">
+              {active.blocks.map((block, idx) => {
+                if (block.type === "h2") {
+                  return (
+                    <HeadingLink key={idx} Tag="h2" id={slugify(block.text)} className="mt-12 scroll-mt-24 text-xl font-semibold tracking-tight first:mt-8">
+                      {block.text}
+                    </HeadingLink>
+                  );
+                }
+                if (block.type === "h3") {
+                  return (
+                    <HeadingLink key={idx} Tag="h3" id={slugify(block.text)} className="mt-8 text-base font-semibold">
+                      {block.text}
+                    </HeadingLink>
+                  );
+                }
+                if (block.type === "p") {
+                  return (
+                    <p key={idx} className="mt-4 text-[15px] leading-7 text-foreground/90">
+                      {block.text}
+                    </p>
+                  );
+                }
+                if (block.type === "list") {
+                  return (
+                    <ul key={idx} className="mt-4 space-y-2.5 text-[15px] leading-7 text-foreground/90">
+                      {block.items.map((item, i) => (
+                        <li key={i} className="flex gap-3">
+                          <span className="mt-[11px] size-1.5 shrink-0 rounded-full bg-primary/70" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                }
+                if (block.type === "callout") {
+                  const style = CALLOUT_STYLE[block.tone];
+                  const Icon = style.icon;
+                  return (
+                    <div key={idx} className={cn("mt-6 flex gap-3 rounded-r-xl border border-l-4 border-border bg-surface p-4", style.border)}>
+                      <Icon className={cn("mt-0.5 size-4 shrink-0", style.iconClass)} />
+                      <div className="min-w-0 space-y-1">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          {style.label[lang]}
+                        </div>
+                        <div className="text-sm font-semibold text-foreground">{block.title}</div>
+                        <p className="text-sm leading-6 text-muted-foreground">{block.text}</p>
+                      </div>
                     </div>
+                  );
+                }
+                return (
+                  <div key={idx} className="mt-6">
+                    <CodeBlock block={block} lang={lang} />
                   </div>
                 );
-              }
-              return <CodeBlock key={idx} block={block} />;
-            })}
-          </div>
+              })}
+            </div>
 
-          {/* Prev / Next Footer */}
-          <div className="mt-12 grid gap-3 border-t border-border pt-6 sm:grid-cols-2">
-            {prev ? (
-              <button
-                type="button"
-                onClick={() => selectArticle(prev.id)}
-                className="flex flex-col items-start rounded-xl border border-border bg-surface p-4 text-left transition hover:border-border-strong"
-              >
-                <span className="text-xs text-muted-foreground">
-                  {lang === "vi" ? "← Bài trước" : "← Previous"}
-                </span>
-                <span className="mt-1 text-sm font-medium">{prev.title}</span>
-              </button>
-            ) : (
-              <div />
-            )}
-            {next && (
-              <button
-                type="button"
-                onClick={() => selectArticle(next.id)}
-                className="flex flex-col items-end rounded-xl border border-border bg-surface p-4 text-right transition hover:border-border-strong"
-              >
-                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                  {lang === "vi" ? "Bài tiếp theo" : "Next"}
-                  <ArrowRight className="size-3" />
-                </span>
-                <span className="mt-1 text-sm font-medium">{next.title}</span>
-              </button>
-            )}
-          </div>
+            {/* Previous / next */}
+            <div className="mt-14 grid gap-3 border-t border-border pt-8 sm:grid-cols-2">
+              {prev ? (
+                <button
+                  type="button"
+                  onClick={() => selectArticle(prev.id)}
+                  className="group flex flex-col items-start rounded-xl border border-border bg-surface p-4 text-left transition hover:border-border-strong"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    <ArrowLeft className="size-3" />
+                    {lang === "vi" ? "Bài trước" : "Previous"}
+                  </span>
+                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{prev.title}</span>
+                </button>
+              ) : (
+                <div />
+              )}
+              {next && (
+                <button
+                  type="button"
+                  onClick={() => selectArticle(next.id)}
+                  className="group flex flex-col items-end rounded-xl border border-border bg-surface p-4 text-right transition hover:border-border-strong"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    {lang === "vi" ? "Bài tiếp theo" : "Next"}
+                    <ArrowRight className="size-3" />
+                  </span>
+                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{next.title}</span>
+                </button>
+              )}
+            </div>
+          </article>
         </main>
 
-        {/* Right TOC */}
-        <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {lang === "vi" ? "Trong trang này" : "On this page"}
-          </div>
-          <nav className="mt-3 space-y-1.5 border-l border-border pl-3">
-            {headings.map((h) => (
-              <a
-                key={h.id}
-                href={`#${h.id}`}
-                className={cn(
-                  "block text-xs text-muted-foreground transition hover:text-foreground",
-                  h.level === "h3" && "pl-2",
-                )}
-              >
-                {h.text}
-              </a>
-            ))}
-          </nav>
+        {/* Right: on this page */}
+        <aside className="hidden py-8 lg:sticky lg:top-14 lg:block lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:py-10 lg:pr-6">
+          {headings.length > 0 && (
+            <>
+              <div className="text-xs font-semibold text-muted-foreground">{lang === "vi" ? "Trong trang này" : "On this page"}</div>
+              <nav className="mt-3 space-y-0.5 border-l border-border">
+                {headings.map((h) => {
+                  const isActive = activeHeading === h.id;
+                  return (
+                    <a
+                      key={h.id}
+                      href={`#${h.id}`}
+                      className={cn(
+                        "-ml-px block border-l py-1 text-[13px] leading-5 transition",
+                        h.level === "h3" ? "pl-6" : "pl-3",
+                        isActive ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {h.text}
+                    </a>
+                  );
+                })}
+              </nav>
+            </>
+          )}
         </aside>
       </div>
     </div>
