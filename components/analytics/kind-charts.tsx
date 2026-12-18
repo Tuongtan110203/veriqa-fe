@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/components/shared/chart";
 import { Panel } from "@/components/shared/primitives";
 import type { AnalyticsOverview, CaseStatusCounts } from "@/lib/api/analytics.api";
@@ -56,10 +56,10 @@ function Headline({ value, label, detail }: { value: string; label: string; deta
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mt-6">
-      <div className="mb-2 text-xs font-medium text-muted-foreground">{title}</div>
+    <section className="mt-6 border-t border-border pt-5">
+      <h4 className="mb-3 text-sm font-medium text-foreground">{title}</h4>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -205,7 +205,7 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
 
   return (
     <div className="mb-4 grid gap-4 xl:grid-cols-3">
-      <Panel title={t("Manual testing")} description={t("Runs started by a person")} bodyClassName="p-5">
+      <Panel title={t("Manual testing")} description={t("Runs started by a person")} className="h-full" bodyClassName="p-5">
         <Headline
           value={headline(pctText(manual?.passRate))}
           label={t("Pass rate")}
@@ -237,7 +237,7 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
         </Section>
       </Panel>
 
-      <Panel title={t("Automation")} description={t("CI runs and the test cases marked automated")} bodyClassName="p-5">
+      <Panel title={t("Automation")} description={t("CI runs and the test cases marked automated")} className="h-full" bodyClassName="p-5">
         <Headline
           value={headline(sum ? `${sum.automationRate}%` : "—")}
           label={t("Automated test cases")}
@@ -249,14 +249,14 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
           ) : (
             <ChartFrame height={200}>
               <ResponsiveContainer>
-                <LineChart data={ciPassDaily} margin={PLOT_MARGIN}>
+                <BarChart data={ciPassDaily} margin={PLOT_MARGIN} barCategoryGap="36%">
                   <CartesianGrid {...gridProps} />
                   <XAxis dataKey="date" {...axisProps} tickMargin={6} />
-                  <YAxis {...axisProps} width={44} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
-                  <ReferenceLine y={90} stroke="var(--chart-axis)" strokeDasharray="4 4" />
-                  <Tooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltip valueFormatter={(v) => `${v}%`} />} />
-                  <Line type="monotone" dataKey="passRate" name={t("Pass rate")} stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: "var(--chart-1)" }} connectNulls isAnimationActive={false} />
-                </LineChart>
+                  <YAxis {...axisProps} width={44} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} />
+                  <ReferenceLine y={90} stroke="var(--chart-axis)" strokeDasharray="4 4" label={{ value: "90%", position: "insideTopRight", fill: "var(--chart-axis)", fontSize: 10 }} />
+                  <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip valueFormatter={(v) => `${v}%`} />} />
+                  <Bar dataKey="passRate" name={t("Pass rate")} fill="var(--chart-1)" radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                </BarChart>
               </ResponsiveContainer>
             </ChartFrame>
           )}
@@ -284,7 +284,7 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
         </Section>
       </Panel>
 
-      <Panel title={t("Flaky")} description={t("Results marked flaky in the selected window")} bodyClassName="p-5">
+      <Panel title={t("Flaky")} description={t("Results marked flaky in the selected window")} className="h-full" bodyClassName="p-5">
         <Headline
           value={headline(pctText(flakyRateAll))}
           label={t("Flaky rate, all runs")}
@@ -310,22 +310,3 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
   );
 }
 
-/** Test case health: every active case by its latest result. */
-export function CaseHealthPanel({ caseStatus, loading }: { caseStatus: CaseStatusCounts | undefined; loading: boolean }) {
-  const slices = caseStatus
-    ? [
-        { key: "passed", label: RESULT_LABELS.passed, value: caseStatus.passed, color: RESULT_COLORS.passed },
-        { key: "failed", label: RESULT_LABELS.failed, value: caseStatus.failed, color: RESULT_COLORS.failed },
-        { key: "flaky", label: RESULT_LABELS.flaky, value: caseStatus.flaky, color: RESULT_COLORS.flaky },
-        { key: "blocked", label: RESULT_LABELS.blocked, value: caseStatus.blocked, color: RESULT_COLORS.blocked },
-        { key: "retest", label: RESULT_LABELS.retest, value: caseStatus.retest, color: RESULT_COLORS.retest },
-        { key: "skipped", label: RESULT_LABELS.skipped, value: caseStatus.skipped, color: RESULT_COLORS.skipped },
-        { key: "notRun", label: RESULT_LABELS.notRun, value: caseStatus.notRun, color: RESULT_COLORS.notRun },
-      ]
-    : [];
-  return (
-    <Panel title={t("Test case health")} description={t("Every active test case by its latest result")} className="mb-4" bodyClassName="p-5">
-      {loading ? <Empty height={180}>{t("Loading…")}</Empty> : <Donut slices={slices} centerLabel={t("test cases")} height={200} />}
-    </Panel>
-  );
-}

@@ -24,7 +24,7 @@ import { Tooltip as Tip } from "@/components/ui/tooltip";
 import { PageHeader, Panel, SortHeader, useSort, Th } from "@/components/shared/primitives";
 import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/components/shared/chart";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
-import { CaseHealthPanel, KindCards } from "./kind-charts";
+import { KindCards } from "./kind-charts";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
@@ -151,7 +151,6 @@ export function AnalyticsView() {
 
       {/* Manual, automation and flaky are shown apart on purpose: a blended score hides which one moved. */}
       <KindCards data={data} loading={loading} />
-      <CaseHealthPanel caseStatus={data?.caseStatus} loading={loading} />
 
       <div className="mb-4 grid gap-4 xl:grid-cols-3">
         <Panel
