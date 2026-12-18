@@ -47,17 +47,6 @@ export interface KindDay {
   flakyRate: number | null;
 }
 
-export interface CaseStatusCounts {
-  total: number;
-  passed: number;
-  failed: number;
-  flaky: number;
-  blocked: number;
-  retest: number;
-  skipped: number;
-  notRun: number;
-}
-
 export interface AnalyticsOverview {
   days: number;
   byKind: { manual: KindStats; automated: KindStats };
@@ -73,8 +62,6 @@ export interface AnalyticsOverview {
     flaky: number;
     flakyRate: number;
   }>;
-  /** Test cases by their latest result. notRun = never executed. */
-  caseStatus: CaseStatusCounts;
   summary: {
     totalCases: number;
     automatedCases: number;

@@ -1,83 +1,84 @@
 "use client";
 import * as React from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/components/shared/chart";
 import { Panel } from "@/components/shared/primitives";
-import type { AnalyticsOverview, CaseStatusCounts } from "@/lib/api/analytics.api";
+import type { AnalyticsOverview, KindStats } from "@/lib/api/analytics.api";
 import { t } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { ChartSkeleton, EmptyChart, KIND_COLORS, PLOT_MARGIN, RESULT_COLORS, SectionTitle, SegmentBar, type Part, pctText, shortDate } from "./chart-bits";
 
-/** Result colours, the same meaning everywhere on this page. */
-const RESULT_COLORS = {
-  passed: "var(--chart-pass)",
-  failed: "var(--chart-fail)",
-  flaky: "var(--flaky)",
-  blocked: "var(--chart-3)",
-  retest: "var(--chart-4)",
-  skipped: "var(--skip)",
-  notRun: "var(--border-strong)",
-};
+type Series = { key: string; label: string; color: string };
 
-const RESULT_LABELS: Record<keyof typeof RESULT_COLORS, string> = {
-  passed: "Passed",
-  failed: "Failed",
-  flaky: "Flaky",
-  blocked: "Blocked",
-  retest: "Retest",
-  skipped: "Skipped",
-  notRun: "Not run",
-};
-
-/** Plot margins: a little left room so axis labels are never cut off. */
-const PLOT_MARGIN = { top: 8, right: 12, left: 4, bottom: 0 };
-
-const pctText = (v: number | null | undefined) => (v == null ? "—" : `${v}%`);
-
-function Empty({ children, height = 180 }: { children: React.ReactNode; height?: number }) {
+/** Card frame shared by the three kinds: one headline number, then sections. */
+function KindCard({
+  title,
+  description,
+  value,
+  caption,
+  detail,
+  loading,
+  children,
+}: {
+  title: string;
+  description: string;
+  value: string;
+  caption: string;
+  detail?: string;
+  loading: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="flex items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted-foreground" style={{ height }}>
-      {children}
-    </div>
-  );
-}
-
-/** The one big number of a card, with a short caption and a detail line. */
-function Headline({ value, label, detail }: { value: string; label: string; detail?: string }) {
-  return (
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <div className="tabular text-4xl font-semibold tracking-tight">{value}</div>
-        <div className="mt-1 text-xs text-muted-foreground">{label}</div>
+    <Panel title={title} description={description} className="h-full" bodyClassName="flex flex-1 flex-col p-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          {loading ? (
+            <div className="skeleton h-10 w-28 rounded-md" aria-hidden />
+          ) : (
+            <div className="tabular text-4xl font-semibold tracking-tight">{value}</div>
+          )}
+          <div className="mt-1.5 text-xs text-muted-foreground">{caption}</div>
+        </div>
+        {detail && !loading && <div className="tabular pb-0.5 text-right text-xs text-muted-foreground">{detail}</div>}
       </div>
-      {detail && <div className="tabular pb-1 text-right text-xs text-muted-foreground">{detail}</div>}
-    </div>
+      {children}
+    </Panel>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function CardSection({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
     <section className="mt-6 border-t border-border pt-5">
-      <h4 className="mb-3 text-sm font-medium text-foreground">{title}</h4>
+      <SectionTitle aside={aside}>{title}</SectionTitle>
       {children}
     </section>
   );
 }
 
-/** Stacked bars per day. Days come from the overview; zero-height series still show their legend. */
+/** Stacked bars per day. An all-zero window shows an empty state instead of a blank axis. */
 function DailyStacked({
-  data,
+  rows,
   series,
+  loading,
+  ariaLabel,
+  emptyTitle,
+  emptyHint,
 }: {
-  data: Array<Record<string, string | number | null>>;
-  series: Array<{ key: string; label: string; color: string }>;
+  rows: Array<Record<string, string | number>>;
+  series: Series[];
+  loading: boolean;
+  ariaLabel: string;
+  emptyTitle: string;
+  emptyHint: string;
 }) {
-  if (data.length === 0) return <Empty>{t("No data in range.")}</Empty>;
+  if (loading) return <ChartSkeleton height={196} />;
+  const total = rows.reduce((n, r) => n + series.reduce((m, s) => m + Number(r[s.key] ?? 0), 0), 0);
+  if (rows.length === 0 || total === 0) return <EmptyChart height={196} title={emptyTitle} hint={emptyHint} />;
   return (
-    <>
-      <Legend className="mb-2" items={series.map((s) => ({ ...s, label: t(s.label) }))} />
-      <ChartFrame height={200}>
+    <figure aria-label={ariaLabel}>
+      <Legend className="mb-3" items={series} />
+      <ChartFrame height={168}>
         <ResponsiveContainer>
-          <BarChart data={data} margin={PLOT_MARGIN} barCategoryGap="28%">
+          <BarChart data={rows} margin={PLOT_MARGIN} barCategoryGap="30%">
             <CartesianGrid {...gridProps} />
             <XAxis dataKey="date" {...axisProps} tickMargin={6} />
             <YAxis {...axisProps} width={36} allowDecimals={false} />
@@ -86,227 +87,213 @@ function DailyStacked({
               <Bar
                 key={s.key}
                 dataKey={s.key}
-                name={t(s.label)}
+                name={s.label}
                 stackId="r"
                 fill={s.color}
-                stroke="var(--surface)"
-                strokeWidth={1}
-                radius={i === series.length - 1 ? [3, 3, 0, 0] : 0}
-                maxBarSize={24}
+                radius={i === series.length - 1 ? [4, 4, 0, 0] : 0}
+                maxBarSize={26}
                 isAnimationActive={false}
               />
             ))}
           </BarChart>
         </ResponsiveContainer>
       </ChartFrame>
+    </figure>
+  );
+}
+
+/** A labelled row with a bar; used for coverage and the flaky ranking. */
+function BarRow({ label, sub, value, max, color, right }: { label: string; sub?: string; value: number; max: number; color: string; right: string }) {
+  const width = max > 0 ? Math.max(2, (value / max) * 100) : 0;
+  return (
+    <li className="py-2">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="min-w-0 truncate">
+          {sub && <span className="mr-1.5 font-mono text-xs text-muted-foreground">{sub}</span>}
+          {label}
+        </span>
+        <span className="tabular shrink-0 text-xs text-muted-foreground">{right}</span>
+      </div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated">
+        <div className="h-full rounded-full" style={{ width: `${width}%`, background: color }} />
+      </div>
+    </li>
+  );
+}
+
+function statusParts(s: KindStats | undefined): Part[] {
+  return [
+    { key: "passed", label: t("Passed"), value: s?.passed ?? 0, color: RESULT_COLORS.passed },
+    { key: "failed", label: t("Failed"), value: s?.failed ?? 0, color: RESULT_COLORS.failed },
+    { key: "flaky", label: t("Flaky"), value: s?.flaky ?? 0, color: RESULT_COLORS.flaky },
+    { key: "blocked", label: t("Blocked"), value: s?.blocked ?? 0, color: RESULT_COLORS.blocked },
+    { key: "retest", label: t("Retest"), value: s?.retest ?? 0, color: RESULT_COLORS.retest },
+    { key: "skipped", label: t("Skipped"), value: s?.skipped ?? 0, color: RESULT_COLORS.skipped },
+  ];
+}
+
+/** Segment bar plus a compact legend with counts; only the statuses that occurred are listed. */
+function StatusSplit({ parts, label, loading }: { parts: Part[]; label: string; loading: boolean }) {
+  if (loading) return <ChartSkeleton height={60} />;
+  const shown = parts.filter((p) => p.value > 0);
+  if (shown.length === 0) return <p className="text-sm text-muted-foreground">{t("No results yet")}</p>;
+  return (
+    <>
+      <SegmentBar parts={parts} label={label} />
+      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-3">
+        {shown.map((p) => (
+          <li key={p.key} className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full" style={{ background: p.color }} />
+            <span className="text-muted-foreground">{p.label}</span>
+            <span className="tabular ml-auto font-medium sm:ml-1">{p.value.toLocaleString()}</span>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
 
-/** Horizontal bars, one row per item. */
-function HBars({
-  rows,
-  color,
-  format = (v: number) => String(v),
-  height,
-}: {
-  rows: Array<{ name: string; value: number }>;
-  color: string;
-  format?: (v: number) => string;
-  height?: number;
-}) {
-  return (
-    <ChartFrame height={height ?? Math.max(120, rows.length * 32 + 24)}>
-      <ResponsiveContainer>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }} barCategoryGap="32%">
-          <CartesianGrid {...gridProps} horizontal={false} />
-          <XAxis type="number" {...axisProps} allowDecimals={false} tickFormatter={(v) => format(Number(v))} />
-          <YAxis type="category" dataKey="name" {...axisProps} width={96} />
-          <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip valueFormatter={(v) => format(Number(v))} />} />
-          <Bar dataKey="value" name={t("Value")} fill={color} radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false} />
-        </BarChart>
-      </ResponsiveContainer>
-    </ChartFrame>
-  );
-}
-
-/** A donut with its legend; the centre shows the sum of the slices. */
-function Donut({
-  slices,
-  centerLabel,
-  height = 180,
-}: {
-  slices: Array<{ key: string; label: string; value: number; color: string }>;
-  centerLabel: string;
-  height?: number;
-}) {
-  const total = slices.reduce((n, s) => n + s.value, 0);
-  const shown = slices.filter((s) => s.value > 0);
-  if (total === 0 || shown.length === 0) return <Empty height={height}>{t("No results yet.")}</Empty>;
-  return (
-    <div className="grid items-center gap-5 sm:grid-cols-[180px_1fr]">
-      <div className="relative" style={{ height }}>
-        <ChartFrame height={height}>
-          <ResponsiveContainer>
-            <PieChart>
-              <Pie data={shown} dataKey="value" nameKey="label" innerRadius="64%" outerRadius="94%" stroke="var(--surface)" strokeWidth={2} isAnimationActive={false}>
-                {shown.map((s) => (
-                  <Cell key={s.key} fill={s.color} />
-                ))}
-              </Pie>
-              <Tooltip content={<ChartTooltip />} />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartFrame>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span className="tabular text-2xl font-semibold">{total.toLocaleString()}</span>
-          <span className="text-2xs text-muted-foreground">{centerLabel}</span>
-        </div>
-      </div>
-      <ul className="space-y-2 text-sm">
-        {slices.map((s) => (
-          <li key={s.key} className={cn("flex items-center justify-between gap-3", s.value === 0 && "text-faint")}>
-            <span className="flex items-center gap-2">
-              <span className="size-2.5 rounded-full" style={{ background: s.color }} />
-              {t(s.label)}
-            </span>
-            <span className="tabular font-medium">
-              {s.value.toLocaleString()}
-              <span className="ml-2 text-xs font-normal text-muted-foreground">{total > 0 ? `${Math.round((s.value / total) * 100)}%` : "—"}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** The three kind cards: manual, automation, flaky. Each has one headline number and its charts. */
+/** The three kind cards: manual, automation, flaky. */
 export function KindCards({ data, loading }: { data: AnalyticsOverview | null; loading: boolean }) {
   const sum = data?.summary;
   const manual = data?.byKind.manual;
   const automated = data?.byKind.automated;
   const days = data?.dailyByKind ?? [];
-  const label = (d: string) => d.slice(5);
 
-  const manualDaily = days.map((d) => ({ date: label(d.date), passed: d.manual.passed, failed: d.manual.failed, blocked: d.manual.blocked, skipped: d.manual.skipped }));
-  const flakyDaily = days.map((d) => ({ date: label(d.date), manual: d.manual.flaky, automated: d.automated.flaky }));
-  const ciPassDaily = days.map((d) => ({ date: label(d.date), passRate: d.automated.passRate }));
-  const projectCoverage = (data?.projects ?? []).map((p) => ({ name: p.key, automated: p.automated, manual: Math.max(0, p.testCases - p.automated) }));
-  const projectFlaky = (data?.projects ?? [])
-    .filter((p) => p.flakyRate > 0)
-    .map((p) => ({ name: p.key, value: p.flakyRate }));
-  const topFlaky = (data?.topFlaky ?? []).slice(0, 8).map((f) => ({ name: f.caseCode ?? f.title.slice(0, 16), value: f.flaky }));
+  const manualDaily = days.map((d) => ({ date: shortDate(d.date), passed: d.manual.passed, failed: d.manual.failed, blocked: d.manual.blocked, skipped: d.manual.skipped }));
+  const ciDaily = days.map((d) => ({ date: shortDate(d.date), passed: d.automated.passed, failed: d.automated.failed, flaky: d.automated.flaky, skipped: d.automated.skipped }));
+  const flakyDaily = days.map((d) => ({ date: shortDate(d.date), ci: d.automated.flaky, manual: d.manual.flaky }));
+
+  const coverage = (data?.projects ?? [])
+    .filter((p) => p.testCases > 0)
+    .sort((a, b) => b.automationRate - a.automationRate)
+    .slice(0, 6);
+  const topFlaky = (data?.topFlaky ?? []).slice(0, 6);
+  const maxFlaky = Math.max(0, ...topFlaky.map((f) => f.flaky));
+
   const flakyTotal = (manual?.flaky ?? 0) + (automated?.flaky ?? 0);
   const executedTotal = (manual?.executed ?? 0) + (automated?.executed ?? 0);
-  const flakyRateAll = executedTotal > 0 ? Math.round((flakyTotal / executedTotal) * 1000) / 10 : null;
-
-  const headline = (v: string) => (loading ? "…" : v);
+  const flakyRate = executedTotal > 0 ? Math.round((flakyTotal / executedTotal) * 1000) / 10 : null;
 
   return (
     <div className="mb-4 grid gap-4 xl:grid-cols-3">
-      <Panel title={t("Manual testing")} description={t("Runs started by a person")} className="h-full" bodyClassName="p-5">
-        <Headline
-          value={headline(pctText(manual?.passRate))}
-          label={t("Pass rate")}
-          detail={manual ? `${manual.executed.toLocaleString()} ${t("results")} · ${manual.totalRuns} ${t("runs")}` : undefined}
-        />
-        <Section title={t("Results by day")}>
+      <KindCard
+        loading={loading}
+        title={t("Manual testing")}
+        description={t("Runs started by a person")}
+        value={pctText(manual?.passRate)}
+        caption={t("Manual pass rate")}
+        detail={manual ? t("{n} results · {r} runs", { n: manual.executed.toLocaleString(), r: manual.totalRuns.toLocaleString() }) : undefined}
+      >
+        <CardSection title={t("Results by day")}>
           <DailyStacked
-            data={manualDaily}
+            loading={loading}
+            rows={manualDaily}
+            ariaLabel={t("Manual results per day by status")}
+            emptyTitle={t("No manual results in this period")}
+            emptyHint={t("Start a manual run from Test Executions to record results.")}
             series={[
-              { key: "passed", label: "Passed", color: RESULT_COLORS.passed },
-              { key: "failed", label: "Failed", color: RESULT_COLORS.failed },
-              { key: "blocked", label: "Blocked", color: RESULT_COLORS.blocked },
-              { key: "skipped", label: "Skipped", color: RESULT_COLORS.skipped },
+              { key: "passed", label: t("Passed"), color: RESULT_COLORS.passed },
+              { key: "failed", label: t("Failed"), color: RESULT_COLORS.failed },
+              { key: "blocked", label: t("Blocked"), color: RESULT_COLORS.blocked },
+              { key: "skipped", label: t("Skipped"), color: RESULT_COLORS.skipped },
             ]}
           />
-        </Section>
-        <Section title={t("Result mix")}>
-          <Donut
-            slices={[
-              { key: "passed", label: RESULT_LABELS.passed, value: manual?.passed ?? 0, color: RESULT_COLORS.passed },
-              { key: "failed", label: RESULT_LABELS.failed, value: manual?.failed ?? 0, color: RESULT_COLORS.failed },
-              { key: "flaky", label: RESULT_LABELS.flaky, value: manual?.flaky ?? 0, color: RESULT_COLORS.flaky },
-              { key: "blocked", label: RESULT_LABELS.blocked, value: manual?.blocked ?? 0, color: RESULT_COLORS.blocked },
-              { key: "retest", label: RESULT_LABELS.retest, value: manual?.retest ?? 0, color: RESULT_COLORS.retest },
-              { key: "skipped", label: RESULT_LABELS.skipped, value: manual?.skipped ?? 0, color: RESULT_COLORS.skipped },
-            ]}
-            centerLabel={t("results")}
-          />
-        </Section>
-      </Panel>
+        </CardSection>
+        <CardSection title={t("Status split")}>
+          <StatusSplit loading={loading} parts={statusParts(manual)} label={t("Manual results by status")} />
+        </CardSection>
+      </KindCard>
 
-      <Panel title={t("Automation")} description={t("CI runs and the test cases marked automated")} className="h-full" bodyClassName="p-5">
-        <Headline
-          value={headline(sum ? `${sum.automationRate}%` : "—")}
-          label={t("Automated test cases")}
-          detail={sum ? `${sum.automatedCases.toLocaleString()} / ${sum.totalCases.toLocaleString()}` : undefined}
-        />
-        <Section title={t("Pass rate by day, CI runs")}>
-          {ciPassDaily.length === 0 ? (
-            <Empty>{t("No data in range.")}</Empty>
-          ) : (
-            <ChartFrame height={200}>
-              <ResponsiveContainer>
-                <BarChart data={ciPassDaily} margin={PLOT_MARGIN} barCategoryGap="36%">
-                  <CartesianGrid {...gridProps} />
-                  <XAxis dataKey="date" {...axisProps} tickMargin={6} />
-                  <YAxis {...axisProps} width={44} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} />
-                  <ReferenceLine y={90} stroke="var(--chart-axis)" strokeDasharray="4 4" label={{ value: "90%", position: "insideTopRight", fill: "var(--chart-axis)", fontSize: 10 }} />
-                  <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip valueFormatter={(v) => `${v}%`} />} />
-                  <Bar dataKey="passRate" name={t("Pass rate")} fill="var(--chart-1)" radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartFrame>
-          )}
-        </Section>
-        <Section title={t("Automation coverage by project")}>
-          {projectCoverage.length === 0 ? (
-            <Empty>{t("No projects found.")}</Empty>
-          ) : (
-            <>
-              <Legend className="mb-2" items={[{ key: "automated", label: t("Automated"), color: "var(--chart-1)" }, { key: "manual", label: t("Manual"), color: "var(--border-strong)" }]} />
-              <ChartFrame height={Math.max(120, projectCoverage.length * 36 + 24)}>
-                <ResponsiveContainer>
-                  <BarChart data={projectCoverage} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }} barCategoryGap="32%">
-                    <CartesianGrid {...gridProps} horizontal={false} />
-                    <XAxis type="number" {...axisProps} allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" {...axisProps} width={96} />
-                    <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip showTotal />} />
-                    <Bar dataKey="automated" name={t("Automated")} stackId="c" fill="var(--chart-1)" maxBarSize={18} isAnimationActive={false} />
-                    <Bar dataKey="manual" name={t("Manual")} stackId="c" fill="var(--border-strong)" radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartFrame>
-            </>
-          )}
-        </Section>
-      </Panel>
-
-      <Panel title={t("Flaky")} description={t("Results marked flaky in the selected window")} className="h-full" bodyClassName="p-5">
-        <Headline
-          value={headline(pctText(flakyRateAll))}
-          label={t("Flaky rate, all runs")}
-          detail={sum ? `${flakyTotal.toLocaleString()} ${t("flaky results")}` : undefined}
-        />
-        <Section title={t("Flaky results by day")}>
+      <KindCard
+        loading={loading}
+        title={t("Automation")}
+        description={t("CI runs and automated test cases")}
+        value={pctText(automated?.passRate)}
+        caption={t("CI pass rate")}
+        detail={automated ? t("{n} results · {r} runs", { n: automated.executed.toLocaleString(), r: automated.totalRuns.toLocaleString() }) : undefined}
+      >
+        <CardSection title={t("CI results by day")}>
           <DailyStacked
-            data={flakyDaily}
+            loading={loading}
+            rows={ciDaily}
+            ariaLabel={t("CI results per day by status")}
+            emptyTitle={t("No CI results in this period")}
+            emptyHint={t("Connect CI and add the Veriqa Playwright reporter to send results.")}
             series={[
-              { key: "manual", label: "Manual", color: "var(--border-strong)" },
-              { key: "automated", label: "Automated", color: "var(--flaky)" },
+              { key: "passed", label: t("Passed"), color: RESULT_COLORS.passed },
+              { key: "failed", label: t("Failed"), color: RESULT_COLORS.failed },
+              { key: "flaky", label: t("Flaky"), color: RESULT_COLORS.flaky },
+              { key: "skipped", label: t("Skipped"), color: RESULT_COLORS.skipped },
             ]}
           />
-        </Section>
-        <Section title={t("Flaky rate by project")}>
-          {projectFlaky.length === 0 ? <Empty height={120}>{t("No flaky tests in this window.")}</Empty> : <HBars rows={projectFlaky} color="var(--flaky)" format={(v) => `${v}%`} />}
-        </Section>
-        <Section title={t("Most flaky tests")}>
-          {loading ? <Empty height={120}>{t("Loading…")}</Empty> : topFlaky.length === 0 ? <Empty height={120}>{t("No flaky tests in this window.")}</Empty> : <HBars rows={topFlaky} color="var(--flaky)" />}
-        </Section>
-      </Panel>
+        </CardSection>
+        <CardSection title={t("Coverage by project")} aside={sum ? t("{a} of {n} automated", { a: sum.automatedCases, n: sum.totalCases }) : undefined}>
+          {loading ? (
+            <ChartSkeleton height={60} />
+          ) : coverage.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("No test cases yet")}</p>
+          ) : (
+            <ul>
+              {coverage.map((p) => (
+                <BarRow
+                  key={p.id}
+                  sub={p.key}
+                  label={p.name}
+                  value={p.automationRate}
+                  max={100}
+                  color={KIND_COLORS.ci}
+                  right={`${p.automated}/${p.testCases} · ${p.automationRate}%`}
+                />
+              ))}
+            </ul>
+          )}
+        </CardSection>
+      </KindCard>
+
+      <KindCard
+        loading={loading}
+        title={t("Flaky")}
+        description={t("Results that passed and failed without a code change")}
+        value={pctText(flakyRate)}
+        caption={t("Flaky rate")}
+        detail={!loading ? t("{n} flaky results", { n: flakyTotal.toLocaleString() }) : undefined}
+      >
+        <CardSection title={t("Flaky results by day")}>
+          <DailyStacked
+            loading={loading}
+            rows={flakyDaily}
+            ariaLabel={t("Flaky results per day, CI and manual")}
+            emptyTitle={t("No flaky results in this period")}
+            emptyHint={t("Results your CI reporter marks as flaky (passed on retry) appear here.")}
+            series={[
+              { key: "ci", label: t("CI runs"), color: KIND_COLORS.ci },
+              { key: "manual", label: t("Manual runs"), color: KIND_COLORS.manual },
+            ]}
+          />
+        </CardSection>
+        <CardSection title={t("Most flaky tests")}>
+          {loading ? (
+            <ChartSkeleton height={60} />
+          ) : topFlaky.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("No flaky tests. Nice.")}</p>
+          ) : (
+            <ul>
+              {topFlaky.map((f) => (
+                <BarRow
+                  key={`${f.projectKey}-${f.caseCode ?? ""}-${f.title}`}
+                  sub={f.caseCode ?? f.projectKey}
+                  label={f.title}
+                  value={f.flaky}
+                  max={maxFlaky}
+                  color={RESULT_COLORS.flaky}
+                  right={`${f.flaky}/${f.executed} · ${f.flakyRate}%`}
+                />
+              ))}
+            </ul>
+          )}
+        </CardSection>
+      </KindCard>
     </div>
   );
 }
-
