@@ -218,6 +218,9 @@ export const assistantApi = {
       messages: AssistantMessageItem[];
     }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`),
 
+  deleteConversation: (workspaceId: string, conversationId: string) =>
+    api<{ deleted: boolean }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`, { method: "DELETE" }),
+
   chat: (
     workspaceId: string,
     body: { message: string; conversationId?: string; pathname?: string },

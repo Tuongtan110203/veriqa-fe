@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Compass, Copy, History, RotateCcw, Sparkles, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowUp, Compass, Copy, History, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,8 @@ export function AIAssistant() {
   const [view, setView] = React.useState<"chat" | "history">("chat");
   const [history, setHistory] = React.useState<AssistantConversationSummary[] | null>(null);
   const [opening, setOpening] = React.useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const endRef = React.useRef<HTMLDivElement>(null);
 
   // asking costs the workspace AI budget: members only
@@ -101,6 +103,29 @@ export function AIAssistant() {
     setMsgs([]);
     setConversationId(undefined);
     setFollowUps([]);
+  };
+
+  /** Deletes one of the caller's conversations. If it is the open one, the chat is cleared too. */
+  const removeConversation = async (id: string) => {
+    if (!workspace?.id) return;
+    const wsId = workspace.id;
+    setDeletingId(id);
+    try {
+      await assistantApi.deleteConversation(wsId, id);
+      setHistory((list) => (list ? list.filter((c) => c.id !== id) : list));
+      if (conversationId === id) {
+        localStorage.removeItem(storageKey(wsId));
+        setMsgs([]);
+        setConversationId(undefined);
+        setFollowUps([]);
+      }
+      toast.success(t("Conversation deleted"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setDeletingId(null);
+      setConfirmDeleteId(null);
+    }
   };
 
   /** The caller's own saved conversations, newest first. */
@@ -210,15 +235,43 @@ export function AIAssistant() {
                 <p className="text-sm text-muted-foreground">{t("No past conversations yet.")}</p>
               ) : (
                 history.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => void openConversation(c.id)}
-                    disabled={opening !== null}
-                    className="flex w-full items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-left text-sm transition hover:border-border-strong hover:bg-hover disabled:opacity-60"
-                  >
-                    <span className="min-w-0 flex-1 truncate">{c.title || t("Untitled conversation")}</span>
-                    <span className="shrink-0 text-2xs text-faint">{timeAgo(c.updatedAt)}</span>
-                  </button>
+                  <div key={c.id} className="flex items-center gap-1.5 rounded-md border border-border transition hover:border-border-strong hover:bg-hover">
+                    <button
+                      onClick={() => void openConversation(c.id)}
+                      disabled={opening !== null || deletingId !== null}
+                      className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-left text-sm disabled:opacity-60"
+                    >
+                      <span className="min-w-0 flex-1 truncate">{c.title || t("Untitled conversation")}</span>
+                      <span className="shrink-0 text-2xs text-faint">{timeAgo(c.updatedAt)}</span>
+                    </button>
+                    {confirmDeleteId === c.id ? (
+                      <div className="flex shrink-0 items-center gap-1 pr-2 text-2xs">
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          className="text-fail hover:text-fail"
+                          disabled={deletingId !== null}
+                          onClick={() => void removeConversation(c.id)}
+                        >
+                          {deletingId === c.id ? t("Deleting…") : t("Delete")}
+                        </Button>
+                        <Button size="xs" variant="ghost" disabled={deletingId !== null} onClick={() => setConfirmDeleteId(null)}>
+                          {t("Cancel")}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        className="mr-2 shrink-0 text-faint hover:text-fail"
+                        disabled={deletingId !== null}
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        aria-label={t("Delete conversation")}
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
+                  </div>
                 ))
               )}
             </div>
