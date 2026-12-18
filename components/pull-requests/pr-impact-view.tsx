@@ -163,6 +163,11 @@ export function PrImpactView() {
         actions={
           <>
             <ProjectSelect projects={projects} value={projectId ?? ""} onChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project} loading={projectsLoading} />
+            {isAdmin && connected && (
+              <Button variant="secondary" onClick={() => setConnectOpen(true)}>
+                <GitBranch /> {t("Change repository")}
+              </Button>
+            )}
             {isAdmin && connected && projectId && <WebhookDialog projectId={projectId} />}
             {canEdit && connected && (
               <Button onClick={() => void sync()} disabled={busy === "sync"}>
@@ -185,14 +190,7 @@ export function PrImpactView() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <section className="self-start rounded-xl border border-border bg-surface">
-            <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
-              <span className="min-w-0 truncate">{list?.connected ? list.repo : t("Loading…")}</span>
-              {isAdmin && list?.connected && (
-                <Button size="xs" variant="ghost" className="shrink-0" onClick={() => setConnectOpen(true)}>
-                  {t("Change repository")}
-                </Button>
-              )}
-            </div>
+            <div className="border-b border-border px-3 py-2.5 text-xs text-muted-foreground">{list?.connected ? list.repo : t("Loading…")}</div>
             <div className="max-h-[70vh] overflow-y-auto p-1.5">
               {!list ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
