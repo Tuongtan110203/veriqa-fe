@@ -57,7 +57,8 @@ function KpiTile({
 export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
   const sum = data?.summary;
   const dist = data?.distribution;
-  const trends = data?.trends ?? [];
+  // sparklines follow the days that had runs; an empty day is not a zero pass rate
+  const trends = (data?.trends ?? []).filter((d) => d.runs > 0);
   return (
     <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <KpiTile
@@ -110,6 +111,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
     { key: "ci", label: t("CI runs"), color: KIND_COLORS.ci },
     { key: "manual", label: t("Manual runs"), color: KIND_COLORS.manual },
   ];
+  const daysWithRuns = rows.filter((r) => r.manualRuns + r.ciRuns > 0);
 
   return (
     <Panel
@@ -127,7 +129,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
     >
       {loading ? (
         <ChartSkeleton height={280} />
-      ) : rows.length === 0 ? (
+      ) : daysWithRuns.length === 0 ? (
         <EmptyChart height={280} title={t("No runs in this period")} hint={t("Start a manual run or connect CI to see the daily pass rate.")} />
       ) : table ? (
         <div className="max-h-[280px] overflow-auto">
@@ -142,7 +144,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {daysWithRuns.map((r) => (
                 <tr key={r.fullDate} className="border-t border-border">
                   <td className="px-3 py-2 text-muted-foreground">{r.fullDate}</td>
                   <td className="tabular px-3 py-2 text-right">{r.ciRuns}</td>
@@ -161,7 +163,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
             <ResponsiveContainer>
               <LineChart data={rows} margin={PLOT_MARGIN}>
                 <CartesianGrid {...gridProps} />
-                <XAxis dataKey="date" {...axisProps} tickMargin={8} />
+                <XAxis dataKey="date" {...axisProps} tickMargin={8} interval="preserveStartEnd" minTickGap={24} />
                 <YAxis {...axisProps} width={44} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} />
                 <ReferenceLine
                   y={90}

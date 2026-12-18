@@ -80,7 +80,7 @@ function DailyStacked({
         <ResponsiveContainer>
           <BarChart data={rows} margin={PLOT_MARGIN} barCategoryGap="30%">
             <CartesianGrid {...gridProps} />
-            <XAxis dataKey="date" {...axisProps} tickMargin={6} />
+            <XAxis dataKey="date" {...axisProps} tickMargin={6} interval="preserveStartEnd" minTickGap={20} />
             <YAxis {...axisProps} width={36} allowDecimals={false} />
             <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip showTotal />} />
             {series.map((s, i) => (
