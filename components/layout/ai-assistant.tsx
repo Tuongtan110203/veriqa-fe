@@ -20,6 +20,9 @@ type Msg = { id: string; role: "user" | "assistant"; text: string; rating?: "up"
 /** The API stores a rating as 1 / -1; the UI uses "up" / "down". */
 const ratingOf = (feedback: number | null | undefined): Msg["rating"] => (feedback === 1 ? "up" : feedback === -1 ? "down" : null);
 
+/** The open conversation is remembered per workspace, so a reload brings it back. */
+const storageKey = (workspaceId: string) => `veriqa.assistant.conversation.${workspaceId}`;
+
 function renderRich(text: string) {
   return text.split("\n").map((line, i) => {
     const html = line
@@ -67,6 +70,7 @@ export function AIAssistant() {
           pathname,
         });
         setConversationId(res.conversationId);
+        localStorage.setItem(storageKey(workspace.id), res.conversationId);
         setMsgs((m) => [
           ...m.map((x) => (x.id === tempId ? { id: res.userMessage.id, role: "user" as const, text: res.userMessage.content } : x)),
           { id: res.assistantMessage.id, role: "assistant", text: res.assistantMessage.content },
@@ -93,6 +97,7 @@ export function AIAssistant() {
   }, [msgs, thinking]);
 
   const resetChat = () => {
+    if (workspace?.id) localStorage.removeItem(storageKey(workspace.id));
     setMsgs([]);
     setConversationId(undefined);
     setFollowUps([]);
@@ -112,21 +117,35 @@ export function AIAssistant() {
   };
 
   /** Loads a saved conversation with its messages and ratings, so the user can go on with it. */
-  const openConversation = async (id: string) => {
+  const openConversation = async (id: string, silent = false) => {
     if (!workspace?.id) return;
+    const wsId = workspace.id;
     setOpening(id);
     try {
-      const { messages } = await assistantApi.getConversation(workspace.id, id);
+      const { messages } = await assistantApi.getConversation(wsId, id);
       setConversationId(id);
+      localStorage.setItem(storageKey(wsId), id);
       setMsgs(messages.map((m) => ({ id: m.id, role: m.role, text: m.content, rating: ratingOf(m.feedback) })));
       setFollowUps([]);
       setView("chat");
     } catch (e) {
-      toast.error(errorMessage(e));
+      // a remembered conversation that no longer loads (deleted, other account) is just forgotten
+      if (silent) localStorage.removeItem(storageKey(wsId));
+      else toast.error(errorMessage(e));
     } finally {
       setOpening(null);
     }
   };
+
+  // after a reload: bring back the conversation that was open in this workspace
+  React.useEffect(() => {
+    const wsId = workspace?.id;
+    if (!wsId) return;
+    const saved = localStorage.getItem(storageKey(wsId));
+    if (saved) void openConversation(saved, true);
+    // only on workspace change; openConversation reads the current workspace itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace?.id]);
 
   /** Pressing the chosen one again takes it back. */
   const rate = async (msg: Msg, choice: "up" | "down") => {
