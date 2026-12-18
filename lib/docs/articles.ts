@@ -108,6 +108,8 @@ const en: DocArticle[] = [
       { h: "5. Optional: tell PR Impact what each test runs" },
       { p: "Attach a coverage file to a test and pull request analysis picks tests by the files they really run, not only by names. A list of paths, { \"files\": [...] } or Istanbul's coverage object all work; only tests linked to a case are kept." },
       { code: "await testInfo.attach('veriqa-coverage.json', {\\n  body: JSON.stringify(filesThisTestRanThrough), // ['src/payments/fee.ts', …]\\n  contentType: 'application/json',\\n});" },
+      { h: "6. Code and tests in different repositories" },
+      { p: "If your tests live in one repository and the application code in another, connect the tests repository above, then switch on \"My application code is in a different repository\" and name the code repository. PR Impact then reads that repository's pull requests. Run tests starts your test workflow on its default branch, so it checks what is already deployed to the workflow's environment, not the unmerged pull request." },
     ],
   },
   {
@@ -215,6 +217,8 @@ const vi: DocArticle[] = [
       { h: "5. Không bắt buộc: cho PR Impact biết mỗi test chạy qua file nào" },
       { p: "Đính kèm file coverage vào test thì phân tích pull request chọn test theo file nó thật sự chạy qua, không chỉ đoán theo tên. Nhận danh sách đường dẫn, { \"files\": [...] } hoặc object coverage của Istanbul; chỉ test đã gắn mã case mới được lưu." },
       { code: "await testInfo.attach('veriqa-coverage.json', {\\n  body: JSON.stringify(filesThisTestRanThrough), // ['src/payments/fee.ts', …]\\n  contentType: 'application/json',\\n});" },
+      { h: "6. Code và test ở hai repo khác nhau" },
+      { p: "Nếu test nằm ở một repo còn code ứng dụng ở repo khác, hãy kết nối repo test ở trên, rồi bật \"Code ứng dụng nằm ở repo khác\" và nhập repo code. PR Impact sẽ đọc pull request của repo đó. Run tests chạy workflow của repo test ở nhánh mặc định, nên kiểm tra phần đã được deploy vào môi trường của workflow, chưa phải pull request chưa merge." },
     ],
   },
   {

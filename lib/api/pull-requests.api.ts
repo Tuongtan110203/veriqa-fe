@@ -97,6 +97,8 @@ export interface PrDetail {
 
 export interface PrRun {
   triggered: boolean;
+  /** false: code and tests are in different repositories, so the tests ran on the tests repository's default branch */
+  onPullBranch: boolean;
   scripts: number;
   testsWithoutScript: number;
   runId: string;

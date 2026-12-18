@@ -324,6 +324,11 @@ export interface ApiCiConnection {
   workflowId: string;
   defaultBranch: string;
   tokenLast4: string | null;
+  /** The repository with the application code (what PR Impact reads). null = same repository as the tests. */
+  sourceRepoOwner: string | null;
+  sourceRepoName: string | null;
+  sourceDefaultBranch: string;
+  sourceTokenLast4: string | null;
   connectedBy: string | null;
   createdAt: string;
   updatedAt: string;
@@ -414,6 +419,8 @@ export const ciConnectionApi = {
       workflowId?: string;
       defaultBranch?: string;
       githubToken?: string;
+      /** Omit = keep the current setting, null = the code is in the tests repository. */
+      source?: { repoOwner: string; repoName: string; defaultBranch?: string; token?: string } | null;
     },
   ) =>
     api<{ connection: ApiCiConnection; workflows: ApiGithubWorkflow[] }>(

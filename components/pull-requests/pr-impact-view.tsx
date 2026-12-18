@@ -130,8 +130,13 @@ export function PrImpactView() {
     setBusy("run");
     try {
       const r = await pullRequestsApi.run(projectId!, pr!.id);
+      const notes = [
+        r.testsWithoutScript ? t("{n} affected tests have no script and are not included.", { n: r.testsWithoutScript }) : "",
+        // the pull request's code is in another repository: the tests run on the test repository's default branch
+        r.onPullBranch ? "" : t("The tests ran on the default branch of your test repository, not on this pull request's code."),
+      ].filter(Boolean);
       toast.success(t("Started on GitHub CI"), {
-        description: r.testsWithoutScript ? t("{n} affected tests have no script and are not included.", { n: r.testsWithoutScript }) : undefined,
+        description: notes.length ? notes.join(" ") : undefined,
         action: { label: t("Open"), onClick: () => router.push(`/executions/${r.runId}?project=${projectId}`) },
       });
     } catch (e) {

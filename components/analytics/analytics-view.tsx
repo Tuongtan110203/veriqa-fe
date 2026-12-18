@@ -100,6 +100,9 @@ export function AnalyticsView() {
           <>
             <Tabs value={range} onValueChange={setRange}>
               <TabsList variant="segmented" aria-label={t("Time range")}>
+                <TabsTrigger value="1">1D</TabsTrigger>
+                <TabsTrigger value="3">3D</TabsTrigger>
+                <TabsTrigger value="5">5D</TabsTrigger>
                 <TabsTrigger value="7">7D</TabsTrigger>
                 <TabsTrigger value="14">14D</TabsTrigger>
                 <TabsTrigger value="30">30D</TabsTrigger>

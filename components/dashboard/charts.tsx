@@ -37,6 +37,9 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
       actions={
         <Tabs value={range} onValueChange={setRange}>
           <TabsList variant="segmented">
+            <TabsTrigger value="1">1D</TabsTrigger>
+            <TabsTrigger value="3">3D</TabsTrigger>
+            <TabsTrigger value="5">5D</TabsTrigger>
             <TabsTrigger value="7">7D</TabsTrigger>
             <TabsTrigger value="14">14D</TabsTrigger>
             <TabsTrigger value="30">30D</TabsTrigger>
@@ -58,7 +61,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
           })
         }
       />
-      {data.length === 0 ? (
+      {totals.total === 0 ? (
         <div className="flex h-[248px] items-center justify-center text-sm text-muted-foreground">
           {t("Run manual tests or connect Playwright CI to see daily trends.")}
         </div>

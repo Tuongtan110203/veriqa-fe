@@ -2258,4 +2258,13 @@ export const vi: Record<string, string> = {
   "Could not load analytics": "Không tải được dữ liệu phân tích",
   "Time range": "Khoảng thời gian",
   "Select a column to sort": "Chọn một cột để sắp xếp",
+  "PR Impact reads": "PR Impact đọc",
+  "the same repository": "cùng repo với test",
+  "My application code is in a different repository": "Code ứng dụng nằm ở repo khác",
+  "The repository above holds your tests. PR Impact reads the pull requests of your application code, so name that repository here. Leave this off when tests and code share one repository.": "Repo ở trên chứa test của bạn. PR Impact đọc pull request của code ứng dụng, nên hãy nhập repo đó ở đây. Tắt mục này nếu test và code nằm chung một repo.",
+  "Code repository owner": "Chủ sở hữu repo code",
+  "Code repository name": "Tên repo code",
+  "Token for this repository (optional)": "Token cho repo này (không bắt buộc)",
+  "Without its own token, the token above is used, so it must be able to read this repository too. “Run tests” on a pull request runs your test repository's workflow on its default branch.": "Nếu không nhập token riêng, hệ thống dùng token ở trên, nên token đó cũng phải đọc được repo này. “Run tests” trên một pull request sẽ chạy workflow của repo test ở nhánh mặc định.",
+  "The tests ran on the default branch of your test repository, not on this pull request's code.": "Test đã chạy trên nhánh mặc định của repo test, không phải trên code của pull request này.",
 };

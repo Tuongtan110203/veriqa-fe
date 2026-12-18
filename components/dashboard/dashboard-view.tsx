@@ -246,7 +246,7 @@ export function DashboardView() {
           value={sum?.passRate != null ? String(sum.passRate) : "—"}
           unit={sum?.passRate != null ? "%" : undefined}
           deltaLabel={t("last 30 days")}
-          trend={overview?.trends.map((t) => t.passRate ?? 0)}
+          trend={overview?.trends.filter((t) => t.runs > 0).map((t) => t.passRate ?? 0)}
           icon={<CheckCircle2 />}
         />
         <StatTile
