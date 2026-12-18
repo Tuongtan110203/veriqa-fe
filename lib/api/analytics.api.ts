@@ -35,9 +35,46 @@ export interface KindStats {
   avgDurationMs: number;
 }
 
+export interface KindDay {
+  runs: number;
+  passed: number;
+  failed: number;
+  flaky: number;
+  blocked: number;
+  skipped: number;
+  executed: number;
+  passRate: number | null;
+  flakyRate: number | null;
+}
+
+export interface CaseStatusCounts {
+  total: number;
+  passed: number;
+  failed: number;
+  flaky: number;
+  blocked: number;
+  retest: number;
+  skipped: number;
+  notRun: number;
+}
+
 export interface AnalyticsOverview {
   days: number;
   byKind: { manual: KindStats; automated: KindStats };
+  /** One row per day that had runs, manual and automated side by side. */
+  dailyByKind: Array<{ date: string; manual: KindDay; automated: KindDay }>;
+  /** Tests with at least one flaky result in the window, most flaky first. */
+  topFlaky: Array<{
+    title: string;
+    caseCode: string | null;
+    projectKey: string;
+    projectName: string;
+    executed: number;
+    flaky: number;
+    flakyRate: number;
+  }>;
+  /** Test cases by their latest result. notRun = never executed. */
+  caseStatus: CaseStatusCounts;
   summary: {
     totalCases: number;
     automatedCases: number;

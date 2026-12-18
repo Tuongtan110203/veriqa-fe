@@ -23,7 +23,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip as Tip } from "@/components/ui/tooltip";
 import { PageHeader, Panel, SortHeader, useSort, Th } from "@/components/shared/primitives";
 import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/components/shared/chart";
-import { analyticsApi, type AnalyticsOverview, type KindStats } from "@/lib/api/analytics.api";
+import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
+import { CaseHealthPanel, KindCards } from "./kind-charts";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
@@ -35,40 +36,6 @@ const resultSeries = [
   { key: "flaky", label: "Flaky", color: "var(--flaky)" },
   { key: "skipped", label: "Skipped", color: "var(--skip)" },
 ];
-
-type MetricRow = { l: string; v: string };
-
-const pctText = (v: number | null | undefined) => (v == null ? "—" : `${v}%`);
-
-/** The shared rows of one run kind; `extra` rows come first. */
-function kindRows(stats: KindStats | undefined, extra: MetricRow[]): MetricRow[] {
-  const none = "—";
-  return [
-    ...extra,
-    { l: t("Runs"), v: stats ? stats.totalRuns.toLocaleString() : none },
-    { l: t("Pass rate"), v: stats ? pctText(stats.passRate) : none },
-    { l: t("Results executed"), v: stats ? stats.executed.toLocaleString() : none },
-    { l: t("Passed / Failed results"), v: stats ? `${stats.passed.toLocaleString()} / ${stats.failed.toLocaleString()}` : none },
-    { l: t("Avg. run duration"), v: stats?.avgDurationMs ? formatDuration(Math.round(stats.avgDurationMs / 1000)) : none },
-  ];
-}
-
-function MetricPanel({ title, description, rows, loading }: { title: string; description: string; rows: MetricRow[]; loading: boolean }) {
-  return (
-    <section className="rounded-xl border border-border bg-surface p-5">
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="text-xs text-muted-foreground">{description}</p>
-      <dl className="mt-3 divide-y divide-border">
-        {rows.map((r) => (
-          <div key={r.l} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <dt className="text-muted-foreground">{r.l}</dt>
-            <dd className="tabular text-right font-medium">{loading ? "…" : r.v}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 export function AnalyticsView() {
   const { workspace } = useSession();
@@ -122,11 +89,8 @@ export function AnalyticsView() {
     [data],
   );
 
-  const sum = data?.summary;
   const dist = data?.distribution;
   const executedTotal = dist?.executedTotal ?? 0;
-  const manual = data?.byKind.manual;
-  const automated = data?.byKind.automated;
 
   const exportCsv = () => {
     if (!data) return;
@@ -186,36 +150,8 @@ export function AnalyticsView() {
       />
 
       {/* Manual, automation and flaky are shown apart on purpose: a blended score hides which one moved. */}
-      <div className="mb-4 grid gap-4 lg:grid-cols-3">
-        <MetricPanel
-          title={t("Manual testing")}
-          description={t("Runs started by a person")}
-          loading={loading}
-          rows={kindRows(manual, [
-            { l: t("Manual test cases"), v: sum ? sum.manualCases.toLocaleString() : "—" },
-          ])}
-        />
-        <MetricPanel
-          title={t("Automation")}
-          description={t("CI runs and the test cases marked automated")}
-          loading={loading}
-          rows={[
-            { l: t("Automated test cases"), v: sum ? `${sum.automatedCases.toLocaleString()} / ${sum.totalCases.toLocaleString()} (${sum.automationRate}%)` : "—" },
-            ...kindRows(automated, []),
-          ]}
-        />
-        <MetricPanel
-          title={t("Flaky")}
-          description={t("Results marked flaky in the selected window")}
-          loading={loading}
-          rows={[
-            { l: t("Flaky results"), v: sum ? ((manual?.flaky ?? 0) + (automated?.flaky ?? 0)).toLocaleString() : "—" },
-            { l: t("Flaky rate, all runs"), v: sum ? `${sum.flakyRate}%` : "—" },
-            { l: t("Flaky in manual runs"), v: manual ? `${manual.flaky.toLocaleString()} (${manual.flakyRate ?? 0}%)` : "—" },
-            { l: t("Flaky in automated runs"), v: automated ? `${automated.flaky.toLocaleString()} (${automated.flakyRate ?? 0}%)` : "—" },
-          ]}
-        />
-      </div>
+      <KindCards data={data} loading={loading} />
+      <CaseHealthPanel caseStatus={data?.caseStatus} loading={loading} />
 
       <div className="mb-4 grid gap-4 xl:grid-cols-3">
         <Panel
