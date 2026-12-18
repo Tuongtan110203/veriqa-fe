@@ -29,7 +29,8 @@ function ThemedToaster() {
   return (
     <Toaster
       theme={(resolvedTheme as "light" | "dark") ?? "light"}
-      position="bottom-right"
+      position="top-right"
+      offset={80}
       toastOptions={{
         classNames: {
           toast: "!bg-surface !border-border-strong !text-foreground !shadow-pop !rounded-xl !text-sm",

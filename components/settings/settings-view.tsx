@@ -54,7 +54,6 @@ import { type ApiWorkspaceGithubStatus, workspaceGithubApi } from "@/lib/api/exe
 import { type ApiWorkspaceNotionStatus, notionApi } from "@/lib/api/requirements.api";
 import { PaginationBar } from "@/components/shared/pagination";
 import { inboxApi, type NotificationEvent, type Preferences } from "@/lib/api/inbox.api";
-import { type DeletionPlan } from "@/lib/api/profile.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed, useSession } from "@/lib/session";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
@@ -181,7 +180,7 @@ export function SettingsView() {
             <>
               {tab === "general" && <General />}
               {tab === "workspace" && <><Workspace /><AssistantFeedback /></>}
-              {tab === "profile" && <><Profile /><MyData /></>}
+              {tab === "profile" && <Profile />}
               {tab === "ci" && <ProjectCiPanel />}
               {tab === "environments" && <ProjectEnvironmentsPanel />}
               {tab === "issues" && <IssueIntegrationsPanel />}
@@ -1307,88 +1306,6 @@ function Notifications() {
           </table>
         </>
       )}
-    </Section>
-  );
-}
-
-/** Take your data with you, or leave for good. */
-function MyData() {
-  const [plan, setPlan] = React.useState<DeletionPlan | null>(null);
-  const [password, setPassword] = React.useState("");
-  const [busy, setBusy] = React.useState("");
-
-  const download = async () => {
-    setBusy("export");
-    try {
-      const data = await profileApi.export();
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "veriqa-my-data.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const ask = async () => {
-    try {
-      setPlan(await profileApi.deletionPlan());
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  };
-
-  const remove = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy("delete");
-    try {
-      await profileApi.remove(password);
-      // a full load: nothing of the old account may stay in memory
-      window.location.assign("/login");
-    } catch (err) {
-      toast.error(errorMessage(err));
-      setBusy("");
-    }
-  };
-
-  return (
-    <Section title={t("Your data")} description={t("Download what Veriqa holds about you, or delete your account.")}>
-      <Button variant="secondary" disabled={busy === "export"} onClick={() => void download()}>
-        {busy === "export" && <Loader2 className="animate-spin" />} {t("Download my data (JSON)")}
-      </Button>
-      <div className="mt-5 border-t border-border pt-4">
-        {!plan ? (
-          <Button variant="ghost" className="text-fail hover:text-fail" onClick={() => void ask()}>
-            {t("Delete my account")}
-          </Button>
-        ) : plan.blockedBy.length ? (
-          <p className="text-sm text-fail" role="alert">
-            {t("You own workspaces other people are in: {names}. Remove the members or delete the workspace first.", { names: plan.blockedBy.map((w) => w.name).join(", ") })}
-          </p>
-        ) : (
-          <form onSubmit={(e) => void remove(e)} className="grid max-w-sm gap-3">
-            <p className="text-sm">
-              {t("This cannot be undone.")}
-              {!!plan.removes.length && ` ${t("These workspaces and everything in them are deleted too: {names}.", { names: plan.removes.map((w) => w.name).join(", ") })}`}
-              {` ${t("What you wrote in shared workspaces stays, without your name.")}`}
-            </p>
-            <div className="grid gap-1.5">
-              <Label htmlFor="delete-password">{t("Your password")}</Label>
-              <Input id="delete-password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" variant="secondary" className="text-fail hover:text-fail" disabled={busy === "delete" || !password}>
-                {busy === "delete" && <Loader2 className="animate-spin" />} {t("Delete my account for good")}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setPlan(null)}>{t("Cancel")}</Button>
-            </div>
-          </form>
-        )}
-      </div>
     </Section>
   );
 }

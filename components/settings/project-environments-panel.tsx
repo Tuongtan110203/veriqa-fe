@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Globe, Plus, Trash2 } from "lucide-react";
+import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   type ApiEnvironment,
@@ -16,18 +16,27 @@ import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+type Draft = {
+  name: string;
+  environment: ApiEnvironment;
+  browser: string;
+  os: string;
+  baseUrl: string;
+};
+
+const EMPTY_DRAFT: Draft = { name: "", environment: "staging", browser: "chromium", os: "linux", baseUrl: "" };
+
 export function ProjectEnvironmentsPanel() {
   const { project } = useTestProject();
   const [items, setItems] = React.useState<ApiProjectEnvironment[]>([]);
   const [loading, setLoading] = React.useState(false);
 
+  // dialog: `editing` is the preset being changed, null means "new preset"
   const [open, setOpen] = React.useState(false);
-  const [name, setName] = React.useState("");
-  const [environment, setEnvironment] = React.useState<ApiEnvironment>("staging");
-  const [browser, setBrowser] = React.useState("chromium");
-  const [os, setOs] = React.useState("linux");
-  const [baseUrl, setBaseUrl] = React.useState("");
+  const [editing, setEditing] = React.useState<ApiProjectEnvironment | null>(null);
+  const [draft, setDraft] = React.useState<Draft>(EMPTY_DRAFT);
   const [saving, setSaving] = React.useState(false);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
     if (!project?.id) return;
@@ -45,22 +54,52 @@ export function ProjectEnvironmentsPanel() {
     void load();
   }, [load]);
 
-  const create = async (e: React.FormEvent) => {
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+
+  const openNew = () => {
+    setEditing(null);
+    setDraft(EMPTY_DRAFT);
+    setOpen(true);
+  };
+
+  const openEdit = (env: ApiProjectEnvironment) => {
+    setEditing(env);
+    setDraft({
+      name: env.name,
+      environment: env.environment,
+      browser: env.browser,
+      os: env.os,
+      baseUrl: env.baseUrl ?? "",
+    });
+    setOpen(true);
+  };
+
+  const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!project?.id || !name.trim()) return;
+    if (!project?.id || !draft.name.trim()) return;
     setSaving(true);
     try {
-      await projectQaApi.createEnvironment(project.id, {
-        name: name.trim(),
-        environment,
-        browser,
-        os,
-        baseUrl: baseUrl.trim() || undefined,
-      });
+      if (editing) {
+        // baseUrl "" clears the URL on the server
+        await projectQaApi.updateEnvironment(project.id, editing.id, {
+          name: draft.name.trim(),
+          environment: draft.environment,
+          browser: draft.browser,
+          os: draft.os,
+          baseUrl: draft.baseUrl.trim(),
+        });
+        toast.success(t("Environment updated"));
+      } else {
+        await projectQaApi.createEnvironment(project.id, {
+          name: draft.name.trim(),
+          environment: draft.environment,
+          browser: draft.browser,
+          os: draft.os,
+          baseUrl: draft.baseUrl.trim() || undefined,
+        });
+        toast.success(t("Environment added"));
+      }
       setOpen(false);
-      setName("");
-      setBaseUrl("");
-      toast.success(t("Environment added"));
       await load();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -71,12 +110,15 @@ export function ProjectEnvironmentsPanel() {
 
   const remove = async (id: string) => {
     if (!project?.id) return;
+    setDeletingId(id);
     try {
       await projectQaApi.deleteEnvironment(project.id, id);
       toast.success(t("Environment removed"));
       await load();
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -97,7 +139,7 @@ export function ProjectEnvironmentsPanel() {
             {project.name} · {t("Define target browser, OS, and base URL presets for test runs.")}
           </p>
         </div>
-        <Button size="sm" onClick={() => setOpen(true)}>
+        <Button size="sm" onClick={openNew}>
           <Plus className="mr-1.5 size-3.5" />
           {t("New Environment")}
         </Button>
@@ -127,14 +169,27 @@ export function ProjectEnvironmentsPanel() {
                   <div className="font-mono text-xs text-muted-foreground">{env.baseUrl}</div>
                 )}
               </div>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                className="text-muted-foreground hover:text-fail"
-                onClick={() => void remove(env.id)}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={() => openEdit(env)}
+                  aria-label={t("Edit environment")}
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-fail"
+                  disabled={deletingId === env.id}
+                  onClick={() => void remove(env.id)}
+                  aria-label={t("Delete environment")}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
@@ -143,18 +198,18 @@ export function ProjectEnvironmentsPanel() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("New Environment Preset")}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit Environment Preset") : t("New Environment Preset")}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={create}>
+          <form onSubmit={save}>
             <div className="space-y-3.5 px-6 py-4">
               <div className="space-y-1.5">
                 <Label>{t("Name")}</Label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Chrome · Staging" required />
+                <Input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Chrome · Staging" required />
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label>{t("Environment")}</Label>
-                  <Select value={environment} onValueChange={(v) => setEnvironment(v as ApiEnvironment)}>
+                  <Select value={draft.environment} onValueChange={(v) => set("environment", v as ApiEnvironment)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="development">Development</SelectItem>
@@ -166,7 +221,7 @@ export function ProjectEnvironmentsPanel() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>{t("Browser")}</Label>
-                  <Select value={browser} onValueChange={setBrowser}>
+                  <Select value={draft.browser} onValueChange={(v) => set("browser", v)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="chromium">Chromium</SelectItem>
@@ -178,7 +233,7 @@ export function ProjectEnvironmentsPanel() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>{t("OS")}</Label>
-                  <Select value={os} onValueChange={setOs}>
+                  <Select value={draft.os} onValueChange={(v) => set("os", v)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="linux">Linux</SelectItem>
@@ -192,12 +247,12 @@ export function ProjectEnvironmentsPanel() {
               </div>
               <div className="space-y-1.5">
                 <Label>{t("Base URL (optional)")}</Label>
-                <Input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://staging.example.com" />
+                <Input value={draft.baseUrl} onChange={(e) => set("baseUrl", e.target.value)} placeholder="https://staging.example.com" />
               </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
-              <Button type="submit" disabled={saving || !name.trim()}>{saving ? t("Saving...") : t("Save")}</Button>
+              <Button type="submit" disabled={saving || !draft.name.trim()}>{saving ? t("Saving...") : t("Save")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
