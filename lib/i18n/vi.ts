@@ -2291,4 +2291,11 @@ export const vi: Record<string, string> = {
   "Open CI settings": "Mở cài đặt CI",
   "No environment presets yet": "Chưa có cấu hình môi trường nào",
   "Add Chrome Staging, Safari Production, or Mobile presets.": "Thêm các cấu hình như Chrome Staging, Safari Production hoặc Mobile.",
+  "Pick the repository that holds your application code. Veriqa reads its pull requests.": "Chọn repo chứa code ứng dụng của bạn. Veriqa sẽ đọc pull request của repo đó.",
+  "Veriqa reads the pull requests of your application code. Pick the repository from your GitHub account, or type it in; the code can live in a different repository than your tests.": "Veriqa đọc pull request của code ứng dụng. Hãy chọn repo từ tài khoản GitHub hoặc nhập tay; code có thể nằm ở repo khác với test.",
+  "Your tests keep running from {repo}. Change that under Continuous integration.": "Test vẫn chạy từ {repo}. Muốn đổi, vào mục Continuous integration.",
+  "Your tests use this repository too, until you set a separate one under Continuous integration.": "Test cũng dùng repo này, cho đến khi bạn đặt repo riêng ở mục Continuous integration.",
+  "Repository connected": "Đã kết nối repo",
+  "Change repository": "Đổi repo",
+  "Leave the token empty to use your workspace's GitHub account, if it is connected.": "Để trống token để dùng tài khoản GitHub của workspace, nếu đã kết nối.",
 };

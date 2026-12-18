@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { AlertTriangle, Check, CheckCircle2, CircleCheck, ExternalLink, FileCode2, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, CircleCheck, ExternalLink, FileCode2, GitBranch, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { WebhookDialog } from "@/components/pull-requests/webhook-dialog";
+import { ConnectCodeRepoDialog } from "@/components/pull-requests/connect-code-repo-dialog";
+import { ProjectSelect } from "@/components/shared/project-select";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { pullRequestsApi, type ImpactedTest as PrAnalysisTest, type PrChange, type PrDetail, type PrList, type PrListItem, type RiskLevel } from "@/lib/api/pull-requests.api";
@@ -49,6 +51,8 @@ export function PrImpactView() {
   const [pr, setPr] = React.useState<PrDetail | null>(null);
   const [busy, setBusy] = React.useState("");
   const [running, setRunning] = React.useState(false);
+  const [connectOpen, setConnectOpen] = React.useState(false);
+  const workspaceId = useSession().workspace?.id;
 
   const load = React.useCallback(async () => {
     if (!projectId) return;
@@ -158,10 +162,7 @@ export function PrImpactView() {
         description={t("What each pull request may break, which tests to run, and where tests are missing.")}
         actions={
           <>
-            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project}>
-              <SelectTrigger className="w-[220px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-            </Select>
+            <ProjectSelect projects={projects} value={projectId ?? ""} onChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project} loading={projectsLoading} />
             {isAdmin && connected && projectId && <WebhookDialog projectId={projectId} />}
             {canEdit && connected && (
               <Button onClick={() => void sync()} disabled={busy === "sync"}>
@@ -178,13 +179,20 @@ export function PrImpactView() {
         <EmptyState
           icon={<GitPullRequest />}
           title={t("Connect your GitHub repository")}
-          description={t("Veriqa reads the pull requests of your application code. Connect it under Continuous integration; the code can live in a different repository than your tests.")}
-          action={isAdmin ? <Button onClick={() => router.push("/settings?tab=ci")}>{t("Open CI settings")}</Button> : undefined}
+          description={t("Veriqa reads the pull requests of your application code. Pick the repository from your GitHub account, or type it in; the code can live in a different repository than your tests.")}
+          action={isAdmin ? <Button onClick={() => setConnectOpen(true)}><GitBranch /> {t("Connect GitHub")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <section className="self-start rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-3 py-2.5 text-xs text-muted-foreground">{list?.connected ? list.repo : t("Loading…")}</div>
+            <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
+              <span className="min-w-0 truncate">{list?.connected ? list.repo : t("Loading…")}</span>
+              {isAdmin && list?.connected && (
+                <Button size="xs" variant="ghost" className="shrink-0" onClick={() => setConnectOpen(true)}>
+                  {t("Change repository")}
+                </Button>
+              )}
+            </div>
             <div className="max-h-[70vh] overflow-y-auto p-1.5">
               {!list ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
@@ -366,6 +374,15 @@ export function PrImpactView() {
       )}
       {pr && a && projectId && (
         <RunSuiteDialog open={running} onOpenChange={setRunning} defaultProject={projectId} caseIds={likely.map((x) => x.testCaseId)} defaultName={`PR #${pr.number} — ${pr.title}`.slice(0, 200)} />
+      )}
+      {projectId && workspaceId && (
+        <ConnectCodeRepoDialog
+          projectId={projectId}
+          workspaceId={workspaceId}
+          open={connectOpen}
+          onOpenChange={setConnectOpen}
+          onSaved={() => void sync()}
+        />
       )}
     </PageContainer>
   );

@@ -22,11 +22,14 @@ export function SourceRepoPicker({
   value,
   onChange,
   savedTokenLast4,
+  manualHint,
 }: {
   workspaceId: string;
   value: SourceRepoValue;
   onChange: (next: SourceRepoValue) => void;
   savedTokenLast4?: string | null;
+  /** Replaces the note under the manual fields (the default speaks of the tests repository token). */
+  manualHint?: string;
 }) {
   const [mode, setMode] = React.useState<Mode>("manual");
   const [loading, setLoading] = React.useState(true);
@@ -180,22 +183,23 @@ export function SourceRepoPicker({
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{t("Code repository owner")}</Label>
-              <Input value={value.owner} onChange={(e) => onChange({ ...value, owner: e.target.value })} placeholder="my-org" required />
+              <Label htmlFor="src-owner">{t("Code repository owner")}</Label>
+              <Input id="src-owner" value={value.owner} onChange={(e) => onChange({ ...value, owner: e.target.value })} placeholder="my-org" required />
             </div>
             <div className="space-y-1.5">
-              <Label>{t("Code repository name")}</Label>
-              <Input value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="my-app" required />
+              <Label htmlFor="src-name">{t("Code repository name")}</Label>
+              <Input id="src-name" value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} placeholder="my-app" required />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{t("Default branch")}</Label>
-              <Input value={value.branch} onChange={(e) => onChange({ ...value, branch: e.target.value })} placeholder="main" />
+              <Label htmlFor="src-branch">{t("Default branch")}</Label>
+              <Input id="src-branch" value={value.branch} onChange={(e) => onChange({ ...value, branch: e.target.value })} placeholder="main" />
             </div>
             <div className="space-y-1.5">
-              <Label>{t("Token for this repository (optional)")}</Label>
+              <Label htmlFor="src-token">{t("Token for this repository (optional)")}</Label>
               <Input
+                id="src-token"
                 type="password"
                 value={value.token}
                 onChange={(e) => onChange({ ...value, token: e.target.value })}
@@ -204,7 +208,7 @@ export function SourceRepoPicker({
             </div>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {t("Without its own token, the token above is used, so it must be able to read this repository too. “Run tests” on a pull request runs your test repository's workflow on its default branch.")}
+            {manualHint ?? t("Without its own token, the token above is used, so it must be able to read this repository too. “Run tests” on a pull request runs your test repository's workflow on its default branch.")}
           </p>
         </div>
       )}
