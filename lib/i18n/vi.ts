@@ -2279,4 +2279,10 @@ export const vi: Record<string, string> = {
   "External issue": "Issue bên ngoài",
   "Create a matching issue in your tracker.": "Tạo issue tương ứng trong công cụ quản lý của bạn.",
   "Click to edit": "Bấm để sửa",
+  "Choose from GitHub": "Chọn từ GitHub",
+  "Enter manually": "Nhập tay",
+  "How to choose the code repository": "Cách chọn repo code",
+  "Connect your GitHub account to pick repositories from a list.": "Kết nối tài khoản GitHub để chọn repo từ danh sách.",
+  "Uses the same GitHub account as the tests repository, so it must be able to read this repository.": "Dùng cùng tài khoản GitHub với repo test, nên tài khoản đó phải đọc được repo này.",
+  "private": "riêng tư",
 };

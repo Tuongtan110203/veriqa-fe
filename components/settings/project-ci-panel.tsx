@@ -7,10 +7,12 @@ import { toast } from "sonner";
 import { type ApiCiConnection, ciConnectionApi } from "@/lib/api/executions.api";
 import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { Input, Label } from "@/components/ui/input";
+import { SourceRepoPicker } from "./source-repo-picker";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +23,7 @@ import {
 
 export function ProjectCiPanel() {
   const { project } = useTestProject();
+  const workspaceId = useSession().workspace?.id;
   const [conn, setConn] = React.useState<ApiCiConnection | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -314,37 +317,18 @@ export function ProjectCiPanel() {
                   </div>
                   <Switch id="separate-source" checked={separateSource} onCheckedChange={setSeparateSource} />
                 </div>
-                {separateSource && (
-                  <div className="space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label>{t("Code repository owner")}</Label>
-                        <Input value={sourceOwner} onChange={(e) => setSourceOwner(e.target.value)} placeholder="my-org" required />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>{t("Code repository name")}</Label>
-                        <Input value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="my-app" required />
-                      </div>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label>{t("Default branch")}</Label>
-                        <Input value={sourceBranch} onChange={(e) => setSourceBranch(e.target.value)} placeholder="main" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <Label>{t("Token for this repository (optional)")}</Label>
-                        <Input
-                          type="password"
-                          value={sourceToken}
-                          onChange={(e) => setSourceToken(e.target.value)}
-                          placeholder={conn?.sourceTokenLast4 ? `••••${conn.sourceTokenLast4}` : "ghp_..."}
-                        />
-                      </div>
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {t("Without its own token, the token above is used, so it must be able to read this repository too. “Run tests” on a pull request runs your test repository's workflow on its default branch.")}
-                    </p>
-                  </div>
+                {separateSource && workspaceId && (
+                  <SourceRepoPicker
+                    workspaceId={workspaceId}
+                    value={{ owner: sourceOwner, name: sourceName, branch: sourceBranch, token: sourceToken }}
+                    onChange={(v) => {
+                      setSourceOwner(v.owner);
+                      setSourceName(v.name);
+                      setSourceBranch(v.branch);
+                      setSourceToken(v.token);
+                    }}
+                    savedTokenLast4={conn?.sourceTokenLast4}
+                  />
                 )}
               </div>
             </div>
