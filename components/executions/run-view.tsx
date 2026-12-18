@@ -464,7 +464,7 @@ export function RunView({ runId }: { runId: string }) {
                         {r.caseCode && <span className="font-mono">{r.caseCode}</span>}
                         {r.suiteName && <span className="truncate">{r.suiteName}</span>}
                         {r.customStatus && (
-                          <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium text-foreground">
+                          <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
                             {r.customStatus}
                           </span>
                         )}

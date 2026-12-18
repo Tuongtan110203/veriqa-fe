@@ -31,6 +31,7 @@ import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProjectSelect } from "@/components/shared/project-select";
 import { Input, Label } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -258,22 +259,7 @@ export function TestCasesView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-            <SelectTrigger className="h-8 w-[180px]" aria-label={t("Project")}>
-              <SelectValue placeholder={t("Loading projects…")} />
-            </SelectTrigger>
-            <SelectContent>
-              {projects.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="size-2 rounded-full" style={{ background: p.color }} />
-                    {p.name}
-                    <span className="font-mono text-2xs text-faint">{p.key}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ProjectSelect projects={projects} value={project?.id ?? ""} onChange={select} disabled={!project} loading={!project} className="h-8 w-[220px]" />
           <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
             <TabsList variant="segmented">
               <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>

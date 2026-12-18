@@ -178,8 +178,8 @@ export function PrImpactView() {
         <EmptyState
           icon={<GitPullRequest />}
           title={t("Connect your GitHub repository")}
-          description={t("Veriqa reads the pull requests of the repository you connected for CI.")}
-          action={isAdmin ? <Button onClick={() => router.push("/executions")}>{t("Connect CI")}</Button> : undefined}
+          description={t("Veriqa reads the pull requests of your application code. Connect it under Continuous integration; the code can live in a different repository than your tests.")}
+          action={isAdmin ? <Button onClick={() => router.push("/settings?tab=ci")}>{t("Open CI settings")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">

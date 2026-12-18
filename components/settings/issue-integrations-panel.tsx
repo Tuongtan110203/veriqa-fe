@@ -12,6 +12,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { SettingsSection } from "./settings-section";
 import { Input, Label } from "@/components/ui/input";
 
 export function IssueIntegrationsPanel() {
@@ -106,21 +107,19 @@ export function IssueIntegrationsPanel() {
   const linearCfg = items.find((i) => i.provider === "linear");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-base font-semibold">{t("Jira & Linear Integrations")}</h2>
-        <p className="text-xs text-muted-foreground">
-          {project.name} · {t("Push bugs directly from Veriqa to Jira or Linear and track linked issue keys.")}
-        </p>
-      </div>
+    <SettingsSection
+      title={t("Jira & Linear Integrations")}
+      description={`${project.name} · ${t("Push bugs directly from Veriqa to Jira or Linear and track linked issue keys.")}`}
+      className="space-y-6"
+    >
 
       {/* Jira */}
-      <div className="rounded-xl border border-border bg-surface p-5">
+      <div className="rounded-lg border border-border bg-elevated/30 p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold">Jira Cloud</h3>
             {jiraCfg?.hasToken && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-[11px] font-medium text-pass">
+              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
                 <CheckCircle2 className="size-3" /> {t("Connected")}
               </span>
             )}
@@ -166,12 +165,12 @@ export function IssueIntegrationsPanel() {
       </div>
 
       {/* Linear */}
-      <div className="rounded-xl border border-border bg-surface p-5">
+      <div className="rounded-lg border border-border bg-elevated/30 p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold">Linear</h3>
             {linearCfg?.hasToken && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-[11px] font-medium text-pass">
+              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
                 <CheckCircle2 className="size-3" /> {t("Connected")}
               </span>
             )}
@@ -207,6 +206,6 @@ export function IssueIntegrationsPanel() {
           </Button>
         </div>
       </div>
-    </div>
+    </SettingsSection>
   );
 }

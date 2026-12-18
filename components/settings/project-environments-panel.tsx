@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SettingsSection } from "./settings-section";
 
 type Draft = {
   name: string;
@@ -131,37 +132,35 @@ export function ProjectEnvironmentsPanel() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{t("Environments & Matrix")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {project.name} · {t("Define target browser, OS, and base URL presets for test runs.")}
-          </p>
-        </div>
+    <SettingsSection
+      title={t("Environments & Matrix")}
+      description={`${project.name} · ${t("Define target browser, OS, and base URL presets for test runs.")}`}
+      actions={
         <Button size="sm" onClick={openNew}>
           <Plus className="mr-1.5 size-3.5" />
           {t("New Environment")}
         </Button>
-      </div>
-
+      }
+    >
       {loading ? (
-        <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-          {t("Loading environments...")}
-        </div>
+        <div className="p-2 text-sm text-muted-foreground">{t("Loading environments...")}</div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center text-sm text-muted-foreground">
-          {t("No environment presets yet. Add Chrome Staging, Safari Production, or Mobile presets.")}
+        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
+          <Globe className="mx-auto size-5 text-faint" />
+          <p className="mt-2 text-sm font-medium">{t("No environment presets yet")}</p>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
+            {t("Add Chrome Staging, Safari Production, or Mobile presets.")}
+          </p>
         </div>
       ) : (
-        <div className="divide-y divide-border rounded-xl border border-border bg-surface">
+        <div className="divide-y divide-border rounded-lg border border-border">
           {items.map((env) => (
             <div key={env.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 space-y-0.5">
                 <div className="flex items-center gap-2 text-sm font-medium">
                   <Globe className="size-3.5 text-muted-foreground" />
                   <span>{env.name}</span>
-                  <span className="rounded bg-elevated px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                  <span className="rounded bg-elevated px-2 py-0.5 font-mono text-2xs text-muted-foreground">
                     {env.browser} · {env.os} · {env.environment}
                   </span>
                 </div>
@@ -257,6 +256,6 @@ export function ProjectEnvironmentsPanel() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </SettingsSection>
   );
 }

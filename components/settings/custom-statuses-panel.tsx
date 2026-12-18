@@ -8,6 +8,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { SettingsSection } from "./settings-section";
 import { Input } from "@/components/ui/input";
 
 type OutcomeKey = keyof CustomStatusesMap;
@@ -114,25 +115,16 @@ export function CustomStatusesPanel() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{t("Custom statuses")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {t("On this page, you can configure custom status tags for")} <strong className="text-foreground">{project.name}</strong>.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={saving}
-          onClick={() => void persist(DEFAULT_MAP)}
-        >
+    <SettingsSection
+      title={t("Custom statuses")}
+      description={<>{t("On this page, you can configure custom status tags for")} <strong className="text-foreground">{project.name}</strong>.</>}
+      actions={
+        <Button size="sm" variant="outline" disabled={saving} onClick={() => void persist(DEFAULT_MAP)}>
           <RotateCcw className="mr-1.5 size-3.5" />
           {t("Reset defaults")}
         </Button>
-      </div>
-
+      }
+    >
       {loading ? (
         <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
           {t("Loading custom statuses...")}
@@ -199,6 +191,6 @@ export function CustomStatusesPanel() {
           ))}
         </div>
       )}
-    </div>
+    </SettingsSection>
   );
 }

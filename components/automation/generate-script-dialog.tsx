@@ -260,7 +260,7 @@ export function GenerateScriptDialog({
                           <div className="flex items-center justify-between gap-2">
                             <span className="truncate font-medium text-foreground">{c.title}</span>
                             {isAutomated && (
-                              <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-[11px] font-medium text-run">
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded bg-run/10 px-1.5 py-0.5 text-2xs font-medium text-run">
                                 <Zap className="size-3" />
                                 {t("Automated")}
                               </span>
@@ -323,7 +323,7 @@ export function GenerateScriptDialog({
                       onClick={() =>
                         setHints((cur) => (cur.trim() ? `${cur.trimEnd()}\n${p.text}` : p.text))
                       }
-                      className="rounded border border-border bg-elevated/60 px-1.5 py-0.5 text-[11px] text-muted-foreground transition hover:bg-hover hover:text-foreground"
+                      className="rounded border border-border bg-elevated/60 px-1.5 py-0.5 text-2xs text-muted-foreground transition hover:bg-hover hover:text-foreground"
                     >
                       {p.label}
                     </button>
@@ -349,7 +349,7 @@ export function GenerateScriptDialog({
                 placeholder={pathPlaceholder}
                 className="font-mono text-xs"
               />
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-2xs leading-relaxed text-muted-foreground">
                 {t("Leave blank to create a new spec file automatically, or enter an existing path (e.g. {example}) to update that file.", { example: pathPlaceholder })}
               </p>
             </div>

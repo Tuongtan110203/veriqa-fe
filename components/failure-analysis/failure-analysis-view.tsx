@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ProjectSelect } from "@/components/shared/project-select";
 import { Avatar, PageHeader, SearchInput } from "@/components/shared/primitives";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { CodeView } from "@/components/shared/code-view";
@@ -307,18 +308,7 @@ export function FailureAnalysisView() {
               </button>
             </div>
             {projects.length > 0 && (
-              <Select value={projectId ?? ""} onValueChange={setProjectId}>
-                <SelectTrigger className="w-[200px]">
-                  <SelectValue placeholder={t("Select project")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {projects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.key} · {p.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <ProjectSelect projects={projects} value={projectId ?? ""} onChange={setProjectId} />
             )}
           </div>
         }

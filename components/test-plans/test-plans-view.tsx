@@ -380,7 +380,7 @@ export function TestPlansView() {
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-medium text-foreground">{plan.name}</span>
                                     {plan.targetVersion && (
-                                      <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                      <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
                                         {plan.targetVersion}
                                       </span>
                                     )}
@@ -682,7 +682,7 @@ export function TestPlansView() {
                         <span className="truncate font-medium text-foreground">#{run.number} · {run.name}</span>
                         <span className="shrink-0 font-mono text-muted-foreground">{run.passed}/{run.total}</span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 text-2xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1 rounded bg-elevated px-1.5 py-0.5 font-medium text-foreground">
                           {isAuto ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />}
                           {isAuto ? t("Automated") : t("Manual")}

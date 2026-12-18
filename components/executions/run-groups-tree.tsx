@@ -265,7 +265,7 @@ export function RunGroupsTree({
             )}
             <span className="truncate text-sm font-semibold text-foreground">{node.name}</span>
             {showKindBadge && depth === 0 && (
-              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
                 {node.kind === "automated" ? t("Automated") : t("Manual")}
               </span>
             )}
@@ -325,7 +325,7 @@ export function RunGroupsTree({
       {ungrouped.length > 0 && (
         <div>
           {roots.length > 0 && (
-            <div className="border-b border-border/70 bg-elevated/30 px-4 py-1.5 text-2xs font-semibold uppercase tracking-wide text-faint">
+            <div className="border-b border-border/70 bg-elevated/30 px-4 py-1.5 text-2xs font-semibold text-faint">
               {t("Ungrouped runs")} ({ungrouped.length})
             </div>
           )}

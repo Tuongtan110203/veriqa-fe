@@ -444,7 +444,7 @@ export function NotionImportDialog({
                       <p className="mt-1.5 max-w-xs leading-relaxed">
                         {t("In Notion, open the page → ··· → Connections → add Veriqa, then click Refresh (or paste the page URL above).")}
                       </p>
-                      <p className="mt-2 max-w-xs text-[11px] text-faint">
+                      <p className="mt-2 max-w-xs text-2xs text-faint">
                         {t("Tip: Share one parent page once — all new sub-pages inside it inherit access automatically.")}
                       </p>
                     </div>

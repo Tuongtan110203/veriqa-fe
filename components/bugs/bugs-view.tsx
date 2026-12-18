@@ -125,7 +125,8 @@ export function BugsView() {
     router.push(projectId ? `/bugs/${bugId}?project=${projectId}` : `/bugs/${bugId}`);
   };
 
-  const filtered = !!search.trim() || status !== "all" || severity !== "all" || assignee !== "all";
+  // the default view (open and in progress) is not a filter the person chose, so an empty list there says so plainly
+  const filtered = !!search.trim() || (status !== "all" && status !== ACTIVE) || severity !== "all" || assignee !== "all";
 
   return (
     <PageContainer wide>
@@ -184,8 +185,14 @@ export function BugsView() {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<Bug />}
-              title={filtered ? t("No bugs match") : t("No bugs yet")}
-              description={filtered ? t("Try another filter.") : t("Report one here, or from a failed test.")}
+              title={filtered ? t("No bugs match") : status === ACTIVE ? t("No open bugs") : t("No bugs yet")}
+              description={
+                filtered
+                  ? t("Try another filter.")
+                  : status === ACTIVE
+                    ? t("Nothing is open or in progress. Report one here, or from a failed test.")
+                    : t("Report one here, or from a failed test.")
+              }
             />
           ) : (
             <div className="overflow-x-auto">

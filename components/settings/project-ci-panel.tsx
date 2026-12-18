@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { Input, Label } from "@/components/ui/input";
 import { SourceRepoPicker } from "./source-repo-picker";
+import { SettingsSection } from "./settings-section";
 import {
   Dialog,
   DialogContent,
@@ -141,22 +142,20 @@ export function ProjectCiPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">{t("Continuous integration")}</h2>
-          <p className="text-xs text-muted-foreground">
-            {project.name} · {t("Connect GitHub Actions or CI pipelines to launch automated runs directly from Veriqa.")}
-          </p>
-        </div>
+    <SettingsSection
+      title={t("Continuous integration")}
+      description={`${project.name} · ${t("Connect GitHub Actions or CI pipelines to launch automated runs directly from Veriqa.")}`}
+      className="space-y-6"
+      actions={
         <Button size="sm" onClick={() => setOpen(true)}>
           <GitBranch className="mr-1.5 size-3.5" />
           {conn ? t("Configure CI") : t("Connect to CI")}
         </Button>
-      </div>
+      }
+    >
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <div className="flex min-h-[132px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface p-5 text-center">
+        <div className="flex min-h-[132px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-5 text-center">
           {loading ? (
             <span className="text-sm text-muted-foreground">{t("Checking CI status...")}</span>
           ) : conn ? (
@@ -207,7 +206,7 @@ export function ProjectCiPanel() {
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-4 text-xs text-muted-foreground">
+        <div className="rounded-lg border border-border bg-elevated/30 p-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-2 font-medium text-foreground">
             <Info className="size-4 text-primary" />
             {t("Veriqa can connect with your CI and launch tests in one click:")}
@@ -346,6 +345,6 @@ export function ProjectCiPanel() {
           </form>
         </DialogContent>
       </Dialog>
-    </div>
+    </SettingsSection>
   );
 }

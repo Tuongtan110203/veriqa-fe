@@ -2285,4 +2285,10 @@ export const vi: Record<string, string> = {
   "Connect your GitHub account to pick repositories from a list.": "Kết nối tài khoản GitHub để chọn repo từ danh sách.",
   "Uses the same GitHub account as the tests repository, so it must be able to read this repository.": "Dùng cùng tài khoản GitHub với repo test, nên tài khoản đó phải đọc được repo này.",
   "private": "riêng tư",
+  "No open bugs": "Không có bug đang mở",
+  "Nothing is open or in progress. Report one here, or from a failed test.": "Không có bug nào đang mở hoặc đang xử lý. Hãy báo bug tại đây, hoặc từ một test thất bại.",
+  "Veriqa reads the pull requests of your application code. Connect it under Continuous integration; the code can live in a different repository than your tests.": "Veriqa đọc pull request của code ứng dụng. Hãy kết nối ở mục Continuous integration; code có thể nằm ở repo khác với test.",
+  "Open CI settings": "Mở cài đặt CI",
+  "No environment presets yet": "Chưa có cấu hình môi trường nào",
+  "Add Chrome Staging, Safari Production, or Mobile presets.": "Thêm các cấu hình như Chrome Staging, Safari Production hoặc Mobile.",
 };

@@ -56,7 +56,7 @@ function CodeBlock({ block, lang }: { block: Extract<PortalDocBlock, { type: "co
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] transition hover:bg-hover hover:text-foreground"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-2xs transition hover:bg-hover hover:text-foreground"
         >
           {copied ? <Check className="size-3 text-pass" /> : <Copy className="size-3" />}
           {copied ? (lang === "vi" ? "Đã chép" : "Copied") : lang === "vi" ? "Chép" : "Copy"}
@@ -243,7 +243,7 @@ export function DocsPortal() {
                       >
                         {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
                         <BookOpen className={cn("size-3.5 shrink-0", isActive ? "opacity-100" : "opacity-60")} />
-                        <span className="truncate">{item.title}</span>
+                        <span className="leading-snug">{item.title}</span>
                       </button>
                     );
                   })}
@@ -307,7 +307,7 @@ export function DocsPortal() {
                     <div key={idx} className={cn("mt-6 flex gap-3 rounded-r-xl border border-l-4 border-border bg-surface p-4", style.border)}>
                       <Icon className={cn("mt-0.5 size-4 shrink-0", style.iconClass)} />
                       <div className="min-w-0 space-y-1">
-                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        <div className="text-xs font-semibold text-muted-foreground">
                           {style.label[lang]}
                         </div>
                         <div className="text-sm font-semibold text-foreground">{block.title}</div>

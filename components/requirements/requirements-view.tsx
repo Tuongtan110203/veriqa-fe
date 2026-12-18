@@ -33,6 +33,7 @@ import { Checkbox, Progress, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProjectSelect } from "@/components/shared/project-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Avatar, EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
@@ -220,22 +221,7 @@ export function RequirementsView() {
         description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")}
         actions={
           <>
-            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setSelectedId(null); }} disabled={!project}>
-              <SelectTrigger className="w-[240px]" aria-label={t("Project")}>
-                <SelectValue placeholder={t("Loading projects…")} />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <span className="inline-flex items-center gap-2">
-                      <span className="size-2 rounded-full" style={{ background: p.color }} />
-                      {p.name}
-                      <span className="font-mono text-2xs text-faint">{p.key}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ProjectSelect projects={projects} value={projectId ?? ""} onChange={(id) => { select(id); setSelectedId(null); }} disabled={!project} loading={!project} />
             {canEdit && (
               <>
                 <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>
@@ -294,7 +280,7 @@ export function RequirementsView() {
                   key={f}
                   onClick={() => setFilter(f)}
                   aria-pressed={filter === f}
-                  className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
+                  className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
                 >
                   {f}
                   <span className="ml-1 opacity-60">{f === "all" ? list?.length ?? 0 : (list ?? []).filter((r) => r.status === f).length}</span>

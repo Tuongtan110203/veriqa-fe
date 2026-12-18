@@ -117,7 +117,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
         <Icon className="size-[18px] shrink-0 text-faint" strokeWidth={1.75} />
         {!collapsed && <span className="truncate">{t(item.label)}</span>}
         {!collapsed && (
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
             <Lock className="size-2.5" />
             {requiredLabel}
           </span>
@@ -275,13 +275,13 @@ export function SidebarContent({
                   {activeProject ? activeProject.name : t("No projects")}
                 </span>
                 {activeProject && (
-                  <span className="block font-mono text-[10px] text-faint">{activeProject.key}</span>
+                  <span className="block font-mono text-2xs text-faint">{activeProject.key}</span>
                 )}
               </span>
               <Link
                 href="/projects"
                 onClick={onNavigate}
-                className="shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition hover:bg-hover hover:text-foreground"
+                className="shrink-0 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition hover:bg-hover hover:text-foreground"
                 title={t("All projects")}
               >
                 {t("Switch")}

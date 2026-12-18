@@ -19,15 +19,17 @@ export function PageHeader({
   eyebrow?: React.ReactNode;
   className?: string;
 }) {
+  // Title and actions share a row (actions stay on the right, even when they wrap); the description
+  // sits below at a comfortable width, so a long button group never squeezes it into a narrow column.
   return (
-    <div className={cn("flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="min-w-0">
-        {eyebrow && <div className="mb-2">{eyebrow}</div>}
-        <h1 className="text-2xl font-bold leading-8 tracking-[-0.02em]">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+    <header className={cn("pb-6", className)}>
+      {eyebrow && <div className="mb-2">{eyebrow}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="min-w-0 text-2xl font-bold leading-8 tracking-[-0.02em]">{title}</h1>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
-    </div>
+      {description && <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>}
+    </header>
   );
 }
 

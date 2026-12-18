@@ -482,7 +482,7 @@ export function AutomationView() {
                     <Link
                       href={`/executions/${script.lastRun.id}?project=${script.projectId}`}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition hover:opacity-90",
+                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-medium transition hover:opacity-90",
                         script.lastRun.status === "passed"
                           ? "border-pass/30 bg-pass/10 text-pass"
                           : script.lastRun.status === "failed"
@@ -501,7 +501,7 @@ export function AutomationView() {
                         {t("Run #{n}", { n: script.lastRun.number })} · {t(RUN_STATUS[script.lastRun.status])}
                       </span>
                       {(script.lastRun.passed > 0 || script.lastRun.failed > 0) && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-0.5 text-2xs font-medium text-foreground">
                           <span className="text-pass">{t("{n} passed", { n: script.lastRun.passed })}</span>
                           <span className="text-faint">·</span>
                           <span className={script.lastRun.failed > 0 ? "text-fail" : "text-muted-foreground"}>
@@ -536,7 +536,7 @@ export function AutomationView() {
                 )}
                 {files.length > 0 && (
                   <div className="flex shrink-0 items-center overflow-x-auto border-b border-border bg-surface" role="tablist" aria-label={t("Files in this change")}>
-                    <span className="shrink-0 border-r border-border px-3 py-2 text-[11px] font-medium text-muted-foreground">
+                    <span className="shrink-0 border-r border-border px-3 py-2 text-2xs font-medium text-muted-foreground">
                       {t("Files changed ({n})", { n: files.length + 1 })}
                     </span>
                     {[{ path: script.path, isNew: !script.pullRequest, spec: true }, ...files.map((f) => ({ ...f, spec: false }))].map((f) => {
@@ -559,7 +559,7 @@ export function AutomationView() {
                           <span>{fileName(f.path)}</span>
                           <span
                             className={cn(
-                              "rounded-full border px-1.5 py-0.2 font-sans text-[10px] font-medium",
+                              "rounded-full border px-1.5 py-0.2 font-sans text-2xs font-medium",
                               f.spec
                                 ? "border-primary/30 bg-primary/10 text-primary"
                                 : f.isNew

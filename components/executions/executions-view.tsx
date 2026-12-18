@@ -34,6 +34,7 @@ import { Progress, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProjectSelect } from "@/components/shared/project-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, EmptyState, PageHeader, ResultMeter, SearchInput, Th } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
@@ -1087,22 +1088,7 @@ export function ExecutionsView() {
         description={t("Manual test runs and automated Playwright runs from CI — progress, evidence and history.")}
         actions={
           <>
-            <Select value={project?.id ?? ""} onValueChange={select} disabled={!project}>
-              <SelectTrigger className="w-[220px]" aria-label={t("Project")}>
-                <SelectValue placeholder={projectsLoading ? t("Loading projects…") : t("No projects")} />
-              </SelectTrigger>
-              <SelectContent>
-                {projects.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <span className="inline-flex items-center gap-2">
-                      <span className="size-2 rounded-full" style={{ background: p.color }} />
-                      {p.name}
-                      <span className="font-mono text-2xs text-faint">{p.key}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <ProjectSelect projects={projects} value={project?.id ?? ""} onChange={select} disabled={!project} loading={projectsLoading} />
             {canAdmin && (
               <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
                 <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
