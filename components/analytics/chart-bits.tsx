@@ -14,8 +14,8 @@ export const RESULT_COLORS = {
   skipped: "var(--skip)",
 } as const;
 
-/** Run kinds: CI is the primary colour, manual the second chart colour. */
-export const KIND_COLORS = { ci: "var(--chart-1)", manual: "var(--chart-2)" } as const;
+/** Run kinds: a validated indigo / cyan pair, distinct from the status colours. */
+export const KIND_COLORS = { ci: "var(--chart-ci)", manual: "var(--chart-manual)" } as const;
 
 /** Plot margins with room on the left, so axis labels are never cut off. */
 export const PLOT_MARGIN = { top: 8, right: 12, left: 4, bottom: 0 };

@@ -55,6 +55,9 @@
   --chart-8: #dc2626;
   --chart-pass: #4caf7d;
   --chart-fail: #e47676;
+  /* run kinds: validated pair (dataviz validator, light surface #fff, normal ΔE 21, CVD ΔE 16) */
+  --chart-ci: #4f46e5;
+  --chart-manual: #0891b2;
   --chart-grid: #eceef2;
   --chart-axis: #646b78;
 
@@ -115,6 +118,9 @@
   --chart-8: #d97373;
   --chart-pass: #57b583;
   --chart-fail: #d97373;
+  /* run kinds, dark surface #181b21: normal ΔE 18.7, CVD ΔE 11.4 */
+  --chart-ci: #8b7cf6;
+  --chart-manual: #0ea5b7;
   --chart-grid: #22262d;
   --chart-axis: #838b99;
 
