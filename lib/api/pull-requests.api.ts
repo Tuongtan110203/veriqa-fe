@@ -19,6 +19,8 @@ export interface PrListItem {
   openedByVeriqa: boolean;
   updatedAt: string;
   analysis: { riskScore: number; riskLevel: RiskLevel; selectedTests: number; totalTests: number; outdated: boolean; /** names of the services it changes */ services: string[] } | null;
+  /** pull requests of other repositories made together with this one */
+  changeSet: { id: string; size: number } | null;
 }
 
 export type PrList =
@@ -44,6 +46,37 @@ export interface ServiceImpact {
   files: number;
   /** tests of this service the analysis added */
   tests: number;
+  /** changed repositories: the contract files the pull request changes */
+  contract?: string[];
+  /** a direct dependent of a changed contract with no pull request alongside */
+  missing?: boolean;
+}
+
+export interface ChangeSetMember {
+  id: string;
+  repo: string;
+  number: number;
+  title: string;
+  branch: string;
+  state: "open" | "closed" | "merged";
+  url: string;
+  analysis: { riskScore: number; riskLevel: RiskLevel; outdated: boolean } | null;
+}
+
+export interface PrChangeSet {
+  id: string;
+  /** how the pull requests were tied together */
+  by: "branch" | "ticket" | "hand";
+  key: string;
+  /** the other pull requests of the change set */
+  members: ChangeSetMember[];
+  /** what the AI saw comparing them */
+  ai: { verdict: "consistent" | "mismatch" | "unrelated"; note: string } | null;
+}
+
+export interface PrWarning {
+  kind: "missing_pull_request" | "half_merged" | "mismatch" | "unrelated" | string;
+  message: string;
 }
 
 export interface ImpactedTest {
@@ -111,6 +144,9 @@ export interface PrAnalysis {
 export interface PrDetail {
   id: string;
   repo: string;
+  changeSet: PrChangeSet | null;
+  /** what to watch across repositories */
+  warnings: PrWarning[];
   number: number;
   title: string;
   branch: string;
@@ -157,4 +193,9 @@ export const pullRequestsApi = {
   run: (projectId: string, id: string) => api<PrRun>(`${base(projectId)}/${id}/run`, { method: "POST" }),
   status: (projectId: string, id: string) => api<{ state: "pending" | "success"; description: string }>(`${base(projectId)}/${id}/status`, { method: "POST" }),
   comment: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/comment`, { method: "POST" }),
+  /** group with a pull request of another repository */
+  joinChangeSet: (projectId: string, id: string, pullRequestId: string) =>
+    api<PrDetail>(`${base(projectId)}/${id}/change-set`, { method: "POST", body: { pullRequestId } }),
+  /** leave the change set; it is not grouped again by itself */
+  leaveChangeSet: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/change-set`, { method: "DELETE" }),
 };

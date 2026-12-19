@@ -14,6 +14,8 @@ export interface ProjectService {
   defaultBranch: string;
   /** monorepo folder ending in "/", "" = the whole repository */
   pathPrefix: string;
+  /** globs (inside the folder) of what other repositories rely on: DTOs, API routes, shared rules */
+  contractPaths: string[];
   /** last 4 characters of this service's own token; null = the CI connection's or the workspace's GitHub */
   tokenLast4: string | null;
   createdAt: string;
@@ -35,6 +37,8 @@ export interface ServiceGraph {
   dependencies: ServiceDependency[];
   /** the tests repository (CI connection), read for pull requests while no service is listed */
   testsRepo: string | null;
+  /** starting points for contract paths, by kind of project */
+  contractPresets: Record<string, string[]>;
 }
 
 export interface DependencySuggestion {
@@ -51,6 +55,7 @@ export interface CreateServiceBody {
   repoName: string;
   defaultBranch?: string;
   pathPrefix?: string;
+  contractPaths?: string[];
   token?: string;
 }
 

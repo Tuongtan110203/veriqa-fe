@@ -161,6 +161,7 @@ export function ServicesDialog({
                       <li key={s.id} className="px-3 py-3">
                         <EditRepository
                           service={s}
+                          presets={graph.contractPresets}
                           busy={busy === `ed-${s.id}`}
                           onCancel={() => setEditing(null)}
                           onSave={(body) =>
@@ -175,6 +176,7 @@ export function ServicesDialog({
                         {s.repoOwner}/{s.repoName}
                         {s.pathPrefix && <span className="text-faint"> · {s.pathPrefix}</span>} · {s.defaultBranch}
                         {s.tokenLast4 && <span className="text-faint"> · {t("own token …{last4}", { last4: s.tokenLast4 })}</span>}
+                        {s.contractPaths.length > 0 && <span className="text-faint"> · {t("{n} contract paths", { n: s.contractPaths.length })}</span>}
                       </span>
                       <code className="hidden shrink-0 rounded bg-elevated px-1.5 py-0.5 text-2xs text-faint sm:inline">repo:{s.name}</code>
                       {canEdit && (
@@ -336,17 +338,27 @@ function ServicePick({ label, value, onChange, services }: { label: string; valu
 }
 
 /** Changes a repository in place, so its dependencies stay. The repository itself (owner/name) is fixed. */
+const PRESET_LABEL: Record<string, string> = { nestjs: "NestJS", nextjs: "Next.js", express: "Express", spring: "Spring", dotnet: ".NET" };
+
 function EditRepository({
   service,
+  presets,
   busy,
   onCancel,
   onSave,
 }: {
   service: ProjectService;
+  presets: Record<string, string[]>;
   busy: boolean;
   onCancel: () => void;
-  onSave: (body: { name?: string; pathPrefix?: string; defaultBranch?: string; token?: string }) => void;
+  onSave: (body: { name?: string; pathPrefix?: string; defaultBranch?: string; token?: string; contractPaths?: string[] }) => void;
 }) {
+  const [contract, setContract] = React.useState(service.contractPaths.join("\n"));
+  const paths = contract
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const addPreset = (list: string[]) => setContract([...new Set([...paths, ...list])].join("\n"));
   const [name, setName] = React.useState(service.name);
   const [folder, setFolder] = React.useState(service.pathPrefix);
   const [branch, setBranch] = React.useState(service.defaultBranch);
@@ -363,6 +375,7 @@ function EditRepository({
           pathPrefix: folder.trim() !== service.pathPrefix ? folder.trim() : undefined,
           defaultBranch: branch.trim() !== service.defaultBranch ? branch.trim() : undefined,
           token: token.trim() || undefined,
+          contractPaths: paths.join("\n") !== service.contractPaths.join("\n") ? paths : undefined,
         });
       }}
     >
@@ -386,6 +399,26 @@ function EditRepository({
           <Label htmlFor={`ed-token-${service.id}`}>{t("New token (optional)")}</Label>
           <Input id={`ed-token-${service.id}`} type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder={service.tokenLast4 ? `…${service.tokenLast4}` : "ghp_..."} />
         </div>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`ed-contract-${service.id}`}>{t("What other repositories rely on (contract paths)")}</Label>
+        <textarea
+          id={`ed-contract-${service.id}`}
+          value={contract}
+          onChange={(e) => setContract(e.target.value)}
+          rows={3}
+          placeholder={"src/**/dto/**\nsrc/modules/security/**"}
+          className="w-full rounded-lg border border-input bg-surface px-3 py-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-2xs text-faint">{t("Start from")}:</span>
+          {Object.entries(presets).map(([k, list]) => (
+            <button key={k} type="button" onClick={() => addPreset(list)} className="rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground hover:bg-hover hover:text-foreground">
+              {PRESET_LABEL[k] ?? k}
+            </button>
+          ))}
+        </div>
+        <p className="text-2xs text-faint">{t("One pattern per line, inside the folder. When a pull request changes one of these files, the tests of the repositories that depend on this one are run. OpenAPI, proto and GraphQL files always count.")}</p>
       </div>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={onCancel}>
