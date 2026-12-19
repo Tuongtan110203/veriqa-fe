@@ -774,8 +774,8 @@ function Profile() {
     pwSave.run(async () => {
       const e: Record<string, string> = {};
       if (user.hasPassword && !cur) e.cur = t("Enter your current password.");
-      if (pw.length < 8) e.pw = t("Password must be at least 8 characters.");
-      else if (strength < 3) e.pw = t("Use 8+ characters with upper & lower case, numbers or symbols.");
+      if (pw.length < 10) e.pw = t("Password must be at least 10 characters.");
+      else if (strength < 3) e.pw = t("Use 10+ characters with upper & lower case, numbers or symbols.");
       if (pw !== pw2) e.pw2 = t("Passwords don't match.");
       setErr(e);
       if (Object.keys(e).length) return;
