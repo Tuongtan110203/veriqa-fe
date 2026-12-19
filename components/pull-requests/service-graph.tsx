@@ -24,7 +24,7 @@ export function ServiceGraph({
   className,
 }: {
   services: Pick<ProjectService, "id" | "name" | "pathPrefix" | "repoName">[];
-  dependencies: Pick<ServiceDependency, "id" | "fromServiceId" | "toServiceId" | "kind">[];
+  dependencies: Pick<ServiceDependency, "id" | "fromServiceId" | "toServiceId">[];
   /** by service id */
   marks?: Map<string, Mark>;
   className?: string;
@@ -32,7 +32,7 @@ export function ServiceGraph({
   const layout = React.useMemo(() => place(services, dependencies), [services, dependencies]);
   if (!services.length) return null;
   const { pos, width, height } = layout;
-  const label = t("Dependency graph of {n} services", { n: services.length });
+  const label = t("Dependency graph of {n} repositories", { n: services.length });
 
   return (
     <div className={cn("overflow-x-auto rounded-lg border border-border bg-elevated/30", className)}>
@@ -58,10 +58,7 @@ export function ServiceGraph({
           const hot = marks?.has(d.fromServiceId) && marks?.has(d.toServiceId);
           return (
             <g key={d.id}>
-              <path d={path} fill="none" markerEnd="url(#svc-arrow)" className={cn("stroke-[1.5]", hot ? "stroke-flaky" : "stroke-border-strong")} strokeDasharray={d.kind === "event" ? "4 3" : undefined} />
-              <text x={mid} y={forward ? (y1 + y2) / 2 - 5 : sag - 4} textAnchor="middle" className="fill-faint text-[10px]">
-                {t(d.kind)}
-              </text>
+              <path d={path} fill="none" markerEnd="url(#svc-arrow)" className={cn("stroke-[1.5]", hot ? "stroke-flaky" : "stroke-border-strong")} />
             </g>
           );
         })}

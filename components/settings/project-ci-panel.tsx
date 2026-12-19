@@ -145,7 +145,7 @@ export function ProjectCiPanel() {
                   {t("Branch")}: <code className="rounded bg-elevated px-1.5 py-0.5">{conn.defaultBranch || "main"}</code>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {t("Application repositories for PR Impact are set per service on the PR Impact page.")}{" "}
+                  {t("Application repositories for PR Impact are added on the PR Impact page (Repositories).")}{" "}
                   <Link href={`/pull-requests?project=${project?.id ?? ""}`} className="text-primary hover:underline">
                     {t("Open PR Impact")}
                   </Link>

@@ -174,7 +174,7 @@ export function PrImpactView() {
           <>
             {projectId && list && (connected || isAdmin) && (
               <Button variant="secondary" onClick={() => setConnectOpen(true)}>
-                <Boxes /> {t("Services")}
+                <Boxes /> {t("Repositories")}
                 {!!graph?.services.length && <span className="tabular text-faint">{graph.services.length}</span>}
               </Button>
             )}
@@ -194,8 +194,8 @@ export function PrImpactView() {
         <EmptyState
           icon={<GitPullRequest />}
           title={t("Connect your GitHub repository")}
-          description={t("Veriqa reads the pull requests of your application code. Add each service: its own repository (microservices) or a folder of a shared one (monorepo).")}
-          action={isAdmin ? <Button onClick={() => setConnectOpen(true)}><GitBranch /> {t("Add a service")}</Button> : undefined}
+          description={t("Veriqa reads the pull requests of your application code. Add each repository (microservices), or each folder of a shared one (monorepo).")}
+          action={isAdmin ? <Button onClick={() => setConnectOpen(true)}><GitBranch /> {t("Add a repository")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
@@ -407,7 +407,6 @@ export function PrImpactView() {
   );
 }
 
-const KIND_VERB: Record<string, string> = { calls: "calls", library: "uses the package of", contract: "reads the contract of", event: "consumes events of" };
 
 /** The services the pull request changes, the ones that depend on them, and the tests of those services. */
 function ServicesSection({ projectId, a, graph, related }: { projectId: string; a: PrAnalysis; graph: Graph | null; related: PrAnalysisTest[] }) {
@@ -416,7 +415,7 @@ function ServicesSection({ projectId, a, graph, related }: { projectId: string; 
   const marks = new Map<string, Mark>(a.services.map((x) => [x.id, x.role === "changed" ? "changed" : "dependent"]));
   return (
     <section className="rounded-xl border border-border bg-surface">
-      <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold">{t("Services")}</h3>
+      <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold">{t("Repositories")}</h3>
       <div className="grid gap-3 p-4">
         {graph && graph.services.length > 1 && <ServiceGraph services={graph.services} dependencies={graph.dependencies} marks={marks} />}
         <ul className="grid gap-1.5 text-sm">
@@ -431,13 +430,13 @@ function ServicesSection({ projectId, a, graph, related }: { projectId: string; 
               <span className="rounded-full border border-flaky/40 px-2 font-mono text-2xs text-flaky">{x.name}</span>
               <span className="text-muted-foreground">
                 {x.depth === 1
-                  ? t("{verb} {target}", { verb: t(KIND_VERB[x.kind ?? "calls"]), target: x.via[1] })
+                  ? t("depends on {target}", { target: x.via[1] })
                   : t("depends on it through {path}", { path: x.via.slice(1).join(" → ") })}
               </span>
               <span className="text-2xs text-faint">{t("{n} tests", { n: x.tests })}</span>
             </li>
           ))}
-          {!dependents.length && <li className="text-xs text-faint">{t("No other service is declared to depend on the changed ones.")}</li>}
+          {!dependents.length && <li className="text-xs text-faint">{t("No other repository is declared to depend on the changed ones.")}</li>}
         </ul>
         {!!related.length && (
           <div className="rounded-lg border border-border">

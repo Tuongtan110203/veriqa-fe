@@ -20,7 +20,7 @@ import { KIND_COLORS } from "./chart-bits";
 export function AnalyticsView() {
   const { workspace } = useSession();
   const { projects } = useWorkspaceProjects();
-  const [range, setRange] = React.useState("30");
+  const [range, setRange] = React.useState("3");
   const [project, setProject] = React.useState("all");
   const [data, setData] = React.useState<AnalyticsOverview | null>(null);
   const [loading, setLoading] = React.useState(true);

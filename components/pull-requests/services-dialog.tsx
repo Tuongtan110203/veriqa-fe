@@ -13,15 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SourceRepoPicker, type SourceRepoValue } from "@/components/settings/source-repo-picker";
 import { ServiceGraph } from "@/components/pull-requests/service-graph";
 import { errorMessage } from "@/lib/api/client";
-import { DEPENDENCY_KINDS, type DependencyKind, type DependencySuggestion, type ServiceGraph as Graph, servicesApi } from "@/lib/api/services.api";
+import { type DependencySuggestion, type ServiceGraph as Graph, servicesApi } from "@/lib/api/services.api";
 import { t } from "@/lib/i18n";
 
-const KIND_HINT: Record<DependencyKind, string> = {
-  calls: "calls its API",
-  library: "uses its package",
-  contract: "reads its API contract (OpenAPI, proto, GraphQL)",
-  event: "consumes its events or messages",
-};
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,49}$/;
 const emptyRepo: SourceRepoValue = { owner: "", name: "", branch: "main", token: "" };
@@ -50,7 +44,6 @@ export function ServicesDialog({
   const [repo, setRepo] = React.useState<SourceRepoValue>(emptyRepo);
   const [from, setFrom] = React.useState("");
   const [to, setTo] = React.useState("");
-  const [kind, setKind] = React.useState<DependencyKind>("calls");
   const [suggested, setSuggested] = React.useState<{ items: DependencySuggestion[]; unreadable: string[] } | null>(null);
 
   const load = React.useCallback(async () => {
@@ -100,7 +93,7 @@ export function ServicesDialog({
           pathPrefix: folder.trim() || undefined,
           token: repo.token.trim() || undefined,
         }),
-      t("Service added"),
+      t("Repository added"),
     );
     if (ok) {
       setAdding(false);
@@ -110,7 +103,7 @@ export function ServicesDialog({
     }
   };
 
-  const addDependency = async (body: { fromServiceId: string; toServiceId: string; kind: DependencyKind }, key = "dep") => {
+  const addDependency = async (body: { fromServiceId: string; toServiceId: string }, key = "dep") => {
     const ok = await work(key, () => servicesApi.addDependency(projectId, body));
     if (ok) setSuggested((s) => s && { ...s, items: s.items.filter((x) => !(x.fromServiceId === body.fromServiceId && x.toServiceId === body.toServiceId)) });
     return ok;
@@ -131,9 +124,9 @@ export function ServicesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{t("Services and repositories")}</DialogTitle>
+          <DialogTitle>{t("Repositories")}</DialogTitle>
           <DialogDescription>
-            {t("List each service of your application: its own repository, or a folder of a shared one. PR Impact reads the pull requests of all of them, and follows the dependencies to the services a change can break.")}
+            {t("Add every repository of your application (for a monorepo, one entry per folder). PR Impact reads the pull requests of all of them, and follows the dependencies to the repositories a change can break.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -146,18 +139,18 @@ export function ServicesDialog({
             {/* ── services ── */}
             <section className="grid gap-2">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">{t("Services")} <span className="font-normal text-faint">({services.length})</span></h3>
+                <h3 className="text-sm font-semibold">{t("Repositories")} <span className="font-normal text-faint">({services.length})</span></h3>
                 {canEdit && !adding && (
                   <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
-                    <Plus /> {t("Add service")}
+                    <Plus /> {t("Add repository")}
                   </Button>
                 )}
               </div>
               {!services.length && (
                 <p className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground">
                   {graph.testsRepo
-                    ? t("No service yet: PR Impact reads {repo}, your tests repository. Add the services of your application to read their repositories instead.", { repo: graph.testsRepo })
-                    : t("No service yet. Add the repository of your application to read its pull requests.")}
+                    ? t("No repository added yet: PR Impact reads {repo}, your tests repository. Add the repositories of your application to read them instead.", { repo: graph.testsRepo })
+                    : t("No repository yet. Add the repository of your application to read its pull requests.")}
                 </p>
               )}
               {!!services.length && (
@@ -170,7 +163,7 @@ export function ServicesDialog({
                         {s.pathPrefix && <span className="text-faint"> · {s.pathPrefix}</span>} · {s.defaultBranch}
                         {s.tokenLast4 && <span className="text-faint"> · {t("own token …{last4}", { last4: s.tokenLast4 })}</span>}
                       </span>
-                      <code className="hidden shrink-0 rounded bg-elevated px-1.5 py-0.5 text-2xs text-faint sm:inline">service:{s.name}</code>
+                      <code className="hidden shrink-0 rounded bg-elevated px-1.5 py-0.5 text-2xs text-faint sm:inline">repo:{s.name}</code>
                       {canEdit && (
                         <Button
                           size="icon-sm"
@@ -178,8 +171,8 @@ export function ServicesDialog({
                           aria-label={t("Remove {name}", { name: s.name })}
                           disabled={!!busy}
                           onClick={() => {
-                            if (window.confirm(t("Remove the service {name} and its dependencies? Pull requests already read stay.", { name: s.name })))
-                              void work(`rm-${s.id}`, () => servicesApi.remove(projectId, s.id), t("Service removed"));
+                            if (window.confirm(t("Remove the repository {name} and its dependencies? Pull requests already read stay.", { name: s.name })))
+                              void work(`rm-${s.id}`, () => servicesApi.remove(projectId, s.id), t("Repository removed"));
                           }}
                         >
                           {busy === `rm-${s.id}` ? <Loader2 className="animate-spin" /> : <Trash2 />}
@@ -189,7 +182,7 @@ export function ServicesDialog({
                   ))}
                 </ul>
               )}
-              <p className="text-2xs text-faint">{t("Link tests to a service with the tag service:<name> (or a tag that is exactly its name).")}</p>
+              <p className="text-2xs text-faint">{t("Link tests to a repository with the tag repo:<name> (or a tag that is exactly its name).")}</p>
 
               {adding && (
                 <form onSubmit={addService} className="grid gap-3 rounded-lg border border-border p-3.5">
@@ -215,7 +208,7 @@ export function ServicesDialog({
                       {t("Cancel")}
                     </Button>
                     <Button type="submit" size="sm" disabled={busy === "add" || !validName || !repo.owner.trim() || !repo.name.trim()}>
-                      {busy === "add" && <Loader2 className="animate-spin" />} {t("Add service")}
+                      {busy === "add" && <Loader2 className="animate-spin" />} {t("Add repository")}
                     </Button>
                   </div>
                 </form>
@@ -228,12 +221,12 @@ export function ServicesDialog({
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">{t("Dependencies")} <span className="font-normal text-faint">({graph.dependencies.length})</span></h3>
                   {canEdit && (
-                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void suggest()} title={t("Reads the package.json of each service")}>
+                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void suggest()} title={t("Reads the package.json of each repository")}>
                       {busy === "suggest" ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("Suggest from package.json")}
                     </Button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">{t("An arrow goes from a service to the one it depends on. A change to a service flags the tests of every service that depends on it.")}</p>
+                <p className="text-xs text-muted-foreground">{t("An arrow goes from a repository to the one it depends on. A change to a repository flags the tests of every repository that depends on it.")}</p>
                 <ServiceGraph services={services} dependencies={graph.dependencies} />
 
                 {suggested && (
@@ -245,7 +238,7 @@ export function ServicesDialog({
                         <div key={`${x.fromServiceId}>${x.toServiceId}`} className="flex items-center gap-2">
                           <span className="min-w-0 flex-1 truncate text-xs">{x.reason}</span>
                           {canEdit && (
-                            <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void addDependency({ fromServiceId: x.fromServiceId, toServiceId: x.toServiceId, kind: x.kind }, `sg-${x.fromServiceId}`)}>
+                            <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void addDependency({ fromServiceId: x.fromServiceId, toServiceId: x.toServiceId }, `sg-${x.fromServiceId}`)}>
                               <Plus /> {t("Add")}
                             </Button>
                           )}
@@ -263,7 +256,7 @@ export function ServicesDialog({
                         <span className="font-mono text-xs">{nameOf(d.fromServiceId)}</span>
                         <ArrowRight className="size-3.5 text-faint" />
                         <span className="font-mono text-xs">{nameOf(d.toServiceId)}</span>
-                        <span className="flex-1 truncate text-2xs text-faint">{t(KIND_HINT[d.kind])}</span>
+                        <span className="flex-1 truncate text-2xs text-faint">{t("depends on it")}</span>
                         {canEdit && (
                           <Button size="icon-sm" variant="ghost" aria-label={t("Remove dependency")} disabled={!!busy} onClick={() => void work(`rd-${d.id}`, () => servicesApi.removeDependency(projectId, d.id))}>
                             {busy === `rd-${d.id}` ? <Loader2 className="animate-spin" /> : <Trash2 />}
@@ -280,26 +273,11 @@ export function ServicesDialog({
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!from || !to || from === to) return;
-                      void addDependency({ fromServiceId: from, toServiceId: to, kind }).then((ok) => ok && setFrom(""));
+                      void addDependency({ fromServiceId: from, toServiceId: to }).then((ok) => ok && setFrom(""));
                     }}
                   >
-                    <ServicePick label={t("Service")} value={from} onChange={setFrom} services={services} />
-                    <div className="grid gap-1.5">
-                      <Label>{t("Depends on it by")}</Label>
-                      <Select value={kind} onValueChange={(v) => setKind(v as DependencyKind)}>
-                        <SelectTrigger className="w-36">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DEPENDENCY_KINDS.map((k) => (
-                            <SelectItem key={k} value={k}>
-                              {t(k)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <ServicePick label={t("On")} value={to} onChange={setTo} services={services.filter((s) => s.id !== from)} />
+                    <ServicePick label={t("Repository")} value={from} onChange={setFrom} services={services} />
+                    <ServicePick label={t("Depends on")} value={to} onChange={setTo} services={services.filter((s) => s.id !== from)} />
                     <Button type="submit" size="sm" disabled={!from || !to || from === to || busy === "dep"}>
                       {busy === "dep" ? <Loader2 className="animate-spin" /> : <Plus />} {t("Add dependency")}
                     </Button>
@@ -320,7 +298,7 @@ function ServicePick({ label, value, onChange, services }: { label: string; valu
       <Label>{label}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-40">
-          <SelectValue placeholder={t("Pick a service")} />
+          <SelectValue placeholder={t("Pick a repository")} />
         </SelectTrigger>
         <SelectContent>
           {services.map((s) => (
