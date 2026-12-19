@@ -105,7 +105,18 @@ export const runGroupsApi = {
     api<{ deleted: boolean; id: string }>(`/projects/${projectId}/run-groups/${groupId}`, { method: "DELETE" }),
 };
 
+export interface ApiRunActivity {
+  id: number;
+  action: string;
+  actor: { id: string; name: string } | null;
+  target: string | null;
+  note: string | null;
+  changes: { field: string; from: string | null; to: string | null }[];
+  createdAt: string;
+}
+
 export const runsApi = {
+  activity: (projectId: string, runId: string) => api<ApiRunActivity[]>(`/projects/${projectId}/runs/${runId}/activity`),
   list: (projectId: string, query: RunListQuery = {}) =>
     apiWithMeta<ApiRun[], PageMeta>(`/projects/${projectId}/runs`, { query: { ...query } }),
   get: (projectId: string, runId: string) => api<ApiRun>(`/projects/${projectId}/runs/${runId}`),

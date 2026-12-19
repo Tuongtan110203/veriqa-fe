@@ -415,7 +415,13 @@ export function CaseDrawer({
                           {diffRevision(r, revisions[i + 1], names).map((c) => (
                             <div key={c.label} className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs">
                               <span className="text-faint">{c.label}</span>
-                              {c.note ? (
+                              {c.lines ? (
+                                <ul className="w-full space-y-0.5 pl-2">
+                                  {c.lines.map((l) => (
+                                    <li key={l} className="break-words font-mono text-muted-foreground">{l}</li>
+                                  ))}
+                                </ul>
+                              ) : c.note ? (
                                 <span className="font-mono text-muted-foreground">{c.note}</span>
                               ) : (
                                 <>

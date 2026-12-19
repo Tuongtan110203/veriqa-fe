@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   FileText,
   Hand,
+  History,
   Loader2,
   Share2,
   MoreHorizontal,
@@ -19,6 +20,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import { RunActivityDialog } from "./run-activity-dialog";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Progress, Skeleton } from "@/components/ui/controls";
@@ -79,6 +81,7 @@ export function RunView({ runId }: { runId: string }) {
   const [autoNext, setAutoNext] = React.useState(true);
   const [acting, setActing] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
+  const [activityOpen, setActivityOpen] = React.useState(false);
   const [exporting, setExporting] = React.useState(false);
   const [sharing, setSharing] = React.useState(false);
 
@@ -315,6 +318,7 @@ export function RunView({ runId }: { runId: string }) {
                 <DropdownMenuItem onSelect={() => void exportAs("pdf")}><FileText /> PDF (.pdf)</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button variant="outline" onClick={() => setActivityOpen(true)}><History /> {t("Activity")}</Button>
             {canEdit && (
               <Button variant="outline" disabled={sharing} onClick={() => void shareRun()}>
                 {sharing ? <Loader2 className="animate-spin" /> : <Share2 />} {t("Share")}
@@ -523,6 +527,7 @@ export function RunView({ runId }: { runId: string }) {
         </section>
       </ResizableSplit>
 
+      <RunActivityDialog open={activityOpen} onOpenChange={setActivityOpen} projectId={projectId} runId={run.id} />
       <EditRunDialog open={editOpen} onOpenChange={setEditOpen} run={run} projectId={projectId} onSaved={setRun} />
     </PageContainer>
   );
