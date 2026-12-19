@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { PORTAL_ARTICLES, type PortalDocArticle, type PortalDocBlock } from "@/lib/docs/portal-articles";
 import { cn } from "@/lib/utils";
+import { DocFigure, DocSteps, rich } from "./doc-figure";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -284,7 +285,7 @@ export function DocsPortal() {
                 if (block.type === "p") {
                   return (
                     <p key={idx} className="mt-4 text-[15px] leading-7 text-foreground/90">
-                      {block.text}
+                      {rich(block.text)}
                     </p>
                   );
                 }
@@ -294,11 +295,17 @@ export function DocsPortal() {
                       {block.items.map((item, i) => (
                         <li key={i} className="flex gap-3">
                           <span className="mt-[11px] size-1.5 shrink-0 rounded-full bg-primary/70" />
-                          <span>{item}</span>
+                          <span>{rich(item)}</span>
                         </li>
                       ))}
                     </ul>
                   );
+                }
+                if (block.type === "image") {
+                  return <DocFigure key={idx} shot={block.shot} caption={block.caption} marks={block.marks} />;
+                }
+                if (block.type === "steps") {
+                  return <DocSteps key={idx} items={block.items} />;
                 }
                 if (block.type === "callout") {
                   const style = CALLOUT_STYLE[block.tone];
@@ -311,7 +318,7 @@ export function DocsPortal() {
                           {style.label[lang]}
                         </div>
                         <div className="text-sm font-semibold text-foreground">{block.title}</div>
-                        <p className="text-sm leading-6 text-muted-foreground">{block.text}</p>
+                        <p className="text-sm leading-6 text-muted-foreground">{rich(block.text)}</p>
                       </div>
                     </div>
                   );
