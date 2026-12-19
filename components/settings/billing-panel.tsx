@@ -2,12 +2,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Minus, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Progress, Skeleton } from "@/components/ui/controls";
+import { Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { workspacesApi, type WorkspaceBillingOverview, type WorkspaceBillingPlan } from "@/lib/api/workspaces.api";
+import { workspacesApi, type WorkspaceBillingOverview } from "@/lib/api/workspaces.api";
 import { errorMessage } from "@/lib/api/client";
 import { useRealtime } from "@/lib/realtime";
 import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
@@ -26,7 +26,7 @@ function fmtBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  return `${Number((bytes / (1024 * 1024 * 1024)).toFixed(2))} GB`;
 }
 
 function fmtVnd(amount: number | null) {
@@ -38,53 +38,61 @@ function fmtVnd(amount: number | null) {
 function UsageCard({
   icon: Icon,
   label,
-  valueText,
+  value,
+  limit,
   pct,
   subtext,
   accent,
 }: {
   icon: typeof Users;
   label: string;
-  valueText: string;
+  value: string;
+  limit: string | null;
   pct: number | null;
   subtext?: string;
   accent?: boolean;
 }) {
-  const barTone =
-    pct === null
-      ? "bg-primary"
-      : pct >= 95
-        ? "bg-fail-solid"
-        : pct >= 80
-          ? "bg-warn"
-          : accent
-            ? "bg-ai"
-            : "bg-primary";
+  const tone =
+    pct === null ? ("bg-primary") : pct >= 95 ? "bg-fail-solid" : pct >= 80 ? "bg-warn" : "bg-primary";
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-elevated/35 p-4">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5 font-medium">
-          <Icon className={cn("size-3.5", accent ? "text-ai" : "text-faint")} />
-          {label}
+    <div className="flex flex-col rounded-xl border border-border bg-surface p-4">
+      <div className="flex items-center gap-2">
+        <span className={cn("grid size-7 place-items-center rounded-lg", accent ? "bg-primary-soft text-primary dark:text-ring" : "bg-primary-soft text-primary")}>
+          <Icon className="size-3.5" />
         </span>
-        {pct !== null && <span className="tabular text-2xs font-medium text-faint">{Math.min(100, Math.round(pct))}%</span>}
+        <span className="truncate text-xs font-medium text-muted-foreground">{label}</span>
       </div>
-      <div className="tabular text-base font-semibold tracking-tight">{valueText}</div>
-      {pct !== null && <Progress value={Math.min(100, pct)} indicatorClassName={barTone} />}
-      {subtext && <div className="text-2xs text-muted-foreground">{subtext}</div>}
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-1">
+        <span className="tabular whitespace-nowrap text-xl font-semibold tracking-tight">{value}</span>
+        <span className="tabular whitespace-nowrap text-xs text-faint">/ {limit ?? t("Unlimited")}</span>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated">
+        <div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${pct === null ? 4 : Math.max(2, Math.min(100, pct))}%` }} />
+      </div>
+      {subtext && <div className="mt-2 text-2xs text-faint">{subtext}</div>}
     </div>
   );
 }
 
-const FEATURE_ROWS: Array<{ key: keyof WorkspaceBillingPlan["features"]; label: string }> = [
-  { key: "core", label: "Test cases, manual runs, bugs, CI reporter" },
-  { key: "aiAssistant", label: "AI test generation, failure analysis & assistant" },
-  { key: "integrations", label: "GitHub, Slack, Notion & MCP Server" },
-  { key: "automation", label: "Automation Scripts & PR Impact Analysis" },
-  { key: "selfHealing", label: "Self-Healing, Visual Regression & AI Explorer" },
-  { key: "projectRoles", label: "Per-project roles & access control" },
-  { key: "sso", label: "Enterprise SSO & dedicated support" },
-];
+/** One line under each plan name, and what it adds over the plan before it. */
+const PLAN_PITCH: Record<string, { tagline: string; plus: string[] }> = {
+  free: {
+    tagline: "For trying Veriqa on one project.",
+    plus: ["Test cases, manual runs and bugs", "Playwright CI reporter", "AI test generation and failure analysis", "Up to 3 editors, unlimited viewers"],
+  },
+  team: {
+    tagline: "For QA teams shipping every week.",
+    plus: ["10 projects and 5,000 test cases", "GitHub, Slack, Notion and MCP Server", "Automation Scripts", "PR Impact Analysis", "30 AI turns per editor"],
+  },
+  business: {
+    tagline: "For teams that automate and scale.",
+    plus: ["Unlimited projects and test cases", "Self-Healing locators", "Visual Regression", "AI Explorer", "Per-project roles", "80 AI turns per editor"],
+  },
+  enterprise: {
+    tagline: "For organisations with custom needs.",
+    plus: ["Single sign-on (SSO)", "Custom limits and retention", "Contract and invoicing", "Dedicated support"],
+  },
+};
 
 export function BillingPanel() {
   const router = useRouter();
@@ -147,61 +155,60 @@ export function BillingPanel() {
 
   const paidOrders = data?.orders.filter((o) => o.status === "paid") ?? [];
 
+  const planId = data?.plan ?? workspace.plan;
+  const nearLimit =
+    !!data && !!u && !!activePlan && (
+      (!!activePlan.limits.editors && u.editors / activePlan.limits.editors >= 0.8) ||
+      (!!activePlan.limits.projects && u.projects / activePlan.limits.projects >= 0.8) ||
+      (!!activePlan.limits.testCases && u.testCases / activePlan.limits.testCases >= 0.8) ||
+      (!!u.ai.turnsLimit && u.ai.turnsUsed / u.ai.turnsLimit >= 0.8)
+    );
+
   return (
     <div className="space-y-5">
-      {/* Current plan & live usage */}
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold">{t("Current plan")}</h2>
-              <span className="inline-flex h-5 items-center rounded-full bg-primary-soft px-2.5 text-2xs font-semibold text-primary">
-                {t(PLAN_LABEL[data?.plan ?? workspace.plan] ?? "Free")}
-              </span>
-              {data?.planCycle === "trial" && (
-                <span className="inline-flex h-5 items-center rounded-full bg-elevated px-2.5 text-2xs font-semibold text-foreground">
-                  {t("14-day trial")}
+      {/* Current plan */}
+      <section className="relative overflow-hidden rounded-xl border border-border bg-surface">
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex flex-wrap items-start justify-between gap-6 px-6 py-6">
+          <div className="min-w-0">
+            <div className="text-2xs font-semibold uppercase tracking-wider text-faint">{t("Current plan")}</div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+              <h2 className="text-2xl font-semibold tracking-tight">{t(PLAN_LABEL[planId] ?? "Free")}</h2>
+              {data?.planCycle === "trial" ? (
+                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-2xs font-semibold text-primary dark:text-ring">{t("14-day trial")}</span>
+              ) : data?.planCycle ? (
+                <span className="rounded-full bg-elevated px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground">
+                  {t(data.planCycle === "annual" ? "Annual" : "Monthly")}
                 </span>
-              )}
+              ) : null}
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {t("This workspace is on the {plan} plan.", { plan: t(PLAN_LABEL[data?.plan ?? workspace.plan]!) })}
-              {data?.planExpiresAt && ` · ${data.planCycle === "trial" ? t("Ends") : t("Renews")} ${new Date(data.planExpiresAt).toLocaleDateString()}`}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {PLAN_PITCH[planId]?.tagline ? t(PLAN_PITCH[planId].tagline) : null}
+              {data?.planExpiresAt && (
+                <>
+                  {" · "}
+                  {data.planCycle === "trial" ? t("Ends") : t("Renews")} {new Date(data.planExpiresAt).toLocaleDateString()}
+                </>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-1.5 text-xs text-muted-foreground">
-            <Info className="size-3.5 shrink-0 text-faint" />
-            <span>
-              {data?.billingAvailable
-                ? t("Instant bank transfer via VietQR.")
-                : data?.sandboxAvailable
-                  ? t("Test billing mode — click confirm below to preview plan upgrades.")
-                  : t("Online billing is currently unavailable.")}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {data?.trialAvailable && canManage && (
+              <Button variant="secondary" disabled={startingTrial} onClick={() => void startTrial()}>
+                {startingTrial ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                {t("Try Business free for 14 days")}
+              </Button>
+            )}
+            {planId !== "enterprise" && canManage && (
+              <Button onClick={() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" })}>
+                {t("Upgrade plan")}
+              </Button>
+            )}
           </div>
         </div>
 
-        <div className="p-5">
-          {data?.trialAvailable && canManage && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-elevated/40 px-4 py-3">
-              <div className="text-xs">
-                <div className="font-semibold text-foreground">{t("Try Business free for 14 days")}</div>
-                <div className="mt-0.5 text-muted-foreground">
-                  {t("Unlock unlimited projects, Self-Healing, Visual Regression and AI Explorer with no card required.")}
-                </div>
-              </div>
-              <Button size="sm" variant="secondary" disabled={startingTrial} onClick={() => void startTrial()}>
-                {startingTrial && <Loader2 className="animate-spin" />}
-                {t("Start 14-day trial")}
-              </Button>
-            </div>
-          )}
-          {data && u && activePlan && (
-            (activePlan.limits.editors && u.editors / activePlan.limits.editors >= 0.8) ||
-            (activePlan.limits.projects && u.projects / activePlan.limits.projects >= 0.8) ||
-            (activePlan.limits.testCases && u.testCases / activePlan.limits.testCases >= 0.8) ||
-            (u.ai.turnsLimit && u.ai.turnsUsed / u.ai.turnsLimit >= 0.8)
-          ) && (
+        <div className="relative border-t border-border px-6 py-5">
+          {nearLimit && (
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{t("You're approaching your plan limits. Upgrade below to keep your team unblocked.")}</span>
@@ -210,41 +217,32 @@ export function BillingPanel() {
           {error ? (
             <p className="text-sm text-fail">{error}</p>
           ) : !data || !u || !activePlan ? (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
               <UsageCard
                 icon={Users}
                 label={t("Editors")}
-                valueText={
-                  activePlan.limits.editors
-                    ? `${u.editors} / ${activePlan.limits.editors}`
-                    : `${u.editors} (${t("Unlimited")})`
-                }
+                value={String(u.editors)}
+                limit={activePlan.limits.editors ? String(activePlan.limits.editors) : null}
                 pct={activePlan.limits.editors ? (u.editors / activePlan.limits.editors) * 100 : null}
                 subtext={t("{0} viewers (free)", { 0: String(u.viewers) })}
               />
               <UsageCard
                 icon={FolderKanban}
                 label={t("Active projects")}
-                valueText={
-                  activePlan.limits.projects
-                    ? `${u.projects} / ${activePlan.limits.projects}`
-                    : `${u.projects} (${t("Unlimited")})`
-                }
+                value={String(u.projects)}
+                limit={activePlan.limits.projects ? String(activePlan.limits.projects) : null}
                 pct={activePlan.limits.projects ? (u.projects / activePlan.limits.projects) * 100 : null}
                 subtext={u.archivedProjects ? t("{0} archived", { 0: String(u.archivedProjects) }) : t("No archived projects")}
               />
               <UsageCard
                 icon={ListChecks}
                 label={t("Test cases")}
-                valueText={
-                  activePlan.limits.testCases
-                    ? `${u.testCases.toLocaleString()} / ${activePlan.limits.testCases.toLocaleString()}`
-                    : `${u.testCases.toLocaleString()} (${t("Unlimited")})`
-                }
+                value={u.testCases.toLocaleString()}
+                limit={activePlan.limits.testCases ? activePlan.limits.testCases.toLocaleString() : null}
                 pct={activePlan.limits.testCases ? (u.testCases / activePlan.limits.testCases) * 100 : null}
                 subtext={t("Across active & archived projects")}
               />
@@ -252,157 +250,131 @@ export function BillingPanel() {
                 icon={Sparkles}
                 accent
                 label={t("AI turns (this month)")}
-                valueText={
-                  u.ai.turnsLimit !== null
-                    ? `${u.ai.turnsUsed} / ${u.ai.turnsLimit}`
-                    : `${u.ai.turnsUsed} (${t("Custom")})`
-                }
+                value={String(u.ai.turnsUsed)}
+                limit={u.ai.turnsLimit !== null ? String(u.ai.turnsLimit) : null}
                 pct={u.ai.turnsLimit ? (u.ai.turnsUsed / u.ai.turnsLimit) * 100 : null}
-                subtext={
-                  u.ai.budgetUsd !== null
-                    ? t("{0} AI runs · ${1} / ${2} budget", {
-                        0: String(u.ai.jobsThisMonth),
-                        1: u.ai.usedUsd.toFixed(2),
-                        2: u.ai.budgetUsd.toFixed(2),
-                      })
-                    : t("{0} AI runs this month", { 0: String(u.ai.jobsThisMonth) })
-                }
+                subtext={t("{0} AI runs this month", { 0: String(u.ai.jobsThisMonth) })}
               />
               <UsageCard
                 icon={Database}
                 label={t("Storage used")}
-                valueText={
-                  activePlan.limits.storageBytes
-                    ? `${fmtBytes(u.storage.usedBytes)} / ${fmtBytes(activePlan.limits.storageBytes)}`
-                    : fmtBytes(u.storage.usedBytes)
-                }
+                value={fmtBytes(u.storage.usedBytes)}
+                limit={activePlan.limits.storageBytes ? fmtBytes(activePlan.limits.storageBytes) : null}
                 pct={activePlan.limits.storageBytes ? (u.storage.usedBytes / activePlan.limits.storageBytes) * 100 : null}
-                subtext={t(u.storage.fileCount === 1 ? "{0} stored file · {1}d retention" : "{0} stored files · {1}d retention", {
-                  0: String(u.storage.fileCount),
-                  1: activePlan.limits.retentionDays ? String(activePlan.limits.retentionDays) : "∞",
-                })}
+                subtext={t("{0}d retention", { 0: activePlan.limits.retentionDays ? String(activePlan.limits.retentionDays) : "∞" })}
               />
             </div>
           )}
         </div>
+        <div className="relative flex items-center gap-2 border-t border-border bg-elevated/30 px-6 py-2.5 text-xs text-muted-foreground">
+          <Info className="size-3.5 shrink-0 text-faint" />
+          {data?.billingAvailable
+            ? t("Instant bank transfer via VietQR.")
+            : data?.sandboxAvailable
+              ? t("Test billing mode — click confirm below to preview plan upgrades.")
+              : t("Online billing is currently unavailable.")}
+        </div>
       </section>
 
-      {/* Tier catalog */}
+      {/* Plans */}
       {data && (
-        <section className="rounded-xl border border-border bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <section id="plans" className="scroll-mt-6 rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-end justify-between gap-3 px-6 pt-6">
             <div>
-              <h2 className="text-sm font-semibold">{t("Plans & limits")}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <h2 className="text-lg font-semibold tracking-tight">{t("Choose a plan")}</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 {t("Priced per editor per month. Viewers (PMs, stakeholders) are always free.")}
               </p>
             </div>
             <Tabs value={cycle} onValueChange={(v) => setCycle(v as "monthly" | "annual")}>
               <TabsList variant="segmented">
                 <TabsTrigger value="monthly">{t("Monthly")}</TabsTrigger>
-                <TabsTrigger value="annual">{t("Annual (2 months free)")}</TabsTrigger>
+                <TabsTrigger value="annual">
+                  {t("Annual")}
+                  <span className="ml-1.5 rounded-full bg-pass/15 px-1.5 text-[10px] font-semibold text-pass">−17%</span>
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
-          <div className="grid gap-3 p-5 md:grid-cols-2 xl:grid-cols-4">
-            {data.plans.map((p) => {
+          <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-4">
+            {data.plans.map((p, idx) => {
               const isCurrent = p.id === data.plan;
-              const currentRank = PLAN_RANK[data.plan] ?? 0;
-              const cardRank = PLAN_RANK[p.id] ?? 0;
-              const isLowerTier = cardRank < currentRank;
+              const isLowerTier = (PLAN_RANK[p.id] ?? 0) < (PLAN_RANK[data.plan] ?? 0);
               const isPaidCurrent = isCurrent && data.planCycle !== "trial";
               const price = cycle === "annual" ? p.annualMonthlyPriceVnd : p.monthlyPriceVnd;
+              const featured = p.id === "business";
+              const pitch = PLAN_PITCH[p.id];
+              const prev = idx > 0 ? data.plans[idx - 1] : null;
+              const canBuy = (p.id === "team" || p.id === "business") && canManage && (data.billingAvailable || data.sandboxAvailable);
               return (
                 <div
                   key={p.id}
                   className={cn(
-                    "flex flex-col rounded-xl border p-4 transition",
-                    isCurrent ? "border-primary bg-primary-soft/20 shadow-sm" : "border-border bg-surface",
+                    "relative flex flex-col rounded-2xl border p-5 transition",
+                    featured ? "border-primary shadow-lg shadow-primary/10" : "border-border",
+                    isCurrent && !featured && "border-foreground/30",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold">{t(p.name)}</span>
-                    {isCurrent && (
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-2xs font-semibold text-primary-foreground">
-                        {t("Current")}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-2 flex items-baseline gap-1">
-                    <span className="tabular text-xl font-bold tracking-tight">{fmtVnd(price)}</span>
-                    {price !== null && price > 0 && (
-                      <span className="text-xs text-muted-foreground">{t("/ editor / mo")}</span>
-                    )}
-                  </div>
-                  <div className="mt-1 min-h-4 text-2xs text-faint">
-                    {p.minEditors ? t("Minimum {0} editors", { 0: String(p.minEditors) }) : p.id === "free" ? t("Up to 3 editors") : p.id === "enterprise" ? t("Tailored limits") : t("Unlimited editors")}
-                  </div>
-
-                  <div className="mt-3 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                    <div className="flex justify-between">
-                      <span>{t("Projects")}</span>
-                      <span className="font-medium text-foreground">{p.limits.projects ?? t("Unlimited")}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("Test cases")}</span>
-                      <span className="font-medium text-foreground">{p.limits.testCases?.toLocaleString() ?? t("Unlimited")}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("AI turns / mo")}</span>
-                      <span className="font-medium text-foreground">
-                        {p.limits.aiTurnsPerMonth === null
-                          ? t("Custom")
-                          : p.limits.aiTurnsPerEditor
-                            ? t("{0} / editor", { 0: String(p.limits.aiTurnsPerMonth) })
-                            : p.limits.aiTurnsPerMonth}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>{t("Storage")}</span>
-                      <span className="font-medium text-foreground">{p.limits.storageBytes ? fmtBytes(p.limits.storageBytes) : t("Custom")}</span>
-                    </div>
-                  </div>
-
-                  <ul className="mt-3 flex-1 space-y-1.5 border-t border-border pt-3 text-xs">
-                    {FEATURE_ROWS.map((f) => {
-                      const on = p.features[f.key];
-                      return (
-                        <li key={f.key} className={cn("flex items-start gap-2", on ? "text-foreground" : "text-faint")}>
-                          {on ? <Check className="mt-0.5 size-3.5 shrink-0 text-pass" /> : <Minus className="mt-0.5 size-3.5 shrink-0 text-faint" />}
-                          <span>{t(f.label)}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-
-                  {p.id === "free" && (
-                    <Button size="sm" variant="outline" className="mt-4 w-full" disabled>
-                      {isCurrent ? t("Current plan") : t("Included")}
-                    </Button>
+                  {featured && (
+                    <span className="absolute -top-2.5 left-5 rounded-full bg-primary px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground">
+                      {t("Most popular")}
+                    </span>
                   )}
-                  {(p.id === "team" || p.id === "business") && canManage && (data.billingAvailable || data.sandboxAvailable) && (
-                    isLowerTier ? (
-                      <Button size="sm" variant="outline" className="mt-4 w-full" disabled>
-                        {t("Included in {plan}", { plan: t(PLAN_LABEL[data.plan] ?? data.plan) })}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-base font-semibold">{t(p.name)}</span>
+                    {isCurrent && (
+                      <span className="rounded-full bg-elevated px-2 py-0.5 text-2xs font-semibold text-foreground">{t("Current")}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 min-h-10 text-xs leading-5 text-muted-foreground">{pitch ? t(pitch.tagline) : null}</p>
+
+                  <div className="mt-4 flex flex-wrap items-baseline gap-x-1">
+                    <span className="tabular whitespace-nowrap text-3xl font-bold tracking-tight">{price === null ? t("Custom") : fmtVnd(price)}</span>
+                    {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ editor / mo")}</span>}
+                  </div>
+                  <div className="mt-1 h-4 text-2xs text-faint">
+                    {cycle === "annual" && price ? t("Billed yearly") : p.id === "free" ? t("Free forever") : p.id === "enterprise" ? t("Tailored to your team") : t("Billed monthly")}
+                  </div>
+
+                  <div className="mt-4">
+                    {p.id === "enterprise" ? (
+                      <Button asChild variant="outline" className="w-full">
+                        <Link href="/contact">{t("Contact sales")}</Link>
                       </Button>
-                    ) : (
+                    ) : p.id === "free" || isLowerTier ? (
+                      <Button variant="outline" className="w-full" disabled>
+                        {isCurrent ? t("Current plan") : t("Included in {plan}", { plan: t(PLAN_LABEL[data.plan] ?? data.plan) })}
+                      </Button>
+                    ) : canBuy ? (
                       <Button
-                        size="sm"
-                        variant={isPaidCurrent ? "outline" : "default"}
-                        className="mt-4 w-full"
+                        variant={featured && !isPaidCurrent ? "default" : "outline"}
+                        className="w-full"
                         disabled={busyPlan !== null}
                         onClick={() => void startCheckout(p.id as "team" | "business")}
                       >
                         {busyPlan === p.id && <Loader2 className="animate-spin" />}
-                        {isPaidCurrent ? t("Extend / Renew") : t("Upgrade plan")}
+                        {isPaidCurrent ? t("Extend / Renew") : t("Upgrade to {plan}", { plan: t(p.name) })}
                       </Button>
-                    )
-                  )}
-                  {p.id === "enterprise" && (
-                    <Button asChild size="sm" variant="outline" className="mt-4 w-full">
-                      <Link href="/contact">{t("Contact us")}</Link>
-                    </Button>
-                  )}
+                    ) : (
+                      <Button variant="outline" className="w-full" disabled>
+                        {isCurrent ? t("Current plan") : t("Ask an admin to upgrade")}
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="mt-5 border-t border-border pt-4">
+                    <div className="mb-2.5 text-xs font-medium text-foreground">
+                      {prev ? t("Everything in {plan}, plus:", { plan: t(prev.name) }) : t("Includes:")}
+                    </div>
+                    <ul className="space-y-2 text-xs">
+                      {(pitch?.plus ?? []).map((f) => (
+                        <li key={f} className="flex items-start gap-2">
+                          <Check className="mt-0.5 size-3.5 shrink-0 text-pass" strokeWidth={2.5} />
+                          <span>{t(f)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               );
             })}

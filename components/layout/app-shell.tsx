@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { PlanBadge } from "@/components/shared/plan-badge";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, Lock } from "lucide-react";
@@ -145,19 +146,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
               return (
                 <div className="flex h-full items-center justify-center p-6">
-                  <div className="max-w-md rounded-xl border border-border bg-surface p-8 text-center">
-                    <div className="mx-auto flex size-11 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
-                      <Lock className="size-5" />
+                  <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface px-8 py-10 text-center shadow-sm">
+                    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary-soft/80 to-transparent" />
+                    <div className="relative">
+                      <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm dark:text-ring">
+                        <Lock className="size-6" strokeWidth={1.75} />
+                      </div>
+                      <PlanBadge plan={neededPlan} size="md" className="mt-5" />
+                      <h1 className="mt-2 text-lg font-semibold tracking-tight">
+                        {t("Requires {plan} plan", { plan: planLabel })}
+                      </h1>
+                      <p className="mt-1.5 text-sm text-muted-foreground">
+                        {t("Upgrade your workspace plan to unlock this feature.")}
+                      </p>
+                      <Button asChild className="mt-6">
+                        <Link href="/settings?tab=billing">{t("See plans")}</Link>
+                      </Button>
                     </div>
-                    <h1 className="mt-4 text-base font-semibold">
-                      {t("Requires {plan} plan", { plan: planLabel })}
-                    </h1>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                      {t("Upgrade your workspace plan to unlock this feature.")}
-                    </p>
-                    <Button asChild size="sm" className="mt-5">
-                      <Link href="/settings?tab=billing">{t("Upgrade plan")}</Link>
-                    </Button>
                   </div>
                 </div>
               );

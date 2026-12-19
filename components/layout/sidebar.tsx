@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PlanBadge } from "@/components/shared/plan-badge";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -110,18 +111,13 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       <div
         aria-disabled="true"
         className={cn(
-          "group relative flex h-9 cursor-not-allowed select-none items-center gap-3 rounded-lg px-3 text-sm font-medium text-faint opacity-55",
+          "group relative flex h-9 cursor-not-allowed select-none items-center gap-3 rounded-lg px-3 text-sm font-medium text-faint",
           collapsed && "justify-center px-0",
         )}
       >
         <Icon className="size-[18px] shrink-0 text-faint" strokeWidth={1.75} />
-        {!collapsed && <span className="truncate">{t(item.label)}</span>}
-        {!collapsed && (
-          <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded bg-elevated px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
-            <Lock className="size-2.5" />
-            {requiredLabel}
-          </span>
-        )}
+        {!collapsed && <span className="min-w-0 flex-1 truncate opacity-70">{t(item.label)}</span>}
+        {!collapsed && <PlanBadge plan={item.minPlan!} />}
       </div>
     );
     return (

@@ -62,6 +62,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
 import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
+import { PlanBadge } from "@/components/shared/plan-badge";
 import { RolesPanel } from "./roles-panel";
 import { ProjectCiPanel } from "./project-ci-panel";
 import { CustomStatusesPanel } from "./custom-statuses-panel";
@@ -73,7 +74,27 @@ import { logoSrc } from "@/lib/api/workspaces.api";
 import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
 
-const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: "team" | "business" }[] = [
+type PlanGate = "team" | "business";
+const PLAN_ORDER: Record<string, number> = { free: 0, team: 1, business: 2, enterprise: 3 };
+const GATE_NAME: Record<PlanGate, string> = { team: "Team", business: "Business" };
+/** What a locked tab would give the workspace — shown on its upgrade screen. */
+const GATE_PITCH: Record<string, { title: string; points: string[] }> = {
+  ci: {
+    title: "Run your Playwright suite from Veriqa",
+    points: ["Connect GitHub Actions to a project", "Trigger workflows and watch runs live", "Results flow back into Test Executions"],
+  },
+  issues: {
+    title: "Send bugs to Jira or Linear",
+    points: ["Create an issue from any failed test", "Keep the link between bug and test", "Status syncs back to Veriqa"],
+  },
+  mcp: {
+    title: "Let AI agents work with your tests",
+    points: ["Claude, Cursor and other MCP clients", "Read cases and runs, trigger CI, file bugs", "Every call is logged and permission-checked"],
+  },
+};
+const isLocked = (gate: PlanGate | undefined, plan: string | undefined) => !!gate && (PLAN_ORDER[plan ?? "free"] ?? 0) < PLAN_ORDER[gate];
+
+const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate }[] = [
   { id: "general", label: "General", icon: SlidersHorizontal },
   { id: "workspace", label: "Workspace", icon: Building2 },
   { id: "profile", label: "Profile", icon: User },
@@ -87,6 +108,60 @@ const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; min
   { id: "roles", label: "Roles", icon: ShieldCheck },
   { id: "billing", label: "Plan & billing", icon: CreditCard },
 ];
+
+/** The upgrade screen of a tab the workspace's plan doesn't include. */
+function LockedSection({
+  section,
+  plan,
+  onUpgrade,
+}: {
+  section: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate };
+  plan: string;
+  onUpgrade: () => void;
+}) {
+  const gate = section.minPlan!;
+  const pitch = GATE_PITCH[section.id];
+  const Icon = section.icon;
+  return (
+    <section className="relative overflow-hidden rounded-xl border border-border bg-surface">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary-soft/80 to-transparent" />
+      <div className="relative flex flex-col items-center px-6 py-12 text-center">
+        <div className="relative">
+          <div className="grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm">
+            <Icon className="size-6" strokeWidth={1.75} />
+          </div>
+          <span className="absolute -bottom-1.5 -right-1.5 grid size-6 place-items-center rounded-full border-2 border-surface bg-foreground text-background">
+            <Lock className="size-3" strokeWidth={2.5} />
+          </span>
+        </div>
+        <PlanBadge plan={gate} size="md" className="mt-5" />
+        <h2 className="mt-2 text-lg font-semibold tracking-tight">{t(pitch?.title ?? section.label)}</h2>
+        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+          {t("{feature} is included from the {plan} plan. Your workspace is on {current}.", {
+            feature: t(section.label),
+            plan: t(GATE_NAME[gate]),
+            current: t(PLAN_LABEL[plan] ?? plan),
+          })}
+        </p>
+        {pitch && (
+          <ul className="mt-6 grid w-full max-w-md gap-2 text-left">
+            {pitch.points.map((pt) => (
+              <li key={pt} className="flex items-center gap-2.5 rounded-lg border border-border bg-elevated/40 px-3 py-2 text-sm">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-pass/15 text-pass">
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
+                {t(pt)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-6 flex items-center gap-2">
+          <Button onClick={onUpgrade}>{t("See plans")}</Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Section({ title, description, children, footer }: { title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
@@ -144,41 +219,38 @@ export function SettingsView() {
       >
         <nav className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:pb-0">
           {SECTIONS.map((s) => {
-            const locked = s.minPlan === "team" && (workspace?.plan ?? "free") === "free";
+            const locked = isLocked(s.minPlan, workspace?.plan);
             return (
               <button
                 key={s.id}
-                disabled={locked}
-                title={locked ? t("Requires {plan} plan", { plan: t("Team") }) : undefined}
-                onClick={() => !locked && setTab(s.id)}
+                title={locked ? t("Requires {plan} plan", { plan: t(GATE_NAME[s.minPlan!]) }) : undefined}
+                onClick={() => setTab(s.id)}
                 className={cn(
-                  "flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-sm transition",
-                  locked
-                    ? "cursor-not-allowed text-faint opacity-55"
-                    : tab === s.id
-                      ? "bg-hover text-foreground"
+                  "group flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm transition",
+                  tab === s.id
+                    ? "bg-hover text-foreground"
+                    : locked
+                      ? "text-faint hover:bg-hover/60 hover:text-muted-foreground"
                       : "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
                 )}
               >
-                <s.icon className="size-4" strokeWidth={1.75} />
-                {t(s.label)}
-                {locked && <Lock className="ml-auto size-3" />}
+                <s.icon className="size-4 shrink-0" strokeWidth={1.75} />
+                <span className="min-w-0 flex-1 truncate text-left">{t(s.label)}</span>
+                {locked && <PlanBadge plan={s.minPlan!} />}
               </button>
             );
           })}
         </nav>
         <div className="min-w-0 space-y-5 animate-in fade-in-0" key={tab}>
-          {SECTIONS.find((s) => s.id === tab)?.minPlan === "team" && (workspace?.plan ?? "free") === "free" ? (
-            <div className="rounded-xl border border-border bg-surface p-8 text-center">
-              <div className="mx-auto flex size-10 items-center justify-center rounded-full border border-border bg-elevated text-muted-foreground">
-                <Lock className="size-4" />
-              </div>
-              <h2 className="mt-3 text-sm font-semibold">{t("Requires {plan} plan", { plan: t("Team") })}</h2>
-              <p className="mt-1 text-xs text-muted-foreground">{t("Upgrade your workspace plan to unlock this feature.")}</p>
-              <Button size="sm" className="mt-4" onClick={() => setTab("billing")}>
-                {t("Upgrade plan")}
-              </Button>
-            </div>
+          {(() => {
+            const sec = SECTIONS.find((s) => s.id === tab);
+            return sec && isLocked(sec.minPlan, workspace?.plan) ? sec : null;
+          })() ? (
+            <LockedSection
+              section={SECTIONS.find((s) => s.id === tab)!}
+              plan={workspace?.plan ?? "free"}
+              onUpgrade={() => setTab("billing")}
+            />
           ) : (
             <>
               {tab === "general" && <General />}
