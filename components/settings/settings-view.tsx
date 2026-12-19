@@ -62,7 +62,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
 import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
-import { AccessPanel } from "./access-panel";
+import { RolesPanel } from "./roles-panel";
 import { ProjectCiPanel } from "./project-ci-panel";
 import { CustomStatusesPanel } from "./custom-statuses-panel";
 import { ProjectEnvironmentsPanel } from "./project-environments-panel";
@@ -84,7 +84,7 @@ const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; min
   { id: "api", label: "API & integrations", icon: KeyRound },
   { id: "mcp", label: "MCP Server", icon: Plug, minPlan: "team" },
   { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "access", label: "Roles & plans", icon: ShieldCheck },
+  { id: "roles", label: "Roles", icon: ShieldCheck },
   { id: "billing", label: "Plan & billing", icon: CreditCard },
 ];
 
@@ -191,7 +191,7 @@ export function SettingsView() {
               {tab === "api" && <Api />}
               {tab === "mcp" && <McpServerSettings />}
               {tab === "notifications" && <Notifications />}
-              {tab === "access" && <AccessPanel />}
+              {tab === "roles" && <RolesPanel />}
               {tab === "billing" && <Billing />}
             </>
           )}

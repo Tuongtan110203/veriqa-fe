@@ -13,6 +13,7 @@ import { useRealtime } from "@/lib/realtime";
 import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { PlanComparison } from "./plan-comparison";
 
 const PLAN_RANK: Record<string, number> = {
   free: 0,
@@ -408,6 +409,8 @@ export function BillingPanel() {
           </div>
         </section>
       )}
+
+      <PlanComparison current={String(data?.plan ?? workspace?.plan ?? "free")} />
 
       {/* Payment history (completed transfers only) */}
       {paidOrders.length > 0 && (
