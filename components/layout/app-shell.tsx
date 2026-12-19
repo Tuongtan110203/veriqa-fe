@@ -187,10 +187,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     >
       Skip to main content
     </a>
-    <div className="relative flex h-dvh overflow-clip">
+    <div className="relative flex h-dvh overflow-clip bg-sidebar">
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-border bg-sidebar transition-[width] duration-200 ease-out lg:block",
+          "hidden shrink-0 bg-sidebar transition-[width] duration-200 ease-out lg:block",
           collapsed ? "w-[4.25rem]" : "w-[16rem]"
         )}
       >
@@ -204,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:shadow-panel">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
           {children}

@@ -232,7 +232,7 @@ export function AccountMenu() {
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { setCommandOpen, openAssistant } = useUI();
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur-md sm:px-6">
       <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
         <Menu className="size-4" />
       </Button>
@@ -242,7 +242,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="hidden h-10 w-[320px] items-center gap-2.5 rounded-lg border border-transparent bg-elevated px-3.5 text-sm text-faint transition hover:border-border hover:text-muted-foreground md:flex lg:w-[380px]"
+        className="hidden h-9 w-[320px] items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-sm text-faint shadow-xs transition hover:border-border-strong hover:text-muted-foreground md:flex lg:w-[380px]"
       >
         <Search className="size-4 shrink-0" />
         <span className="flex-1 truncate whitespace-nowrap text-left">{t("Search tests, runs, projects…")}</span>

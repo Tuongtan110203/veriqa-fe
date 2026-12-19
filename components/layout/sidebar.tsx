@@ -111,7 +111,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       <div
         aria-disabled="true"
         className={cn(
-          "group relative flex h-9 cursor-not-allowed select-none items-center gap-3 rounded-lg px-3 text-sm font-medium text-faint",
+          "group relative flex h-8 cursor-not-allowed select-none items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-faint",
           collapsed && "justify-center px-0",
         )}
       >
@@ -138,8 +138,10 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       href={item.href}
       onClick={onNavigate}
       className={cn(
-        "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150",
-        active ? "bg-primary-soft font-semibold text-primary dark:text-foreground" : "font-medium text-muted-foreground hover:bg-hover hover:text-foreground",
+        "group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+        active
+          ? "bg-surface font-semibold text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
+          : "font-medium text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
         collapsed && "justify-center px-0"
       )}
     >
@@ -191,8 +193,10 @@ export function SidebarContent({
   const bottomLink = (href: string, label: string, Icon: typeof Settings, onClick?: () => void) => {
     const active = pathname.startsWith(href);
     const cls = cn(
-      "flex h-9 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-      active ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+      "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+      active
+        ? "bg-surface text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
+        : "text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
       collapsed && "justify-center px-0"
     );
     const el = onClick ? (
@@ -223,7 +227,7 @@ export function SidebarContent({
         </Link>
         {onToggle && !collapsed && (
           <Tooltip content={t("Collapse sidebar")} shortcut="[">
-            <button onClick={onToggle} aria-label={t("Collapse sidebar")} className="rounded-lg p-1.5 text-faint transition hover:bg-hover hover:text-foreground">
+            <button onClick={onToggle} aria-label={t("Collapse sidebar")} className="rounded-lg p-1.5 text-faint transition hover:bg-foreground/[0.045] hover:text-foreground">
               <PanelLeftClose className="size-4" />
             </button>
           </Tooltip>
@@ -233,7 +237,7 @@ export function SidebarContent({
             <button
               onClick={onToggle}
               aria-label={t("Expand sidebar")}
-              className="flex h-9 w-full items-center justify-center rounded-lg text-faint transition hover:bg-hover hover:text-foreground"
+              className="flex h-9 w-full items-center justify-center rounded-lg text-faint transition hover:bg-foreground/[0.045] hover:text-foreground"
             >
               <PanelLeftOpen className="size-4" />
             </button>
@@ -277,7 +281,7 @@ export function SidebarContent({
               <Link
                 href="/projects"
                 onClick={onNavigate}
-                className="shrink-0 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition hover:bg-hover hover:text-foreground"
+                className="shrink-0 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition hover:bg-foreground/[0.045] hover:text-foreground"
                 title={t("All projects")}
               >
                 {t("Switch")}
@@ -313,7 +317,7 @@ export function SidebarContent({
         {/* User profile */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-hover", collapsed && "justify-center px-0")}>
+            <button className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-foreground/[0.045]", collapsed && "justify-center px-0")}>
               <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={28} className="ring-0" />
               {!collapsed && (
                 <span className="min-w-0 flex-1">

@@ -10,15 +10,16 @@
 
 :root {
   /* Light — soft neutral canvas, white cards, slate text (not pure black) */
-  --background: #f5f6f8;
+  /* 2026 refresh: neutral zinc scale, chrome (sidebar) < canvas (panel) < surface (cards) */
+  --background: #fafafb;       /* the content panel */
   --surface: #ffffff;
-  --elevated: #f1f3f6;
-  --foreground: #1f2937;       /* 14.7:1 on white */
-  --muted-foreground: #4b5563; /* 7.6:1 */
-  --faint: #646b78;            /* 5.4:1 on white, 4.8:1 on elevated */
-  --border: #e6e8ec;
-  --border-strong: #d4d8df;
-  --input: #d4d8df;
+  --elevated: #f4f4f6;
+  --foreground: #18181b;       /* 17:1 on white */
+  --muted-foreground: #52525b; /* 7.7:1 */
+  --faint: #6b6b74;            /* 5.3:1 on white */
+  --border: #e8e8ec;
+  --border-strong: #d7d7de;
+  --input: #dcdce2;
   --ring: #6366f1;
 
   --primary: #4f46e5;          /* indigo — 6.3:1 with white text */
@@ -26,8 +27,8 @@
   --primary-soft: #eef0fe;
   --secondary: #f1f3f6;
   --secondary-foreground: #1f2937;
-  --hover: #f2f4f7;
-  --sidebar: #fbfbfc;
+  --hover: #f1f1f4;
+  --sidebar: #f1f1f3;          /* app chrome around the panel */
 
   /* AI accent — unified with primary Indigo for a calmer, cohesive palette */
   --ai: #4f46e5;
@@ -69,22 +70,23 @@
   --tok-com: #6b7280;
   --tok-type: #0f7c8c;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.04);
-  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.16), 0 0 0 1px rgb(16 24 40 / 0.04);
+  --shadow-card: 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-panel: 0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px -6px rgb(24 24 27 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(24 24 27 / 0.18), 0 0 0 1px rgb(24 24 27 / 0.05);
   --glow: rgb(99 102 241 / 0.07);
 }
 
 .dark {
   /* Dark — soft graphite (not navy-black), off-white text, desaturated status colours */
-  --background: #121419;
-  --surface: #181b21;
-  --elevated: #1f232a;
-  --foreground: #e4e7ec;       /* off-white: ~13:1, no halation */
-  --muted-foreground: #a4abb8; /* ~7.5:1 */
-  --faint: #838b99;            /* ~4.9:1 on surface */
-  --border: #272b33;
-  --border-strong: #343944;
-  --input: #343944;
+  --background: #141518;       /* the content panel */
+  --surface: #1a1b1f;
+  --elevated: #222328;
+  --foreground: #ececef;       /* off-white, no halation */
+  --muted-foreground: #a6a6b0; /* ~7.6:1 */
+  --faint: #85858f;            /* ~4.9:1 on surface */
+  --border: #2a2b31;
+  --border-strong: #36373e;
+  --input: #36373e;
   --ring: #818cf8;
 
   --primary: #5b5bd6;          /* 5.3:1 with white text, calmer than electric blue */
@@ -92,8 +94,8 @@
   --primary-soft: #5b5bd622;
   --secondary: #22262e;
   --secondary-foreground: #e4e7ec;
-  --hover: #1f232a;
-  --sidebar: #15181d;
+  --hover: #222328;
+  --sidebar: #0f1012;          /* app chrome around the panel */
 
   --ai: #818cf8;
   --ai-solid: #5b5bd6;
@@ -133,6 +135,7 @@
   --tok-type: #7fdbca;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 18px -6px rgb(0 0 0 / 0.5);
   --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
   --glow: rgb(99 102 241 / 0.10);
 }
@@ -179,6 +182,7 @@
 
   --shadow-pop: var(--shadow-pop);
   --shadow-card: var(--shadow-card);
+  --shadow-panel: var(--shadow-panel);
 
   /* Type scale — scaled with root rem */
   --text-2xs: 0.75rem;
@@ -217,7 +221,7 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { letter-spacing: -0.01em; }
+  h1, h2, h3 { letter-spacing: -0.015em; }
   ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
   .tabular { font-variant-numeric: tabular-nums; }
 
