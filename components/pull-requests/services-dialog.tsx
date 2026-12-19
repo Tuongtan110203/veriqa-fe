@@ -5,7 +5,7 @@
  */
 import * as React from "react";
 import { toast } from "sonner";
-import { ArrowRight, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowRight, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { SourceRepoPicker, type SourceRepoValue } from "@/components/settings/source-repo-picker";
 import { ServiceGraph } from "@/components/pull-requests/service-graph";
 import { errorMessage } from "@/lib/api/client";
-import { type DependencySuggestion, type ServiceGraph as Graph, servicesApi } from "@/lib/api/services.api";
+import { type DependencySuggestion, type ProjectService, type ServiceGraph as Graph, servicesApi } from "@/lib/api/services.api";
 import { t } from "@/lib/i18n";
 
 
@@ -39,6 +39,7 @@ export function ServicesDialog({
   const [graph, setGraph] = React.useState<Graph | null>(null);
   const [busy, setBusy] = React.useState("");
   const [adding, setAdding] = React.useState(false);
+  const [editing, setEditing] = React.useState<string | null>(null);
   const [name, setName] = React.useState("");
   const [folder, setFolder] = React.useState("");
   const [repo, setRepo] = React.useState<SourceRepoValue>(emptyRepo);
@@ -155,7 +156,19 @@ export function ServicesDialog({
               )}
               {!!services.length && (
                 <ul className="divide-y divide-border rounded-lg border border-border">
-                  {services.map((s) => (
+                  {services.map((s) =>
+                    editing === s.id ? (
+                      <li key={s.id} className="px-3 py-3">
+                        <EditRepository
+                          service={s}
+                          busy={busy === `ed-${s.id}`}
+                          onCancel={() => setEditing(null)}
+                          onSave={(body) =>
+                            void work(`ed-${s.id}`, () => servicesApi.update(projectId, s.id, body), t("Repository saved")).then((ok) => ok && setEditing(null))
+                          }
+                        />
+                      </li>
+                    ) : (
                     <li key={s.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                       <span className="w-32 shrink-0 truncate font-mono text-xs font-medium">{s.name}</span>
                       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
@@ -165,13 +178,22 @@ export function ServicesDialog({
                       </span>
                       <code className="hidden shrink-0 rounded bg-elevated px-1.5 py-0.5 text-2xs text-faint sm:inline">repo:{s.name}</code>
                       {canEdit && (
+                        <Button size="icon-sm" variant="ghost" aria-label={t("Edit {name}", { name: s.name })} disabled={!!busy} onClick={() => setEditing(s.id)}>
+                          <Pencil />
+                        </Button>
+                      )}
+                      {canEdit && (
                         <Button
                           size="icon-sm"
                           variant="ghost"
                           aria-label={t("Remove {name}", { name: s.name })}
                           disabled={!!busy}
                           onClick={() => {
-                            if (window.confirm(t("Remove the repository {name} and its dependencies? Pull requests already read stay.", { name: s.name })))
+                            const links = graph.dependencies.filter((d) => d.fromServiceId === s.id || d.toServiceId === s.id).length;
+                            const ask = links
+                              ? t("Remove the repository {name}? Its {n} dependencies are removed too, and you would have to declare them again. To change its folder, branch or token, use Edit instead.", { name: s.name, n: links })
+                              : t("Remove the repository {name}? Pull requests already read stay.", { name: s.name });
+                            if (window.confirm(ask))
                               void work(`rm-${s.id}`, () => servicesApi.remove(projectId, s.id), t("Repository removed"));
                           }}
                         >
@@ -179,7 +201,8 @@ export function ServicesDialog({
                         </Button>
                       )}
                     </li>
-                  ))}
+                    ),
+                  )}
                 </ul>
               )}
               <p className="text-2xs text-faint">{t("Link tests to a repository with the tag repo:<name> (or a tag that is exactly its name).")}</p>
@@ -309,5 +332,69 @@ function ServicePick({ label, value, onChange, services }: { label: string; valu
         </SelectContent>
       </Select>
     </div>
+  );
+}
+
+/** Changes a repository in place, so its dependencies stay. The repository itself (owner/name) is fixed. */
+function EditRepository({
+  service,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  service: ProjectService;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (body: { name?: string; pathPrefix?: string; defaultBranch?: string; token?: string }) => void;
+}) {
+  const [name, setName] = React.useState(service.name);
+  const [folder, setFolder] = React.useState(service.pathPrefix);
+  const [branch, setBranch] = React.useState(service.defaultBranch);
+  const [token, setToken] = React.useState("");
+  const valid = NAME.test(name.trim().toLowerCase()) && !!branch.trim();
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        onSave({
+          name: name.trim().toLowerCase() !== service.name ? name.trim().toLowerCase() : undefined,
+          pathPrefix: folder.trim() !== service.pathPrefix ? folder.trim() : undefined,
+          defaultBranch: branch.trim() !== service.defaultBranch ? branch.trim() : undefined,
+          token: token.trim() || undefined,
+        });
+      }}
+    >
+      <p className="text-xs text-muted-foreground">
+        {service.repoOwner}/{service.repoName}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor={`ed-name-${service.id}`}>{t("Name")}</Label>
+          <Input id={`ed-name-${service.id}`} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!NAME.test(name.trim().toLowerCase())} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`ed-folder-${service.id}`}>{t("Folder (monorepo, optional)")}</Label>
+          <Input id={`ed-folder-${service.id}`} value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={t("Empty = the whole repository")} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`ed-branch-${service.id}`}>{t("Branch")}</Label>
+          <Input id={`ed-branch-${service.id}`} value={branch} onChange={(e) => setBranch(e.target.value)} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`ed-token-${service.id}`}>{t("New token (optional)")}</Label>
+          <Input id={`ed-token-${service.id}`} type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder={service.tokenLast4 ? `…${service.tokenLast4}` : "ghp_..."} />
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          {t("Cancel")}
+        </Button>
+        <Button type="submit" size="sm" disabled={busy || !valid}>
+          {busy && <Loader2 className="animate-spin" />} {t("Save")}
+        </Button>
+      </div>
+    </form>
   );
 }

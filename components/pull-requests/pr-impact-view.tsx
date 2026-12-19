@@ -47,6 +47,11 @@ export function PrImpactView() {
 
   const [list, setList] = React.useState<PrList | null>(null);
   const [activeId, setActiveId] = React.useState<string | null>(params.get("pr"));
+  // a notification link opens its pull request, also when this page is already open
+  const linked = params.get("pr");
+  React.useEffect(() => {
+    if (linked) setActiveId(linked);
+  }, [linked]);
   const [pr, setPr] = React.useState<PrDetail | null>(null);
   const [busy, setBusy] = React.useState("");
   const [running, setRunning] = React.useState(false);

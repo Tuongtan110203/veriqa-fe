@@ -2423,6 +2423,13 @@ export const vi: Record<string, string> = {
   "29,000 ₫": "29.000 ₫",
   "59,000 ₫": "59.000 ₫",
   // ---- PR Impact: repositories and dependency graph ----
+  "A pull request could not be analyzed": "Không phân tích được pull request",
+  "Repository saved": "Đã lưu repo",
+  "Remove the repository {name}? Its {n} dependencies are removed too, and you would have to declare them again. To change its folder, branch or token, use Edit instead.": "Xoá repo {name}? {n} quan hệ phụ thuộc của nó cũng bị xoá và bạn sẽ phải khai báo lại. Muốn đổi thư mục, branch hay token thì dùng Sửa.",
+  "Remove the repository {name}? Pull requests already read stay.": "Xoá repo {name}? Pull request đã đọc vẫn được giữ.",
+  "Empty = the whole repository": "Để trống = cả repo",
+  "Branch": "Branch",
+  "New token (optional)": "Token mới (không bắt buộc)",
   "depends on it": "phụ thuộc vào",
   "Depends on": "Phụ thuộc vào",
   "depends on {target}": "phụ thuộc vào {target}",
