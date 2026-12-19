@@ -30,8 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ProjectSelect } from "@/components/shared/project-select";
 import { Input, Label } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -259,7 +257,6 @@ export function TestCasesView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ProjectSelect projects={projects} value={project?.id ?? ""} onChange={select} disabled={!project} loading={!project} className="h-8 w-[220px]" />
           <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
             <TabsList variant="segmented">
               <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>

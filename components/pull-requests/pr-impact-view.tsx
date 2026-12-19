@@ -1,21 +1,21 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { AlertTriangle, Check, CheckCircle2, CircleCheck, ExternalLink, FileCode2, GitBranch, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
+import { AlertTriangle, Boxes, Check, CheckCircle2, CircleCheck, ExternalLink, FileCode2, GitBranch, GitPullRequest, ListPlus, Loader2, MessageSquare, Play, RefreshCw, Sparkles, Timer, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { WebhookDialog } from "@/components/pull-requests/webhook-dialog";
-import { ConnectCodeRepoDialog } from "@/components/pull-requests/connect-code-repo-dialog";
-import { ProjectSelect } from "@/components/shared/project-select";
+import { ServicesDialog } from "@/components/pull-requests/services-dialog";
+import { ServiceGraph, type Mark } from "@/components/pull-requests/service-graph";
+import { type ServiceGraph as Graph, servicesApi } from "@/lib/api/services.api";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { pullRequestsApi, type ImpactedTest as PrAnalysisTest, type PrChange, type PrDetail, type PrList, type PrListItem, type RiskLevel } from "@/lib/api/pull-requests.api";
+import { pullRequestsApi, type ImpactedTest as PrAnalysisTest, type PrAnalysis, type PrChange, type PrDetail, type PrList, type PrListItem, type RiskLevel } from "@/lib/api/pull-requests.api";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
@@ -37,9 +37,8 @@ const RiskPill = ({ level, score }: { level: RiskLevel; score: number }) => (
 
 export function PrImpactView() {
   const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -52,13 +51,15 @@ export function PrImpactView() {
   const [busy, setBusy] = React.useState("");
   const [running, setRunning] = React.useState(false);
   const [connectOpen, setConnectOpen] = React.useState(false);
+  const [graph, setGraph] = React.useState<Graph | null>(null);
   const workspaceId = useSession().workspace?.id;
 
   const load = React.useCallback(async () => {
     if (!projectId) return;
     try {
-      const res = await pullRequestsApi.list(projectId);
+      const [res, g] = await Promise.all([pullRequestsApi.list(projectId), servicesApi.graph(projectId).catch(() => null)]);
       setList(res);
+      setGraph(g);
       setActiveId((cur) => (cur && res.items.some((p) => p.id === cur) ? cur : (res.items[0]?.id ?? null)));
     } catch (e) {
       toast.error(errorMessage(e));
@@ -67,6 +68,7 @@ export function PrImpactView() {
   React.useEffect(() => {
     setList(null);
     setPr(null);
+    setGraph(null);
     void load();
   }, [load]);
 
@@ -92,7 +94,7 @@ export function PrImpactView() {
       setPr(next);
       setList((l) =>
         l && l.connected
-          ? { ...l, items: l.items.map((p) => (p.id === next.id ? { ...p, state: next.state, analysis: next.analysis && { riskScore: next.analysis.riskScore, riskLevel: next.analysis.riskLevel, selectedTests: next.analysis.selectedTests, totalTests: next.analysis.totalTests, outdated: next.analysis.outdated } } : p)) }
+          ? { ...l, items: l.items.map((p) => (p.id === next.id ? { ...p, state: next.state, analysis: next.analysis && { riskScore: next.analysis.riskScore, riskLevel: next.analysis.riskLevel, selectedTests: next.analysis.selectedTests, totalTests: next.analysis.totalTests, outdated: next.analysis.outdated, services: next.analysis.services.filter((x) => x.role === "changed").map((x) => x.name) } } : p)) }
           : l,
       );
       return next;
@@ -120,8 +122,12 @@ export function PrImpactView() {
   const sync = async () => {
     setBusy("sync");
     try {
-      setList(await pullRequestsApi.sync(projectId!));
-      toast.success(t("Pull requests are up to date"));
+      const synced = await pullRequestsApi.sync(projectId!);
+      setList(synced);
+      const failed = synced.connected ? (synced.failed ?? []) : [];
+      if (failed.length)
+        toast.warning(t("Some repositories could not be read"), { description: failed.map((x) => `${x.repo}: ${x.message}`).join(" · ") });
+      else toast.success(t("Pull requests are up to date"));
       await load();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -152,8 +158,12 @@ export function PrImpactView() {
   };
 
   const a = pr?.analysis ?? null;
-  const likely = a?.tests ?? [];
+  // likely affected: run them; related: same service, or a service that depends on the changed one
+  const likely = (a?.tests ?? []).filter((x) => x.kind === "direct");
+  const related = (a?.tests ?? []).filter((x) => x.kind === "indirect");
   const connected = list?.connected === true;
+  const repos = list?.connected ? list.repos : [];
+  const manyRepos = repos.length > 1;
 
   return (
     <PageContainer wide>
@@ -162,10 +172,10 @@ export function PrImpactView() {
         description={t("What each pull request may break, which tests to run, and where tests are missing.")}
         actions={
           <>
-            <ProjectSelect projects={projects} value={projectId ?? ""} onChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project} loading={projectsLoading} />
-            {isAdmin && connected && (
+            {projectId && list && (connected || isAdmin) && (
               <Button variant="secondary" onClick={() => setConnectOpen(true)}>
-                <GitBranch /> {t("Change repository")}
+                <Boxes /> {t("Services")}
+                {!!graph?.services.length && <span className="tabular text-faint">{graph.services.length}</span>}
               </Button>
             )}
             {isAdmin && connected && projectId && <WebhookDialog projectId={projectId} />}
@@ -184,13 +194,15 @@ export function PrImpactView() {
         <EmptyState
           icon={<GitPullRequest />}
           title={t("Connect your GitHub repository")}
-          description={t("Veriqa reads the pull requests of your application code. Pick the repository from your GitHub account, or type it in; the code can live in a different repository than your tests.")}
-          action={isAdmin ? <Button onClick={() => setConnectOpen(true)}><GitBranch /> {t("Connect GitHub")}</Button> : undefined}
+          description={t("Veriqa reads the pull requests of your application code. Add each service: its own repository (microservices) or a folder of a shared one (monorepo).")}
+          action={isAdmin ? <Button onClick={() => setConnectOpen(true)}><GitBranch /> {t("Add a service")}</Button> : undefined}
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
           <section className="self-start rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-3 py-2.5 text-xs text-muted-foreground">{list?.connected ? list.repo : t("Loading…")}</div>
+            <div className="truncate border-b border-border px-3 py-2.5 text-xs text-muted-foreground" title={repos.join("\n")}>
+              {!list ? t("Loading…") : manyRepos ? t("{n} repositories", { n: repos.length }) : repos[0]}
+            </div>
             <div className="max-h-[70vh] overflow-y-auto p-1.5">
               {!list ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
@@ -203,13 +215,19 @@ export function PrImpactView() {
                       <span className="font-mono text-xs text-muted-foreground">#{p.number}</span>
                       <span className="truncate text-sm font-medium">{p.title}</span>
                     </div>
-                    <div className="truncate text-2xs text-faint">{p.author} · {p.branch} · {timeAgo(p.updatedAt)}</div>
+                    <div className="truncate text-2xs text-faint">
+                      {manyRepos && <span className="font-medium text-muted-foreground">{p.repo.split("/")[1]} · </span>}
+                      {p.author} · {p.branch} · {timeAgo(p.updatedAt)}
+                    </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       {p.analysis ? (
                         <>
                           <RiskPill level={p.analysis.riskLevel} score={p.analysis.riskScore} />
                           <span className="text-2xs text-faint">{t("{n} of {total} tests", { n: p.analysis.selectedTests, total: p.analysis.totalTests })}</span>
                           {p.analysis.outdated && <span className="text-2xs text-warn">{t("New commits")}</span>}
+                          {p.analysis.services.map((n) => (
+                            <span key={n} className="rounded-full border border-border px-1.5 font-mono text-2xs text-muted-foreground">{n}</span>
+                          ))}
                         </>
                       ) : (
                         <span className="text-2xs text-faint">{t("Not analyzed")}</span>
@@ -233,7 +251,7 @@ export function PrImpactView() {
                       <h2 className="font-semibold">{pr.title}</h2>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {pr.author} · {pr.branch} → {pr.baseBranch} · <span className="text-pass">+{pr.additions}</span> <span className="text-fail">−{pr.deletions}</span> ·{" "}
+                      <span className="font-medium">{pr.repo}</span> · {pr.author} · {pr.branch} → {pr.baseBranch} · <span className="text-pass">+{pr.additions}</span> <span className="text-fail">−{pr.deletions}</span> ·{" "}
                       <a href={pr.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">{t("Open on GitHub")} <ExternalLink className="size-3" /></a>
                     </p>
                   </div>
@@ -321,6 +339,8 @@ export function PrImpactView() {
                       <div className="ai-dashed flex items-start gap-2 rounded-lg p-3 text-sm"><Sparkles className="mt-0.5 size-4 shrink-0 text-ai" /> {a.summary}</div>
                     )}
 
+                    {!!a.services.length && <ServicesSection projectId={projectId!} a={a} graph={graph} related={related} />}
+
                     {a.aiStatus === "done" ? (
                       <FilesSection
                         projectId={projectId!}
@@ -374,15 +394,61 @@ export function PrImpactView() {
         <RunSuiteDialog open={running} onOpenChange={setRunning} defaultProject={projectId} caseIds={likely.map((x) => x.testCaseId)} defaultName={`PR #${pr.number} — ${pr.title}`.slice(0, 200)} />
       )}
       {projectId && workspaceId && (
-        <ConnectCodeRepoDialog
+        <ServicesDialog
           projectId={projectId}
           workspaceId={workspaceId}
           open={connectOpen}
           onOpenChange={setConnectOpen}
-          onSaved={() => void sync()}
+          canEdit={isAdmin}
+          onChanged={() => void load()}
         />
       )}
     </PageContainer>
+  );
+}
+
+const KIND_VERB: Record<string, string> = { calls: "calls", library: "uses the package of", contract: "reads the contract of", event: "consumes events of" };
+
+/** The services the pull request changes, the ones that depend on them, and the tests of those services. */
+function ServicesSection({ projectId, a, graph, related }: { projectId: string; a: PrAnalysis; graph: Graph | null; related: PrAnalysisTest[] }) {
+  const changed = a.services.filter((x) => x.role === "changed");
+  const dependents = a.services.filter((x) => x.role === "dependent");
+  const marks = new Map<string, Mark>(a.services.map((x) => [x.id, x.role === "changed" ? "changed" : "dependent"]));
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <h3 className="border-b border-border px-4 py-2.5 text-sm font-semibold">{t("Services")}</h3>
+      <div className="grid gap-3 p-4">
+        {graph && graph.services.length > 1 && <ServiceGraph services={graph.services} dependencies={graph.dependencies} marks={marks} />}
+        <ul className="grid gap-1.5 text-sm">
+          {changed.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-baseline gap-2">
+              <span className="rounded-full border border-fail/40 px-2 font-mono text-2xs text-fail">{x.name}</span>
+              <span className="text-muted-foreground">{t("changed in {n} files", { n: x.files })}</span>
+            </li>
+          ))}
+          {dependents.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-baseline gap-2">
+              <span className="rounded-full border border-flaky/40 px-2 font-mono text-2xs text-flaky">{x.name}</span>
+              <span className="text-muted-foreground">
+                {x.depth === 1
+                  ? t("{verb} {target}", { verb: t(KIND_VERB[x.kind ?? "calls"]), target: x.via[1] })
+                  : t("depends on it through {path}", { path: x.via.slice(1).join(" → ") })}
+              </span>
+              <span className="text-2xs text-faint">{t("{n} tests", { n: x.tests })}</span>
+            </li>
+          ))}
+          {!dependents.length && <li className="text-xs text-faint">{t("No other service is declared to depend on the changed ones.")}</li>}
+        </ul>
+        {!!related.length && (
+          <div className="rounded-lg border border-border">
+            <h4 className="border-b border-border px-4 py-2 text-xs font-medium text-muted-foreground">
+              {t("Related tests, worth a look")} <span className="text-faint">({related.length})</span>
+            </h4>
+            <TestList projectId={projectId} tests={related} />
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 

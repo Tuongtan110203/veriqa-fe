@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Bug, Plus } from "lucide-react";
 import { useRealtime } from "@/lib/realtime";
 import { PageContainer } from "@/components/layout/app-shell";
@@ -38,10 +38,9 @@ const Person = ({ p }: { p: BugPerson | null }) =>
 
 export function BugsView() {
   const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const openId = params.get("bug");
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canReport = atLeast(role, "member");
@@ -135,10 +134,6 @@ export function BugsView() {
         description={t("Defects found while testing, from report to fix.")}
         actions={
           <>
-            <Select value={project?.id ?? ""} onValueChange={(id) => { select(id); router.replace(pathname); }} disabled={!project}>
-              <SelectTrigger className="w-[240px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-            </Select>
             {canReport && <Button onClick={() => setCreating(true)} disabled={!projectId}><Plus /> {t("Report bug")}</Button>}
           </>
         }

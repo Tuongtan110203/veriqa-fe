@@ -37,14 +37,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ProjectSelect } from "@/components/shared/project-select";
 import { Avatar, PageHeader, SearchInput } from "@/components/shared/primitives";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { CodeView } from "@/components/shared/code-view";
@@ -128,7 +120,7 @@ function SectionLabel({ kind, children }: { kind: "evidence" | "ai"; children: R
 export function FailureAnalysisView() {
   const searchParams = useSearchParams();
   const { workspace } = useSession();
-  const { project, projects, select: setProjectId, loading: projLoading } = useTestProject(searchParams.get("project"));
+  const { project, projects, loading: projLoading } = useTestProject(searchParams.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -307,9 +299,6 @@ export function FailureAnalysisView() {
                 <AlertTriangle className="size-3.5" />{" "}{t("Flaky & Quarantine")}
               </button>
             </div>
-            {projects.length > 0 && (
-              <ProjectSelect projects={projects} value={projectId ?? ""} onChange={setProjectId} />
-            )}
           </div>
         }
       />

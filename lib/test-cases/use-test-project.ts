@@ -1,5 +1,8 @@
 "use client";
-/** The project the Test Cases screens work on (picker in the header, remembered per workspace). */
+/**
+ * The project every screen works on: chosen on the Projects page (shown in the sidebar), remembered per workspace.
+ * A link that names a project (?project=) switches to it.
+ */
 import * as React from "react";
 import type { ApiProject } from "@/lib/api/projects.api";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
@@ -58,6 +61,12 @@ export function useTestProject(preferred?: string | null) {
     },
     [workspace],
   );
+
+  // a link to another project of this workspace makes it the chosen one, so the sidebar and the screen agree
+  React.useEffect(() => {
+    if (!workspace || !preferred || !projects?.some((p) => p.id === preferred)) return;
+    if (readStored(workspace.id) !== preferred) select(preferred);
+  }, [workspace, projects, preferred, select]);
 
   const list = projects ?? [];
   const activeId =

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
 import { BadgeCheck, Bandage, Check, CheckCircle2, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
@@ -85,9 +85,8 @@ const POLICY_LABEL: Record<HealMode, string> = {
 
 export function SelfHealingView() {
   const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -215,10 +214,6 @@ export function SelfHealingView() {
         description={t("When a locator breaks because the UI changed, AI reads the page snapshot of the failed test, proposes a new locator, and opens a pull request you review. Real bugs are never “healed away”.")}
         actions={
           <>
-            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project}>
-              <SelectTrigger className="w-[200px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-            </Select>
             {policy && (
               <Select value={policy.mode} onValueChange={(v) => void changePolicy(v as HealMode)} disabled={!isAdmin}>
                 <SelectTrigger className="w-full sm:w-[300px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>

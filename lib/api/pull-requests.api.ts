@@ -5,6 +5,8 @@ export type RiskLevel = "low" | "medium" | "high";
 
 export interface PrListItem {
   id: string;
+  /** owner/name of the repository it was read from */
+  repo: string;
   number: number;
   title: string;
   branch: string;
@@ -16,10 +18,33 @@ export interface PrListItem {
   deletions: number;
   openedByVeriqa: boolean;
   updatedAt: string;
-  analysis: { riskScore: number; riskLevel: RiskLevel; selectedTests: number; totalTests: number; outdated: boolean } | null;
+  analysis: { riskScore: number; riskLevel: RiskLevel; selectedTests: number; totalTests: number; outdated: boolean; /** names of the services it changes */ services: string[] } | null;
 }
 
-export type PrList = { connected: false; items: [] } | { connected: true; repo: string; items: PrListItem[] };
+export type PrList =
+  | { connected: false; items: [] }
+  | {
+      connected: true;
+      /** every repository read: one per service, or the tests repository */
+      repos: string[];
+      items: PrListItem[];
+      /** only after a sync: repositories GitHub refused while the others synced */
+      failed?: { repo: string; message: string }[];
+    };
+
+/** A service the pull request changes, or one that depends on a changed one (from the declared graph). */
+export interface ServiceImpact {
+  id: string;
+  name: string;
+  role: "changed" | "dependent";
+  depth: number;
+  /** names from this service to the changed one: ["checkout", "order", "payment"] */
+  via: string[];
+  kind: "calls" | "library" | "contract" | "event" | null;
+  files: number;
+  /** tests of this service the analysis added */
+  tests: number;
+}
 
 export interface ImpactedTest {
   testCaseId: string;
@@ -73,6 +98,8 @@ export interface PrAnalysis {
   smartDurationMs: number | null;
   fullDurationMs: number | null;
   summary: string | null;
+  /** services changed, and the ones that depend on them; empty when the project lists no services */
+  services: ServiceImpact[];
   commentPosted: boolean;
   /** the pull request has new commits since */
   outdated: boolean;
@@ -83,6 +110,7 @@ export interface PrAnalysis {
 
 export interface PrDetail {
   id: string;
+  repo: string;
   number: number;
   title: string;
   branch: string;
@@ -97,7 +125,7 @@ export interface PrDetail {
 
 export interface PrRun {
   triggered: boolean;
-  /** false: code and tests are in different repositories, so the tests ran on the tests repository's default branch */
+  /** false: the pull request is not in the tests repository, so the tests ran on the tests repository's default branch */
   onPullBranch: boolean;
   scripts: number;
   testsWithoutScript: number;

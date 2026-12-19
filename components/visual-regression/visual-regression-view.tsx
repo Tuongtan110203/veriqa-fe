@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Copy, EyeOff, ImageIcon, Loader2, Sparkles, X } from "lucide-react";
 import { ReportBug } from "@/components/bugs/report-bug";
@@ -48,10 +48,8 @@ const Pill = ({ className, children }: { className: string; children: React.Reac
 );
 
 export function VisualRegressionView() {
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -141,12 +139,6 @@ export function VisualRegressionView() {
       <PageHeader
         title={t("Visual Regression")}
         description={t("Screenshots from your CI runs or taken by Veriqa on your website, compared with the approved ones.")}
-        actions={
-          <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setActiveId(null); router.replace(pathname); }} disabled={!project}>
-            <SelectTrigger className="w-[240px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-            <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-          </Select>
-        }
       />
 
       <div className="mb-4 inline-flex rounded-lg bg-elevated p-1 text-sm" role="group" aria-label={t("View")}>

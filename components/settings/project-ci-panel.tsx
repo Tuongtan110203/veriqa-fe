@@ -7,12 +7,9 @@ import { toast } from "sonner";
 import { type ApiCiConnection, ciConnectionApi } from "@/lib/api/executions.api";
 import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
-import { useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/controls";
 import { Input, Label } from "@/components/ui/input";
-import { SourceRepoPicker } from "./source-repo-picker";
 import { SettingsSection } from "./settings-section";
 import {
   Dialog,
@@ -24,7 +21,6 @@ import {
 
 export function ProjectCiPanel() {
   const { project } = useTestProject();
-  const workspaceId = useSession().workspace?.id;
   const [conn, setConn] = React.useState<ApiCiConnection | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -34,12 +30,6 @@ export function ProjectCiPanel() {
   const [workflowId, setWorkflowId] = React.useState("playwright.yml");
   const [defaultBranch, setDefaultBranch] = React.useState("main");
   const [githubToken, setGithubToken] = React.useState("");
-  // the repository with the application code, when it is not the tests repository (PR Impact reads it)
-  const [separateSource, setSeparateSource] = React.useState(false);
-  const [sourceOwner, setSourceOwner] = React.useState("");
-  const [sourceName, setSourceName] = React.useState("");
-  const [sourceBranch, setSourceBranch] = React.useState("main");
-  const [sourceToken, setSourceToken] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [triggering, setTriggering] = React.useState(false);
 
@@ -57,10 +47,6 @@ export function ProjectCiPanel() {
         setRepoName(data.repoName);
         setWorkflowId(data.workflowId ?? "playwright.yml");
         setDefaultBranch(data.defaultBranch ?? "main");
-        setSeparateSource(!!data.sourceRepoOwner);
-        setSourceOwner(data.sourceRepoOwner ?? "");
-        setSourceName(data.sourceRepoName ?? "");
-        setSourceBranch(data.sourceDefaultBranch ?? "main");
       }
     } catch {
       setConn(null);
@@ -76,7 +62,6 @@ export function ProjectCiPanel() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project?.id || !repoOwner.trim() || !repoName.trim()) return;
-    if (separateSource && (!sourceOwner.trim() || !sourceName.trim())) return;
     setSaving(true);
     try {
       const res = await ciConnectionApi.upsert(project.id, {
@@ -85,19 +70,9 @@ export function ProjectCiPanel() {
         workflowId: workflowId.trim() || undefined,
         defaultBranch: defaultBranch.trim() || "main",
         githubToken: githubToken.trim() || undefined,
-        // null = the code is in the tests repository
-        source: separateSource
-          ? {
-              repoOwner: sourceOwner.trim(),
-              repoName: sourceName.trim(),
-              defaultBranch: sourceBranch.trim() || "main",
-              token: sourceToken.trim() || undefined,
-            }
-          : null,
       });
       setConn(res.connection);
       setGithubToken("");
-      setSourceToken("");
       setOpen(false);
       toast.success(t("CI connection saved"));
     } catch (err) {
@@ -170,10 +145,10 @@ export function ProjectCiPanel() {
                   {t("Branch")}: <code className="rounded bg-elevated px-1.5 py-0.5">{conn.defaultBranch || "main"}</code>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {t("PR Impact reads")}:{" "}
-                  <code className="rounded bg-elevated px-1.5 py-0.5">
-                    {conn.sourceRepoOwner ? `${conn.sourceRepoOwner}/${conn.sourceRepoName}` : t("the same repository")}
-                  </code>
+                  {t("Application repositories for PR Impact are set per service on the PR Impact page.")}{" "}
+                  <Link href={`/pull-requests?project=${project?.id ?? ""}`} className="text-primary hover:underline">
+                    {t("Open PR Impact")}
+                  </Link>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -306,30 +281,6 @@ export function ProjectCiPanel() {
                 />
               </div>
 
-              <div className="space-y-3 rounded-lg border border-border p-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-0.5">
-                    <Label htmlFor="separate-source">{t("My application code is in a different repository")}</Label>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {t("The repository above holds your tests. PR Impact reads the pull requests of your application code, so name that repository here. Leave this off when tests and code share one repository.")}
-                    </p>
-                  </div>
-                  <Switch id="separate-source" checked={separateSource} onCheckedChange={setSeparateSource} />
-                </div>
-                {separateSource && workspaceId && (
-                  <SourceRepoPicker
-                    workspaceId={workspaceId}
-                    value={{ owner: sourceOwner, name: sourceName, branch: sourceBranch, token: sourceToken }}
-                    onChange={(v) => {
-                      setSourceOwner(v.owner);
-                      setSourceName(v.name);
-                      setSourceBranch(v.branch);
-                      setSourceToken(v.token);
-                    }}
-                    savedTokenLast4={conn?.sourceTokenLast4}
-                  />
-                )}
-              </div>
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
@@ -337,7 +288,7 @@ export function ProjectCiPanel() {
               </Button>
               <Button
                 type="submit"
-                disabled={saving || !repoOwner.trim() || !repoName.trim() || (separateSource && (!sourceOwner.trim() || !sourceName.trim()))}
+                disabled={saving || !repoOwner.trim() || !repoName.trim()}
               >
                 {saving ? t("Saving...") : t("Save CI connection")}
               </Button>

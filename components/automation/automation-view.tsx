@@ -8,7 +8,6 @@ import { useRealtime } from "@/lib/realtime";
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileCode2, FolderClosed, FolderOpen, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, SearchInput } from "@/components/shared/primitives";
 import { ScriptStatusBadge } from "@/components/shared/status";
 import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
@@ -104,7 +103,7 @@ export function AutomationView() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { workspace } = useSession();
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -315,18 +314,6 @@ export function AutomationView() {
           <h1 className="text-lg font-semibold tracking-tight">{t("Automation Scripts")}</h1>
           <p className="text-xs text-muted-foreground">{t("Playwright tests written from your test cases, reviewed here and sent to GitHub as pull requests.")}</p>
         </div>
-        <Select
-          value={projectId ?? ""}
-          onValueChange={(id) => {
-            if (draft && !window.confirm(t("Discard your unsaved changes?"))) return;
-            select(id);
-            router.replace(pathname);
-          }}
-          disabled={!project}
-        >
-          <SelectTrigger className="w-[220px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-          <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-        </Select>
         {canEdit && (
           <Button variant="ai" onClick={() => setGenerating(true)} disabled={!canGenerate}>
             {jobId ? <Loader2 className="animate-spin" /> : <Sparkles />} {jobId ? t("AI is writing…") : t("Generate with AI")}

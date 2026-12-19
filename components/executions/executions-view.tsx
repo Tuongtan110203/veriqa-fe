@@ -34,7 +34,6 @@ import { Progress, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ProjectSelect } from "@/components/shared/project-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, EmptyState, PageHeader, ResultMeter, SearchInput, Th } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
@@ -865,7 +864,7 @@ export function ExecutionsView() {
   const params = useSearchParams();
   const { workspace } = useSession();
   const canAdmin = atLeast(workspace?.role, "admin");
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { project } = useTestProject(params.get("project"));
   const role = useProjectRole(project?.id);
   const canRun = atLeast(role, "member");
 
@@ -1088,7 +1087,6 @@ export function ExecutionsView() {
         description={t("Manual test runs and automated Playwright runs from CI — progress, evidence and history.")}
         actions={
           <>
-            <ProjectSelect projects={projects} value={project?.id ?? ""} onChange={select} disabled={!project} loading={projectsLoading} />
             {canAdmin && (
               <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
                 <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}

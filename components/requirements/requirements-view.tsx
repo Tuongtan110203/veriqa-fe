@@ -32,8 +32,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Progress, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ProjectSelect } from "@/components/shared/project-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Avatar, EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
@@ -221,7 +219,6 @@ export function RequirementsView() {
         description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")}
         actions={
           <>
-            <ProjectSelect projects={projects} value={projectId ?? ""} onChange={(id) => { select(id); setSelectedId(null); }} disabled={!project} loading={!project} />
             {canEdit && (
               <>
                 <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>

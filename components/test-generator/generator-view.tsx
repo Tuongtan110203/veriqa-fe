@@ -93,7 +93,7 @@ export function GeneratorView() {
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
-  const { projects, project, select } = useTestProject(params.get("project"));
+  const { project } = useTestProject(params.get("project"));
   const ai = useAiStatus();
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
@@ -275,13 +275,6 @@ export function GeneratorView() {
             <h2 className="text-sm font-semibold">{t("Configuration")}</h2>
           </div>
           <div className="space-y-4 p-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="gen-project">{t("Project")}</Label>
-              <Select value={projectId ?? ""} onValueChange={(id) => { select(id); setReqId(null); }}>
-                <SelectTrigger id="gen-project"><SelectValue placeholder={t("Loading projects…")} /></SelectTrigger>
-                <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
             <div className="grid gap-1.5">
               <Label htmlFor="gen-req">{t("Requirement")}</Label>
               <Select value={reqId ?? ""} onValueChange={setReqId} disabled={!requirements?.length}>

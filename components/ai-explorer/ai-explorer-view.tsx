@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
 import { Accessibility, Bug, Check, Compass, ExternalLink, Gauge, Loader2, MousePointer2, Play, Plus, ShieldAlert, Sparkles, Square, Terminal, Trash2, Undo2, X } from "lucide-react";
@@ -71,11 +71,9 @@ const SeverityLabel = ({ s }: { s: FindingSeverity }) => (
 const isRunning = (s?: ExplorationStatus) => s === "running" || s === "queued";
 
 export function AiExplorerView() {
-  const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const { workspace, user } = useSession();
-  const { projects, project, select, loading: projectsLoading } = useTestProject(params.get("project"));
+  const { projects, project, loading: projectsLoading } = useTestProject(params.get("project"));
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
@@ -172,10 +170,6 @@ export function AiExplorerView() {
         description={t("The AI opens your website, tries its forms and flows like a tester, and brings back the problems it saw, with screenshots and proposed test cases.")}
         actions={
           <>
-            <Select value={projectId ?? ""} onValueChange={(id) => { select(id); router.replace(pathname); }} disabled={!project}>
-              <SelectTrigger className="w-[200px]" aria-label={t("Project")}><SelectValue placeholder={t("Loading…")} /></SelectTrigger>
-              <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-            </Select>
             {canEdit && (
               <Button onClick={() => setCreating(true)} disabled={!projectId || showForm}>
                 <Plus /> {t("New exploration")}
