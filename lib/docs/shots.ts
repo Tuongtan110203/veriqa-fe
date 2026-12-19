@@ -2,37 +2,37 @@
 export const SHOTS: Record<string, Record<string, [number, number, number, number]>> = {
   "projects": {
     "create": [
-      85.95,
+      86.33,
       9.33,
-      11.55,
-      5.33
+      11.17,
+      4.89
     ],
     "switcher": [
-      49.98,
+      51.05,
       9.56,
-      16.65,
-      4.89
+      16.29,
+      4.44
     ],
     "card": [
       7.01,
-      27.89,
-      9.98,
+      27.44,
+      9.9,
       3.33
     ]
   },
   "dashboard": {},
   "requirements": {
     "upload": [
-      84.42,
-      10.22,
-      13.08,
-      5.33
+      84.22,
+      10.44,
+      12.73,
+      4.89
     ],
     "notion": [
-      70.63,
-      10.22,
-      13.79,
-      5.33
+      70.8,
+      10.44,
+      13.41,
+      4.89
     ]
   },
   "test-generator": {
@@ -51,86 +51,86 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "test-cases": {
     "create": [
-      77.94,
-      23.56,
-      11.65,
-      4.89
+      76.39,
+      23.67,
+      11.29,
+      4.44
     ],
     "import": [
-      54.75,
-      23.56,
-      7.32,
-      4.89
+      54.17,
+      23.67,
+      7.01,
+      4.44
     ],
     "suites": [
-      29.41,
-      55.78,
-      8.02,
+      29.36,
+      55.56,
+      8.07,
       4
     ],
     "generate": [
-      69.43,
-      23.56,
-      8.51,
-      4.89
+      68.22,
+      23.67,
+      8.17,
+      4.44
     ]
   },
   "case-history": {
     "tab": [
       67.86,
-      18.67,
+      18.22,
       5.07,
       5.33
     ],
     "diff": [
       59.58,
-      28.22,
+      27.78,
       6.65,
       3.11
     ]
   },
   "shared-steps": {
     "create": [
-      85.59,
-      20,
-      11.91,
-      4.89
+      85.4,
+      20.22,
+      11.55,
+      4.44
     ]
   },
   "test-plans": {
     "create": [
-      87.02,
-      20,
-      10.48,
-      4.89
+      86.81,
+      20.22,
+      10.13,
+      4.44
     ]
   },
   "executions": {
     "create": [
-      86.99,
-      10.22,
-      10.51,
-      5.33
+      86.78,
+      10.44,
+      10.17,
+      4.89
     ],
     "ci": [
-      67.2,
-      10.22,
-      9.98,
-      5.33
+      67.64,
+      10.44,
+      9.66,
+      4.89
     ]
   },
   "run": {
     "activity": [
-      67.35,
+      68.07,
       13.33,
-      8.45,
-      5.33
+      8.12,
+      4.89
     ],
     "complete": [
-      83.21,
+      83.27,
       13.33,
-      10.96,
-      5.33
+      10.62,
+      4.89
     ],
     "progress": [
       21.46,
@@ -149,15 +149,15 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "bugs": {
     "create": [
-      87.66,
-      10.22,
-      9.84,
-      5.33
+      87.45,
+      10.44,
+      9.5,
+      4.89
     ]
   },
   "failure-analysis": {
     "tabs": [
-      69.33,
+      68.78,
       14.15,
       12.13,
       4.44
@@ -165,34 +165,34 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "analytics": {
     "export": [
-      87.31,
-      10.22,
-      10.19,
-      5.33
+      87.1,
+      10.44,
+      9.84,
+      4.89
     ]
   },
   "automation": {
     "generate": [
-      86.05,
-      8.44,
-      12.56,
-      5.33
+      85.88,
+      8.67,
+      12.18,
+      4.89
     ]
   },
   "pull-requests": {
     "connect": [
-      52.79,
+      52.69,
       47.11,
-      12.2,
-      5.33
+      11.85,
+      4.89
     ]
   },
   "self-healing": {
     "scan": [
-      85.53,
-      13.71,
-      11.97,
-      5.33
+      68.31,
+      18.82,
+      11.57,
+      4.89
     ]
   },
   "visual-regression": {
@@ -206,23 +206,23 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "ai-explorer": {
     "start": [
       43.4,
-      82.44,
-      11.76,
-      5.33
+      81.11,
+      11.37,
+      4.89
     ]
   },
   "assistant": {},
   "settings-workspace": {
     "invite": [
-      88.92,
-      79.93,
-      7.12,
-      5.33
+      88.69,
+      79.04,
+      6.8,
+      4.89
     ]
   },
   "settings-roles": {
     "search": [
-      70.04,
+      69.49,
       68.22,
       16.11,
       5.33
@@ -230,10 +230,10 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "settings-billing": {
     "upgrade": [
-      86.41,
+      86.21,
       22.56,
-      9.35,
-      5.33
+      9,
+      4.89
     ],
     "plans": [
       37.29,
@@ -244,10 +244,10 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "settings-api": {
     "create": [
-      87.01,
+      86.8,
       52.11,
-      9.03,
-      4.89
+      8.69,
+      4.44
     ]
   },
   "settings-ci": {},
@@ -255,7 +255,7 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "settings-statuses": {},
   "settings-mcp": {
     "toggle": [
-      92.99,
+      92.43,
       21.78,
       3.06,
       3.11
