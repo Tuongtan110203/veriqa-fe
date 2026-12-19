@@ -7,15 +7,23 @@ export const MCP_ENDPOINT = `${API_URL}/mcp`;
 
 export type McpPermission = "read" | "run" | "write";
 
-export interface McpTool {
+export interface McpCommand {
   name: string;
   access: McpPermission;
   description: string;
 }
 
+/** One tool per kind of data; a tool with one command takes no `command` argument. */
+export interface McpTool {
+  name: string;
+  description: string;
+  commands: McpCommand[];
+}
+
 export interface McpSettings {
   enabled: boolean;
   permission: McpPermission;
+  /** "tests" switches off the whole tool, "tests.delete" one command. */
   disabledTools: string[];
   updatedAt: string | null;
   tools: McpTool[];
@@ -23,7 +31,7 @@ export interface McpSettings {
 
 export interface McpActivity {
   id: number;
-  action: string; // "mcp.<tool>"
+  action: string; // "mcp.<tool>.<command>"
   metadata: { ok: boolean; detail: string; client: string; tokenName: string };
   user: { id: string; name: string } | null;
   tokenPrefix: string | null;

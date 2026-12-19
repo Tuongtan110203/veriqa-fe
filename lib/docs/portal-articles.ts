@@ -587,9 +587,15 @@ VERIQA_PROJECT_ID=<project id>`),
     blocks: [
       img("settings-mcp", ["Settings → MCP Server.", "Settings → MCP Server."], ["toggle", ["Turn the server on", "Bật server"]]),
       steps(
-        [["Turn it on (admin)", "Bật lên (admin)"], ["Choose the highest permission: read, run (also calls AI and CI) or write. Switch off tools you do not want.", "Chọn quyền cao nhất: read, run (gọi được AI và CI) hoặc write. Tắt các tool không muốn dùng."]],
-        [["Create a token", "Tạo token"], ["Settings → API & integrations, with an `mcp:read`, `mcp:run` or `mcp:write` scope.", "Settings → API & integrations, với scope `mcp:read`, `mcp:run` hoặc `mcp:write`."]],
+        [["Turn it on (admin)", "Bật lên (admin)"], ["Choose the highest permission: read, run (also calls AI and CI) or write. Switch off whole tools, or open a tool and switch off single commands (for example `tests.delete`).", "Chọn quyền cao nhất: read, run (gọi được AI và CI) hoặc write. Tắt cả tool, hoặc mở tool ra và tắt từng lệnh (ví dụ `tests.delete`)."]],
+        [["Create a token", "Tạo token"], ["Settings → API & integrations, with an `mcp:read`, `mcp:run` or `mcp:write` scope. Claude (web & desktop) needs no token: add a custom connector with the server URL and approve the sign-in.", "Settings → API & integrations, với scope `mcp:read`, `mcp:run` hoặc `mcp:write`. Claude (web & desktop) không cần token: thêm custom connector với URL máy chủ rồi đồng ý đăng nhập."]],
         [["Add Veriqa to your client", "Thêm Veriqa vào client"], ["Copy the config snippet shown on the page into your MCP client.", "Sao chép đoạn cấu hình trên trang vào MCP client của bạn."]],
+      ),
+      list(
+        ["One tool per kind of data — `projects`, `suites`, `tests`, `tags`, `runs`, `results`, `requirements`, `bugs`, `failures`, `scripts`, `healing`, `visual`, `pull_requests`, `explorations` — each with commands such as `list`, `get`, `create`, `update`, `delete`.", "Mỗi loại dữ liệu là một tool — `projects`, `suites`, `tests`, `tags`, `runs`, `results`, `requirements`, `bugs`, `failures`, `scripts`, `healing`, `visual`, `pull_requests`, `explorations` — mỗi tool có các lệnh như `list`, `get`, `create`, `update`, `delete`."],
+        ["The assistant names things the way you do: project key `PAY`, test `PAY-12`, run `12`, bug `BUG-4`, suite by name, people by email.", "Trợ lý gọi tên giống bạn: key dự án `PAY`, test `PAY-12`, run `12`, bug `BUG-4`, suite theo tên, người theo email."],
+        ["It can run a manual test run end to end: create the run, mark each test or step, comment, complete.", "Trợ lý chạy được trọn một run thủ công: tạo run, đánh kết quả từng test hoặc từng bước, bình luận, hoàn tất."],
+        ["Lists take `count: true` with `group_by` for totals, e.g. open bugs per severity.", "Các lệnh list nhận `count: true` và `group_by` để đếm, ví dụ số bug đang mở theo mức độ."],
       ),
       note(["Effective permission", "Quyền thực tế"], ["The lowest of: the workspace setting, the token scope, and the token creator's current role. Every call is logged under *Activity*.", "Là mức thấp nhất trong: cấu hình workspace, scope của token và vai trò hiện tại của người tạo token. Mọi lệnh gọi được ghi ở *Activity*."]),
     ],

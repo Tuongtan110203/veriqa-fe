@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, Eye, KeyRound, Lock, Play, Plug, Sparkles, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Copy, Eye, KeyRound, Lock, Play, Plug, Sparkles, Wrench, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeView } from "@/components/shared/code-view";
 import { PaginationBar } from "@/components/shared/pagination";
 import { errorMessage } from "@/lib/api/client";
-import { mcpApi, MCP_ENDPOINT, type McpActivity, type McpPermission, type McpSettings } from "@/lib/api/mcp.api";
+import { mcpApi, MCP_ENDPOINT, type McpActivity, type McpPermission, type McpSettings, type McpTool } from "@/lib/api/mcp.api";
 import { atLeast, useSession } from "@/lib/session";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -28,12 +28,19 @@ const accessStyle = {
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 const BEARER = "Bearer vq_live_YOUR_KEY";
 
-const SNIPPETS = [
+const SNIPPETS: { id: string; label: string; hint: string; code: string; note?: string }[] = [
   {
     id: "claude",
     label: "Claude Code",
     hint: "Run in your project folder",
     code: `claude mcp add --transport http veriqa ${MCP_ENDPOINT} --header "Authorization: ${BEARER}"`,
+  },
+  {
+    id: "claude-ai",
+    label: "Claude (web & desktop)",
+    hint: "Settings → Connectors → Add custom connector",
+    code: MCP_ENDPOINT,
+    note: "Paste the server URL as the connector URL and leave the OAuth fields empty. Claude opens a Veriqa sign-in page; a workspace admin approves it.",
   },
   {
     id: "cursor",
@@ -97,7 +104,10 @@ export function McpServerSettings() {
   if (!settings) return <p className="px-1 py-8 text-sm text-muted-foreground">{t("Loading…")}</p>;
 
   const { enabled, permission, disabledTools, tools } = settings;
-  const active = tools.filter((x) => RANK[x.access] <= RANK[permission] && !disabledTools.includes(x.name));
+  const allCommands = tools.flatMap((tool) => tool.commands.map((c) => ({ tool, c })));
+  const active = allCommands.filter(({ tool, c }) => isOn(tool.name, c.name, c.access, permission, disabledTools, tool.commands.length));
+  const toggle = (name: string, on: boolean) =>
+    void save({ disabledTools: on ? disabledTools.filter((x) => x !== name) : [...disabledTools, name] });
 
   return (
     <>
@@ -131,7 +141,7 @@ export function McpServerSettings() {
               <SelectContent>
                 <SelectItem value="read">{t("Read only")}</SelectItem>
                 <SelectItem value="run">{t("Read + run tests (recommended)")}</SelectItem>
-                <SelectItem value="write">{t("Full (read, run, create test cases)")}</SelectItem>
+                <SelectItem value="write">{t("Full (read, run, create and edit)")}</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-faint">{t("A key never gets more than its own scopes and its creator's role allow. Tool runs and blocked calls are logged.")}</p>
@@ -141,36 +151,24 @@ export function McpServerSettings() {
 
       <div className="grid gap-5 xl:grid-cols-[1.1fr_1fr]">
         <section className="rounded-xl border border-border bg-surface">
-          <header className="flex items-center justify-between border-b border-border px-5 py-3">
-            <h3 className="text-sm font-semibold">{t("Exposed tools")}</h3>
-            <span className="text-xs text-muted-foreground">{t("{n} of {total} active", { n: active.length, total: tools.length })}</span>
+          <header className="border-b border-border px-5 py-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold">{t("Exposed tools")}</h3>
+              <span className="text-xs text-muted-foreground">{t("{n} of {total} commands on", { n: active.length, total: allCommands.length })}</span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">{t("Each tool covers one kind of data; switch off a whole tool or single commands.")}</p>
           </header>
           <ul className="divide-y divide-border">
-            {tools.map((tool) => {
-              const a = accessStyle[tool.access];
-              const locked = RANK[tool.access] > RANK[permission];
-              return (
-                <li key={tool.name} className="flex items-center gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <code className="font-mono text-[13px] font-medium">{tool.name}</code>
-                      <span className={cn("inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-2xs", a.cls)}><a.I className="size-3" /> {t(a.label)}</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">{t(tool.description)}</p>
-                  </div>
-                  {locked ? (
-                    <span className="inline-flex items-center gap-1 text-xs text-faint" title={t("Raise the permission level to enable")}><Lock className="size-3.5" /> {t("Locked")}</span>
-                  ) : (
-                    <Switch
-                      checked={!disabledTools.includes(tool.name)}
-                      disabled={!canManage || saving}
-                      onCheckedChange={(v) => void save({ disabledTools: v ? disabledTools.filter((x) => x !== tool.name) : [...disabledTools, tool.name] })}
-                      aria-label={t("Enable {0}", { 0: tool.name })}
-                    />
-                  )}
-                </li>
-              );
-            })}
+            {tools.map((tool) => (
+              <McpToolRow
+                key={tool.name}
+                tool={tool}
+                permission={permission}
+                disabledTools={disabledTools}
+                editable={canManage && !saving}
+                onToggle={toggle}
+              />
+            ))}
           </ul>
         </section>
 
@@ -190,6 +188,7 @@ export function McpServerSettings() {
                   <div className="overflow-hidden rounded-md border border-border">
                     <CodeView code={s.code} compact className="py-2" />
                   </div>
+                  {s.note && <p className="mt-2 text-xs text-muted-foreground">{t(s.note)}</p>}
                 </TabsContent>
               ))}
               <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
@@ -206,7 +205,8 @@ export function McpServerSettings() {
               <ul className="space-y-0.5 text-muted-foreground">
                 <li>{t("“Which Veriqa test cases cover the top-up flow?”")}</li>
                 <li>{t("“Why did the latest run fail?”")}</li>
-                <li>{t("“Run the tests on branch main.”")}</li>
+                <li>{t("“Create a manual run of the smoke suite on staging and mark PAY-12 passed.”")}</li>
+                <li>{t("“How many open bugs do we have per severity?”")}</li>
               </ul>
             </div>
           </section>
@@ -215,6 +215,104 @@ export function McpServerSettings() {
         </div>
       </div>
     </>
+  );
+}
+
+/** A command is on when the permission level allows it and neither its tool nor itself is switched off. */
+function isOn(tool: string, command: string, access: McpPermission, permission: McpPermission, disabled: string[], commandCount: number) {
+  if (RANK[access] > RANK[permission] || disabled.includes(tool)) return false;
+  return commandCount === 1 || !disabled.includes(`${tool}.${command}`);
+}
+
+function AccessBadge({ access }: { access: McpPermission }) {
+  const a = accessStyle[access];
+  return (
+    <span className={cn("inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-2xs", a.cls)}>
+      <a.I className="size-3" /> {t(a.label)}
+    </span>
+  );
+}
+
+function McpToolRow({
+  tool,
+  permission,
+  disabledTools,
+  editable,
+  onToggle,
+}: {
+  tool: McpTool;
+  permission: McpPermission;
+  disabledTools: string[];
+  editable: boolean;
+  onToggle: (name: string, on: boolean) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const toolOn = !disabledTools.includes(tool.name);
+  const reachable = tool.commands.filter((c) => RANK[c.access] <= RANK[permission]);
+  const on = tool.commands.filter((c) => isOn(tool.name, c.name, c.access, permission, disabledTools, tool.commands.length));
+  const single = tool.commands.length === 1;
+  const levels = [...new Set(tool.commands.map((c) => c.access))].sort((a, b) => RANK[a] - RANK[b]);
+  const listId = `mcp-commands-${tool.name}`;
+
+  return (
+    <li className="px-5 py-3">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="font-mono text-[13px] font-medium">{tool.name}</code>
+            {levels.map((l) => <AccessBadge key={l} access={l} />)}
+            {!single && (
+              <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                aria-expanded={open}
+                aria-controls={listId}
+                className="inline-flex items-center gap-0.5 rounded text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <ChevronRight className={cn("size-3.5 transition-transform", open && "rotate-90")} aria-hidden />
+                {t("{n} of {total} commands on", { n: on.length, total: tool.commands.length })}
+                <span className="sr-only">· {t(open ? "Hide commands" : "Show commands")}</span>
+              </button>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t(tool.description)}</p>
+        </div>
+        {reachable.length === 0 ? (
+          <span className="inline-flex items-center gap-1 text-xs text-faint" title={t("Raise the permission level to enable")}><Lock className="size-3.5" /> {t("Locked")}</span>
+        ) : (
+          <Switch checked={toolOn} disabled={!editable} onCheckedChange={(v) => onToggle(tool.name, v)} aria-label={t("Enable {0}", { 0: tool.name })} />
+        )}
+      </div>
+      {!single && open && (
+        <ul id={listId} className="mt-2 space-y-1.5 border-l border-border pl-3">
+          {tool.commands.map((c) => {
+            const name = `${tool.name}.${c.name}`;
+            const locked = RANK[c.access] > RANK[permission];
+            return (
+              <li key={c.name} className={cn("flex items-center gap-3", !toolOn && "opacity-60")}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <code className="font-mono text-xs">{c.name}</code>
+                    <AccessBadge access={c.access} />
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t(c.description)}</p>
+                </div>
+                {locked ? (
+                  <span className="text-faint" title={t("Raise the permission level to enable")}><Lock className="size-3.5" aria-label={t("Locked")} /></span>
+                ) : (
+                  <Switch
+                    checked={toolOn && !disabledTools.includes(name)}
+                    disabled={!editable || !toolOn}
+                    onCheckedChange={(v) => onToggle(name, v)}
+                    aria-label={t("Enable {0}", { 0: name })}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
   );
 }
 
