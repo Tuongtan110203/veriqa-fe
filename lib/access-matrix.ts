@@ -113,10 +113,11 @@ export type PlanId = "free" | "team" | "business" | "enterprise";
 export const PLAN_IDS: PlanId[] = ["free", "team", "business", "enterprise"];
 
 export const PLAN_LIMITS: { label: string; values: Record<PlanId, string> }[] = [
-  { label: "Editors (member and above; viewers are free)", values: { free: "Up to 3", team: "Unlimited", business: "Unlimited", enterprise: "Custom" } },
+  { label: "Price per month (whole workspace)", values: { free: "0 ₫", team: "29,000 ₫", business: "59,000 ₫", enterprise: "Contact us" } },
+  { label: "Editors (member and above; viewers are free)", values: { free: "Up to 3", team: "Unlimited", business: "Unlimited", enterprise: "Unlimited" } },
   { label: "Projects", values: { free: "1", team: "10", business: "Unlimited", enterprise: "Unlimited" } },
   { label: "Test cases", values: { free: "300", team: "5,000", business: "Unlimited", enterprise: "Unlimited" } },
-  { label: "AI turns / month", values: { free: "10 per workspace", team: "30 per editor", business: "80 per editor", enterprise: "Unlimited" } },
+  { label: "AI turns / month", values: { free: "10 per workspace", team: "300 per workspace", business: "1,000 per workspace", enterprise: "Unlimited" } },
   { label: "Results kept", values: { free: "14 days", team: "90 days", business: "1 year", enterprise: "Custom" } },
   { label: "File storage", values: { free: "1 GB", team: "20 GB", business: "100 GB", enterprise: "Custom" } },
 ];

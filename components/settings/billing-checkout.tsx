@@ -241,8 +241,8 @@ export function BillingCheckout() {
               </span>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
-              <span className="text-muted-foreground">{t("Seats")}</span>
-              <span className="font-medium text-foreground">{t("{0} editors", { 0: String(order.editorsBilled) })}</span>
+              <span className="text-muted-foreground">{t("Editors")}</span>
+              <span className="font-medium text-foreground">{t("Unlimited")}</span>
             </div>
             <div className="flex items-center justify-between gap-4 py-3">
               <span className="text-muted-foreground">{t("Amount paid")}</span>
@@ -311,7 +311,7 @@ export function BillingCheckout() {
                   {t(PLAN_LABEL[order.plan] ?? order.plan)} ({t(order.cycle === "annual" ? "Annual" : "Monthly")})
                 </h1>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {t("Order #{code}", { code: String(order.orderCode) })} · {t("{0} editors", { 0: String(order.editorsBilled) })}
+                  {t("Order #{code}", { code: String(order.orderCode) })} · {t("Unlimited editors")}
                 </p>
               </div>
 

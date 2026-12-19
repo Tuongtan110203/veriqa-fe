@@ -82,11 +82,11 @@ const PLAN_PITCH: Record<string, { tagline: string; plus: string[] }> = {
   },
   team: {
     tagline: "For QA teams shipping every week.",
-    plus: ["10 projects and 5,000 test cases", "GitHub, Slack, Notion and MCP Server", "Automation Scripts", "PR Impact Analysis", "30 AI turns per editor"],
+    plus: ["10 projects and 5,000 test cases", "GitHub, Slack, Notion and MCP Server", "Automation Scripts", "PR Impact Analysis", "Unlimited editors and viewers", "300 AI turns per month"],
   },
   business: {
     tagline: "For teams that automate and scale.",
-    plus: ["Unlimited projects and test cases", "Self-Healing locators", "Visual Regression", "AI Explorer", "Per-project roles", "80 AI turns per editor"],
+    plus: ["Unlimited projects and test cases", "Self-Healing locators", "Visual Regression", "AI Explorer", "Per-project roles", "1,000 AI turns per month"],
   },
   enterprise: {
     tagline: "For organisations with custom needs.",
@@ -283,7 +283,7 @@ export function BillingPanel() {
             <div>
               <h2 className="text-lg font-semibold tracking-tight">{t("Choose a plan")}</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {t("Priced per editor per month. Viewers (PMs, stakeholders) are always free.")}
+                {t("One price for the whole workspace. Paid plans include unlimited editors and viewers.")}
               </p>
             </div>
             <Tabs value={cycle} onValueChange={(v) => setCycle(v as "monthly" | "annual")}>
@@ -330,10 +330,10 @@ export function BillingPanel() {
 
                   <div className="mt-4 flex flex-wrap items-baseline gap-x-1">
                     <span className="tabular whitespace-nowrap text-3xl font-bold tracking-tight">{price === null ? t("Custom") : fmtVnd(price)}</span>
-                    {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ editor / mo")}</span>}
+                    {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ workspace / mo")}</span>}
                   </div>
                   <div className="mt-1 h-4 text-2xs text-faint">
-                    {cycle === "annual" && price ? t("Billed yearly") : p.id === "free" ? t("Free forever") : p.id === "enterprise" ? t("Tailored to your team") : t("Billed monthly")}
+                    {cycle === "annual" && price ? t("{0} billed yearly", { 0: fmtVnd((p.monthlyPriceVnd ?? 0) * 10) }) : p.id === "free" ? t("Free forever") : p.id === "enterprise" ? t("Tailored to your team") : t("Billed monthly")}
                   </div>
 
                   <div className="mt-4">
@@ -398,7 +398,7 @@ export function BillingPanel() {
                     #{o.orderCode} · {t(PLAN_LABEL[o.plan] ?? o.plan)} ({t(o.cycle === "annual" ? "Annual" : "Monthly")})
                   </div>
                   <div className="text-muted-foreground">
-                    {t(o.editorsBilled === 1 ? "{0} editor" : "{0} editors", { 0: String(o.editorsBilled) })} · {timeAgo(o.paidAt ?? o.createdAt)}
+                    {timeAgo(o.paidAt ?? o.createdAt)}
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">
