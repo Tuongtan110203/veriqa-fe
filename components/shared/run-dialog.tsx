@@ -14,6 +14,7 @@ import type { ApiEnvironment, ApiProjectEnvironment } from "@/lib/api/projects.a
 import { type ApiSuite, type ApiTestCase, suitesApi, testCasesApi } from "@/lib/api/test-management.api";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { projectMembersApi, projectQaApi } from "@/lib/api/projects.api";
 import { buildSuiteTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,8 @@ export function RunSuiteDialog({
 }) {
   const router = useRouter();
   const { projects, loading, error } = useWorkspaceProjects(open);
+  // the project chosen for every screen, when the caller does not name one
+  const { project: current } = useTestProject();
   const [project, setProject] = React.useState(defaultProject ?? "");
   const [env, setEnv] = React.useState<ApiEnvironment>("staging");
   const [name, setName] = React.useState("");
@@ -81,10 +84,10 @@ export function RunSuiteDialog({
   // Once the real list arrives, fall back to the first project when the chosen one isn't in it.
   React.useEffect(() => {
     if (!projects?.length || projects.some((p) => p.id === project)) return;
-    const first = projects.find((p) => p.id === defaultProject) ?? projects[0]!;
+    const first = projects.find((p) => p.id === defaultProject) ?? projects.find((p) => p.id === current?.id) ?? projects[0]!;
     setProject(first.id);
     setEnv(first.defaultEnvironment);
-  }, [projects, project, defaultProject]);
+  }, [projects, project, defaultProject, current?.id]);
 
   React.useEffect(() => {
     if (!open || !project) return;
@@ -128,11 +131,6 @@ export function RunSuiteDialog({
     projectMembersApi.assignable(project).then(setMembers).catch(() => setMembers([]));
   }, [open, project]);
 
-  const pickProject = (id: string) => {
-    setProject(id);
-    const p = projects?.find((x) => x.id === id);
-    if (p) setEnv(p.defaultEnvironment);
-  };
   const noProjects = !loading && !projects?.length;
   const tree = React.useMemo(() => buildSuiteTree(suites ?? []), [suites]);
 
@@ -286,22 +284,11 @@ export function RunSuiteDialog({
           <DialogDescription>{t("Copy test cases into a run, then mark each step Passed, Failed, Blocked… as you test.")}</DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[65vh] gap-4 overflow-y-auto p-5">
-          <div className="grid gap-1.5">
-            <Label>{t("Project")}</Label>
-            <Select value={project} onValueChange={pickProject} disabled={loading || noProjects}>
-              <SelectTrigger>
-                <SelectValue placeholder={loading ? t("Loading projects…") : t("No projects yet")} />
-              </SelectTrigger>
-              <SelectContent>
-                {projects?.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            {error ? (
-              <p className="text-xs text-fail">{t("Couldn't load projects: {error}", { error })}</p>
-            ) : noProjects ? (
-              <p className="text-xs text-muted-foreground">{t("Create a project first to run its test cases.")}</p>
-            ) : null}
-          </div>
+          {error ? (
+            <p className="text-xs text-fail">{t("Couldn't load projects: {error}", { error })}</p>
+          ) : noProjects ? (
+            <p className="text-xs text-muted-foreground">{t("Create a project first to run its test cases.")}</p>
+          ) : null}
 
           <div className="grid gap-1.5">
             <Label htmlFor="run-name">{t("Name")}</Label>

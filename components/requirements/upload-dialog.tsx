@@ -3,9 +3,7 @@ import * as React from "react";
 import { AlertCircle, CheckCircle2, Loader2, UploadCloud, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { errorMessage } from "@/lib/api/client";
 import type { ApiProject } from "@/lib/api/projects.api";
 import {
@@ -191,13 +189,6 @@ export function UploadDialog({
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor="upload-project">{t("Project")}</Label>
-              <Select value={project} onValueChange={setProject} disabled={busy}>
-                <SelectTrigger id="upload-project"><SelectValue placeholder={t("Choose a project")} /></SelectTrigger>
-                <SelectContent>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
             <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-lg border border-border px-3 py-2">
               <span>
                 <span className="block text-xs font-medium">{t("Analyze with AI")}</span>

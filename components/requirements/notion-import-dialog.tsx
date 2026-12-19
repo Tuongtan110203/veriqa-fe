@@ -20,7 +20,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Checkbox, Skeleton, Switch } from "@/components/ui/controls";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchInput } from "@/components/shared/primitives";
 import { errorMessage } from "@/lib/api/client";
 import type { ApiProject } from "@/lib/api/projects.api";
@@ -543,21 +542,6 @@ export function NotionImportDialog({
             </div>
 
             <div className="grid gap-3 border-t border-border px-5 py-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label>{t("Import into project")}</Label>
-                <Select value={targetProject} onValueChange={setTargetProject}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("Select project")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {projects.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.name} ({p.key})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
               <label className="flex cursor-pointer items-center justify-between gap-3 self-end rounded-md border border-border px-3 py-1.5">
                 <span>
                   <span className="block text-xs font-medium">{t("Analyze with AI")}</span>
