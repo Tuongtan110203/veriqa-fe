@@ -536,11 +536,16 @@ export function TestomatImportPanel({
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-h-60 max-w-[260px]">
                     <SelectItem value={ROOT_SUITE}>{t("Project root")}</SelectItem>
                     {suiteOptions.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        <span style={{ paddingLeft: s.depth * 12 }}>{s.name}</span>
+                      <SelectItem key={s.id} value={s.id} title={s.name}>
+                        <span
+                          className="block max-w-[210px] truncate"
+                          style={{ paddingLeft: Math.min(s.depth, 4) * 12 }}
+                        >
+                          {s.name}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -240,7 +240,10 @@ export function ImportTestsDialog({
         <DialogHeader>
           <DialogTitle>{t("Import test cases")}</DialogTitle>
           <DialogDescription>
-            {t("Into")}{" "}<span className="text-foreground">{project.name}</span>{t(". Upload a CSV or Excel export from any test management tool, or use our template.")}
+            {t("Into")}{" "}<span className="text-foreground">{project.name}</span>
+            {sourceId === "testomat"
+              ? t(". Connect to Testomat.io and select suites to import.")
+              : t(". Upload a CSV or Excel export from any test management tool, or use our template.")}
           </DialogDescription>
         </DialogHeader>
 
