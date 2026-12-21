@@ -235,3 +235,56 @@ export const tagsApi = {
   remove: (projectId: string, tagId: string) =>
     api<void>(`/projects/${projectId}/tags/${tagId}`, { method: "DELETE" }),
 };
+
+/* ---------- Testomat.io import ---------- */
+
+export interface TestomatProjectInfo {
+  id: string;
+  title: string;
+  framework: string | null;
+  language: string | null;
+}
+
+export interface TestomatSuiteNode {
+  id: string;
+  title: string;
+  fileType: "folder" | "file";
+  parentId: string | null;
+  testCount: number;
+  file: string | null;
+  children: TestomatSuiteNode[];
+}
+
+export interface TestomatSuitesResponse {
+  project: TestomatProjectInfo;
+  suites: TestomatSuiteNode[];
+}
+
+export interface TestomatConnectionInput {
+  apiToken: string;
+  testomatProjectId: string;
+  baseUrl?: string;
+  branch?: string;
+}
+
+export interface TestomatImportInput extends TestomatConnectionInput {
+  suiteIds: string[];
+  includeChildSuites?: boolean;
+  preserveHierarchy?: boolean;
+  targetSuiteId?: string | null;
+  defaultStatus?: "draft" | "active";
+}
+
+export interface TestomatImportResult {
+  suitesCreated: number;
+  casesCreated: number;
+  suiteIds: string[];
+  caseIds: string[];
+}
+
+export const testomatApi = {
+  listSuites: (projectId: string, body: TestomatConnectionInput) =>
+    api<TestomatSuitesResponse>(`/projects/${projectId}/testomat/suites`, { body }),
+  importSuites: (projectId: string, body: TestomatImportInput) =>
+    api<TestomatImportResult>(`/projects/${projectId}/testomat/import`, { body }),
+};

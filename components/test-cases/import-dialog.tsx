@@ -26,6 +26,7 @@ import { guessField, IMPORT_FIELD_LABEL, IMPORT_FIELDS, isBlocking, mapImportRow
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { TestomatImportPanel } from "./testomat-import-panel";
 
 /* ───────── sources ───────── */
 
@@ -124,6 +125,7 @@ export function ImportTestsDialog({
   const [dupMode, setDupMode] = React.useState<"skip" | "copy">("skip");
   const [existing, setExisting] = React.useState<Set<string> | null>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
+  const [testomatBusy, setTestomatBusy] = React.useState(false);
   const [done, setDone] = React.useState<null | { imported: number; skipped: number; suitesCreated: number }>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const suiteOptions = flattenTree(buildSuiteTree(suites));
@@ -131,7 +133,7 @@ export function ImportTestsDialog({
   React.useEffect(() => {
     if (!open) {
       setStep(0); setFile(null); setTable(null); setFileErr(""); setMapping([]); setProgress(null);
-      setDone(null); setExisting(null); setSuiteMode(FROM_FILE); setDupMode("skip");
+      setDone(null); setExisting(null); setSuiteMode(FROM_FILE); setDupMode("skip"); setTestomatBusy(false);
     }
   }, [open]);
 
@@ -223,10 +225,17 @@ export function ImportTestsDialog({
   };
 
   const current = [...MCP_SOURCES, CSV, MD].find((s) => s.id === sourceId)!;
-  const canContinue = step === 0 ? sourceId === "csv" || sourceId === "markdown" : step === 1 ? !!table && mapping.includes("title") : true;
+  const canContinue =
+    step === 0
+      ? sourceId === "csv" || sourceId === "markdown" || sourceId === "testomat"
+      : step === 1
+        ? !!table && mapping.includes("title")
+        : true;
+  const isTestomatFlow = sourceId === "testomat" && step > 0;
+  const activeSteps = sourceId === "testomat" ? ["Source", "Connect & select suites"] : STEPS;
 
   return (
-    <Dialog open={open} onOpenChange={(v) => progress === null && onOpenChange(v)}>
+    <Dialog open={open} onOpenChange={(v) => progress === null && !testomatBusy && onOpenChange(v)}>
       <DialogContent className="max-w-[880px]">
         <DialogHeader>
           <DialogTitle>{t("Import test cases")}</DialogTitle>
@@ -237,7 +246,7 @@ export function ImportTestsDialog({
 
         {/* Stepper */}
         <div className="flex items-center gap-2 border-b border-border px-5 py-2.5">
-          {STEPS.map((s, i) => (
+          {activeSteps.map((s, i) => (
             <React.Fragment key={s}>
               <div className={cn("flex items-center gap-1.5 text-xs", i === step ? "font-medium text-foreground" : i < step ? "text-muted-foreground" : "text-faint")}>
                 <span className={cn("flex size-5 items-center justify-center rounded-full border text-2xs", i < step || done ? "border-pass bg-pass text-white" : i === step ? "border-foreground" : "border-border-strong")}>
@@ -245,11 +254,22 @@ export function ImportTestsDialog({
                 </span>
                 <span className="hidden sm:inline">{s}</span>
               </div>
-              {i < STEPS.length - 1 && <span className="h-px flex-1 bg-border" />}
+              {i < activeSteps.length - 1 && <span className="h-px flex-1 bg-border" />}
             </React.Fragment>
           ))}
         </div>
 
+        {isTestomatFlow ? (
+          <TestomatImportPanel
+            project={project}
+            suites={suites}
+            onBackToSource={() => setStep(0)}
+            onClose={() => onOpenChange(false)}
+            onImported={onImported}
+            onBusyChange={setTestomatBusy}
+          />
+        ) : (
+        <>
         <div className="min-h-[380px]">
           {/* 1 · Source */}
           {step === 0 && (
@@ -265,7 +285,11 @@ export function ImportTestsDialog({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-sm font-medium">{t(s.name)}</span>
                       <span className="block text-xs text-muted-foreground">{t(s.desc)}</span>
-                      {s.id !== "csv" && s.id !== "markdown" && <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">{t("Export CSV/XLSX")}</span>}
+                      {s.id !== "csv" && s.id !== "markdown" && (
+                        <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">
+                          {s.id === "testomat" ? t("Direct API") : t("Export CSV/XLSX")}
+                        </span>
+                      )}
                     </span>
                   </button>
                 ))}
@@ -288,6 +312,15 @@ export function ImportTestsDialog({
                     <p className="text-xs text-muted-foreground">{t("Up to")}{" "}{MAX_ROWS}{" "}{t("test cases per import.")}</p>
                     <Button size="sm" variant="secondary" onClick={downloadMarkdownTemplate}><Download />{" "}{t("Download .md template")}</Button>
                   </>
+                ) : sourceId === "testomat" ? (
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    <p>
+                      {t("Connect directly to Testomat.io with your API token and project ID, browse the suite tree, and pick which suites or folders to import.")}
+                    </p>
+                    <p>
+                      {t("Preserves folder hierarchy, preconditions, steps, expected results, priorities, tags, and automation status.")}
+                    </p>
+                  </div>
                 ) : (
                   <div className="space-y-2 text-xs text-muted-foreground">
                     <p>
@@ -478,6 +511,8 @@ export function ImportTestsDialog({
             </>
           )}
         </DialogFooter>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   );
