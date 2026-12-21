@@ -93,6 +93,8 @@ export function TestomatImportPanel({
   const [baseUrl, setBaseUrl] = React.useState("");
   const [showAdvanced, setShowAdvanced] = React.useState(false);
 
+  const [initializing, setInitializing] = React.useState(true);
+  const [savedConnected, setSavedConnected] = React.useState(false);
   const [fetching, setFetching] = React.useState(false);
   const [importing, setImporting] = React.useState(false);
   const [fieldErrs, setFieldErrs] = React.useState<Record<string, string>>({});
@@ -126,8 +128,39 @@ export function TestomatImportPanel({
   );
 
   React.useEffect(() => {
-    onBusyChange(fetching || importing);
-  }, [fetching, importing, onBusyChange]);
+    onBusyChange(initializing || fetching || importing);
+  }, [initializing, fetching, importing, onBusyChange]);
+
+  React.useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const conn = await testomatApi.getConnection(project.id);
+        if (!alive) return;
+        if (conn.connected) {
+          setSavedConnected(true);
+          if (conn.testomatProjectId) setTestomatProjectId(conn.testomatProjectId);
+          if (conn.branch) setBranch(conn.branch);
+          if (conn.baseUrl) setBaseUrl(conn.baseUrl);
+          const res = await testomatApi.listSuites(project.id, {});
+          if (!alive) return;
+          setRemoteProject(res.project);
+          setRemoteSuites(res.suites);
+          setExpanded(new Set(res.suites.map((s) => s.id)));
+        }
+      } catch (err) {
+        if (!alive) return;
+        if (isApiError(err, "TESTOMAT_AUTH_FAILED")) {
+          setSavedConnected(false);
+        }
+      } finally {
+        if (alive) setInitializing(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [project.id]);
 
   const handleError = (e: unknown, fallbackTitle: string) => {
     if (isApiError(e, "VALIDATION_FAILED")) {
@@ -169,10 +202,27 @@ export function TestomatImportPanel({
       });
       setRemoteProject(res.project);
       setRemoteSuites(res.suites);
+      setSavedConnected(true);
       setExpanded(new Set(res.suites.map((s) => s.id)));
       setSelected(new Set());
     } catch (err) {
       handleError(err, t("Could not load suites from Testomat.io"));
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const disconnect = async () => {
+    setFetching(true);
+    try {
+      await testomatApi.disconnect(project.id);
+      setSavedConnected(false);
+      setRemoteSuites(null);
+      setRemoteProject(null);
+      setSelected(new Set());
+      setApiToken("");
+    } catch (err) {
+      handleError(err, t("Could not disconnect Testomat.io"));
     } finally {
       setFetching(false);
     }
@@ -200,11 +250,17 @@ export function TestomatImportPanel({
     if (selected.size === 0) return;
     setImporting(true);
     try {
+      const credentials =
+        savedConnected && !apiToken.trim()
+          ? {}
+          : {
+              apiToken: apiToken.trim(),
+              testomatProjectId: testomatProjectId.trim(),
+              ...(branch.trim() ? { branch: branch.trim() } : {}),
+              ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+            };
       const res = await testomatApi.importSuites(project.id, {
-        apiToken: apiToken.trim(),
-        testomatProjectId: testomatProjectId.trim(),
-        ...(branch.trim() ? { branch: branch.trim() } : {}),
-        ...(baseUrl.trim() ? { baseUrl: baseUrl.trim() } : {}),
+        ...credentials,
         suiteIds: Array.from(selected),
         includeChildSuites,
         preserveHierarchy,
@@ -282,7 +338,12 @@ export function TestomatImportPanel({
   return (
     <>
       <div className="min-h-[380px]">
-        {done ? (
+        {initializing ? (
+          <div className="flex min-h-[340px] flex-col items-center justify-center gap-2 p-5 text-xs text-muted-foreground">
+            <Loader2 className="size-5 animate-spin" />
+            <span>{t("Loading saved Testomat.io connection…")}</span>
+          </div>
+        ) : done ? (
           <div className="flex flex-col items-center p-5 py-12 text-center">
             <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-pass/10 text-pass">
               <CheckCircle2 className="size-6" />
@@ -336,7 +397,7 @@ export function TestomatImportPanel({
                   <p className="text-xs text-fail">{fieldErrs.apiToken}</p>
                 ) : (
                   <p className="text-2xs text-faint">
-                    {t("Used only for this import; never stored on Veriqa.")}
+                    {t("Saved encrypted for this project so you only need to enter it once.")}
                   </p>
                 )}
               </div>
@@ -385,13 +446,10 @@ export function TestomatImportPanel({
                   <button
                     type="button"
                     className="underline hover:text-foreground"
-                    onClick={() => {
-                      setRemoteSuites(null);
-                      setSelected(new Set());
-                    }}
-                    disabled={importing}
+                    onClick={() => void disconnect()}
+                    disabled={importing || fetching}
                   >
-                    {t("Change project")}
+                    {t("Disconnect / change key")}
                   </button>
                 </div>
                 <div className="flex items-center gap-2 text-xs">
@@ -529,7 +587,7 @@ export function TestomatImportPanel({
               disabled={fetching || !apiToken.trim() || !testomatProjectId.trim()}
             >
               {fetching && <Loader2 className="animate-spin" />}
-              {t("Fetch suites")}
+              {t("Connect & Fetch suites")}
             </Button>
           </>
         ) : (

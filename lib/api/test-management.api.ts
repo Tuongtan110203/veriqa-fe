@@ -260,9 +260,17 @@ export interface TestomatSuitesResponse {
   suites: TestomatSuiteNode[];
 }
 
+export interface TestomatConnectionStatus {
+  connected: boolean;
+  testomatProjectId: string | null;
+  baseUrl: string | null;
+  branch: string | null;
+  connectedAt: string | null;
+}
+
 export interface TestomatConnectionInput {
-  apiToken: string;
-  testomatProjectId: string;
+  apiToken?: string;
+  testomatProjectId?: string;
   baseUrl?: string;
   branch?: string;
 }
@@ -283,7 +291,11 @@ export interface TestomatImportResult {
 }
 
 export const testomatApi = {
-  listSuites: (projectId: string, body: TestomatConnectionInput) =>
+  getConnection: (projectId: string) =>
+    api<TestomatConnectionStatus>(`/projects/${projectId}/testomat/connection`),
+  disconnect: (projectId: string) =>
+    api<void>(`/projects/${projectId}/testomat/connection`, { method: "DELETE" }),
+  listSuites: (projectId: string, body: TestomatConnectionInput = {}) =>
     api<TestomatSuitesResponse>(`/projects/${projectId}/testomat/suites`, { body }),
   importSuites: (projectId: string, body: TestomatImportInput) =>
     api<TestomatImportResult>(`/projects/${projectId}/testomat/import`, { body }),
