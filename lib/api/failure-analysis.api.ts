@@ -215,7 +215,33 @@ export interface AssistantRating {
 
 export type AssistantRatingMeta = { page: number; pageSize: number; total: number; up: number; down: number };
 
+export interface AssistantFeedbackSummary {
+  total: number;
+  up: number;
+  down: number;
+  helpfulRate: number | null;
+  last30Days: { total: number; up: number; down: number };
+  actions: { pending: number; executed: number; cancelled: number; failed: number };
+  ragChunks: number;
+  ragModel: string;
+}
+
+export interface AssistantReindexResult {
+  total: number;
+  embedded: number;
+  skipped: number;
+  removed: number;
+  model: string;
+  dimensions: number | null;
+}
+
 export const assistantApi = {
+  feedbackSummary: (workspaceId: string) =>
+    api<AssistantFeedbackSummary>(`/workspaces/${workspaceId}/assistant/feedback/summary`),
+
+  reindex: (workspaceId: string) =>
+    api<AssistantReindexResult>(`/workspaces/${workspaceId}/assistant/reindex`, { method: "POST" }),
+
   ratings: (workspaceId: string, query: { rating?: "up" | "down"; page?: number; pageSize?: number }) =>
     apiWithMeta<AssistantRating[], AssistantRatingMeta>(`/workspaces/${workspaceId}/assistant/feedback`, { query }),
 
