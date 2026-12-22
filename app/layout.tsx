@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { Providers } from "./providers";
 import { AppShell } from "@/components/layout/app-shell";
+import { GoogleAnalytics } from "@/components/layout/google-analytics";
 import "./globals.css";
 
 const beVietnam = Be_Vietnam_Pro({ variable: "--font-be-vietnam", weight: ["400", "500", "600", "700"], subsets: ["latin", "latin-ext", "vietnamese"], display: "swap" });
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>
+        <GoogleAnalytics />
       </body>
     </html>
   );
