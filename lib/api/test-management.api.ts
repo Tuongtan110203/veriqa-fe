@@ -45,7 +45,7 @@ export const suitesApi = {
   create: (projectId: string, body: SuiteInput) => api<ApiSuite>(`/projects/${projectId}/suites`, { body }),
   update: (projectId: string, suiteId: string, patch: SuitePatch) =>
     api<ApiSuite>(`/projects/${projectId}/suites/${suiteId}`, { method: "PATCH", body: patch }),
-  /** Sub-suites go too; their cases stay, without a suite. */
+  /** Sub-suites and all test cases inside are deleted too. */
   remove: (projectId: string, suiteId: string) =>
     api<void>(`/projects/${projectId}/suites/${suiteId}`, { method: "DELETE" }),
 };

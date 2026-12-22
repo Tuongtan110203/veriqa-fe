@@ -307,7 +307,7 @@ export function SuitesWorkspace({
       setToDelete(null);
       if (sel.kind === "suite") setSel({ kind: "all" });
       onChanged();
-      toast.success(t("Deleted suite “{0}”", { 0: String(node.name) }), { description: node.total ? t("{0} test case{1} moved to “No suite”.", { 0: String(node.total), 1: String(node.total === 1 ? "" : "s") }) : undefined });
+      toast.success(t("Deleted suite “{0}”", { 0: String(node.name) }), { description: node.total ? t("{0} test case{1} deleted.", { 0: String(node.total), 1: String(node.total === 1 ? "" : "s") }) : undefined });
     } catch (e) {
       toast.error(t("Couldn't delete the suite"), { description: errorMessage(e) });
     }
@@ -971,7 +971,7 @@ export function SuitesWorkspace({
             <DialogDescription>
               {toDelete?.children.length ? t("Its {0} sub-suite{1} are deleted too. ", { 0: String(toDelete.children.length), 1: String(toDelete.children.length === 1 ? "" : "s") }) : ""}
               {toDelete?.total
-                ? t("The {0} test case{1} inside are kept and moved to “No suite”.", { 0: String(toDelete.total), 1: String(toDelete.total === 1 ? "" : "s") })
+                ? t("The {0} test case{1} inside will be deleted too.", { 0: String(toDelete.total), 1: String(toDelete.total === 1 ? "" : "s") })
                 : t("It has no test cases.")}
             </DialogDescription>
           </DialogHeader>
