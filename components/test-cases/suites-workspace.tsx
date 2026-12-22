@@ -175,6 +175,8 @@ export function SuitesWorkspace({
   const [saving, setSaving] = React.useState(false);
   const [newTitle, setNewTitle] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  const [deleteUnsuitedOpen, setDeleteUnsuitedOpen] = React.useState(false);
+  const [deletingUnsuited, setDeletingUnsuited] = React.useState(false);
 
   // Top-level suites start expanded.
   React.useEffect(() => {
@@ -308,6 +310,31 @@ export function SuitesWorkspace({
       toast.success(t("Deleted suite “{0}”", { 0: String(node.name) }), { description: node.total ? t("{0} test case{1} moved to “No suite”.", { 0: String(node.total), 1: String(node.total === 1 ? "" : "s") }) : undefined });
     } catch (e) {
       toast.error(t("Couldn't delete the suite"), { description: errorMessage(e) });
+    }
+  };
+
+  const deleteUnsuited = async () => {
+    setDeletingUnsuited(true);
+    try {
+      const res = await testCasesApi.deleteUnsuited(project.id);
+      setDeleteUnsuitedOpen(false);
+      if (activeId && rows?.some((r) => r.id === activeId && !r.suiteId)) {
+        setActiveId(null);
+        setActive(null);
+      }
+      onChanged();
+      toast.success(
+        t("Deleted {0} test case{1} from “No suite”", {
+          0: String(res.deleted),
+          1: res.deleted === 1 ? "" : "s",
+        }),
+      );
+    } catch (e) {
+      toast.error(t("Couldn't delete test cases"), {
+        description: errorMessage(e),
+      });
+    } finally {
+      setDeletingUnsuited(false);
     }
   };
 
@@ -668,7 +695,19 @@ export function SuitesWorkspace({
                 <div className="sticky top-0 z-[1] flex items-center gap-2 border-b border-border bg-surface/95 px-3 py-1.5 backdrop-blur">
                   <FolderOpen className="size-3.5 text-faint" />
                   <span className="text-xs font-semibold">{g.name}</span>
-                  <span className="ml-auto font-mono text-2xs text-faint">{g.items.length}</span>
+                  <span className="ml-auto font-mono text-2xs text-faint">
+                    {key === "__none" && sel.kind === "none" && !dq && !tag ? total : g.items.length}
+                  </span>
+                  {key === "__none" && sel.kind === "none" && canEdit && total > 0 && (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      className="h-6 px-2 text-fail hover:bg-fail/10 hover:text-fail"
+                      onClick={() => setDeleteUnsuitedOpen(true)}
+                    >
+                      <Trash2 className="size-3" /> {t("Delete all")}
+                    </Button>
+                  )}
                 </div>
                 {g.items.map((r) => (
                   <div
@@ -939,6 +978,27 @@ export function SuitesWorkspace({
           <DialogFooter>
             <Button variant="ghost" onClick={() => setToDelete(null)}>{t("Cancel")}</Button>
             <Button variant="destructive" onClick={() => toDelete && void deleteSuite(toDelete)}><Trash2 />{" "}{t("Delete suite")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={deleteUnsuitedOpen} onOpenChange={(v) => !deletingUnsuited && setDeleteUnsuitedOpen(v)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Delete all test cases in “No suite”?")}</DialogTitle>
+            <DialogDescription>
+              {t("This will delete all {0} test case{1} currently not assigned to any suite (restorable via history/API).", {
+                0: String(total),
+                1: total === 1 ? "" : "s",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setDeleteUnsuitedOpen(false)} disabled={deletingUnsuited}>
+              {t("Cancel")}
+            </Button>
+            <Button variant="destructive" onClick={() => void deleteUnsuited()} disabled={deletingUnsuited}>
+              {deletingUnsuited ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete all")}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

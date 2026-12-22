@@ -212,6 +212,9 @@ export const testCasesApi = {
     api<{ updated: number }>(`/projects/${projectId}/test-cases/bulk`, { body: { ids, patch } }),
   bulkDelete: (projectId: string, ids: string[]) =>
     api<{ deleted: number }>(`/projects/${projectId}/test-cases/bulk-delete`, { body: { ids } }),
+  /** Soft delete all live cases in "No suite" (restorable one by one). */
+  deleteUnsuited: (projectId: string) =>
+    api<{ deleted: number }>(`/projects/${projectId}/test-cases/delete-unsuited`, { method: "POST" }),
   /** ≤ 1000 rows, all or nothing. */
   import: (projectId: string, cases: TestCaseInput[], suiteId?: string | null) =>
     api<{ created: number; ids: string[] }>(`/projects/${projectId}/test-cases/import`, { body: { suiteId, cases } }),
