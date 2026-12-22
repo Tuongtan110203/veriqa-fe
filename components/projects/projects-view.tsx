@@ -98,7 +98,7 @@ export function ProjectsView() {
   const router = useRouter();
   const { workspace, workspaces, setWorkspaceId } = useAuthed();
   const { select: selectProject } = useTestProject();
-  const canEdit = atLeast(workspace?.role, "member");
+  const canManage = atLeast(workspace?.role, "admin");
   const canDelete = atLeast(workspace?.role, "admin");
   const [accessFor, setAccessFor] = React.useState<ApiProject | null>(null);
   const [scope, setScope] = React.useState<Scope>("active");
@@ -145,7 +145,7 @@ export function ProjectsView() {
   });
 
   React.useEffect(() => {
-    if (params.get("new") && canEdit) {
+    if (params.get("new") && canManage) {
       setCreateOpen(true);
       router.replace("/projects");
     }
@@ -155,7 +155,7 @@ export function ProjectsView() {
       const t = setTimeout(() => setHighlight(null), 2400);
       return () => clearTimeout(t);
     }
-  }, [params, router, canEdit]);
+  }, [params, router, canManage]);
 
   const filtered = React.useMemo(() => {
     let r = list.filter(
@@ -243,7 +243,7 @@ export function ProjectsView() {
   };
 
   const archivedMenu = (p: Row) =>
-    atLeast(p.api.myRole, "member") && (
+    atLeast(p.api.myRole, "admin") && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-xs" onClick={(e) => e.stopPropagation()} aria-label={t("Project actions")}>
@@ -253,14 +253,10 @@ export function ProjectsView() {
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem onSelect={() => void restore(p)}><RotateCcw />{" "}{t("Restore")}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
-          {atLeast(p.api.myRole, "admin") && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
-                <Trash2 />{" "}{t("Delete permanently…")}
-              </DropdownMenuItem>
-            </>
-          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
+            <Trash2 />{" "}{t("Delete permanently…")}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     );
@@ -278,19 +274,17 @@ export function ProjectsView() {
         <DropdownMenuItem onSelect={() => router.push("/test-generator")}><Bot />{" "}{t("Generate tests")}</DropdownMenuItem>
         <DropdownMenuSeparator />
         {canDelete && <DropdownMenuItem onSelect={() => setAccessFor(p.api)}><UserCog />{" "}{t("Access…")}</DropdownMenuItem>}
-        {atLeast(p.api.myRole, "member") && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
+        {atLeast(p.api.myRole, "admin") && <DropdownMenuItem onSelect={() => setEditing(p.api)}><Pencil />{" "}{t("Edit")}</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => { navigator.clipboard?.writeText(p.key); toast.success(t("Copied project key {0}", { 0: String(p.key) })); }}><Copy />{" "}{t("Copy key")}</DropdownMenuItem>
-        {atLeast(p.api.myRole, "member") && (
+        {atLeast(p.api.myRole, "admin") && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => void archive(p)}>
               <Archive />{" "}{t("Archive")}
             </DropdownMenuItem>
-            {atLeast(p.api.myRole, "admin") && (
-              <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
-                <Trash2 />{" "}{t("Delete permanently…")}
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem variant="destructive" onSelect={() => askDelete(p)}>
+              <Trash2 />{" "}{t("Delete permanently…")}
+            </DropdownMenuItem>
           </>
         )}
       </DropdownMenuContent>
@@ -345,7 +339,7 @@ export function ProjectsView() {
                 {PLAN_LABEL[workspace.plan]} {t("Plan")}
               </span>
             )}
-            {canEdit && !archived && (
+            {canManage && !archived && (
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus />{" "}{t("Create project")}
               </Button>
@@ -442,8 +436,8 @@ export function ProjectsView() {
           <EmptyState
             icon={<FolderKanban />}
             title={workspace ? t("No projects in {0} yet", { 0: String(workspace.name) }) : t("No workspace selected")}
-            description={canEdit ? t("Create your first project to start organising requirements and tests.") : t("Ask a workspace member to create a project.")}
-            action={canEdit ? <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button> : undefined}
+            description={canManage ? t("Create your first project to start organising requirements and tests.") : t("Ask a workspace admin to create a project.")}
+            action={canManage ? <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button> : undefined}
           />
         </div>
       ) : filtered.length === 0 ? (
@@ -493,7 +487,7 @@ export function ProjectsView() {
                 </div>
                 <div className="flex items-center">
                   {archived ? (
-                    atLeast(p.api.myRole, "member") && (
+                    atLeast(p.api.myRole, "admin") && (
                       <Tooltip content={t("Restore")}>
                         <Button variant="ghost" size="icon-xs" onClick={(e) => { e.stopPropagation(); void restore(p); }} aria-label={t("Restore {0}", { 0: String(p.name) })}>
                           <RotateCcw />
@@ -550,7 +544,7 @@ export function ProjectsView() {
               </div>
             </div>
           ))}
-          {canEdit && !archived && <button
+          {canManage && !archived && <button
             onClick={() => setCreateOpen(true)}
             className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
           >

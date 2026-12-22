@@ -1785,6 +1785,7 @@ export const vi: Record<string, string> = {
   "No workspace selected": "Chưa chọn workspace",
   "Create your first project to start organising requirements and tests.": "Tạo dự án đầu tiên để bắt đầu quản lý requirement và test.",
   "Ask a workspace member to create a project.": "Nhờ một member của workspace tạo dự án.",
+  "Ask a workspace admin to create a project.": "Nhờ quản trị viên của workspace tạo dự án.",
   "Restore {0}": "Khôi phục {0}",
   "Owner: {0}": "Chủ sở hữu: {0}",
   "Saved “{0}”": "Đã lưu “{0}”",

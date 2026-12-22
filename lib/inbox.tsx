@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { inboxApi, type Inbox } from "@/lib/api/inbox.api";
 import { useRealtimeInbox } from "@/lib/realtime";
 import { useSession } from "@/lib/session";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 
 const FALLBACK_POLL_MS = 60_000;
 
@@ -19,23 +20,30 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
   const { workspace } = useSession();
   const id = workspace?.id ?? null;
   const pathname = usePathname();
-  const [data, setData] = React.useState<{ id: string; inbox: Inbox } | null>(null);
+  const isHubRoute = pathname === "/projects";
+  const { project: activeProject, loading: projectsLoading } = useTestProject();
+  const scopeProjectId = isHubRoute ? null : (activeProject?.id ?? null);
+  const ready = !!id && (isHubRoute || !projectsLoading);
+  const scopeKey = id ? `${id}:${scopeProjectId ?? "all"}` : null;
+  const [data, setData] = React.useState<{ key: string; inbox: Inbox } | null>(null);
 
   const load = React.useCallback(async () => {
-    if (!id || document.visibilityState === "hidden") return;
+    if (!id || !ready || !scopeKey || document.visibilityState === "hidden") return;
     try {
-      const inbox = await inboxApi.get(id);
-      setData({ id, inbox });
+      const inbox = await inboxApi.get(id, scopeProjectId);
+      setData({ key: scopeKey, inbox });
     } catch {
       // the bell keeps what it had; the screens report their own errors
     }
-  }, [id]);
+  }, [id, ready, scopeKey, scopeProjectId]);
 
-  const { connected } = useRealtimeInbox(() => {
+  const { connected } = useRealtimeInbox((ev) => {
+    // skip refreshes meant only for another project when viewing a specific project
+    if (scopeProjectId && ev.projectId && ev.projectId !== scopeProjectId) return;
     void load();
   });
 
-  // also on every change of screen: what was just done there shows without waiting
+  // also on every change of screen or project: what was just done there shows without waiting
   React.useEffect(() => {
     void load();
   }, [load, pathname]);
@@ -52,14 +60,17 @@ export function InboxProvider({ children }: { children: React.ReactNode }) {
 
   const markRead = React.useCallback(
     async (ids?: string[]) => {
-      if (!id) return;
-      setData({ id, inbox: await inboxApi.read(id, ids) });
+      if (!id || !scopeKey) return;
+      setData({ key: scopeKey, inbox: await inboxApi.read(id, ids, scopeProjectId) });
     },
-    [id],
+    [id, scopeKey, scopeProjectId],
   );
 
-  // never show another workspace's content while the new one loads
-  const value = React.useMemo(() => ({ inbox: data && data.id === id ? data.inbox : null, markRead }), [data, id, markRead]);
+  // never show another workspace's or project's content while the new one loads
+  const value = React.useMemo(
+    () => ({ inbox: data && data.key === scopeKey ? data.inbox : null, markRead }),
+    [data, scopeKey, markRead],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

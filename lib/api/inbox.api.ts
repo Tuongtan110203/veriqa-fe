@@ -3,6 +3,7 @@ import { api } from "./client";
 
 export interface InboxItem {
   id: string;
+  projectId: string | null;
   kind: "fail" | "pass" | "ai" | "mention" | "info";
   /** a fixed English phrase: pass it through t() */
   title: string;
@@ -33,9 +34,17 @@ export interface Preferences {
 const base = (workspaceId: string) => `/workspaces/${workspaceId}/inbox`;
 
 export const inboxApi = {
-  get: (workspaceId: string) => api<Inbox>(base(workspaceId)),
-  /** omit `ids` to mark everything as read */
-  read: (workspaceId: string, ids?: string[]) => api<Inbox>(`${base(workspaceId)}/read`, { method: "POST", body: ids ? { ids } : {} }),
+  get: (workspaceId: string, projectId?: string | null) =>
+    api<Inbox>(projectId ? `${base(workspaceId)}?projectId=${encodeURIComponent(projectId)}` : base(workspaceId)),
+  /** omit `ids` to mark everything (in scope) as read */
+  read: (workspaceId: string, ids?: string[], projectId?: string | null) =>
+    api<Inbox>(`${base(workspaceId)}/read`, {
+      method: "POST",
+      body: {
+        ...(ids ? { ids } : {}),
+        ...(projectId ? { projectId } : {}),
+      },
+    }),
   preferences: (workspaceId: string) => api<Preferences>(`${base(workspaceId)}/preferences`),
   savePreferences: (workspaceId: string, events: Preference[]) => api<Preferences>(`${base(workspaceId)}/preferences`, { method: "PUT", body: { events } }),
 };

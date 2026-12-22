@@ -97,6 +97,7 @@ export function DashboardView() {
   const [runOpen, setRunOpen] = React.useState(false);
   const { user, workspace } = useSession();
   const canEdit = atLeast(workspace?.role, "member");
+  const canManageProjects = atLeast(workspace?.role, "admin");
   const { projects, loading: projectsLoading } = useWorkspaceProjects();
   const { project: activeProject } = useTestProject();
   const [overview, setOverview] = React.useState<AnalyticsOverview | null>(null);
@@ -186,7 +187,7 @@ export function DashboardView() {
   const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   const quick = [
-    { label: t("New project"), desc: t("Set up environments"), icon: FolderKanban, onClick: () => router.push("/projects?new=1") },
+    ...(canManageProjects ? [{ label: t("New project"), desc: t("Set up environments"), icon: FolderKanban, onClick: () => router.push("/projects?new=1") }] : []),
     { label: t("Upload requirement"), desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1") },
     { label: t("Generate tests"), desc: t("From any requirement"), icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true },
     { label: t("Run test suite"), desc: t("Smoke or regression"), icon: Play, onClick: () => setRunOpen(true) },

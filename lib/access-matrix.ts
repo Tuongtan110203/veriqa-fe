@@ -30,7 +30,7 @@ export const PERMISSIONS: PermissionGroup[] = [
     title: "Projects",
     rows: [
       { label: "View projects, test plans, environments, statuses", min: "viewer" },
-      { label: "Create, edit, archive and restore projects", min: "member" },
+      { label: "Create, edit, archive and restore projects", min: "admin" },
       { label: "Delete a project permanently", min: "admin" },
       { label: "Set a member's role per project (or hide the project)", min: "admin", note: "Business plan." },
       { label: "Configure Jira / Linear", min: "admin" },

@@ -221,8 +221,8 @@ export function TestCasesView() {
           <EmptyState
             icon={<FolderKanban />}
             title={t("Create a project first")}
-            description={t("Test cases live inside a project. Create one, then come back to add or import tests.")}
-            action={<Button onClick={() => router.push("/projects?new=1")}><Plus />{" "}{t("Create project")}</Button>}
+            description={atLeast(workspace?.role, "admin") ? t("Test cases live inside a project. Create one, then come back to add or import tests.") : t("Ask a workspace admin to create a project.")}
+            action={atLeast(workspace?.role, "admin") ? <Button onClick={() => router.push("/projects?new=1")}><Plus />{" "}{t("Create project")}</Button> : undefined}
           />
         </div>
       </PageContainer>

@@ -25,7 +25,7 @@ export type DataChangedEvent = {
 
 type ServerEvent =
   | { type: "connected"; userId: string }
-  | { type: "inbox.updated"; workspaceId: string }
+  | { type: "inbox.updated"; workspaceId: string; projectId?: string | null }
   | DataChangedEvent
   | { type: "pong" };
 
@@ -126,7 +126,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** Subscribe to instant `inbox.updated` notifications over WebSocket. */
-export function useRealtimeInbox(onUpdate: () => void) {
+export function useRealtimeInbox(onUpdate: (ev: { workspaceId: string; projectId?: string | null }) => void) {
   const { workspace } = useSession();
   const { connected, subscribe } = React.useContext(Ctx);
   const cbRef = React.useRef(onUpdate);
@@ -135,7 +135,7 @@ export function useRealtimeInbox(onUpdate: () => void) {
   React.useEffect(() => {
     return subscribe((ev) => {
       if (ev.type === "inbox.updated" && (!workspace?.id || ev.workspaceId === workspace.id)) {
-        cbRef.current();
+        cbRef.current(ev);
       }
     });
   }, [subscribe, workspace?.id]);

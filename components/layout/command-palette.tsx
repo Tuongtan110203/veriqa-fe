@@ -68,6 +68,7 @@ export function CommandPalette() {
   const { commandOpen, setCommandOpen, openAssistant } = useUI();
   const { workspace } = useSession();
   const canEdit = atLeast(workspace?.role, "member");
+  const canManageProjects = atLeast(workspace?.role, "admin");
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const { projects } = useWorkspaceProjects(commandOpen);
@@ -103,15 +104,15 @@ export function CommandPalette() {
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
                   <Sparkles className="!text-ai" />{" "}{t("Generate test cases with AI")}
                 </CommandItem>
+                {canManageProjects && (
+                  <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
+                    <Plus />{" "}{t("Create project")}
+                  </CommandItem>
+                )}
                 {canEdit && (
-                  <>
-                    <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
-                      <Plus />{" "}{t("Create project")}
-                    </CommandItem>
-                    <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
-                      <Upload />{" "}{t("Upload requirement document")}
-                    </CommandItem>
-                  </>
+                  <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
+                    <Upload />{" "}{t("Upload requirement document")}
+                  </CommandItem>
                 )}
                 <CommandItem
                   value="ask ai assistant"
