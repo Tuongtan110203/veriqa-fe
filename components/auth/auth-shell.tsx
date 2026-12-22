@@ -52,24 +52,24 @@ function LanguageSwitch() {
   );
 }
 
-const SIGNUP_STEPS = ["Account", "Verify email", "Workspace"];
+const SIGNUP_STEPS = ["Account", "Verify email", "Workspace", "Invite"];
 
-/** Progress of the sign-up flow: account → verify email → workspace. `current` is 0-based. */
+/** Progress of the sign-up flow: account → verify email → workspace → invite. `current` is 0-based. */
 export function SignupSteps({ current }: { current: number }) {
   return (
     <ol className="mb-6 flex items-center gap-2" aria-label={t("Sign-up step {n} of {total}", { n: current + 1, total: SIGNUP_STEPS.length })}>
       {SIGNUP_STEPS.map((s, i) => (
         <React.Fragment key={s}>
           <li
-            className={cn("flex items-center gap-1.5 text-xs", i === current ? "font-medium text-foreground" : i < current ? "text-muted-foreground" : "text-faint")}
+            className={cn("flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs", i === current ? "font-medium text-foreground" : i < current ? "text-muted-foreground" : "text-faint")}
             aria-current={i === current ? "step" : undefined}
           >
-            <span className={cn("flex size-5 items-center justify-center rounded-full border text-2xs", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
+            <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-2xs", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
               {i < current ? "✓" : i + 1}
             </span>
             {t(s)}
           </li>
-          {i < SIGNUP_STEPS.length - 1 && <li aria-hidden className="h-px flex-1 bg-border" />}
+          {i < SIGNUP_STEPS.length - 1 && <li aria-hidden className="h-px min-w-2 flex-1 bg-border" />}
         </React.Fragment>
       ))}
     </ol>
