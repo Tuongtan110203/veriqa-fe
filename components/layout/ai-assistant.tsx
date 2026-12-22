@@ -36,6 +36,10 @@ function renderRich(text: string) {
   });
 }
 
+const WIDTH_KEY = "veriqa:assistant-width";
+const DEFAULT_WIDTH = 440;
+const MIN_WIDTH = 360;
+
 export function AIAssistant() {
   const { assistantOpen, closeAssistant, assistantSeed, clearSeed, openAssistant } = useUI();
   const { user, workspace } = useSession();
@@ -196,9 +200,70 @@ export function AIAssistant() {
 
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
+  const [drawerWidth, setDrawerWidth] = React.useState(DEFAULT_WIDTH);
+  const [resizing, setResizing] = React.useState(false);
+
+  React.useEffect(() => {
+    const saved = Number(localStorage.getItem(WIDTH_KEY));
+    if (Number.isFinite(saved) && saved >= MIN_WIDTH) {
+      setDrawerWidth(Math.min(saved, Math.floor(window.innerWidth * 0.92)));
+    }
+  }, []);
+
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = drawerWidth;
+    setResizing(true);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+
+    const onMove = (ev: PointerEvent) => {
+      const maxW = Math.max(MIN_WIDTH, Math.min(1200, Math.floor(window.innerWidth * 0.92)));
+      const next = Math.min(maxW, Math.max(MIN_WIDTH, startW + (startX - ev.clientX)));
+      setDrawerWidth(next);
+    };
+    const onUp = () => {
+      setResizing(false);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      setDrawerWidth((w) => {
+        localStorage.setItem(WIDTH_KEY, String(Math.round(w)));
+        return w;
+      });
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
   return (
     <Sheet open={assistantOpen} onOpenChange={(v) => (v ? openAssistant() : closeAssistant())}>
-      <SheetContent className="sm:max-w-[440px]">
+      <SheetContent
+        className="w-full max-w-[92vw] sm:max-w-none"
+        style={{ width: `min(${drawerWidth}px, 92vw)` }}
+      >
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("Resize assistant panel")}
+          title={t("Drag to resize · Double-click to reset")}
+          onPointerDown={startResize}
+          onDoubleClick={() => {
+            setDrawerWidth(DEFAULT_WIDTH);
+            localStorage.setItem(WIDTH_KEY, String(DEFAULT_WIDTH));
+          }}
+          className="group absolute inset-y-0 -left-1 z-20 hidden w-2.5 cursor-col-resize items-center justify-center sm:flex"
+        >
+          <span
+            className={
+              resizing
+                ? "h-full w-[3px] bg-primary/60 transition-colors"
+                : "h-full w-[2px] bg-transparent transition-colors group-hover:bg-primary/40"
+            }
+          />
+        </div>
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 pr-12">
           <span className="flex size-7 items-center justify-center rounded-md bg-ai-soft text-ai ring-1 ring-ai-border">
             <Sparkles className="size-4" />
