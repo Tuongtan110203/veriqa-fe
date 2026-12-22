@@ -17,6 +17,15 @@ import { atLeast, useSession } from "@/lib/session";
 
 type Filter = "all" | "up" | "down";
 
+const REASON_LABELS: Record<string, string> = {
+  inaccurate: "Inaccurate",
+  incomplete: "Incomplete",
+  wrong_action: "Wrong action",
+  outdated_docs: "Outdated docs",
+  wrong_language: "Wrong language",
+  other: "Other",
+};
+
 /** Admins only: quality insights, RAG status, action adoption, and rated answers. */
 export function AssistantFeedback() {
   const { workspace } = useSession();
@@ -142,6 +151,20 @@ export function AssistantFeedback() {
               {summary.actions.pending} {t("pending")} · {summary.actions.cancelled} {t("cancelled")}
             </div>
           </div>
+          {summary.topReasons && summary.topReasons.length > 0 && (
+            <div className="col-span-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5 sm:col-span-4">
+              <span className="mr-1 text-[11px] text-faint">{t("Top issues")}:</span>
+              {summary.topReasons.map((tr) => (
+                <span
+                  key={tr.reason}
+                  className="inline-flex items-center gap-1 rounded-full bg-fail/10 px-2 py-0.5 text-[11px] font-medium text-fail"
+                >
+                  {t(REASON_LABELS[tr.reason] ?? tr.reason)}
+                  <span className="font-mono text-[10px] opacity-80">{tr.count}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -165,8 +188,18 @@ export function AssistantFeedback() {
                 <details className="min-w-0 flex-1">
                   <summary className="cursor-pointer text-sm">
                     <span className="break-words font-medium">{r.question ?? t("(question not kept)")}</span>
+                    {r.rating === "down" && r.reason && (
+                      <span className="ml-2 inline-flex rounded-full bg-fail/10 px-2 py-0.5 align-middle text-[10px] font-medium text-fail">
+                        {t(REASON_LABELS[r.reason] ?? r.reason)}
+                      </span>
+                    )}
                     <span className="ml-2 text-xs text-muted-foreground">{r.askedBy} · {formatDate(r.createdAt)}</span>
                   </summary>
+                  {r.note && (
+                    <p className="mt-2 rounded-md bg-elevated/60 px-2.5 py-1.5 text-xs text-foreground">
+                      “{r.note}”
+                    </p>
+                  )}
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{r.answer}</p>
                 </details>
               </li>

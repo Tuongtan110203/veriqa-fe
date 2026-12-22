@@ -28,6 +28,7 @@ import { Avatar } from "@/components/shared/primitives";
 import {
   type AssistantActionItem,
   type AssistantConversationSummary,
+  type AssistantFeedbackReason,
   assistantApi,
 } from "@/lib/api/failure-analysis.api";
 import { errorMessage } from "@/lib/api/client";
@@ -38,7 +39,22 @@ import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
 import { t } from "@/lib/i18n";
 
-type Msg = { id: string; role: "user" | "assistant"; text: string; rating?: "up" | "down" | null };
+type Msg = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  rating?: "up" | "down" | null;
+  reason?: AssistantFeedbackReason | null;
+  note?: string | null;
+};
+
+const FEEDBACK_REASONS: { id: AssistantFeedbackReason; label: string }[] = [
+  { id: "inaccurate", label: "Inaccurate" },
+  { id: "incomplete", label: "Incomplete" },
+  { id: "wrong_action", label: "Wrong action" },
+  { id: "outdated_docs", label: "Outdated docs" },
+  { id: "wrong_language", label: "Wrong language" },
+];
 
 /** The API stores a rating as 1 / -1; the UI uses "up" / "down". */
 const ratingOf = (feedback: number | null | undefined): Msg["rating"] => (feedback === 1 ? "up" : feedback === -1 ? "down" : null);
@@ -283,6 +299,8 @@ export function AIAssistant() {
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
   const [actions, setActions] = React.useState<AssistantActionItem[]>([]);
   const [actionBusy, setActionBusy] = React.useState<Record<string, "confirm" | "cancel">>({});
+  const [reasonOpenId, setReasonOpenId] = React.useState<string | null>(null);
+  const [reasonDraft, setReasonDraft] = React.useState<Record<string, string>>({});
   const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [followUps, setFollowUps] = React.useState<string[]>([]);
   const [input, setInput] = React.useState("");
@@ -423,7 +441,17 @@ export function AIAssistant() {
       const { messages, actions: convActions } = await assistantApi.getConversation(wsId, id);
       setConversationId(id);
       localStorage.setItem(storageKey(wsId), id);
-      setMsgs(messages.map((m) => ({ id: m.id, role: m.role, text: m.content, rating: ratingOf(m.feedback) })));
+      setMsgs(
+        messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          text: m.content,
+          rating: ratingOf(m.feedback),
+          reason: m.feedbackReason ?? null,
+          note: m.feedbackNote ?? null,
+        })),
+      );
+      setReasonOpenId(null);
       setActions(convActions ?? []);
       setFollowUps([]);
       setView("chat");
@@ -446,17 +474,46 @@ export function AIAssistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspace?.id]);
 
-  /** Pressing the chosen one again takes it back. */
-  const rate = async (msg: Msg, choice: "up" | "down") => {
+  /** Pressing the chosen one again takes it back. Downvoting opens quick reason chips. */
+  const rate = async (
+    msg: Msg,
+    choice: "up" | "down",
+    detail?: { reason?: AssistantFeedbackReason | null; note?: string | null },
+    silent = false,
+  ) => {
     if (!workspace) return;
-    const next = msg.rating === choice ? null : choice;
-    const set = (rating: Msg["rating"]) => setMsgs((all) => all.map((x) => (x.id === msg.id ? { ...x, rating } : x)));
-    set(next);
+    const isSameWithoutDetail = !detail && msg.rating === choice;
+    const next = isSameWithoutDetail ? null : choice;
+    const nextReason = next === "down" ? (detail?.reason !== undefined ? detail.reason : msg.reason ?? null) : null;
+    const nextNote = next === "down" ? (detail?.note !== undefined ? detail.note : msg.note ?? null) : null;
+    const prev = { rating: msg.rating, reason: msg.reason, note: msg.note };
+    setMsgs((all) =>
+      all.map((x) =>
+        x.id === msg.id
+          ? { ...x, rating: next, reason: nextReason, note: nextNote }
+          : x,
+      ),
+    );
+    if (next === "down" && !detail) {
+      setReasonOpenId(msg.id);
+    } else if (next !== "down" && reasonOpenId === msg.id) {
+      setReasonOpenId(null);
+    }
     try {
-      await assistantApi.feedback(workspace.id, msg.id, next);
-      if (next) toast.success(t("Thanks for the feedback"));
+      await assistantApi.feedback(
+        workspace.id,
+        msg.id,
+        next,
+        next === "down" ? { reason: nextReason, note: nextNote } : undefined,
+      );
+      if (detail) {
+        setReasonOpenId(null);
+        toast.success(t("Feedback saved"));
+      } else if (next === "up" && !silent) {
+        toast.success(t("Thanks for the feedback"));
+      }
     } catch (e) {
-      set(msg.rating);
+      setMsgs((all) => all.map((x) => (x.id === msg.id ? { ...x, ...prev } : x)));
       toast.error(errorMessage(e));
     }
   };
@@ -665,31 +722,134 @@ export function AIAssistant() {
                         />
                       ))}
                   {m.role === "assistant" && (
-                    <div className="flex gap-0.5 pt-2 text-faint">
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(m.text);
-                          toast.success(t("Copied to clipboard"));
-                        }}
-                        aria-label={t("Copy")}
-                      >
-                        <Copy />
-                      </Button>
-                      {(["up", "down"] as const).map((r) => (
+                    <div className="pt-2">
+                      <div className="flex items-center gap-0.5 text-faint">
                         <Button
-                          key={r}
                           variant="ghost"
                           size="icon-xs"
-                          aria-pressed={m.rating === r}
-                          className={m.rating === r ? "text-primary" : undefined}
-                          onClick={() => void rate(m, r)}
-                          aria-label={r === "up" ? t("Helpful") : t("Not helpful")}
+                          onClick={() => {
+                            navigator.clipboard?.writeText(m.text);
+                            toast.success(t("Copied to clipboard"));
+                          }}
+                          aria-label={t("Copy")}
                         >
-                          {r === "up" ? <ThumbsUp /> : <ThumbsDown />}
+                          <Copy />
                         </Button>
-                      ))}
+                        {(["up", "down"] as const).map((r) => (
+                          <Button
+                            key={r}
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-pressed={m.rating === r}
+                            className={
+                              m.rating === r
+                                ? r === "down"
+                                  ? "text-fail"
+                                  : "text-primary"
+                                : undefined
+                            }
+                            onClick={() => void rate(m, r)}
+                            aria-label={r === "up" ? t("Helpful") : t("Not helpful")}
+                          >
+                            {r === "up" ? <ThumbsUp /> : <ThumbsDown />}
+                          </Button>
+                        ))}
+                        {m.rating === "down" && m.reason && reasonOpenId !== m.id && (
+                          <button
+                            type="button"
+                            onClick={() => setReasonOpenId(m.id)}
+                            className="ml-1 rounded-full bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail hover:bg-fail/15"
+                          >
+                            {t(FEEDBACK_REASONS.find((x) => x.id === m.reason)?.label ?? m.reason)}
+                          </button>
+                        )}
+                      </div>
+                      {m.rating === "down" && reasonOpenId === m.id && (
+                        <div className="mt-2 rounded-lg border border-border bg-elevated/50 p-2.5 text-xs">
+                          <div className="mb-1.5 flex items-center justify-between gap-2">
+                            <span className="font-medium text-foreground">
+                              {t("What went wrong?")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setReasonOpenId(null)}
+                              className="text-[11px] text-faint hover:text-foreground"
+                            >
+                              {t("Skip")}
+                            </button>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {FEEDBACK_REASONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  void rate(
+                                    m,
+                                    "down",
+                                    {
+                                      reason: opt.id,
+                                      note: reasonDraft[m.id] ?? m.note ?? null,
+                                    },
+                                    true,
+                                  )
+                                }
+                                className={cn(
+                                  "rounded-full border px-2 py-0.5 text-[11px] transition",
+                                  m.reason === opt.id
+                                    ? "border-fail/40 bg-fail/10 text-fail"
+                                    : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
+                                )}
+                              >
+                                {t(opt.label)}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={reasonDraft[m.id] ?? m.note ?? ""}
+                              onChange={(e) =>
+                                setReasonDraft((d) => ({ ...d, [m.id]: e.target.value }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void rate(
+                                    m,
+                                    "down",
+                                    {
+                                      reason: m.reason ?? "other",
+                                      note: (reasonDraft[m.id] ?? m.note ?? "").trim() || null,
+                                    },
+                                    true,
+                                  );
+                                }
+                              }}
+                              maxLength={500}
+                              placeholder={t("Optional note for admins…")}
+                              className="h-7 flex-1 rounded-md border border-input bg-surface px-2 text-[11px] outline-none placeholder:text-faint focus:border-ring"
+                            />
+                            <Button
+                              size="xs"
+                              variant="outline"
+                              onClick={() =>
+                                void rate(
+                                  m,
+                                  "down",
+                                  {
+                                    reason: m.reason ?? "other",
+                                    note: (reasonDraft[m.id] ?? m.note ?? "").trim() || null,
+                                  },
+                                  true,
+                                )
+                              }
+                            >
+                              {t("Send")}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

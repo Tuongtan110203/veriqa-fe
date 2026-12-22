@@ -69,6 +69,14 @@ export interface FlakyTestItem {
   lastRunAt: string | null;
 }
 
+export type AssistantFeedbackReason =
+  | "inaccurate"
+  | "incomplete"
+  | "wrong_action"
+  | "outdated_docs"
+  | "wrong_language"
+  | "other";
+
 export interface AssistantMessageItem {
   id: string;
   role: "user" | "assistant";
@@ -76,6 +84,8 @@ export interface AssistantMessageItem {
   createdAt: string;
   /** 1 = helpful, -1 = not helpful, null = not rated (only set when listed from a saved conversation). */
   feedback?: number | null;
+  feedbackReason?: AssistantFeedbackReason | null;
+  feedbackNote?: string | null;
 }
 
 export interface AssistantConversationSummary {
@@ -209,6 +219,8 @@ export interface AssistantRating {
   rating: "up" | "down";
   question: string | null;
   answer: string;
+  reason?: AssistantFeedbackReason | null;
+  note?: string | null;
   askedBy: string;
   createdAt: string;
 }
@@ -224,6 +236,7 @@ export interface AssistantFeedbackSummary {
   actions: { pending: number; executed: number; cancelled: number; failed: number };
   ragChunks: number;
   ragModel: string;
+  topReasons?: { reason: AssistantFeedbackReason | string; count: number }[];
 }
 
 export interface AssistantReindexResult {
@@ -245,8 +258,16 @@ export const assistantApi = {
   ratings: (workspaceId: string, query: { rating?: "up" | "down"; page?: number; pageSize?: number }) =>
     apiWithMeta<AssistantRating[], AssistantRatingMeta>(`/workspaces/${workspaceId}/assistant/feedback`, { query }),
 
-  feedback: (workspaceId: string, messageId: string, rating: "up" | "down" | null) =>
-    api<{ id: string }>(`/workspaces/${workspaceId}/assistant/messages/${messageId}/feedback`, { method: "PUT", body: { rating } }),
+  feedback: (
+    workspaceId: string,
+    messageId: string,
+    rating: "up" | "down" | null,
+    detail?: { reason?: AssistantFeedbackReason | null; note?: string | null },
+  ) =>
+    api<{ id: string }>(`/workspaces/${workspaceId}/assistant/messages/${messageId}/feedback`, {
+      method: "PUT",
+      body: { rating, ...(detail ?? {}) },
+    }),
 
   listConversations: (workspaceId: string) =>
     api<AssistantConversationSummary[]>(
