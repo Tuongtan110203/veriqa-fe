@@ -206,7 +206,22 @@ export function RequirementsView() {
       <PageContainer>
         <PageHeader title={t("Requirements")} description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")} />
         <div className="rounded-xl border border-dashed border-border-strong">
-          <EmptyState icon={<FolderKanban />} title={t("Create a project first")} description={atLeast(workspace?.role, "admin") ? t("Requirements belong to a project.") : t("Ask a workspace admin to create a project.")} action={atLeast(workspace?.role, "admin") ? <Button onClick={() => router.push("/projects?new=1")}>{t("Create project")}</Button> : undefined} />
+          <EmptyState
+            icon={<FolderKanban />}
+            title={t("Create a project first")}
+            description={atLeast(workspace?.role, "admin") ? t("Requirements belong to a project.") : t("Ask a workspace admin to create a project.")}
+            action={
+              atLeast(workspace?.role, "member") ? (
+                <Button
+                  disabled={!atLeast(workspace?.role, "admin")}
+                  onClick={() => router.push("/projects?new=1")}
+                  title={!atLeast(workspace?.role, "admin") ? t("Only admins and owners can create projects.") : undefined}
+                >
+                  {t("Create project")}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       </PageContainer>
     );

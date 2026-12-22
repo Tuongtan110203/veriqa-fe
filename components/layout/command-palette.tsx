@@ -104,15 +104,20 @@ export function CommandPalette() {
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
                   <Sparkles className="!text-ai" />{" "}{t("Generate test cases with AI")}
                 </CommandItem>
-                {canManageProjects && (
-                  <CommandItem onSelect={() => go("/projects?new=1")} value="create new project">
-                    <Plus />{" "}{t("Create project")}
-                  </CommandItem>
-                )}
                 {canEdit && (
-                  <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
-                    <Upload />{" "}{t("Upload requirement document")}
-                  </CommandItem>
+                  <>
+                    <CommandItem
+                      disabled={!canManageProjects}
+                      onSelect={() => { if (canManageProjects) go("/projects?new=1"); }}
+                      value="create new project"
+                    >
+                      <Plus />{" "}{t("Create project")}
+                      {!canManageProjects && <span className="ml-auto text-2xs text-faint">{t("Admin+")}</span>}
+                    </CommandItem>
+                    <CommandItem onSelect={() => go("/requirements?upload=1")} value="upload requirement document">
+                      <Upload />{" "}{t("Upload requirement document")}
+                    </CommandItem>
+                  </>
                 )}
                 <CommandItem
                   value="ask ai assistant"

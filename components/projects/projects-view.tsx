@@ -98,6 +98,7 @@ export function ProjectsView() {
   const router = useRouter();
   const { workspace, workspaces, setWorkspaceId } = useAuthed();
   const { select: selectProject } = useTestProject();
+  const canEdit = atLeast(workspace?.role, "member");
   const canManage = atLeast(workspace?.role, "admin");
   const canDelete = atLeast(workspace?.role, "admin");
   const [accessFor, setAccessFor] = React.useState<ApiProject | null>(null);
@@ -339,10 +340,20 @@ export function ProjectsView() {
                 {PLAN_LABEL[workspace.plan]} {t("Plan")}
               </span>
             )}
-            {canManage && !archived && (
-              <Button onClick={() => setCreateOpen(true)}>
-                <Plus />{" "}{t("Create project")}
-              </Button>
+            {canEdit && !archived && (
+              canManage ? (
+                <Button onClick={() => setCreateOpen(true)}>
+                  <Plus />{" "}{t("Create project")}
+                </Button>
+              ) : (
+                <Tooltip content={t("Only admins and owners can create projects.")}>
+                  <span className="inline-flex cursor-not-allowed">
+                    <Button disabled>
+                      <Plus />{" "}{t("Create project")}
+                    </Button>
+                  </span>
+                </Tooltip>
+              )
             )}
           </div>
         }
@@ -437,7 +448,19 @@ export function ProjectsView() {
             icon={<FolderKanban />}
             title={workspace ? t("No projects in {0} yet", { 0: String(workspace.name) }) : t("No workspace selected")}
             description={canManage ? t("Create your first project to start organising requirements and tests.") : t("Ask a workspace admin to create a project.")}
-            action={canManage ? <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button> : undefined}
+            action={
+              canEdit ? (
+                canManage ? (
+                  <Button onClick={() => setCreateOpen(true)}><Plus />{" "}{t("Create project")}</Button>
+                ) : (
+                  <Tooltip content={t("Only admins and owners can create projects.")}>
+                    <span className="inline-flex cursor-not-allowed">
+                      <Button disabled><Plus />{" "}{t("Create project")}</Button>
+                    </span>
+                  </Tooltip>
+                )
+              ) : undefined
+            }
           />
         </div>
       ) : filtered.length === 0 ? (
@@ -544,14 +567,30 @@ export function ProjectsView() {
               </div>
             </div>
           ))}
-          {canManage && !archived && <button
-            onClick={() => setCreateOpen(true)}
-            className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
-          >
-            <Plus className="size-5" />
-            <span className="text-sm font-medium">{t("New project")}</span>
-            <span className="text-xs text-faint">{t("Start from a template")}</span>
-          </button>}
+          {canEdit && !archived && (
+            canManage ? (
+              <button
+                onClick={() => setCreateOpen(true)}
+                className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
+              >
+                <Plus className="size-5" />
+                <span className="text-sm font-medium">{t("New project")}</span>
+                <span className="text-xs text-faint">{t("Start from a template")}</span>
+              </button>
+            ) : (
+              <Tooltip content={t("Only admins and owners can create projects.")}>
+                <button
+                  type="button"
+                  disabled
+                  className="flex min-h-[214px] cursor-not-allowed flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-faint opacity-60"
+                >
+                  <Plus className="size-5" />
+                  <span className="text-sm font-medium">{t("New project")}</span>
+                  <span className="text-xs text-faint">{t("Only admins and owners can create projects.")}</span>
+                </button>
+              </Tooltip>
+            )
+          )}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">

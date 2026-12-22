@@ -187,10 +187,10 @@ export function DashboardView() {
   const firstName = user?.name.split(/\s+/)[0] ?? "";
 
   const quick = [
-    ...(canManageProjects ? [{ label: t("New project"), desc: t("Set up environments"), icon: FolderKanban, onClick: () => router.push("/projects?new=1") }] : []),
-    { label: t("Upload requirement"), desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1") },
-    { label: t("Generate tests"), desc: t("From any requirement"), icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true },
-    { label: t("Run test suite"), desc: t("Smoke or regression"), icon: Play, onClick: () => setRunOpen(true) },
+    { label: t("New project"), desc: canManageProjects ? t("Set up environments") : t("Only admins and owners can create projects."), icon: FolderKanban, onClick: () => router.push("/projects?new=1"), disabled: !canManageProjects },
+    { label: t("Upload requirement"), desc: "PDF, DOCX, TXT, MD", icon: Upload, onClick: () => router.push("/requirements?upload=1"), disabled: false },
+    { label: t("Generate tests"), desc: t("From any requirement"), icon: Sparkles, onClick: () => router.push("/test-generator"), ai: true, disabled: false },
+    { label: t("Run test suite"), desc: t("Smoke or regression"), icon: Play, onClick: () => setRunOpen(true), disabled: false },
   ].filter((q) => canEdit || q.label === t("Generate tests"));
 
   const sum = overview?.summary;
@@ -433,11 +433,19 @@ export function DashboardView() {
       <div>
         <Panel title={t("Quick actions")} bodyClassName="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
           {quick.map((q) => (
-            <button key={q.label} onClick={q.onClick} className="group flex flex-col items-start gap-3 bg-surface p-4 text-left transition hover:bg-elevated/60">
+            <button
+              key={q.label}
+              onClick={q.onClick}
+              disabled={q.disabled}
+              className={cn(
+                "group flex flex-col items-start gap-3 bg-surface p-4 text-left transition",
+                q.disabled ? "cursor-not-allowed opacity-60" : "hover:bg-elevated/60"
+              )}
+            >
               <span
                 className={cn(
                   "flex size-8 items-center justify-center rounded-md border transition [&_svg]:size-4",
-                  q.ai ? "border-ai-border bg-ai-soft text-ai" : "border-border-strong bg-elevated text-muted-foreground group-hover:text-foreground"
+                  q.ai ? "border-ai-border bg-ai-soft text-ai" : cn("border-border-strong bg-elevated text-muted-foreground", !q.disabled && "group-hover:text-foreground")
                 )}
               >
                 <q.icon />
@@ -445,7 +453,7 @@ export function DashboardView() {
               <span>
                 <span className="flex items-center gap-1 text-sm font-medium">
                   {q.label}
-                  <Plus className="size-3 opacity-0 transition group-hover:opacity-60" />
+                  {!q.disabled && <Plus className="size-3 opacity-0 transition group-hover:opacity-60" />}
                 </span>
                 <span className="text-xs text-muted-foreground">{q.desc}</span>
               </span>
