@@ -13,6 +13,7 @@ import { useRealtime } from "@/lib/realtime";
 import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { AiModelCard } from "./ai-model-card";
 import { PlanComparison } from "./plan-comparison";
 
 const PLAN_RANK: Record<string, number> = {
@@ -74,23 +75,54 @@ function UsageCard({
   );
 }
 
-/** One line under each plan name, and what it adds over the plan before it. */
+/** Detailed features shown on each plan card (synced with WORKSPACE_PLANS and lib/access-matrix.ts). */
 const PLAN_PITCH: Record<string, { tagline: string; plus: string[] }> = {
   free: {
     tagline: "For trying Veriqa on one project.",
-    plus: ["Test cases, manual runs and bugs", "Playwright CI reporter", "AI test generation and failure analysis", "Up to 3 editors, unlimited viewers"],
+    plus: [
+      "1 project and 300 test cases",
+      "Up to 3 editors, unlimited viewers",
+      "Test cases, suites, Archive & import/export",
+      "Manual runs, bugs and Playwright CI reporter",
+      "AI test generation, failure analysis & assistant",
+      "10 AI turns / month (Qwen 3.8 Flash)",
+      "1 GB storage · 14-day retention",
+    ],
   },
   team: {
     tagline: "For QA teams shipping every week.",
-    plus: ["10 projects and 5,000 test cases", "GitHub, Slack, Notion and MCP Server", "Automation Scripts", "PR Impact Analysis", "Unlimited editors and viewers", "300 AI turns per month"],
+    plus: [
+      "10 projects and 5,000 test cases",
+      "Unlimited editors and viewers",
+      "GitHub, Slack, Notion, Testomat.io & MCP Server",
+      "Automation Scripts & PR Impact Analysis",
+      "500 AI turns / month (shared workspace)",
+      "AI models: Qwen 3.7 Plus, DeepSeek V4.1 Flash, Qwen 4 35B",
+      "20 GB storage · 90-day retention",
+    ],
   },
   business: {
     tagline: "For teams that automate and scale.",
-    plus: ["Unlimited projects and test cases", "Self-Healing locators", "Visual Regression", "AI Explorer", "Per-project roles", "1,000 AI turns per month"],
+    plus: [
+      "Unlimited projects and test cases",
+      "Self-Healing locators (auto PR fixes)",
+      "Visual Regression (CI & monitored sites)",
+      "Autonomous AI Explorer",
+      "Per-project roles & hidden projects",
+      "2,000 AI turns / month (shared workspace)",
+      "AI models: Qwen 3.8 Max, Qwen 4 Max, Kimi K3.1 Pro",
+      "100 GB storage · 1-year retention",
+    ],
   },
   enterprise: {
     tagline: "For organisations with custom needs.",
-    plus: ["Single sign-on (SSO)", "Custom limits and retention", "Contract and invoicing", "Dedicated support"],
+    plus: [
+      "Unlimited AI turns per month",
+      "All AI models unlocked (incl. Claude Opus/Sonnet 5.5, GPT-6.2 Astra, Gemini 4 Argon)",
+      "Enterprise single sign-on (SSO)",
+      "Custom storage, limits and retention",
+      "Contract, invoicing & dedicated support",
+    ],
   },
 };
 
@@ -275,6 +307,9 @@ export function BillingPanel() {
               : t("Online billing is currently unavailable.")}
         </div>
       </section>
+
+      {/* Workspace AI Model selector (gated by plan; Enterprise = all models + unlimited) */}
+      <AiModelCard planKey={planId} />
 
       {/* Plans */}
       {data && (
