@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Check, Globe, ImagePlus, Loader2, Server, Smartphone, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -9,14 +9,7 @@ import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
 import { type ApiEnvironment, type ApiProject, projectAvatarSrc, projectsApi } from "@/lib/api/projects.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { useAuthed } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-
-const templates = [
-  { id: "web", label: "Web application", desc: "Playwright browser tests", icon: Globe, stack: ["Playwright"] },
-  { id: "api", label: "REST / GraphQL API", desc: "Request-level contract tests", icon: Server, stack: ["Playwright API"] },
-  { id: "mobile", label: "Mobile web", desc: "Device emulation profiles", icon: Smartphone, stack: ["Playwright", "Mobile web"] },
-];
 
 export const ENV_OPTIONS: { value: ApiEnvironment; label: string }[] = [
   { value: "development", label: "Development" },
@@ -52,7 +45,6 @@ export function CreateProjectDialog({
   const [desc, setDesc] = React.useState("");
   const [env, setEnv] = React.useState<ApiEnvironment>("staging");
   const [url, setUrl] = React.useState("");
-  const [template, setTemplate] = React.useState("web");
   const [ownerId, setOwnerId] = React.useState(user.id);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
@@ -65,7 +57,6 @@ export function CreateProjectDialog({
   React.useEffect(() => {
     if (!open) return;
     setErrors({});
-    setTemplate("web");
     setName(project?.name ?? "");
     setKey(project?.key ?? "");
     setKeyTouched(editing);
@@ -157,7 +148,7 @@ export function CreateProjectDialog({
     try {
       let saved = editing
         ? await projectsApi.update(project!.id, body)
-        : await projectsApi.create(workspace.id, { ...body, stack: templates.find((t) => t.id === template)?.stack });
+        : await projectsApi.create(workspace.id, body);
       if (avatarFile) {
         saved = await projectsApi.uploadAvatar(saved.id, avatarFile);
       } else if (editing && avatarRemoved && project?.avatarUrl) {
@@ -236,7 +227,7 @@ export function CreateProjectDialog({
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-[1fr_130px] gap-3">
+            <div className="grid grid-cols-[1fr_130px] items-start gap-3">
               {field(
                 "Project name",
                 errors.name,
@@ -267,37 +258,7 @@ export function CreateProjectDialog({
 
             {field("Description", errors.description, undefined, <Textarea value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={500} placeholder={t("What does this product do? AI uses this as context when generating tests.")} className="min-h-16" />)}
 
-            {!editing && (
-              <div className="grid gap-1.5">
-                <Label>{t("Template")}</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {templates.map((tpl) => (
-                    <button
-                      type="button"
-                      key={tpl.id}
-                      onClick={() => setTemplate(tpl.id)}
-                      className={cn(
-                        "relative flex flex-col items-start gap-2 rounded-md border p-3 text-left transition",
-                        template === tpl.id ? "border-foreground/60 bg-elevated" : "border-border hover:border-border-strong hover:bg-hover"
-                      )}
-                    >
-                      <tpl.icon className="size-4 text-muted-foreground" />
-                      <span>
-                        <span className="block text-xs font-medium">{t(tpl.label)}</span>
-                        <span className="block text-2xs text-faint">{t(tpl.desc)}</span>
-                      </span>
-                      {template === tpl.id && (
-                        <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <Check className="size-2.5" strokeWidth={3} />
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
               {field(
                 "Default environment",
                 undefined,
