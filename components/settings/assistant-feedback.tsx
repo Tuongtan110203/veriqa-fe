@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
-import { RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
-import { toast } from "sonner";
+import { ThumbsDown, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PaginationBar } from "@/components/shared/pagination";
@@ -26,7 +25,7 @@ const REASON_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-/** Admins only: quality insights, RAG status, action adoption, and rated answers. */
+/** Workspace admins: what people thought of the assistant's answers (no internal RAG/infra info). */
 export function AssistantFeedback() {
   const { workspace } = useSession();
   const [filter, setFilter] = React.useState<Filter>("all");
@@ -34,7 +33,6 @@ export function AssistantFeedback() {
   const [pageSize, setPageSize] = React.useState(10);
   const [data, setData] = React.useState<{ data: AssistantRating[]; meta: AssistantRatingMeta } | null>(null);
   const [summary, setSummary] = React.useState<AssistantFeedbackSummary | null>(null);
-  const [reindexing, setReindexing] = React.useState(false);
   const [error, setError] = React.useState("");
   const isAdmin = atLeast(workspace?.role, "admin");
   const workspaceId = workspace?.id;
@@ -63,58 +61,28 @@ export function AssistantFeedback() {
   React.useEffect(() => load(), [load]);
   React.useEffect(() => loadSummary(), [loadSummary]);
 
-  const handleReindex = async () => {
-    if (!workspaceId) return;
-    setReindexing(true);
-    try {
-      const res = await assistantApi.reindex(workspaceId);
-      toast.success(
-        t("Docs indexed: {0} updated, {1} unchanged", {
-          0: String(res.embedded),
-          1: String(res.skipped),
-        }),
-      );
-      loadSummary();
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setReindexing(false);
-    }
-  };
-
   if (!isAdmin) return null;
 
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold">{t("Assistant feedback & insights")}</h2>
+          <h2 className="text-sm font-semibold">{t("Assistant feedback")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {data ? t("{0} helpful · {1} not helpful", { 0: data.meta.up, 1: data.meta.down }) : t("Answers your team rated in the AI assistant.")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={reindexing}
-            onClick={() => void handleReindex()}
-          >
-            <RefreshCw className={reindexing ? "size-3.5 animate-spin" : "size-3.5"} />
-            {t("Re-index docs")}
-          </Button>
-          <Tabs value={filter} onValueChange={(v) => { setFilter(v as Filter); setPage(1); }}>
-            <TabsList>
-              <TabsTrigger value="all">{t("All")}</TabsTrigger>
-              <TabsTrigger value="up">{t("Helpful")}</TabsTrigger>
-              <TabsTrigger value="down">{t("Not helpful")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
+        <Tabs value={filter} onValueChange={(v) => { setFilter(v as Filter); setPage(1); }}>
+          <TabsList>
+            <TabsTrigger value="all">{t("All")}</TabsTrigger>
+            <TabsTrigger value="up">{t("Helpful")}</TabsTrigger>
+            <TabsTrigger value="down">{t("Not helpful")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
-      {summary && (
-        <div className="grid grid-cols-2 gap-3 border-b border-border bg-elevated/30 px-5 py-3.5 sm:grid-cols-4">
+      {summary && (summary.total > 0 || (summary.topReasons?.length ?? 0) > 0) && (
+        <div className="grid grid-cols-2 gap-3 border-b border-border bg-elevated/30 px-5 py-3.5">
           <div>
             <div className="text-[11px] text-faint">{t("Helpful rate")}</div>
             <div className="mt-0.5 text-base font-semibold tabular-nums">
@@ -133,26 +101,8 @@ export function AssistantFeedback() {
               {summary.last30Days.total} {t("rated answers")}
             </div>
           </div>
-          <div>
-            <div className="text-[11px] text-faint">{t("RAG knowledge base")}</div>
-            <div className="mt-0.5 text-base font-semibold tabular-nums">
-              {summary.ragChunks} {t("chunks")}
-            </div>
-            <div className="truncate font-mono text-[10px] text-muted-foreground">
-              {summary.ragModel}
-            </div>
-          </div>
-          <div>
-            <div className="text-[11px] text-faint">{t("Action proposals")}</div>
-            <div className="mt-0.5 text-base font-semibold tabular-nums">
-              {summary.actions.executed} {t("done")}
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              {summary.actions.pending} {t("pending")} · {summary.actions.cancelled} {t("cancelled")}
-            </div>
-          </div>
           {summary.topReasons && summary.topReasons.length > 0 && (
-            <div className="col-span-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5 sm:col-span-4">
+            <div className="col-span-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5">
               <span className="mr-1 text-[11px] text-faint">{t("Top issues")}:</span>
               {summary.topReasons.map((tr) => (
                 <span

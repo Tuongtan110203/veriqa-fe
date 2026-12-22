@@ -838,10 +838,10 @@ export function SuitesWorkspace({
                         size="xs"
                         variant="ghost"
                         className="h-6 px-2 text-fail hover:bg-fail/10 hover:text-fail"
-                        disabled={restoringAll || emptyingArchive}
+                        disabled={restoringAll || emptyingArchive || deletingPermanent}
                         onClick={() => setEmptyArchiveOpen(true)}
                       >
-                        <Trash2 className="size-3" /> {t("Empty archive")}
+                        <Trash2 className="size-3" /> {t("Delete permanently all")}
                       </Button>
                     </div>
                   )}
@@ -1218,7 +1218,7 @@ export function SuitesWorkspace({
       <Dialog open={emptyArchiveOpen} onOpenChange={(v) => !emptyingArchive && setEmptyArchiveOpen(v)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("Empty archive?")}</DialogTitle>
+            <DialogTitle>{t("Delete all archived test cases permanently?")}</DialogTitle>
             <DialogDescription>
               {t("This will permanently delete all {0} archived test case{1}. This action cannot be undone.", {
                 0: String(archivedTotal),
@@ -1231,7 +1231,7 @@ export function SuitesWorkspace({
               {t("Cancel")}
             </Button>
             <Button variant="destructive" onClick={() => void emptyArchive()} disabled={emptyingArchive}>
-              {emptyingArchive ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Empty archive")}
+              {emptyingArchive ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete permanently all")}
             </Button>
           </DialogFooter>
         </DialogContent>
