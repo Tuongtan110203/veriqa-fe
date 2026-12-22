@@ -85,10 +85,25 @@ export interface AssistantConversationSummary {
   updatedAt: string;
 }
 
+export interface AssistantActionItem {
+  id: string;
+  messageId: string | null;
+  tool: string;
+  title: string;
+  summary: string;
+  preview: Record<string, unknown>;
+  status: "pending" | "executed" | "cancelled" | "failed";
+  result: Record<string, unknown> | null;
+  error: string | null;
+  executedAt: string | null;
+  createdAt: string;
+}
+
 export interface AssistantChatResponse {
   conversationId: string;
   userMessage: AssistantMessageItem;
   assistantMessage: AssistantMessageItem;
+  proposedActions?: AssistantActionItem[];
   followUps: string[];
 }
 
@@ -216,6 +231,7 @@ export const assistantApi = {
     api<{
       conversation: AssistantConversationSummary;
       messages: AssistantMessageItem[];
+      actions?: AssistantActionItem[];
     }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`),
 
   deleteConversation: (workspaceId: string, conversationId: string) =>
@@ -228,5 +244,15 @@ export const assistantApi = {
     api<AssistantChatResponse>(`/workspaces/${workspaceId}/assistant/chat`, {
       method: "POST",
       body,
+    }),
+
+  confirmAction: (workspaceId: string, actionId: string) =>
+    api<AssistantActionItem>(`/workspaces/${workspaceId}/assistant/actions/${actionId}/confirm`, {
+      method: "POST",
+    }),
+
+  cancelAction: (workspaceId: string, actionId: string) =>
+    api<AssistantActionItem>(`/workspaces/${workspaceId}/assistant/actions/${actionId}/cancel`, {
+      method: "POST",
     }),
 };

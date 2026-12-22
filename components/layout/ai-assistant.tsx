@@ -1,12 +1,35 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUp, Compass, Copy, History, RotateCcw, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowUp,
+  Bug,
+  Check,
+  Compass,
+  Copy,
+  ExternalLink,
+  FilePlus2,
+  History,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  Tag,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/primitives";
-import { type AssistantConversationSummary, assistantApi } from "@/lib/api/failure-analysis.api";
+import {
+  type AssistantActionItem,
+  type AssistantConversationSummary,
+  assistantApi,
+} from "@/lib/api/failure-analysis.api";
 import { errorMessage } from "@/lib/api/client";
 import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
@@ -36,6 +59,219 @@ function renderRich(text: string) {
   });
 }
 
+function actionIcon(tool: string) {
+  switch (tool) {
+    case "propose_create_bug":
+      return <Bug className="size-3.5" />;
+    case "propose_create_test_cases":
+      return <FilePlus2 className="size-3.5" />;
+    case "propose_tag_test_cases":
+      return <Tag className="size-3.5" />;
+    case "propose_update_failure_status":
+      return <AlertTriangle className="size-3.5" />;
+    default:
+      return <Sparkles className="size-3.5" />;
+  }
+}
+
+function ActionConfirmationCard({
+  action,
+  busy,
+  onConfirm,
+  onCancel,
+  onNavigate,
+}: {
+  action: AssistantActionItem;
+  busy: "confirm" | "cancel" | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+  onNavigate: () => void;
+}) {
+  const p = action.preview ?? {};
+  const projectName = typeof p.projectName === "string" ? p.projectName : null;
+  const severity = typeof p.severity === "string" ? p.severity : null;
+  const cases = Array.isArray(p.cases)
+    ? (p.cases as Array<{ title?: string; priority?: string }>)
+    : [];
+  const addTags = Array.isArray(p.addTags) ? (p.addTags as string[]) : [];
+  const removeTags = Array.isArray(p.removeTags) ? (p.removeTags as string[]) : [];
+  const codes = Array.isArray(p.codes) ? (p.codes as string[]) : [];
+  const resultUrl =
+    action.result && typeof action.result.url === "string"
+      ? action.result.url
+      : null;
+  const resultCode =
+    action.result && typeof action.result.code === "string"
+      ? action.result.code
+      : null;
+  const resultCodes =
+    action.result && Array.isArray(action.result.codes)
+      ? (action.result.codes as string[])
+      : [];
+
+  return (
+    <div className="mt-2 rounded-lg border border-ai-border bg-surface p-3 text-xs shadow-xs">
+      <div className="flex items-start gap-2">
+        <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-ai-soft text-ai">
+          {actionIcon(action.tool)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold text-foreground">{action.title}</span>
+            {action.status === "executed" && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-pass/10 px-2 py-0.5 text-[10px] font-medium text-pass">
+                <Check className="size-2.5" />
+                {t("Done")}
+              </span>
+            )}
+            {action.status === "cancelled" && (
+              <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {t("Cancelled")}
+              </span>
+            )}
+            {action.status === "failed" && (
+              <span className="rounded-full bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail">
+                {t("Failed")}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-muted-foreground">{action.summary}</p>
+        </div>
+      </div>
+
+      <div className="mt-2.5 space-y-1.5 rounded-md bg-elevated/60 px-2.5 py-2 text-[11px] text-muted-foreground">
+        {projectName && (
+          <div>
+            <span className="text-faint">{t("Project")}: </span>
+            <span className="font-medium text-foreground">{projectName}</span>
+            {severity && (
+              <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-medium uppercase text-foreground ring-1 ring-border">
+                {severity}
+              </span>
+            )}
+          </div>
+        )}
+        {typeof p.clusterNumber === "number" && (
+          <div>
+            <span className="text-faint">{t("Cluster")}: </span>
+            <span className="font-mono text-foreground">#{p.clusterNumber}</span>
+          </div>
+        )}
+        {typeof p.description === "string" && p.description && (
+          <p className="line-clamp-3 text-foreground/85">{p.description}</p>
+        )}
+        {cases.length > 0 && (
+          <ul className="space-y-1 pt-0.5">
+            {cases.slice(0, 6).map((c, idx) => (
+              <li key={idx} className="flex items-start gap-1.5 text-foreground">
+                <span className="text-faint">{idx + 1}.</span>
+                <span className="min-w-0 flex-1 truncate">{c.title}</span>
+              </li>
+            ))}
+            {cases.length > 6 && (
+              <li className="text-faint">+{cases.length - 6} more…</li>
+            )}
+          </ul>
+        )}
+        {codes.length > 0 && (
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {codes.slice(0, 8).map((c) => (
+              <span
+                key={c}
+                className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] text-foreground ring-1 ring-border"
+              >
+                {c}
+              </span>
+            ))}
+            {codes.length > 8 && (
+              <span className="text-faint">+{codes.length - 8}</span>
+            )}
+          </div>
+        )}
+        {(addTags.length > 0 || removeTags.length > 0) && (
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {addTags.map((tg) => (
+              <span
+                key={`+${tg}`}
+                className="rounded bg-pass/10 px-1.5 py-0.5 text-[10px] font-medium text-pass"
+              >
+                +{tg}
+              </span>
+            ))}
+            {removeTags.map((tg) => (
+              <span
+                key={`-${tg}`}
+                className="rounded bg-fail/10 px-1.5 py-0.5 text-[10px] font-medium text-fail"
+              >
+                -{tg}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {action.status === "failed" && action.error && (
+        <p className="mt-2 rounded-md bg-fail/10 px-2.5 py-1.5 text-[11px] text-fail">
+          {action.error}
+        </p>
+      )}
+
+      {action.status === "pending" && (
+        <div className="mt-2.5 flex items-center gap-2">
+          <Button
+            size="xs"
+            variant="ai"
+            disabled={busy !== null}
+            onClick={onConfirm}
+          >
+            {busy === "confirm" ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Check className="size-3" />
+            )}
+            {t("Confirm")}
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={busy !== null}
+            onClick={onCancel}
+          >
+            {busy === "cancel" ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <X className="size-3" />
+            )}
+            {t("Cancel")}
+          </Button>
+        </div>
+      )}
+
+      {action.status === "executed" && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="font-mono text-muted-foreground">
+            {resultCode
+              ? resultCode
+              : resultCodes.length > 0
+                ? resultCodes.slice(0, 4).join(", ")
+                : t("Applied")}
+          </span>
+          {resultUrl && (
+            <Link
+              href={resultUrl}
+              onClick={onNavigate}
+              className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+            >
+              {t("Open")}
+              <ExternalLink className="size-3" />
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const WIDTH_KEY = "veriqa:assistant-width";
 const DEFAULT_WIDTH = 440;
 const MIN_WIDTH = 360;
@@ -45,6 +281,8 @@ export function AIAssistant() {
   const { user, workspace } = useSession();
   const pathname = usePathname();
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
+  const [actions, setActions] = React.useState<AssistantActionItem[]>([]);
+  const [actionBusy, setActionBusy] = React.useState<Record<string, "confirm" | "cancel">>({});
   const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [followUps, setFollowUps] = React.useState<string[]>([]);
   const [input, setInput] = React.useState("");
@@ -81,6 +319,9 @@ export function AIAssistant() {
           ...m.map((x) => (x.id === tempId ? { id: res.userMessage.id, role: "user" as const, text: res.userMessage.content } : x)),
           { id: res.assistantMessage.id, role: "assistant", text: res.assistantMessage.content },
         ]);
+        if (res.proposedActions?.length) {
+          setActions((prev) => [...prev, ...res.proposedActions!]);
+        }
         setFollowUps(res.followUps ?? []);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : t("Assistant request failed"));
@@ -105,8 +346,36 @@ export function AIAssistant() {
   const resetChat = () => {
     if (workspace?.id) localStorage.removeItem(storageKey(workspace.id));
     setMsgs([]);
+    setActions([]);
     setConversationId(undefined);
     setFollowUps([]);
+  };
+
+  const handleAction = async (actionId: string, mode: "confirm" | "cancel") => {
+    if (!workspace?.id) return;
+    setActionBusy((prev) => ({ ...prev, [actionId]: mode }));
+    try {
+      const updated =
+        mode === "confirm"
+          ? await assistantApi.confirmAction(workspace.id, actionId)
+          : await assistantApi.cancelAction(workspace.id, actionId);
+      setActions((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      if (updated.status === "executed") {
+        toast.success(t("Action completed"));
+      } else if (updated.status === "cancelled") {
+        toast.success(t("Action cancelled"));
+      } else if (updated.status === "failed") {
+        toast.error(updated.error ?? t("Action failed"));
+      }
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setActionBusy((prev) => {
+        const next = { ...prev };
+        delete next[actionId];
+        return next;
+      });
+    }
   };
 
   /** Deletes one of the caller's conversations. If it is the open one, the chat is cleared too. */
@@ -151,10 +420,11 @@ export function AIAssistant() {
     const wsId = workspace.id;
     setOpening(id);
     try {
-      const { messages } = await assistantApi.getConversation(wsId, id);
+      const { messages, actions: convActions } = await assistantApi.getConversation(wsId, id);
       setConversationId(id);
       localStorage.setItem(storageKey(wsId), id);
       setMsgs(messages.map((m) => ({ id: m.id, role: m.role, text: m.content, rating: ratingOf(m.feedback) })));
+      setActions(convActions ?? []);
       setFollowUps([]);
       setView("chat");
     } catch (e) {
@@ -381,6 +651,19 @@ export function AIAssistant() {
                 )}
                 <div className={cn("max-w-[85%] text-sm", m.role === "user" ? "rounded-lg rounded-tr-sm bg-elevated px-3 py-2" : "space-y-1 pt-0.5")}>
                   {m.role === "assistant" ? renderRich(m.text) : m.text}
+                  {m.role === "assistant" &&
+                    actions
+                      .filter((a) => a.messageId === m.id)
+                      .map((a) => (
+                        <ActionConfirmationCard
+                          key={a.id}
+                          action={a}
+                          busy={actionBusy[a.id] ?? null}
+                          onConfirm={() => void handleAction(a.id, "confirm")}
+                          onCancel={() => void handleAction(a.id, "cancel")}
+                          onNavigate={closeAssistant}
+                        />
+                      ))}
                   {m.role === "assistant" && (
                     <div className="flex gap-0.5 pt-2 text-faint">
                       <Button
