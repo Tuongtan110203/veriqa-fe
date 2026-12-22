@@ -9,6 +9,7 @@ import { authApi } from "@/lib/api/auth.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { AuthHeader, AuthShell } from "./auth-shell";
 import { Field, TextInput, emailOk, useCooldown } from "./fields";
+import { TURNSTILE_ENABLED, TurnstileWidget } from "./turnstile-widget";
 import { t } from "@/lib/i18n";
 
 const mask = (e: string) => {
@@ -21,12 +22,14 @@ export function ForgotView() {
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [sent, setSent] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = React.useState(0);
   const cooldown = useCooldown(30);
 
   const [resending, setResending] = React.useState(false);
 
   const send = async () => {
-    const r = await authApi.forgotPassword(email.trim());
+    const r = await authApi.forgotPassword(email.trim(), turnstileToken ?? undefined);
     cooldown.start(r.resendAfter);
   };
 
@@ -40,10 +43,14 @@ export function ForgotView() {
     try {
       await send();
       setSent(true);
+      if (TURNSTILE_ENABLED) setTurnstileReset((k) => k + 1);
     } catch (e) {
+      if (TURNSTILE_ENABLED) setTurnstileReset((k) => k + 1);
       if (isApiError(e, "RESEND_COOLDOWN")) {
         cooldown.start(Number(e.details.retryAfter) || 30);
         setSent(true);
+      } else if (isApiError(e, "CAPTCHA_REQUIRED") || isApiError(e, "CAPTCHA_FAILED")) {
+        setError(e.message);
       } else setError(isApiError(e, "VALIDATION_FAILED") ? (e.fields.email ?? e.message) : errorMessage(e));
     } finally {
       setLoading(false);
@@ -60,6 +67,7 @@ export function ForgotView() {
       toast.error(errorMessage(e));
     } finally {
       setResending(false);
+      if (TURNSTILE_ENABLED) setTurnstileReset((k) => k + 1);
     }
   };
 
@@ -76,11 +84,12 @@ export function ForgotView() {
             description={<>{t("If an account exists for")} <span className="font-medium text-foreground">{mask(email)}</span>, {t("we've sent a link to reset your password. The link expires in 30 minutes.")}</>}
           />
           <div className="grid gap-3">
+            <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
             <Button
               variant="secondary"
               size="lg"
               className="h-11 w-full"
-              disabled={cooldown.left > 0 || resending}
+              disabled={cooldown.left > 0 || resending || (TURNSTILE_ENABLED && !turnstileToken)}
               onClick={resend}
             >
               {cooldown.left > 0 ? <span className="tabular">{t("Resend in {n}s", { n: cooldown.left })}</span> : resending ? t("Sending…") : t("Resend link")}
@@ -104,7 +113,8 @@ export function ForgotView() {
                 autoFocus
               />
             </Field>
-            <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={loading}>
+            <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
+            <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
               {loading && <Loader2 className="animate-spin" />} {loading ? t("Sending…") : t("Send reset link")}
             </Button>
           </form>

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
 import { AuthHeader, AuthShell, SignupSteps } from "./auth-shell";
 import { Divider, Field, PasswordInput, PasswordStrength, SsoButtons, TextInput, emailOk, passwordScore } from "./fields";
+import { TURNSTILE_ENABLED, TurnstileWidget } from "./turnstile-widget";
 import { t } from "@/lib/i18n";
 
 type Errors = Partial<Record<"name" | "email" | "password" | "confirm" | "terms", string>>;
@@ -50,6 +51,8 @@ export function RegisterView() {
   const [terms, setTerms] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
   const [loading, setLoading] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = React.useState(0);
 
   const clear = (k: keyof Errors) => errors[k] && setErrors((x) => ({ ...x, [k]: undefined }));
 
@@ -77,8 +80,19 @@ export function RegisterView() {
     try {
       const res = await authApi.register(
         invited && inviteToken
-          ? { name: name.trim(), email: invited.email, password, invitationToken: inviteToken }
-          : { name: name.trim(), email: email.trim(), password }, // workspace is named after verification (/onboarding)
+          ? {
+              name: name.trim(),
+              email: invited.email,
+              password,
+              invitationToken: inviteToken,
+              ...(turnstileToken ? { turnstileToken } : {}),
+            }
+          : {
+              name: name.trim(),
+              email: email.trim(),
+              password,
+              ...(turnstileToken ? { turnstileToken } : {}),
+            }, // workspace is named after verification (/onboarding)
       );
       if (!res.verificationRequired) {
         // Invited sign-up: already verified, signed in and a member of the inviting workspace.
@@ -93,9 +107,14 @@ export function RegisterView() {
       if (next) q.set("next", next);
       router.push(`/verify-email?${q}`);
     } catch (err) {
+      if (TURNSTILE_ENABLED) setTurnstileReset((k) => k + 1);
       let fe: Errors = {};
       if (isApiError(err, "EMAIL_TAKEN")) fe = { email: err.message };
       else if (isApiError(err, "VALIDATION_FAILED")) fe = err.fields;
+      else if (isApiError(err, "CAPTCHA_REQUIRED") || isApiError(err, "CAPTCHA_FAILED")) {
+        toast.error(err.message);
+        return;
+      }
       else if (isApiError(err, "INVITATION_INVALID") || isApiError(err, "INVITATION_EMAIL_MISMATCH")) {
         setInvite({ state: "invalid", message: err.message });
         return;
@@ -210,7 +229,8 @@ export function RegisterView() {
           </label>
           {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[13px] text-fail">{errors.terms}</p>}
         </div>
-        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
+        <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
+        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
           {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? t("Joining…") : t("Creating account…")) : invited ? t("Create account & join {name}", { name: invited.workspaceName }) : t("Create account")}
         </Button>
       </form>
