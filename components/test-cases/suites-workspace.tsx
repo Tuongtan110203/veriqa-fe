@@ -185,6 +185,8 @@ export function SuitesWorkspace({
   const [restoringAll, setRestoringAll] = React.useState(false);
   const [emptyArchiveOpen, setEmptyArchiveOpen] = React.useState(false);
   const [emptyingArchive, setEmptyingArchive] = React.useState(false);
+  const [permanentDeleteTarget, setPermanentDeleteTarget] = React.useState<ApiArchivedTestCase | null>(null);
+  const [deletingPermanent, setDeletingPermanent] = React.useState(false);
 
   // Top-level suites start expanded.
   React.useEffect(() => {
@@ -422,6 +424,26 @@ export function SuitesWorkspace({
       toast.error(t("Couldn't empty archive"), { description: errorMessage(e) });
     } finally {
       setEmptyingArchive(false);
+    }
+  };
+
+  const permanentDeleteArchived = async () => {
+    if (!permanentDeleteTarget) return;
+    const target = permanentDeleteTarget;
+    setDeletingPermanent(true);
+    try {
+      await testCasesApi.permanentDelete(project.id, target.id);
+      setArchivedRows((prev) => prev?.filter((r) => r.id !== target.id) ?? null);
+      setArchivedTotal((n) => Math.max(0, n - 1));
+      setPermanentDeleteTarget(null);
+      onChanged();
+      toast.success(t("Permanently deleted @{0}", { 0: target.code }));
+    } catch (e) {
+      toast.error(t("Couldn't permanently delete test case"), {
+        description: errorMessage(e),
+      });
+    } finally {
+      setDeletingPermanent(false);
     }
   };
 
@@ -844,16 +866,29 @@ export function SuitesWorkspace({
                       </div>
                     </div>
                     {canEdit && (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        className="shrink-0"
-                        disabled={restoringId === r.id || restoringAll || emptyingArchive}
-                        onClick={() => void restoreArchived(r.id)}
-                      >
-                        {restoringId === r.id ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw className="size-3" />}
-                        {t("Restore")}
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          disabled={restoringId === r.id || restoringAll || emptyingArchive || deletingPermanent}
+                          onClick={() => void restoreArchived(r.id)}
+                        >
+                          {restoringId === r.id ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw className="size-3" />}
+                          {t("Restore")}
+                        </Button>
+                        <Tooltip content={t("Delete permanently")}>
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            className="text-faint hover:bg-fail/10 hover:text-fail"
+                            disabled={restoringId === r.id || restoringAll || emptyingArchive || deletingPermanent}
+                            onClick={() => setPermanentDeleteTarget(r)}
+                            aria-label={t("Delete permanently")}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </Tooltip>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -1197,6 +1232,38 @@ export function SuitesWorkspace({
             </Button>
             <Button variant="destructive" onClick={() => void emptyArchive()} disabled={emptyingArchive}>
               {emptyingArchive ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Empty archive")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!permanentDeleteTarget}
+        onOpenChange={(v) => !v && !deletingPermanent && setPermanentDeleteTarget(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Delete test case permanently?")}</DialogTitle>
+            <DialogDescription>
+              {t("This will permanently delete “{0}” (@{1}). This action cannot be undone.", {
+                0: String(permanentDeleteTarget?.title ?? ""),
+                1: String(permanentDeleteTarget?.code ?? ""),
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              onClick={() => setPermanentDeleteTarget(null)}
+              disabled={deletingPermanent}
+            >
+              {t("Cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void permanentDeleteArchived()}
+              disabled={deletingPermanent}
+            >
+              {deletingPermanent ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete permanently")}
             </Button>
           </DialogFooter>
         </DialogContent>

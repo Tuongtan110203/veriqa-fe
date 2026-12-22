@@ -237,6 +237,9 @@ export const testCasesApi = {
   /** Permanently delete all archived test cases in the project. */
   emptyArchive: (projectId: string) =>
     api<{ deleted: number }>(`/projects/${projectId}/test-cases/archive`, { method: "DELETE" }),
+  /** Permanently delete a single archived test case. */
+  permanentDelete: (projectId: string, caseId: string) =>
+    api<{ deleted: boolean }>(`/projects/${projectId}/test-cases/${caseId}/permanent`, { method: "DELETE" }),
   /** ≤ 1000 rows, all or nothing. */
   import: (projectId: string, cases: TestCaseInput[], suiteId?: string | null) =>
     api<{ created: number; ids: string[] }>(`/projects/${projectId}/test-cases/import`, { body: { suiteId, cases } }),
