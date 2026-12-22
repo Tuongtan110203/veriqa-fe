@@ -184,6 +184,19 @@ export interface ApiCaseStats {
   byStatus: Record<ApiCaseStatus, number>;
 }
 
+export interface ApiArchivedTestCase {
+  id: string;
+  number: number;
+  code: string;
+  title: string;
+  priority: ApiPriority;
+  type: ApiTestType;
+  status: ApiCaseStatus;
+  automated: boolean;
+  deletedAt: string;
+  updatedAt: string;
+}
+
 const csv = (xs?: string[]) => (xs?.length ? xs.join(",") : undefined);
 
 export const testCasesApi = {
@@ -215,6 +228,15 @@ export const testCasesApi = {
   /** Soft delete all live cases in "No suite" (restorable one by one). */
   deleteUnsuited: (projectId: string) =>
     api<{ deleted: number }>(`/projects/${projectId}/test-cases/delete-unsuited`, { method: "POST" }),
+  /** Soft-deleted (archived) test cases, paginated, newest deletion first. */
+  listArchived: (projectId: string, q: { q?: string; page?: number; pageSize?: number } = {}) =>
+    apiWithMeta<ApiArchivedTestCase[], PageMeta>(`/projects/${projectId}/test-cases/archive`, { query: q }),
+  /** Restore many archived test cases at once. */
+  bulkRestore: (projectId: string, ids: string[]) =>
+    api<{ restored: number }>(`/projects/${projectId}/test-cases/bulk-restore`, { body: { ids } }),
+  /** Permanently delete all archived test cases in the project. */
+  emptyArchive: (projectId: string) =>
+    api<{ deleted: number }>(`/projects/${projectId}/test-cases/archive`, { method: "DELETE" }),
   /** ≤ 1000 rows, all or nothing. */
   import: (projectId: string, cases: TestCaseInput[], suiteId?: string | null) =>
     api<{ created: number; ids: string[] }>(`/projects/${projectId}/test-cases/import`, { body: { suiteId, cases } }),

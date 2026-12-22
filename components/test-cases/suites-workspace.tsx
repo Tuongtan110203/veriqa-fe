@@ -3,6 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  Archive,
   Bot,
   Check,
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   Pencil,
   Play,
   Plus,
+  RotateCcw,
   Save,
   Sparkles,
   Trash2,
@@ -53,7 +55,7 @@ import { CodeView } from "@/components/shared/code-view";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
 import type { ApiProject } from "@/lib/api/projects.api";
-import { type ApiPriority, type ApiSuite, type ApiTag, type ApiTestCaseDetail, suitesApi, tagsApi, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
+import { type ApiArchivedTestCase, type ApiPriority, type ApiSuite, type ApiTag, type ApiTestCaseDetail, suitesApi, tagsApi, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { CaseRunsList } from "./case-runs-list";
 import { MoveSuiteDialog } from "./move-suite-dialog";
@@ -123,7 +125,7 @@ function Gherkin({ text }: { text: string }) {
 
 /* ───────── workspace ───────── */
 
-type Sel = { kind: "all" } | { kind: "none" } | { kind: "suite"; id: string };
+type Sel = { kind: "all" } | { kind: "none" } | { kind: "archive" } | { kind: "suite"; id: string };
 const LIST_LIMIT = 200;
 
 export function SuitesWorkspace({
@@ -177,6 +179,12 @@ export function SuitesWorkspace({
   const [creating, setCreating] = React.useState(false);
   const [deleteUnsuitedOpen, setDeleteUnsuitedOpen] = React.useState(false);
   const [deletingUnsuited, setDeletingUnsuited] = React.useState(false);
+  const [archivedRows, setArchivedRows] = React.useState<ApiArchivedTestCase[] | null>(null);
+  const [archivedTotal, setArchivedTotal] = React.useState(0);
+  const [restoringId, setRestoringId] = React.useState<string | null>(null);
+  const [restoringAll, setRestoringAll] = React.useState(false);
+  const [emptyArchiveOpen, setEmptyArchiveOpen] = React.useState(false);
+  const [emptyingArchive, setEmptyingArchive] = React.useState(false);
 
   // Top-level suites start expanded.
   React.useEffect(() => {
@@ -200,9 +208,30 @@ export function SuitesWorkspace({
     tagsApi.list(project.id).then((t) => setTags([...t].sort((a, b) => b.caseCount - a.caseCount))).catch(() => setTags([]));
   }, [project.id, version]);
 
-  // Cases of the selection (a suite includes its sub-suites).
+  // Cases of the selection (a suite includes its sub-suites; archive lists soft-deleted cases).
   React.useEffect(() => {
     let alive = true;
+    if (sel.kind === "archive") {
+      testCasesApi
+        .listArchived(project.id, {
+          q: dq.trim() || undefined,
+          pageSize: LIST_LIMIT,
+        })
+        .then((res) => {
+          if (!alive) return;
+          setArchivedRows(res.data);
+          setArchivedTotal(res.meta.total);
+        })
+        .catch((e) => {
+          if (!alive) return;
+          setArchivedRows([]);
+          toast.error(t("Couldn't load archived test cases"), { description: errorMessage(e) });
+        });
+      return () => {
+        alive = false;
+      };
+    }
+
     testCasesApi
       .list(project.id, {
         suiteId: sel.kind === "suite" ? sel.id : sel.kind === "none" ? "none" : undefined,
@@ -335,6 +364,64 @@ export function SuitesWorkspace({
       });
     } finally {
       setDeletingUnsuited(false);
+    }
+  };
+
+  const restoreArchived = async (id: string) => {
+    setRestoringId(id);
+    try {
+      await testCasesApi.restore(project.id, id);
+      setArchivedRows((prev) => prev?.filter((r) => r.id !== id) ?? null);
+      setArchivedTotal((n) => Math.max(0, n - 1));
+      onChanged();
+      toast.success(t("Test case restored"));
+    } catch (e) {
+      toast.error(t("Couldn't restore test case"), { description: errorMessage(e) });
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const restoreAllArchived = async () => {
+    if (!archivedRows?.length) return;
+    setRestoringAll(true);
+    try {
+      const res = await testCasesApi.bulkRestore(
+        project.id,
+        archivedRows.map((r) => r.id),
+      );
+      onChanged();
+      toast.success(
+        t("Restored {0} test case{1}", {
+          0: String(res.restored),
+          1: res.restored === 1 ? "" : "s",
+        }),
+      );
+    } catch (e) {
+      toast.error(t("Couldn't restore test cases"), { description: errorMessage(e) });
+    } finally {
+      setRestoringAll(false);
+    }
+  };
+
+  const emptyArchive = async () => {
+    setEmptyingArchive(true);
+    try {
+      const res = await testCasesApi.emptyArchive(project.id);
+      setEmptyArchiveOpen(false);
+      setArchivedRows([]);
+      setArchivedTotal(0);
+      onChanged();
+      toast.success(
+        t("Permanently deleted {0} test case{1}", {
+          0: String(res.deleted),
+          1: res.deleted === 1 ? "" : "s",
+        }),
+      );
+    } catch (e) {
+      toast.error(t("Couldn't empty archive"), { description: errorMessage(e) });
+    } finally {
+      setEmptyingArchive(false);
     }
   };
 
@@ -570,7 +657,14 @@ export function SuitesWorkspace({
     return [...m.entries()];
   }, [rows]);
 
-  const listTitle = sel.kind === "all" ? t("All tests") : sel.kind === "none" ? t("No suite") : (selectedSuite?.name ?? "Suite");
+  const listTitle =
+    sel.kind === "all"
+      ? t("All tests")
+      : sel.kind === "none"
+        ? t("No suite")
+        : sel.kind === "archive"
+          ? t("Archive")
+          : (selectedSuite?.name ?? "Suite");
 
   return (
     <div className="h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
@@ -619,6 +713,17 @@ export function SuitesWorkspace({
           {addSuiteInput(null, 0)}
           <button onClick={() => setSel({ kind: "none" })} className={cn(nodeCls(sel.kind === "none"), "mt-0.5")} style={{ paddingLeft: 8 }}>
             <FolderX className="size-3.5" />{" "}{t("No suite")}
+          </button>
+          <button
+            onClick={() => {
+              setSel({ kind: "archive" });
+              setActiveId(null);
+              setActive(null);
+            }}
+            className={cn(nodeCls(sel.kind === "archive"), "mt-0.5")}
+            style={{ paddingLeft: 8 }}
+          >
+            <Archive className="size-3.5" />{" "}{t("Archive")}
           </button>
           {!tree.length && !adding && (
             <p className="px-2 pt-3 text-xs text-faint">
@@ -681,7 +786,80 @@ export function SuitesWorkspace({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {rows === null ? (
+          {sel.kind === "archive" ? (
+            archivedRows === null ? (
+              <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-9" />)}</div>
+            ) : archivedRows.length === 0 ? (
+              <EmptyState
+                icon={<Archive />}
+                title={dq ? t("No archived tests match your search") : t("Archive is empty")}
+                description={t("Deleted test cases appear here and are excluded from all counts and summaries.")}
+              />
+            ) : (
+              <div>
+                <div className="sticky top-0 z-[1] flex flex-wrap items-center gap-2 border-b border-border bg-surface/95 px-3 py-1.5 backdrop-blur">
+                  <Archive className="size-3.5 text-faint" />
+                  <span className="text-xs font-semibold">{t("Archive")}</span>
+                  <span className="font-mono text-2xs text-faint">{archivedTotal}</span>
+                  {canEdit && (
+                    <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="h-6 px-2"
+                        disabled={restoringAll || emptyingArchive}
+                        onClick={() => void restoreAllArchived()}
+                      >
+                        {restoringAll ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw className="size-3" />} {t("Restore all")}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        className="h-6 px-2 text-fail hover:bg-fail/10 hover:text-fail"
+                        disabled={restoringAll || emptyingArchive}
+                        onClick={() => setEmptyArchiveOpen(true)}
+                      >
+                        <Trash2 className="size-3" /> {t("Empty archive")}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <p className="border-b border-border bg-elevated/30 px-3 py-1.5 text-2xs text-muted-foreground">
+                  {t("Deleted test cases are excluded from all counts, overviews, and summaries. Restore any case to bring it back.")}
+                </p>
+                {archivedRows.map((r) => (
+                  <div
+                    key={r.id}
+                    className="flex items-center gap-2.5 border-b border-border px-4 py-2.5 hover:bg-hover/40"
+                  >
+                    <Tooltip content={r.automated ? t("Automated") : t("Manual")}>
+                      {r.automated ? <Zap className="size-3.5 shrink-0 text-faint" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
+                    </Tooltip>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-muted-foreground">{r.title}</div>
+                      <div className="mt-0.5 flex items-center gap-2 text-2xs text-faint">
+                        <span className="font-mono">@{r.code}</span>
+                        <span>·</span>
+                        <span>{t("Deleted")} {new Date(r.deletedAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                    {canEdit && (
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        className="shrink-0"
+                        disabled={restoringId === r.id || restoringAll || emptyingArchive}
+                        onClick={() => void restoreArchived(r.id)}
+                      >
+                        {restoringId === r.id ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw className="size-3" />}
+                        {t("Restore")}
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : rows === null ? (
             <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-9" />)}</div>
           ) : rows.length === 0 ? (
             <EmptyState
@@ -998,6 +1176,27 @@ export function SuitesWorkspace({
             </Button>
             <Button variant="destructive" onClick={() => void deleteUnsuited()} disabled={deletingUnsuited}>
               {deletingUnsuited ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Delete all")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={emptyArchiveOpen} onOpenChange={(v) => !emptyingArchive && setEmptyArchiveOpen(v)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Empty archive?")}</DialogTitle>
+            <DialogDescription>
+              {t("This will permanently delete all {0} archived test case{1}. This action cannot be undone.", {
+                0: String(archivedTotal),
+                1: archivedTotal === 1 ? "" : "s",
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEmptyArchiveOpen(false)} disabled={emptyingArchive}>
+              {t("Cancel")}
+            </Button>
+            <Button variant="destructive" onClick={() => void emptyArchive()} disabled={emptyingArchive}>
+              {emptyingArchive ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("Empty archive")}
             </Button>
           </DialogFooter>
         </DialogContent>
