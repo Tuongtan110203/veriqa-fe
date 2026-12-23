@@ -2664,4 +2664,8 @@ export const vi: Record<string, string> = {
   "Related tests, worth a look": "Test liên quan, nên xem qua",
   "Application repositories for PR Impact are set per service on the PR Impact page.": "Repo ứng dụng cho PR Impact được khai báo theo từng service ở trang PR Impact.",
   "Open PR Impact": "Mở PR Impact",
+  "Analyzing this pull request. The AI reads the changes, which usually takes 1 to 3 minutes. You can leave this page; the result appears here and in your notifications.": "Đang phân tích pull request này. AI đọc các thay đổi, thường mất 1–3 phút. Bạn có thể rời trang; kết quả sẽ hiện ở đây và trong thông báo.",
+  "The last analysis failed:": "Lần phân tích gần nhất bị lỗi:",
+  "the AI did not analyze this change": "AI chưa phân tích thay đổi này",
+  "A rough match by words, check each one before running: picked when the changed lines mention what a test is about, or its script changed.": "Chỉ là khớp thô theo chữ, hãy xem lại từng test trước khi chạy: được chọn khi dòng thay đổi nhắc tới nội dung của test, hoặc script của test thay đổi.",
 };

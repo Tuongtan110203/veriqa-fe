@@ -146,8 +146,10 @@ export function PrImpactView() {
   }, [load]);
   useRealtime("pull_requests", () => {
     void load();
+    refreshDetailRef.current();
   });
 
+  const refreshDetailRef = React.useRef<() => void>(() => undefined);
   const refreshDetail = React.useCallback(() => {
     if (!projectId || !activeId) return;
     pullRequestsApi
@@ -155,10 +157,23 @@ export function PrImpactView() {
       .then(setPr)
       .catch(() => undefined);
   }, [projectId, activeId]);
+  refreshDetailRef.current = refreshDetail;
   React.useEffect(() => {
     setPr(null);
     refreshDetail();
   }, [refreshDetail]);
+
+  // an analysis runs on the server for a minute or more: follow it until it ends (realtime may not reach us)
+  const working = !!pr?.analyzing || (list?.connected ? list.items.some((p) => p.analyzing) : false);
+  React.useEffect(() => {
+    if (!working) return;
+    const timer = window.setInterval(() => {
+      void load();
+      refreshDetail();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [working, load, refreshDetail]);
+  const startAnalyze = () => void act("analyze", () => pullRequestsApi.analyze(projectId!, pr!.id));
 
   /** Runs one action; the pull request and its row in the list follow what comes back. */
   const act = async (name: string, work: () => Promise<PrDetail>) => {
@@ -175,6 +190,7 @@ export function PrImpactView() {
                   ? {
                       ...p,
                       state: next.state,
+                      analyzing: next.analyzing,
                       changeSet: next.changeSet ? { id: next.changeSet.id, size: next.changeSet.members.length + 1 } : null,
                       analysis: next.analysis && {
                         riskScore: next.analysis.riskScore,
@@ -379,8 +395,8 @@ export function PrImpactView() {
                     {canEdit && (
                       <div className="flex flex-wrap items-center gap-2">
                         {!a ? (
-                          <Button variant={ai.ready ? "ai" : "default"} disabled={!!busy} onClick={() => void act("analyze", () => pullRequestsApi.analyze(projectId!, pr.id))}>
-                            {busy === "analyze" ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy === "analyze" ? t("Reading the changes…") : t("Analyze changes")}
+                          <Button variant={ai.ready ? "ai" : "default"} disabled={!!busy || pr.analyzing} onClick={startAnalyze}>
+                            {busy === "analyze" || pr.analyzing ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy === "analyze" || pr.analyzing ? t("Analyzing…") : t("Analyze changes")}
                           </Button>
                         ) : (
                           <>
@@ -402,8 +418,8 @@ export function PrImpactView() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-56">
                             {a && (
-                              <DropdownMenuItem onSelect={() => void act("analyze", () => pullRequestsApi.analyze(projectId!, pr.id))}>
-                                <RefreshCw /> {t("Analyze again")}
+                              <DropdownMenuItem disabled={pr.analyzing} onSelect={startAnalyze}>
+                                <RefreshCw /> {pr.analyzing ? t("Analyzing…") : t("Analyze again")}
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem disabled={!a} onSelect={() => void act("comment", () => pullRequestsApi.comment(projectId!, pr.id)).then((n) => n && toast.success(t("Comment written on the pull request")))}>
@@ -434,15 +450,30 @@ export function PrImpactView() {
                   />
                 )}
 
+                {pr.analyzing && (
+                  <Notice tone="ai" icon={<Loader2 className="animate-spin" />}>
+                    {t("Analyzing this pull request. The AI reads the changes, which usually takes 1 to 3 minutes. You can leave this page; the result appears here and in your notifications.")}
+                  </Notice>
+                )}
+                {!pr.analyzing && pr.analyzeError && (
+                  <Notice tone="warn" icon={<AlertTriangle />}>
+                    {t("The last analysis failed:")} {pr.analyzeError}{" "}
+                    {canEdit && (
+                      <button className="font-medium underline-offset-2 hover:underline" onClick={startAnalyze}>
+                        {t("Analyze again")}
+                      </button>
+                    )}
+                  </Notice>
+                )}
                 {!a ? (
-                  <NotAnalyzed aiReady={ai.ready} />
+                  !pr.analyzing && <NotAnalyzed aiReady={ai.ready} />
                 ) : (
                   <>
                     {a.outdated && (
                       <Notice tone="warn" icon={<AlertTriangle />}>
                         {t("The pull request has new commits since this analysis.")}{" "}
                         {canEdit && (
-                          <button className="font-medium underline-offset-2 hover:underline" onClick={() => void act("analyze", () => pullRequestsApi.analyze(projectId!, pr.id))}>
+                          <button className="font-medium underline-offset-2 hover:underline" disabled={pr.analyzing} onClick={startAnalyze}>
                             {t("Analyze again")}
                           </button>
                         )}
@@ -458,7 +489,12 @@ export function PrImpactView() {
                       a.aiStatus !== "done" && (
                         <Notice tone="muted" icon={<AlertTriangle />}>
                           {t("The AI did not read this change, so the tests below are only a rough match by words.")}
-                          {a.aiNote && <> {a.aiNote}</>}
+                          {a.aiNote && <> {a.aiNote}</>}{" "}
+                          {canEdit && !pr.analyzing && (
+                            <button className="font-medium text-foreground underline-offset-2 hover:underline" onClick={startAnalyze}>
+                              {t("Analyze again")}
+                            </button>
+                          )}
                         </Notice>
                       )
                     )}
@@ -544,9 +580,9 @@ export function PrImpactView() {
 
 const Count = ({ n }: { n: number }) => <span className="ml-1 rounded-full bg-elevated px-1.5 text-2xs tabular text-muted-foreground">{n}</span>;
 
-function Notice({ tone, icon, children }: { tone: "warn" | "muted"; icon: React.ReactNode; children: React.ReactNode }) {
+function Notice({ tone, icon, children }: { tone: "warn" | "muted" | "ai"; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={cn("flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0", tone === "warn" ? "border-warn/30 bg-warn/10 text-warn" : "border-border bg-elevated/50 text-muted-foreground")}>
+    <div className={cn("flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0", tone === "warn" ? "border-warn/30 bg-warn/10 text-warn" : tone === "ai" ? "border-ai-border bg-ai-soft/40 text-foreground" : "border-border bg-elevated/50 text-muted-foreground")}>
       {icon}
       <div>{children}</div>
     </div>
@@ -573,6 +609,11 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
       </div>
       <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{p.title}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        {p.analyzing && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-ai-soft px-2 text-2xs font-medium text-ai">
+            <Loader2 className="size-3 animate-spin" /> {t("Analyzing…")}
+          </span>
+        )}
         {p.analysis ? (
           <>
             <RiskBadge level={p.analysis.riskLevel} score={p.analysis.riskScore} />
@@ -582,9 +623,11 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
             {p.analysis.outdated && <span className="text-2xs font-medium text-warn">{t("New commits")}</span>}
           </>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 text-2xs text-muted-foreground">
-            <Sparkles className="size-3" /> {t("Not analyzed yet")}
-          </span>
+          !p.analyzing && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 text-2xs text-muted-foreground">
+              <Sparkles className="size-3" /> {t("Not analyzed yet")}
+            </span>
+          )
         )}
         {p.changeSet && (
           <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 text-2xs text-muted-foreground">
@@ -679,8 +722,17 @@ function Overview({ a, toRun }: { a: PrAnalysis; toRun: number }) {
         </p>
       </Tile>
       <Tile label={t("New tests proposed")}>
-        <p className={cn("text-3xl font-semibold tabular", waiting ? "text-primary" : "")}>{waiting}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{waiting ? t("waiting for your review") : a.proposed.length ? t("all reviewed") : t("nothing missing")}</p>
+        {a.aiStatus === "done" ? (
+          <>
+            <p className={cn("text-3xl font-semibold tabular", waiting ? "text-primary" : "")}>{waiting}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{waiting ? t("waiting for your review") : a.proposed.length ? t("all reviewed") : t("nothing missing")}</p>
+          </>
+        ) : (
+          <>
+            <p className="text-3xl font-semibold tabular text-faint">—</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("the AI did not analyze this change")}</p>
+          </>
+        )}
       </Tile>
       <Tile label={t("Repositories")}>
         <p className="text-3xl font-semibold tabular">{changed + dependents || 1}</p>
@@ -810,7 +862,7 @@ function TestsPanel({ projectId, toRun, related, aiDone }: { projectId: string; 
             {t("Tests to run")} <span className="font-normal text-faint">({toRun.length})</span>
           </h3>
           <p className="text-xs text-muted-foreground">
-            {aiDone ? t("The AI read the changed lines and named the tests that check them. A strong hint, not a guarantee.") : t("Picked when the changed lines mention what a test is about, or its script changed.")}
+            {aiDone ? t("The AI read the changed lines and named the tests that check them. A strong hint, not a guarantee.") : t("A rough match by words, check each one before running: picked when the changed lines mention what a test is about, or its script changed.")}
           </p>
         </header>
         {toRun.length ? (

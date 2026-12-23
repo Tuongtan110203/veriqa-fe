@@ -16,6 +16,8 @@ export interface PrListItem {
   state: "open" | "closed" | "merged";
   /** not ready for review: Auto-analyze waits until it is */
   draft: boolean;
+  /** an analysis is running (Auto-analyze, or one started from the page) */
+  analyzing: boolean;
   additions: number;
   deletions: number;
   openedByVeriqa: boolean;
@@ -157,6 +159,9 @@ export interface PrDetail {
   url: string;
   state: "open" | "closed" | "merged";
   draft: boolean;
+  analyzing: boolean;
+  /** why the last analysis failed; null once one succeeds or a new one starts */
+  analyzeError: string | null;
   additions: number;
   deletions: number;
   analysis: PrAnalysis | null;
@@ -195,7 +200,8 @@ export const pullRequestsApi = {
   list: (projectId: string, state: "open" | "all" = "open") => api<PrList>(base(projectId), { query: { state } }),
   sync: (projectId: string) => api<PrList>(`${base(projectId)}/sync`, { method: "POST" }),
   get: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}`),
-  analyze: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/analyze`, { method: "POST" }),
+  /** starts the analysis and answers at once with analyzing: true (the AI may take minutes) */
+  analyze: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/analyze?background=true`, { method: "POST" }),
   /** a proposed test becomes a draft test case tagged "new" */
   acceptProposed: (projectId: string, id: string, proposedId: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/${proposedId}/accept`, { method: "POST" }),
   acceptAllProposed: (projectId: string, id: string) => api<PrDetail>(`${base(projectId)}/${id}/proposed/accept-all`, { method: "POST" }),
