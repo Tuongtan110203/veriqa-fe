@@ -439,9 +439,9 @@ export function Pager({ page, pageSize, total, onPage, onPageSize }: { page: num
 }
 
 /** Label: value pairs of a detail card. */
-export function Facts({ items }: { items: [string, React.ReactNode][] }) {
+export function Facts({ items, single }: { items: [string, React.ReactNode][]; single?: boolean }) {
   return (
-    <dl className="grid gap-x-8 px-5 pb-4 sm:grid-cols-2">
+    <dl className={cn("grid gap-x-8 px-5 pb-4", !single && "sm:grid-cols-2")}>
       {items.map(([k, v]) => (
         <div key={k} className="flex items-center justify-between gap-3 border-b border-dashed border-border/80 py-2.5 text-sm last:border-0 sm:[&:nth-last-child(2)]:border-0">
           <dt className="shrink-0 text-muted-foreground">{k}</dt>

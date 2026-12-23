@@ -79,7 +79,9 @@ export type AssistantFeedbackReason =
 
 export interface AssistantMessageItem {
   id: string;
-  role: "user" | "assistant";
+  /** agent = a Veriqa expert answering in person */
+  role: "user" | "assistant" | "agent";
+  authorName?: string | null;
   content: string;
   createdAt: string;
   /** 1 = helpful, -1 = not helpful, null = not rated (only set when listed from a saved conversation). */
@@ -88,9 +90,13 @@ export interface AssistantMessageItem {
   feedbackNote?: string | null;
 }
 
+export type SupportStatus = "waiting" | "active" | "resolved";
+
 export interface AssistantConversationSummary {
   id: string;
   title: string | null;
+  /** waiting = a Veriqa expert was asked; active = one is answering (the AI is quiet); resolved = back to the AI */
+  supportStatus?: SupportStatus | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -112,9 +118,11 @@ export interface AssistantActionItem {
 export interface AssistantChatResponse {
   conversationId: string;
   userMessage: AssistantMessageItem;
-  assistantMessage: AssistantMessageItem;
+  /** null while a Veriqa expert is in the conversation: they answer instead */
+  assistantMessage: AssistantMessageItem | null;
   proposedActions?: AssistantActionItem[];
   followUps: string[];
+  support?: { status: SupportStatus } | null;
 }
 
 export const failureAnalysisApi = {
@@ -280,6 +288,13 @@ export const assistantApi = {
       messages: AssistantMessageItem[];
       actions?: AssistantActionItem[];
     }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`),
+
+  /** Ask a Veriqa expert to answer in this conversation. */
+  askHuman: (workspaceId: string, conversationId: string) =>
+    api<{ conversation: AssistantConversationSummary; messages: AssistantMessageItem[]; actions?: AssistantActionItem[] }>(
+      `/workspaces/${workspaceId}/assistant/conversations/${conversationId}/human`,
+      { method: "POST" },
+    ),
 
   deleteConversation: (workspaceId: string, conversationId: string) =>
     api<{ deleted: boolean }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`, { method: "DELETE" }),

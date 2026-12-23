@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bot, Building2, ChevronRight, CreditCard, FolderKanban, HeartPulse, LayoutDashboard, Loader2, LogOut, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { Bot, GraduationCap, Headset, Building2, ChevronRight, CreditCard, FolderKanban, HeartPulse, LayoutDashboard, Loader2, LogOut, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { QuickFind, SupportBell, useSupportWaiting } from "@/components/admin/topbar-tools";
 import { Avatar } from "@/components/admin/ui";
 import { LogoMark } from "@/components/shared/logo";
 import { type AdminUser, adminApi } from "@/lib/api/admin.api";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 const GROUPS = [
   { label: "Insights", items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin/ai", label: "AI usage", icon: Bot }, { href: "/admin/billing", label: "Payments", icon: CreditCard }] },
   { label: "Customers", items: [{ href: "/admin/users", label: "Users", icon: Users }, { href: "/admin/workspaces", label: "Workspaces", icon: Building2 }, { href: "/admin/projects", label: "Projects", icon: FolderKanban }] },
+  { label: "Support", items: [{ href: "/admin/support", label: "Support inbox", icon: Headset }, { href: "/admin/knowledge", label: "Knowledge base", icon: GraduationCap }] },
   { label: "Platform", items: [{ href: "/admin/activity", label: "Activity log", icon: ScrollText }, { href: "/admin/health", label: "System health", icon: HeartPulse }] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items);
@@ -28,6 +30,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const [admin, setAdmin] = React.useState<AdminUser | null>(null);
   const [checked, setChecked] = React.useState(false);
   const isLogin = pathname === "/admin/login";
+  const waiting = useSupportWaiting(!!admin && !isLogin);
 
   React.useEffect(() => {
     if (isLogin) return;
@@ -98,7 +101,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                           <span className={cn("grid size-7 place-items-center rounded-lg transition-colors", active ? "bg-primary text-white" : "bg-white/[0.06] text-indigo-200/80 group-hover:text-white")}>
                             <Icon className="size-4" />
                           </span>
-                          {t(label)}
+                          <span className="flex-1">{t(label)}</span>
+                          {href === "/admin/support" && waiting > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-bold leading-[18px] text-white">{waiting}</span>}
                         </Link>
                       </li>
                     );
@@ -139,7 +143,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <span className="font-semibold">{current ? t(current.label) : ""}</span>
               )}
             </nav>
+            <div className="hidden flex-1 justify-center px-4 md:flex">
+              <QuickFind />
+            </div>
             <div className="flex items-center gap-3">
+              <SupportBell waiting={waiting} />
               <span className="hidden items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 sm:inline-flex dark:text-emerald-300">
                 <span className="relative flex size-2">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />

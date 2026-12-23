@@ -18,6 +18,7 @@ import { CommandPalette } from "./command-palette";
 import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
+import { SuspendedWorkspace } from "./suspended-workspace";
 import { Logo } from "@/components/shared/logo";
 import Link from "next/link";
 
@@ -141,6 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
           {(() => {
+            if (workspace?.suspendedAt) return <SuspendedWorkspace />;
             const neededPlan = requiredPlanForPath(pathname);
             if (neededPlan && !isPlanAtLeast(workspace?.plan, neededPlan)) {
               const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
@@ -207,7 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:shadow-panel">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
-          {children}
+          {workspace?.suspendedAt ? <SuspendedWorkspace /> : children}
         </main>
       </div>
 

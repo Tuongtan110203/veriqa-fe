@@ -11,6 +11,9 @@ export interface WorkspaceSummary {
   /** API path of the logo (prefix with API_URL), or null = coloured initials */
   logoUrl: string | null;
   role: Role;
+  /** suspended by a Veriqa admin: the app shows why instead of the workspace */
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
 }
 
 export interface WorkspaceDetail extends WorkspaceSummary {

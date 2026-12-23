@@ -99,6 +99,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("veriqa:unauthorized", onUnauthorized);
   }, [notifySessionExpired]);
 
+  // a workspace was suspended while open: re-read /me so the app shows why
+  React.useEffect(() => {
+    const onSuspended = () => void refresh();
+    window.addEventListener("veriqa:workspace-suspended", onSuspended);
+    return () => window.removeEventListener("veriqa:workspace-suspended", onSuspended);
+  }, [refresh]);
+
   const setWorkspaceId = React.useCallback((id: string) => {
     setWsId(id);
     storeWs(id);

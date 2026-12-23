@@ -135,9 +135,50 @@ export type ActivityRow = {
   actorName: string | null;
 };
 export type AdminActionRow = { id: string; action: string; targetType: string; targetId: string | null; targetLabel: string | null; details: Record<string, unknown>; createdAt: string; adminEmail: string | null };
-export type Health = { status: string; checkedAt: string; uptimeS: number; version: string; checks: Record<string, { status: string; latencyMs?: number; delivery?: string }> };
+export type Retention = { days: number; lastRunAt: string | null; deletedLines: number; deletedSessions: number };
+export type Health = {
+  retention?: Retention; status: string; checkedAt: string; uptimeS: number; version: string; checks: Record<string, { status: string; latencyMs?: number; delivery?: string }> };
+
+export type SupportStatus = "waiting" | "active" | "resolved";
+export type SupportReason = "ai_unanswered" | "asked_for_human" | "ai_failed";
+export type SupportRow = {
+  id: string;
+  title: string | null;
+  status: SupportStatus;
+  reason: SupportReason | null;
+  question: string | null;
+  requestedAt: string | null;
+  updatedAt: string | null;
+  workspaceId: string;
+  workspaceName: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  adminName: string | null;
+  messages: number;
+  lastMessage: string | null;
+  lastRole: "user" | "assistant" | "agent" | null;
+};
+export type SupportMessage = { id: string; role: "user" | "assistant" | "agent"; content: string; createdAt: string; feedback: number | null; authorName: string | null };
+export type SupportDetail = Omit<SupportRow, "messages" | "lastMessage" | "lastRole"> & { createdAt: string; workspacePlan: string; adminId: string | null; messages: SupportMessage[] };
+export type KnowledgeRow = { id: string; question: string; answer: string; createdAt: string; indexed: boolean; conversationId: string | null; createdBy: string | null };
 
 export const adminApi = {
+  support: (q: Query) => list<SupportRow>("/admin/support", q),
+  supportCounts: () => get<{ waiting: number; active: number }>("/admin/support/counts"),
+  supportDetail: (id: string) => get<SupportDetail>(`/admin/support/${id}`),
+  supportReply: (id: string, body: { message: string; teach?: boolean; question?: string }) => call<SupportDetail>(`/admin/support/${id}/reply`, { body }).then((r) => r.data),
+  supportResolve: (id: string) => call<SupportDetail>(`/admin/support/${id}/resolve`, { method: "POST" }).then((r) => r.data),
+  knowledge: (q: Query) => list<KnowledgeRow>("/admin/knowledge", q),
+  teach: (body: { question: string; answer: string }) => call<{ id: string }>("/admin/knowledge", { body }).then((r) => r.data),
+  forget: (id: string) => call<void>(`/admin/knowledge/${id}`, { method: "DELETE" }),
+  setMemberRole: (id: string, userId: string, role: string) => call<WorkspaceDetail>(`/admin/workspaces/${id}/members/${userId}`, { method: "PATCH", body: { role } }).then((r) => r.data),
+  removeMember: (id: string, userId: string) => call<WorkspaceDetail>(`/admin/workspaces/${id}/members/${userId}`, { method: "DELETE" }).then((r) => r.data),
+  markPaid: (id: string) => call<OrderRow>(`/admin/billing/orders/${id}/mark-paid`, { method: "POST" }).then((r) => r.data),
+  cancelOrder: (id: string) => call<OrderRow>(`/admin/billing/orders/${id}/cancel`, { method: "POST" }).then((r) => r.data),
+  refundOrder: (id: string, downgrade: boolean) => call<OrderRow>(`/admin/billing/orders/${id}/refund`, { body: { downgrade } }).then((r) => r.data),
+  prune: () => call<Retention>("/admin/health/prune", { method: "POST" }).then((r) => r.data),
+
   /** Step 1: the password. "setup" = add this key to an authenticator app first; "verify" = ask for a code. */
   login: (email: string, password: string) => call<MfaChallenge>("/admin/auth/login", { body: { email, password } }).then((r) => r.data),
   /** Step 2: a 6-digit code or a recovery code; sets the admin cookie. recoveryCodes only right after setup. */

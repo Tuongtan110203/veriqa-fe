@@ -12,6 +12,7 @@ import {
   Copy,
   ExternalLink,
   FilePlus2,
+  Headset,
   History,
   Loader2,
   RotateCcw,
@@ -31,8 +32,9 @@ import {
   type AssistantConversationSummary,
   type AssistantFeedbackReason,
   assistantApi,
+  type SupportStatus,
 } from "@/lib/api/failure-analysis.api";
-import { errorMessage } from "@/lib/api/client";
+import { ApiError, errorMessage } from "@/lib/api/client";
 import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -42,7 +44,9 @@ import { t } from "@/lib/i18n";
 
 type Msg = {
   id: string;
-  role: "user" | "assistant";
+  role: "user" | "assistant" | "agent";
+  /** the Veriqa expert who answered (role agent) */
+  author?: string | null;
   text: string;
   rating?: "up" | "down" | null;
   reason?: AssistantFeedbackReason | null;
@@ -304,6 +308,8 @@ export function AIAssistant() {
   const [reasonDraft, setReasonDraft] = React.useState<Record<string, string>>({});
   const [conversationId, setConversationId] = React.useState<string | undefined>(undefined);
   const [followUps, setFollowUps] = React.useState<string[]>([]);
+  const [support, setSupport] = React.useState<SupportStatus | null>(null);
+  const [asking, setAsking] = React.useState(false);
   const [input, setInput] = React.useState("");
   const [thinking, setThinking] = React.useState(false);
   const [view, setView] = React.useState<"chat" | "history">("chat");
@@ -334,16 +340,25 @@ export function AIAssistant() {
         });
         setConversationId(res.conversationId);
         localStorage.setItem(storageKey(workspace.id), res.conversationId);
+        const answer = res.assistantMessage;
         setMsgs((m) => [
           ...m.map((x) => (x.id === tempId ? { id: res.userMessage.id, role: "user" as const, text: res.userMessage.content } : x)),
-          { id: res.assistantMessage.id, role: "assistant", text: res.assistantMessage.content },
+          ...(answer ? [{ id: answer.id, role: "assistant" as const, text: answer.content }] : []),
         ]);
+        if (res.support) setSupport(res.support.status);
         if (res.proposedActions?.length) {
           setActions((prev) => [...prev, ...res.proposedActions!]);
         }
         setFollowUps(res.followUps ?? []);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : t("Assistant request failed"));
+        // the AI could not answer, but a Veriqa expert was asked: stay on the conversation and wait for them
+        const kept = e instanceof ApiError ? (e.details as { conversationId?: string; support?: SupportStatus }) : null;
+        if (kept?.conversationId) {
+          setConversationId(kept.conversationId);
+          localStorage.setItem(storageKey(workspace.id), kept.conversationId);
+          setSupport(kept.support ?? "waiting");
+          toast.info(t("The assistant could not answer right now"), { description: t("A Veriqa expert has been asked; their answer will appear in this chat.") });
+        } else toast.error(e instanceof Error ? e.message : t("Assistant request failed"));
       } finally {
         setThinking(false);
       }
@@ -434,19 +449,68 @@ export function AIAssistant() {
     }
   };
 
+  // a Veriqa expert was asked or is answering: follow the conversation so their reply shows up
+  React.useEffect(() => {
+    if (!assistantOpen || !workspace?.id || !conversationId || (support !== "waiting" && support !== "active")) return;
+    const wsId = workspace.id;
+    const timer = window.setInterval(() => {
+      void assistantApi
+        .getConversation(wsId, conversationId)
+        .then(({ conversation, messages }) => {
+          setSupport(conversation.supportStatus ?? null);
+          setMsgs((prev) =>
+            messages.length === prev.length
+              ? prev
+              : messages.map((m) => {
+                  const old = prev.find((x) => x.id === m.id);
+                  return old ?? { id: m.id, role: m.role, author: m.authorName ?? null, text: m.content };
+                }),
+          );
+        })
+        .catch(() => undefined);
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [assistantOpen, workspace?.id, conversationId, support]);
+
+  // opened from a notification: /…?assistant=<conversation>
+  React.useEffect(() => {
+    if (!workspace?.id || typeof window === "undefined") return;
+    const id = new URLSearchParams(window.location.search).get("assistant");
+    if (!id) return;
+    openAssistant();
+    void openConversation(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace?.id]);
+
+  const askHuman = async () => {
+    if (!workspace?.id || !conversationId) return;
+    setAsking(true);
+    try {
+      const r = await assistantApi.askHuman(workspace.id, conversationId);
+      setSupport(r.conversation.supportStatus ?? "waiting");
+      toast.success(t("A Veriqa expert has been asked"), { description: t("Their answer will appear in this chat.") });
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setAsking(false);
+    }
+  };
+
   /** Loads a saved conversation with its messages and ratings, so the user can go on with it. */
   const openConversation = async (id: string, silent = false) => {
     if (!workspace?.id) return;
     const wsId = workspace.id;
     setOpening(id);
     try {
-      const { messages, actions: convActions } = await assistantApi.getConversation(wsId, id);
+      const { conversation, messages, actions: convActions } = await assistantApi.getConversation(wsId, id);
+      setSupport(conversation.supportStatus ?? null);
       setConversationId(id);
       localStorage.setItem(storageKey(wsId), id);
       setMsgs(
         messages.map((m) => ({
           id: m.id,
           role: m.role,
+          author: m.authorName ?? null,
           text: m.content,
           rating: ratingOf(m.feedback),
           reason: m.feedbackReason ?? null,
@@ -703,13 +767,20 @@ export function AIAssistant() {
               <div key={m.id} className={cn("flex gap-2.5", m.role === "user" && "flex-row-reverse")}>
                 {m.role === "user" ? (
                   <Avatar name={user?.name ?? "User"} size={24} className="ring-0" />
+                ) : m.role === "agent" ? (
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-300">
+                    <Headset className="size-3.5" />
+                  </span>
                 ) : (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-ai-soft text-ai ring-1 ring-ai-border">
                     <Sparkles className="size-3.5" />
                   </span>
                 )}
-                <div className={cn("max-w-[85%] text-sm", m.role === "user" ? "rounded-lg rounded-tr-sm bg-elevated px-3 py-2" : "space-y-1 pt-0.5")}>
-                  {m.role === "assistant" ? renderRich(m.text) : m.text}
+                <div className={cn("max-w-[85%] text-sm", m.role === "user" ? "rounded-lg rounded-tr-sm bg-elevated px-3 py-2" : m.role === "agent" ? "rounded-lg rounded-tl-sm border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2" : "space-y-1 pt-0.5")}>
+                  {m.role === "agent" && (
+                    <p className="mb-1 text-2xs font-semibold text-emerald-700 dark:text-emerald-300">{t("Veriqa expert")}{m.author ? ` · ${m.author}` : ""}</p>
+                  )}
+                  {m.role === "user" ? m.text : renderRich(m.text)}
                   {m.role === "assistant" &&
                     actions
                       .filter((a) => a.messageId === m.id)
@@ -895,6 +966,23 @@ export function AIAssistant() {
           }}
           className="border-t border-border p-3"
         >
+          {support === "waiting" && (
+            <p className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+              <Headset className="mt-0.5 size-3.5 shrink-0" /> {t("A Veriqa expert has been asked. Their answer will appear here; you can keep chatting with the assistant meanwhile.")}
+            </p>
+          )}
+          {support === "active" && (
+            <p className="mb-2 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200">
+              <Headset className="mt-0.5 size-3.5 shrink-0" /> {t("A Veriqa expert is answering you in this chat. The assistant is paused until they finish.")}
+            </p>
+          )}
+          {conversationId && support !== "waiting" && support !== "active" && msgs.length > 0 && (
+            <div className="mb-2 flex justify-end">
+              <button type="button" disabled={asking} onClick={() => void askHuman()} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition hover:text-primary disabled:opacity-50">
+                {asking ? <Loader2 className="size-3.5 animate-spin" /> : <Headset className="size-3.5" />} {t("Not what you need? Ask a Veriqa expert")}
+              </button>
+            </div>
+          )}
           <div className="flex items-end gap-2 rounded-lg border border-input bg-surface p-1.5 pl-3 transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
             <textarea
               value={input}

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Ban, Loader2, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Ban, Loader2, RotateCcw, Save, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/admin/activity-feed";
 import { AdminPage, Card, Facts, FilterSelect, Loading, PLANS, PersonCell, Pill, RowLink, Table, Td, fmtDate, fmtDay, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
@@ -138,14 +138,37 @@ export default function AdminWorkspaceDetail() {
       </div>
 
       <Card title={t("Members ({n})", { n: w.members.length })} className="mt-4">
-        <Table head={[t("Member"), t("Role"), t("Joined")]} loading={false} empty={w.members.length === 0}>
+        <Table head={[t("Member"), t("Role"), t("Joined"), ""]} loading={false} empty={w.members.length === 0}>
           {w.members.map((m) => (
             <tr key={m.id}>
               <Td>
                 <PersonCell href={`/admin/users/${m.id}`} name={m.name} email={m.email} extra={m.lockedAt ? <Pill color="red">{t("Locked")}</Pill> : undefined} />
               </Td>
-              <Td className="capitalize">{t(m.role)}</Td>
+              <Td>
+                <FilterSelect
+                  label={t("Role")}
+                  value={m.role}
+                  onChange={(role) => void run("role", () => adminApi.setMemberRole(w.id, m.id, role), t("Role changed"))}
+                  options={[["owner", t("Owner")], ["admin", t("Admin")], ["member", t("Member")], ["viewer", t("Viewer")]]}
+                />
+              </Td>
               <Td className="text-muted-foreground">{fmtDay(m.joinedAt)}</Td>
+              <Td className="text-right">
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t("Remove {name}", { name: m.name })}
+                  className="text-fail hover:text-fail"
+                  disabled={!!busy}
+                  onClick={() =>
+                    void confirmAction({ title: t("Remove {name} from {workspace}?", { name: m.name, workspace: w.name }), description: t("They lose access to every project in it."), confirmLabel: t("Remove"), tone: "danger" }).then(async (ok) => {
+                      if (ok) await run("remove", () => adminApi.removeMember(w.id, m.id), t("Member removed"));
+                    })
+                  }
+                >
+                  <UserMinus />
+                </Button>
+              </Td>
             </tr>
           ))}
         </Table>

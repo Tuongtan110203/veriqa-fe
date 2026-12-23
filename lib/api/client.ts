@@ -84,6 +84,9 @@ export async function apiWithMeta<T, M = Record<string, unknown>>(
   if (body && body.success) return { data: body.data, meta: (body.meta ?? {}) as M };
   if (body && body.success === false) {
     const { code, message, details } = body.error;
+    if (code === "WORKSPACE_SUSPENDED" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("veriqa:workspace-suspended"));
+    }
     if (code === "PLAN_LIMIT_REACHED" && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("veriqa:plan-limit", { detail: message }));
     }
