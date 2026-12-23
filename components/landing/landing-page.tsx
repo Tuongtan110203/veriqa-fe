@@ -23,21 +23,8 @@ import { getLandingCopy } from "./landing-copy";
 import { HeroLiveStage } from "./hero-live-stage";
 import { Integrations, Pricing, Trust } from "./landing-sections";
 import { LazySection } from "./lazy-section";
-import {
-  BentoShowcaseSkeleton,
-  SocialProofFaqSkeleton,
-  WorkflowSandboxSkeleton,
-} from "./skeletons";
-
-const LazyBentoShowcase = dynamic(
-  () => import("./bento-showcase").then((m) => m.BentoShowcase),
-  { loading: () => <BentoShowcaseSkeleton /> },
-);
-
-const LazyWorkflowSandbox = dynamic(
-  () => import("./workflow-sandbox").then((m) => m.WorkflowSandbox),
-  { loading: () => <WorkflowSandboxSkeleton /> },
-);
+import { SocialProofFaqSkeleton } from "./skeletons";
+import { AiAgents, Compare, FeaturePillars } from "./landing-features";
 
 const LazyCtaAndFooter = dynamic(
   () => import("./cta-footer").then((m) => m.CtaAndFooter),
@@ -60,7 +47,7 @@ export function LandingPage() {
 
   React.useEffect(() => {
     setMounted(true);
-    if (["#faq", "#features", "#workflow", "#pricing"].includes(window.location.hash)) {
+    if (["#faq", "#features", "#pricing"].includes(window.location.hash)) {
       setEagerSections(true);
       const id = window.location.hash.slice(1);
       requestAnimationFrame(() => {
@@ -114,7 +101,6 @@ export function LandingPage() {
             <nav className="hidden items-center gap-1 md:flex" aria-label={t("Landing navigation")}>
               {[
                 { id: "features", label: copy.nav.features },
-                { id: "workflow", label: copy.nav.workflow },
                 { id: "pricing", label: copy.nav.pricing },
                 { id: "faq", label: copy.nav.faq },
               ].map((item) => (
@@ -220,7 +206,6 @@ export function LandingPage() {
             <nav className="flex flex-col gap-1" aria-label={t("Mobile navigation")}>
               {[
                 { id: "features", label: copy.nav.features },
-                { id: "workflow", label: copy.nav.workflow },
                 { id: "pricing", label: copy.nav.pricing },
                 { id: "faq", label: copy.nav.faq },
               ].map((item) => (
@@ -319,7 +304,7 @@ export function LandingPage() {
                   type="button"
                   size="lg"
                   variant="secondary"
-                  onClick={() => scrollToSection("workflow")}
+                  onClick={() => scrollToSection("features")}
                 >
                   {copy.hero.secondaryCta}
                 </Button>
@@ -355,22 +340,9 @@ export function LandingPage() {
 
         <Integrations locale={locale} />
 
-        {/* Lazy-loaded Chunk 1: Bento Showcase with Skeleton fallback */}
-        <LazySection id="features" fallback={<BentoShowcaseSkeleton />} minSkeletonMs={360} eager={eagerSections}>
-          <LazyBentoShowcase locale={locale} />
-        </LazySection>
-
-        {/* Lazy-loaded Chunk 2: Interactive 3-Step Workflow + Live Sandbox */}
-        <LazySection
-          id="workflow"
-          fallback={<WorkflowSandboxSkeleton />}
-          className="border-y border-border bg-surface/40"
-          minSkeletonMs={380}
-          eager={eagerSections}
-        >
-          <LazyWorkflowSandbox locale={locale} />
-        </LazySection>
-
+        <FeaturePillars locale={locale} />
+        <AiAgents locale={locale} />
+        <Compare locale={locale} />
         <Pricing locale={locale} signedIn={signedIn} />
         <Trust locale={locale} />
 

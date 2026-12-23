@@ -1,0 +1,526 @@
+"use client";
+
+import * as React from "react";
+import {
+  Bot,
+  Bug,
+  Camera,
+  Check,
+  CheckCircle2,
+  CircleAlert,
+  Compass,
+  FileText,
+  GitPullRequest,
+  Headset,
+  ListChecks,
+  type LucideIcon,
+  MessageSquare,
+  Minus,
+  PlayCircle,
+  ScanEye,
+  ShieldCheck,
+  Sparkles,
+  Wand2,
+  X,
+} from "lucide-react";
+import type { Locale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+
+/* ─────────────── copy (written once per language) ─────────────── */
+
+const COPY = {
+  en: {
+    pillars: {
+      eyebrow: "One platform, the whole testing life cycle",
+      title: "From the first requirement to the last release",
+      subtitle: "Veriqa replaces the spreadsheet, the separate test tool, the CI tab and the bug tracker with one place your whole team works in.",
+      items: [
+        {
+          tag: "Plan",
+          title: "Requirements in, reviewed test cases out",
+          text: "Upload a PDF, Word or Markdown spec — or import it from Notion. The AI lists the acceptance criteria, writes the test cases, and keeps every case linked to the requirement it proves.",
+          points: ["Suites, tags, shared steps and test plans", "Import from Excel or CSV; full edit history", "Traceability from requirement to result"],
+        },
+        {
+          tag: "Run",
+          title: "Manual runs and CI results, side by side",
+          text: "Testers run step by step with screenshots, notes and comments. Playwright runs from GitHub CI land next to them through the Veriqa reporter — with steps, traces and screenshots.",
+          points: ["Pass, fail, blocked, retest — per step and per case", "Start your GitHub workflow from Veriqa", "Run reports as PDF or Excel"],
+        },
+        {
+          tag: "Analyse",
+          title: "Know why it failed, not just that it failed",
+          text: "Veriqa groups failures that share a cause, and the AI explains the likely root cause with the evidence it used. Flaky tests are detected and can be quarantined so they stop blocking releases.",
+          points: ["Failure clusters with AI root cause", "Flaky score and one-click quarantine", "Dashboards for pass rate and trends"],
+        },
+        {
+          tag: "Protect",
+          title: "See what a pull request puts at risk — before you merge",
+          text: "PR Impact reads the diff across your repositories, lists the tests to run, proposes the ones that are missing and posts a status on GitHub. Broken locators are fixed by pull request, and screenshots are compared for visual changes.",
+          points: ["Risk score and tests to run for every PR", "Self-healing locators, delivered as a PR", "Visual regression with approve / reject"],
+        },
+        {
+          tag: "Collaborate",
+          title: "Bugs, alerts and an assistant your team actually uses",
+          text: "Report a bug from a failed test with the evidence already attached. Failed runs ping Slack. Ask the assistant anything about your tests — and when it cannot answer, a Veriqa expert joins the chat.",
+          points: ["Built-in bug tracking with QA and developer owners", "Slack alerts and an MCP server for Claude & Cursor", "Roles per project, everything in an activity log"],
+        },
+      ],
+    },
+    agents: {
+      eyebrow: "AI agents",
+      title: "Six AI agents that take the busywork off your QA team",
+      subtitle: "Each one does a job a tester used to do by hand — and every AI turn is included in your plan.",
+      items: [
+        { title: "Test generator", text: "Writes test cases from requirements, edge cases included." },
+        { title: "Script writer", text: "Turns test cases into Playwright specs that follow your repo and opens the PR." },
+        { title: "Failure analyst", text: "Clusters failures and explains the root cause with evidence." },
+        { title: "PR reviewer", text: "Reads each pull request and says which tests matter — and which are missing." },
+        { title: "Locator healer", text: "Finds the new locator when the UI changes and proposes the fix." },
+        { title: "Explorer", text: "Clicks through your site like a user and reports the bugs it finds." },
+      ],
+    },
+    compare: {
+      eyebrow: "Before and after",
+      title: "What changes when your team moves to Veriqa",
+      without: "Spreadsheets and scattered tools",
+      with: "With Veriqa",
+      rows: [
+        ["Test cases live in Excel, out of date after a week", "Cases with history, linked to requirements and results"],
+        ["Manual and CI results in different places", "One report for manual runs and Playwright CI"],
+        ["Someone reads every red CI run by hand", "Failures grouped, root cause suggested by AI"],
+        ["Nobody knows what a pull request breaks", "Tests to run and missing tests listed on each PR"],
+        ["Flaky tests block releases", "Flaky tests detected and quarantined"],
+        ["Bugs copied by hand into another tool", "Bug created from the failed test, evidence attached"],
+      ],
+    },
+  },
+  vi: {
+    pillars: {
+      eyebrow: "Một nền tảng cho cả vòng đời kiểm thử",
+      title: "Từ yêu cầu đầu tiên đến bản phát hành cuối cùng",
+      subtitle: "Veriqa thay cho bảng tính, công cụ test riêng, tab CI và hệ thống quản lý bug — một nơi duy nhất cả đội cùng làm việc.",
+      items: [
+        {
+          tag: "Lập kế hoạch",
+          title: "Đưa tài liệu yêu cầu vào, nhận test case đã review",
+          text: "Tải lên tài liệu PDF, Word, Markdown — hoặc nhập từ Notion. AI liệt kê tiêu chí nghiệm thu, viết test case và giữ liên kết từng case với yêu cầu mà nó chứng minh.",
+          points: ["Suite, tag, bước dùng chung và test plan", "Nhập từ Excel hoặc CSV; lưu toàn bộ lịch sử sửa", "Truy vết từ yêu cầu tới kết quả"],
+        },
+        {
+          tag: "Chạy test",
+          title: "Kết quả chạy tay và CI nằm cạnh nhau",
+          text: "Tester chạy từng bước kèm ảnh chụp, ghi chú và bình luận. Các lần chạy Playwright từ GitHub CI về cùng chỗ qua Veriqa reporter — có đủ các bước, trace và ảnh chụp.",
+          points: ["Đạt, lỗi, bị chặn, chạy lại — theo bước và theo case", "Kích hoạt GitHub workflow ngay trong Veriqa", "Xuất báo cáo PDF hoặc Excel"],
+        },
+        {
+          tag: "Phân tích",
+          title: "Biết vì sao lỗi, không chỉ biết là có lỗi",
+          text: "Veriqa gom các lỗi chung nguyên nhân, AI giải thích nguyên nhân gốc kèm bằng chứng đã dùng. Test chập chờn được phát hiện và cách ly để không còn chặn bản phát hành.",
+          points: ["Nhóm lỗi kèm nguyên nhân gốc từ AI", "Điểm chập chờn và cách ly một chạm", "Dashboard tỉ lệ đạt và xu hướng"],
+        },
+        {
+          tag: "Bảo vệ bản phát hành",
+          title: "Biết pull request đe doạ những gì — trước khi merge",
+          text: "PR Impact đọc thay đổi trên các repository, liệt kê test cần chạy, đề xuất test còn thiếu và gắn trạng thái lên GitHub. Locator hỏng được sửa bằng pull request, ảnh chụp được so sánh để bắt thay đổi giao diện.",
+          points: ["Điểm rủi ro và test cần chạy cho mỗi PR", "Tự sửa locator, gửi dưới dạng PR", "Kiểm thử giao diện với duyệt / từ chối"],
+        },
+        {
+          tag: "Phối hợp",
+          title: "Bug, cảnh báo và trợ lý mà cả đội thật sự dùng",
+          text: "Báo bug từ test lỗi với bằng chứng đính kèm sẵn. Lần chạy lỗi báo về Slack. Hỏi trợ lý bất cứ điều gì về test của bạn — khi AI không trả lời được, chuyên gia Veriqa sẽ vào trả lời.",
+          points: ["Quản lý bug sẵn có, có người sửa và người kiểm", "Cảnh báo Slack và MCP server cho Claude & Cursor", "Phân quyền theo project, mọi thao tác đều có nhật ký"],
+        },
+      ],
+    },
+    agents: {
+      eyebrow: "AI agent",
+      title: "Sáu AI agent gánh việc tay chân cho đội QA",
+      subtitle: "Mỗi agent làm một việc tester từng làm thủ công — và mọi lượt AI đều nằm trong gói của bạn.",
+      items: [
+        { title: "Sinh test case", text: "Viết test case từ tài liệu yêu cầu, kể cả các trường hợp biên." },
+        { title: "Viết script", text: "Chuyển test case thành Playwright spec theo đúng cấu trúc repo và mở PR." },
+        { title: "Phân tích lỗi", text: "Gom nhóm lỗi và giải thích nguyên nhân gốc kèm bằng chứng." },
+        { title: "Review PR", text: "Đọc từng pull request, chỉ ra test nào cần chạy — và test nào còn thiếu." },
+        { title: "Sửa locator", text: "Tìm locator mới khi giao diện đổi và đề xuất bản sửa." },
+        { title: "Khám phá", text: "Tự bấm qua website như người dùng thật và báo lại bug tìm được." },
+      ],
+    },
+    compare: {
+      eyebrow: "Trước và sau",
+      title: "Điều gì thay đổi khi đội bạn chuyển sang Veriqa",
+      without: "Bảng tính và công cụ rời rạc",
+      with: "Với Veriqa",
+      rows: [
+        ["Test case nằm trong Excel, một tuần là lỗi thời", "Test case có lịch sử, liên kết với yêu cầu và kết quả"],
+        ["Kết quả chạy tay và CI mỗi nơi một kiểu", "Một báo cáo cho cả chạy tay và Playwright CI"],
+        ["Có người phải đọc từng lần CI đỏ bằng tay", "Lỗi được gom nhóm, AI gợi ý nguyên nhân gốc"],
+        ["Không ai biết pull request sẽ làm hỏng gì", "Mỗi PR có danh sách test cần chạy và test còn thiếu"],
+        ["Test chập chờn chặn bản phát hành", "Test chập chờn được phát hiện và cách ly"],
+        ["Bug phải chép tay sang công cụ khác", "Tạo bug ngay từ test lỗi, bằng chứng đính kèm sẵn"],
+      ],
+    },
+  },
+} as const;
+
+const PILLAR_ICONS: LucideIcon[] = [FileText, PlayCircle, Sparkles, GitPullRequest, MessageSquare];
+const AGENT_ICONS: LucideIcon[] = [Wand2, FileText, Sparkles, GitPullRequest, ScanEye, Compass];
+const copyOf = (locale: Locale) => COPY[locale === "vi" ? "vi" : "en"];
+
+/* ─────────────── small UI pieces for the illustrations ─────────────── */
+
+const Frame = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={cn("relative overflow-hidden rounded-2xl border border-border bg-surface p-4 shadow-[0_24px_60px_-30px_rgb(79_70_229/0.35)] sm:p-5", className)}>{children}</div>
+);
+const Chip = ({ children, tone = "gray" }: { children: React.ReactNode; tone?: "pass" | "fail" | "warn" | "gray" | "primary" }) => (
+  <span
+    className={cn(
+      "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold",
+      tone === "pass" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+      tone === "fail" && "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+      tone === "warn" && "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      tone === "primary" && "bg-primary/10 text-primary",
+      tone === "gray" && "bg-elevated text-muted-foreground",
+    )}
+  >
+    {children}
+  </span>
+);
+const Code = ({ children }: { children: React.ReactNode }) => <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">{children}</span>;
+
+function PlanVisual({ vi }: { vi: boolean }) {
+  return (
+    <Frame>
+      <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background/60 px-3 py-2.5">
+        <span className="grid size-8 place-items-center rounded-lg bg-rose-500/10 text-rose-600">
+          <FileText className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold">SRS_Checkout_v3.pdf</p>
+          <p className="text-[11px] text-muted-foreground">{vi ? "12 trang · đã phân tích" : "12 pages · analysed"}</p>
+        </div>
+        <Chip tone="primary">
+          <Sparkles className="size-3" /> AI
+        </Chip>
+      </div>
+      <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wider text-faint">{vi ? "Tiêu chí nghiệm thu" : "Acceptance criteria"}</p>
+      <ul className="grid gap-2">
+        {[
+          ["AC-1", vi ? "Bắt buộc OTP khi chuyển trên 10 triệu ₫" : "Ask for OTP above 10,000,000 ₫", 3],
+          ["AC-2", vi ? "Không hỏi OTP ở đúng mức 10 triệu ₫" : "No OTP at exactly 10,000,000 ₫", 2],
+          ["AC-3", vi ? "Từ chối mã QR bị sửa" : "Reject a tampered QR code", 2],
+        ].map(([code, text, n]) => (
+          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[12.5px]">
+            <Code>{code}</Code>
+            <span className="min-w-0 flex-1 truncate">{text}</span>
+            <Chip tone="pass">
+              <ListChecks className="size-3" /> {n}
+            </Chip>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 rounded-xl border border-primary/25 bg-primary/[0.04] p-3">
+        <p className="flex items-center gap-2 text-[12.5px] font-semibold">
+          <Code>PAY-41</Code> {vi ? "Chuyển 10.000.001 ₫ yêu cầu OTP" : "Transfer of 10,000,001 ₫ asks for OTP"}
+        </p>
+        <ol className="mt-2 grid gap-1 pl-1 text-[12px] text-muted-foreground">
+          <li>1. {vi ? "Mở màn hình chuyển tiền" : "Open the transfer screen"}</li>
+          <li>2. {vi ? "Nhập 10.000.001 ₫ và xác nhận" : "Enter 10,000,001 ₫ and confirm"}</li>
+          <li className="font-medium text-foreground">→ {vi ? "Màn hình OTP hiện ra" : "The OTP screen appears"}</li>
+        </ol>
+      </div>
+    </Frame>
+  );
+}
+
+function RunVisual({ vi }: { vi: boolean }) {
+  const rows: [string, string, "pass" | "fail" | "warn"][] = [
+    ["PAY-38", vi ? "Thanh toán bằng thẻ đã lưu" : "Pay with a saved card", "pass"],
+    ["PAY-41", vi ? "OTP trên 10 triệu ₫" : "OTP above 10,000,000 ₫", "fail"],
+    ["PAY-44", vi ? "Mã giảm giá hết hạn" : "Expired discount code", "pass"],
+    ["PAY-47", vi ? "Hoàn tiền một phần" : "Partial refund", "warn"],
+  ];
+  return (
+    <Frame>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[13px] font-semibold">{vi ? "Release 2.4 · Regression" : "Release 2.4 · Regression"}</p>
+          <p className="text-[11px] text-muted-foreground">{vi ? "Chạy tay + CI · 48 test" : "Manual + CI · 48 tests"}</p>
+        </div>
+        <span className="text-[22px] font-bold tabular text-emerald-600">92%</span>
+      </div>
+      <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-elevated">
+        <span className="bg-emerald-500" style={{ width: "88%" }} />
+        <span className="bg-rose-500" style={{ width: "8%" }} />
+        <span className="bg-amber-500" style={{ width: "4%" }} />
+      </div>
+      <ul className="mt-4 grid gap-2">
+        {rows.map(([code, title, s]) => (
+          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[12.5px]">
+            {s === "pass" ? <CheckCircle2 className="size-4 text-emerald-500" /> : s === "fail" ? <CircleAlert className="size-4 text-rose-500" /> : <Minus className="size-4 text-amber-500" />}
+            <Code>{code}</Code>
+            <span className="min-w-0 flex-1 truncate">{title}</span>
+            {s === "fail" && (
+              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Camera className="size-3.5" /> 2
+              </span>
+            )}
+            <Chip tone={s}>{s === "pass" ? (vi ? "Đạt" : "Passed") : s === "fail" ? (vi ? "Lỗi" : "Failed") : vi ? "Chạy lại" : "Retest"}</Chip>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-[11.5px] text-muted-foreground">
+        <PlayCircle className="size-3.5 text-primary" /> {vi ? "GitHub Actions · Playwright · 3 trình duyệt" : "GitHub Actions · Playwright · 3 browsers"}
+        <span className="ml-auto font-semibold text-emerald-600">● {vi ? "đang chạy" : "running"}</span>
+      </div>
+    </Frame>
+  );
+}
+
+function AnalyseVisual({ vi }: { vi: boolean }) {
+  return (
+    <Frame>
+      <div className="flex items-center gap-2">
+        <Chip tone="fail">
+          <CircleAlert className="size-3" /> {vi ? "6 test lỗi" : "6 failed tests"}
+        </Chip>
+        <span className="text-[11px] text-muted-foreground">→</span>
+        <Chip tone="primary">{vi ? "1 nguyên nhân" : "1 cause"}</Chip>
+      </div>
+      <div className="mt-3 rounded-xl border border-border bg-background/60 p-3.5">
+        <p className="font-mono text-[11.5px] text-rose-600">TimeoutError: waiting for getByRole(&apos;button&apos;, {"{"} name: &apos;Pay&apos; {"}"})</p>
+        <div className="mt-3 rounded-lg border border-primary/25 bg-primary/[0.04] p-3">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-primary">
+            <Sparkles className="size-3.5" /> {vi ? "Nguyên nhân gốc · độ tin cậy 91%" : "Root cause · 91% confident"}
+          </p>
+          <p className="mt-1 text-[12.5px] leading-5">{vi ? "Nút “Thanh toán” đổi thành “Xác nhận thanh toán” trong bản 2.4.0; các test vẫn tìm tên cũ." : "The “Pay” button was renamed “Confirm payment” in 2.4.0; the tests still look for the old name."}</p>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-border/70 p-3">
+          <p className="text-[11px] text-muted-foreground">{vi ? "Test chập chờn" : "Flaky tests"}</p>
+          <p className="mt-0.5 flex items-baseline gap-2 text-lg font-bold">
+            3 <Chip tone="warn">{vi ? "đã cách ly" : "quarantined"}</Chip>
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/70 p-3">
+          <p className="text-[11px] text-muted-foreground">{vi ? "Tỉ lệ đạt 30 ngày" : "Pass rate, 30 days"}</p>
+          <div className="mt-1 flex h-7 items-end gap-0.5">
+            {[60, 72, 68, 80, 77, 85, 88, 84, 90, 93].map((h, i) => (
+              <span key={i} className="flex-1 rounded-sm bg-emerald-500/80" style={{ height: `${h}%` }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+function ProtectVisual({ vi }: { vi: boolean }) {
+  return (
+    <Frame>
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 place-items-center rounded-lg bg-primary/10 text-primary">
+          <GitPullRequest className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold">#214 {vi ? "Thêm ô mã giảm giá ở checkout" : "Add a discount field to checkout"}</p>
+          <p className="text-[11px] text-muted-foreground">shop-web · shop-api · {vi ? "18 file thay đổi" : "18 files changed"}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[22px] font-bold leading-none tabular text-amber-600">72</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-faint">{vi ? "rủi ro" : "risk"}</p>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        {[
+          [vi ? "Test cần chạy" : "Tests to run", "8"],
+          [vi ? "Thiếu test" : "Missing tests", "2"],
+          [vi ? "Repo bị ảnh hưởng" : "Repos affected", "2"],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-border/70 px-2 py-2.5">
+            <p className="text-lg font-bold tabular">{v}</p>
+            <p className="text-[11px] text-muted-foreground">{k}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] p-3">
+        <p className="flex items-center gap-1.5 text-[12px] font-semibold text-primary">
+          <Sparkles className="size-3.5" /> {vi ? "Đề xuất test mới" : "Proposed test"}
+        </p>
+        <p className="mt-1 text-[12.5px]">{vi ? "Mã giảm giá hết hạn hiện thông báo “Mã đã hết hạn”" : "An expired code shows “This code has expired”"}</p>
+      </div>
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[12px]">
+        <CheckCircle2 className="size-4 text-emerald-500" />
+        <span className="font-mono">veriqa/impact</span>
+        <span className="text-muted-foreground">— {vi ? "8 test cần chạy, 2 test đề xuất" : "8 tests to run, 2 proposed"}</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[12px]">
+        <ScanEye className="size-4 text-violet-500" />
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+          <span className="text-rose-500 line-through">locator(&apos;#pay-btn&apos;)</span> → <span className="text-emerald-600">getByRole(&apos;button&apos;, …)</span>
+        </span>
+        <Chip tone="primary">PR #215</Chip>
+      </div>
+    </Frame>
+  );
+}
+
+function CollaborateVisual({ vi }: { vi: boolean }) {
+  return (
+    <Frame>
+      <div className="rounded-xl border border-border bg-background/60 p-3">
+        <div className="flex items-center gap-2">
+          <Bug className="size-4 text-rose-500" />
+          <Code>BUG-12</Code>
+          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{vi ? "Không hỏi OTP với giao dịch 10.000.001 ₫" : "No OTP asked for a 10,000,001 ₫ transfer"}</span>
+          <Chip tone="fail">{vi ? "Cao" : "High"}</Chip>
+        </div>
+        <p className="mt-2 text-[11.5px] text-muted-foreground">{vi ? "Từ PAY-41 · 2 ảnh chụp · trace · người sửa: Minh · QA: Lan" : "From PAY-41 · 2 screenshots · trace · fix: Minh · QA: Lan"}</p>
+      </div>
+      <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+          <MessageSquare className="size-3.5" /> Slack · #qa-alerts
+        </p>
+        <p className="mt-1.5 text-[12.5px]">
+          <span className="font-semibold">Veriqa</span> · {vi ? "Release 2.4 lỗi 4/48 test" : "Release 2.4 failed 4 of 48 tests"} — <span className="text-primary">{vi ? "Xem lần chạy" : "Open the run"}</span>
+        </p>
+      </div>
+      <div className="mt-3 grid gap-2">
+        <div className="ml-8 rounded-2xl rounded-tr-sm bg-elevated px-3 py-2 text-[12.5px]">{vi ? "Test nào đang chập chờn trong project Payments?" : "Which tests are flaky in Payments?"}</div>
+        <div className="mr-8 flex gap-2">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-500/15 text-violet-600">
+            <Bot className="size-3.5" />
+          </span>
+          <div className="rounded-2xl rounded-tl-sm border border-border px-3 py-2 text-[12.5px]">
+            {vi ? "3 test: PAY-47, PAY-52 và PAY-60 — PAY-47 lỗi 4/10 lần gần nhất." : "Three: PAY-47, PAY-52 and PAY-60 — PAY-47 failed 4 of its last 10 runs."}
+          </div>
+        </div>
+        <p className="flex items-center gap-1.5 pl-8 text-[11px] text-muted-foreground">
+          <Headset className="size-3.5" /> {vi ? "AI không chắc? Một chuyên gia Veriqa sẽ trả lời." : "Not sure? A Veriqa expert answers instead."}
+        </p>
+      </div>
+    </Frame>
+  );
+}
+
+const VISUALS = [PlanVisual, RunVisual, AnalyseVisual, ProtectVisual, CollaborateVisual];
+
+/* ─────────────── sections ─────────────── */
+
+function Head({ eyebrow, title, subtitle, dark }: { eyebrow: string; title: string; subtitle?: string; dark?: boolean }) {
+  return (
+    <div className="mx-auto max-w-2xl text-center">
+      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", dark ? "bg-white/10 text-indigo-100" : "border border-primary/20 bg-primary/[0.06] text-primary")}>
+        <Sparkles className="size-3.5" aria-hidden="true" /> {eyebrow}
+      </span>
+      <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{title}</h2>
+      {subtitle && <p className={cn("mt-3 text-pretty text-[15px] leading-7", dark ? "text-indigo-100/75" : "text-muted-foreground")}>{subtitle}</p>}
+    </div>
+  );
+}
+
+/** The five things Veriqa does, along the testing life cycle: text on one side, a picture of it on the other. */
+export function FeaturePillars({ locale }: { locale: Locale }) {
+  const c = copyOf(locale).pillars;
+  const vi = locale === "vi";
+  return (
+    <section id="features" className="scroll-mt-20 py-20 sm:py-28">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} />
+        <div className="mt-16 grid gap-20 sm:gap-24">
+          {c.items.map((it, i) => {
+            const Icon = PILLAR_ICONS[i];
+            const Visual = VISUALS[i];
+            return (
+              <div key={it.tag} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                <div className={cn(i % 2 === 1 && "lg:order-2")}>
+                  <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-primary">
+                    <span className="grid size-8 place-items-center rounded-lg bg-primary text-white">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-faint">0{i + 1}</span> {it.tag}
+                  </span>
+                  <h3 className="mt-4 text-balance text-[24px] font-bold leading-tight tracking-[-0.02em] sm:text-[30px]">{it.title}</h3>
+                  <p className="mt-3 text-[15px] leading-7 text-muted-foreground">{it.text}</p>
+                  <ul className="mt-5 grid gap-2.5">
+                    {it.points.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2.5 text-[14px]">
+                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/12 text-emerald-600">
+                          <Check className="size-3" strokeWidth={3} aria-hidden="true" />
+                        </span>
+                        {pt}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className={cn("relative", i % 2 === 1 && "lg:order-1")}>
+                  <div className="pointer-events-none absolute -inset-6 rounded-[32px] bg-primary/[0.05]" aria-hidden="true" />
+                  <div className="relative">
+                    <Visual vi={vi} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The AI agents, on a dark band. */
+export function AiAgents({ locale }: { locale: Locale }) {
+  const c = copyOf(locale).agents;
+  return (
+    <section className="bg-[#1b1a3a] py-20 text-white sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} dark />
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {c.items.map((it, i) => {
+            const Icon = AGENT_ICONS[i];
+            return (
+              <div key={it.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/20 hover:bg-white/[0.07]">
+                <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-indigo-200">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-[16px] font-semibold">{it.title}</p>
+                <p className="mt-1.5 text-[13.5px] leading-6 text-indigo-100/70">{it.text}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Before and after: how the work changes. */
+export function Compare({ locale }: { locale: Locale }) {
+  const c = copyOf(locale).compare;
+  return (
+    <section className="py-20 sm:py-24">
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <Head eyebrow={c.eyebrow} title={c.title} />
+        <div className="mt-12 overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="grid grid-cols-2 border-b border-border bg-elevated/40 text-[13px] font-semibold">
+            <p className="flex items-center gap-2 px-5 py-3.5 text-muted-foreground">
+              <X className="size-4 text-rose-500" aria-hidden="true" /> {c.without}
+            </p>
+            <p className="flex items-center gap-2 border-l border-border px-5 py-3.5 text-primary">
+              <ShieldCheck className="size-4" aria-hidden="true" /> {c.with}
+            </p>
+          </div>
+          {c.rows.map(([a, b]) => (
+            <div key={a} className="grid grid-cols-2 border-b border-border/70 text-[14px] last:border-0">
+              <p className="px-5 py-4 text-muted-foreground">{a}</p>
+              <p className="flex items-start gap-2.5 border-l border-border bg-primary/[0.025] px-5 py-4 font-medium">
+                <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" strokeWidth={2.5} aria-hidden="true" /> {b}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
