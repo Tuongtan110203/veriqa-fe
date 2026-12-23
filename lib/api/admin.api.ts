@@ -122,11 +122,11 @@ export type ActivityMeta = {
 };
 export type ActivityRow = {
   id: string;
-  action: string;
-  entityType: string;
+  action: string | null;
+  entityType: string | null;
   entityId: string | null;
   actorType: string;
-  metadata: ActivityMeta;
+  metadata: ActivityMeta | null;
   createdAt: string;
   workspaceId: string | null;
   workspaceName: string | null;

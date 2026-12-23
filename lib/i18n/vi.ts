@@ -3079,4 +3079,6 @@ export const vi: Record<string, string> = {
   "set up the workflow for": "đã cài workflow cho",
   "started a trial": "đã bắt đầu dùng thử",
   "checked": "đã kiểm tra",
+  "via MCP": "qua MCP",
+  "Veriqa (automatic)": "Veriqa (tự động)",
 };

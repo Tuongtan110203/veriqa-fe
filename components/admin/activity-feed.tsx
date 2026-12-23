@@ -53,12 +53,14 @@ const VERB: Record<string, string> = {
 const ACCOUNT_ONLY = new Set(["auth.login", "auth.logout", "auth.register", "auth.verify-email", "auth.forgot-password", "auth.reset-password"]);
 
 /** "created test case", "signed in", "deleted bug (failed)" and a colour for it. */
-export function describeActivity(a: Pick<ActivityRow, "action" | "entityType">): { verb: string; noun: string; color: PillColor; failed: boolean } {
+export function describeActivity(row: { action: string | null; entityType: string | null }): { verb: string; noun: string; color: PillColor; failed: boolean } {
+  // lines written before the log covered everything may lack an entity type (MCP calls, older features)
+  const a = { action: row.action ?? "", entityType: row.entityType ?? (row.action ?? "").split(".")[0] ?? "" };
   const failed = a.action.endsWith(".failed");
   const action = failed ? a.action.slice(0, -".failed".length) : a.action;
   const verbKey = action.slice(action.indexOf(".") + 1);
-  const verb = t(VERB[verbKey] ?? verbKey.replace(/-/g, " "));
-  const noun = ACCOUNT_ONLY.has(action) ? "" : t(NOUN[a.entityType] ?? a.entityType.replace(/-/g, " "));
+  const verb = t(VERB[verbKey] ?? verbKey.replace(/[-_]/g, " "));
+  const noun = ACCOUNT_ONLY.has(action) ? "" : t(NOUN[a.entityType] ?? a.entityType.replace(/[-_]/g, " "));
   const color: PillColor = failed ? "red" : /delete|permanent|revoke|reject|cancel|archive/.test(verbKey) ? "red" : verbKey === "create" || verbKey === "register" ? "green" : verbKey === "update" || verbKey.startsWith("bulk") ? "blue" : "gray";
   return { verb, noun, color, failed };
 }
@@ -71,11 +73,37 @@ function device(ua: string | null | undefined) {
   return os ? `${browser} · ${os}` : browser;
 }
 
+const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+
+/** Only values of the expected kind: older lines (MCP calls, manual runs) carry other metadata. */
+function normalize(a: ActivityRow) {
+  const raw = (a.metadata && typeof a.metadata === "object" && !Array.isArray(a.metadata) ? a.metadata : {}) as Record<string, unknown>;
+  const file = raw.file && typeof raw.file === "object" ? (raw.file as { name?: string; size?: number }) : null;
+  return {
+    raw,
+    m: {
+      method: str(raw.method),
+      path: str(raw.path),
+      status: typeof raw.status === "number" ? raw.status : null,
+      error: str(raw.error),
+      label: str(raw.label) ?? str(raw.detail),
+      ip: str(raw.ip),
+      userAgent: str(raw.userAgent),
+      impersonatedBy: str(raw.impersonatedBy),
+      apiToken: str(raw.apiToken) ?? str(raw.tokenName),
+      client: str(raw.client),
+      failedCall: raw.ok === false,
+      file,
+      body: "body" in raw ? raw.body : undefined,
+    },
+  };
+}
+
 function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
   const [open, setOpen] = React.useState(false);
   const d = describeActivity(a);
-  const m = a.metadata ?? {};
-  const who = a.actorName || a.actorEmail || (a.actorType === "api_token" ? t("API key {name}", { name: String(m.apiToken ?? "") }) : t("Someone not signed in"));
+  const { m, raw } = normalize(a);
+  const who = a.actorName || a.actorEmail || (a.actorType === "api_token" ? t("API key {name}", { name: String(m.apiToken ?? "") }) : a.actorType === "system" ? t("Veriqa (automatic)") : t("Someone not signed in"));
   return (
     <li className={cn("border-b border-border/60 last:border-0", open && "bg-primary/[0.025]")}>
       <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-start gap-3 px-5 py-3 text-left transition-colors hover:bg-primary/[0.03]">
@@ -91,9 +119,14 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
             <span className="font-semibold">{who}</span> <span className="text-muted-foreground">{d.verb}</span>
             {d.noun && <span className="font-medium"> {d.noun}</span>}
             {m.label && <span className="text-foreground"> “{m.label}”</span>}
-            {d.failed && (
+            {(d.failed || m.failedCall) && (
               <span className="ml-2 align-middle">
                 <Pill color="red">{t("Failed")}{m.error ? ` · ${m.error}` : ""}</Pill>
+              </span>
+            )}
+            {a.actorType === "mcp" && (
+              <span className="ml-2 align-middle">
+                <Pill color="violet">{t("via MCP")}{m.client ? ` · ${m.client}` : ""}</Pill>
               </span>
             )}
             {m.impersonatedBy && (
@@ -116,7 +149,7 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
           </p>
         </div>
         <Pill color={d.color} dot={false}>
-          <span className="font-mono">{a.action}</span>
+          <span className="font-mono">{a.action ?? "—"}</span>
         </Pill>
         <ChevronDown className={cn("mt-1 size-4 shrink-0 text-faint transition-transform", open && "rotate-180")} />
       </button>
@@ -129,11 +162,11 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
                 [t("Who"), a.actorEmail ?? "—"],
                 [t("Workspace"), a.workspaceId ? <RowLink key="w" href={`/admin/workspaces/${a.workspaceId}`}>{a.workspaceName ?? a.workspaceId}</RowLink> : (a.workspaceName ?? "—")],
                 [t("Request"), <span key="r" className="font-mono">{`${m.method ?? ""} ${m.path ?? ""}`}</span>],
-                [t("Answer"), String(m.status ?? "—")],
+                [t("Answer"), m.status === null ? "—" : String(m.status)],
                 [t("Thing"), a.entityId ? <span key="e" className="font-mono">{a.entityId}</span> : "—"],
                 [t("IP address"), m.ip ?? "—"],
                 [t("Browser"), m.userAgent ?? "—"],
-                ...(m.file ? [[t("File"), `${m.file.name ?? ""} · ${Math.round((m.file.size ?? 0) / 1024)} KB`] as [string, React.ReactNode]] : []),
+                ...(m.file ? [[t("File"), `${m.file.name ?? ""} · ${Math.round(Number(m.file.size ?? 0) / 1024)} KB`] as [string, React.ReactNode]] : []),
               ] as [string, React.ReactNode][]
             ).map(([k, v]) => (
               <div key={k} className="min-w-0">
@@ -142,12 +175,18 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
               </div>
             ))}
           </dl>
-          {m.body !== undefined && m.body !== null && JSON.stringify(m.body) !== "{}" && (
-            <div>
-              <p className="mb-1 text-faint">{t("What was sent (secrets hidden)")}</p>
-              <pre className="max-h-64 overflow-auto rounded-xl border border-border bg-elevated/60 p-3 font-mono text-[11px] leading-5 text-foreground">{JSON.stringify(m.body, null, 2)}</pre>
-            </div>
-          )}
+          {(() => {
+            // what was sent; an older line has no body: show all it kept instead
+            const shown = m.body !== undefined ? m.body : raw;
+            const text = JSON.stringify(shown ?? null, null, 2);
+            if (!text || text === "{}" || text === "null") return null;
+            return (
+              <div>
+                <p className="mb-1 text-faint">{m.body !== undefined ? t("What was sent (secrets hidden)") : t("Details")}</p>
+                <pre className="max-h-64 overflow-auto rounded-xl border border-border bg-elevated/60 p-3 font-mono text-[11px] leading-5 text-foreground">{text}</pre>
+              </div>
+            );
+          })()}
         </div>
       )}
     </li>
