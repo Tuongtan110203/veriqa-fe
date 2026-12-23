@@ -3,7 +3,7 @@ import { ContactContent } from "@/components/legal/contact-content";
 
 export const metadata: Metadata = {
   title: "Contact us",
-  description: "Reach Veriqa technical support, security disclosure, privacy requests, or enterprise onboarding.",
+  description: "Talk to the Veriqa team: demos, product support, billing, security and privacy. We reply within one business day.",
 };
 
 export default function ContactPage() {

@@ -5,8 +5,17 @@ import {
   Bot,
   Bug,
   Camera,
+  BarChart3,
   Check,
   CheckCircle2,
+  ClipboardList,
+  Code2,
+  FlaskConical,
+  FolderKanban,
+  Images,
+  KeyRound,
+  Layers,
+  Plug,
   CircleAlert,
   Compass,
   FileText,
@@ -63,21 +72,23 @@ const COPY = {
           tag: "Collaborate",
           title: "Bugs, alerts and an assistant your team actually uses",
           text: "Report a bug from a failed test with the evidence already attached. Failed runs ping Slack. Ask the assistant anything about your tests — and when it cannot answer, a Veriqa expert joins the chat.",
-          points: ["Built-in bug tracking with QA and developer owners", "Slack alerts and an MCP server for Claude & Cursor", "Roles per project, everything in an activity log"],
+          points: ["Built-in bug tracking with QA and developer owners", "Slack alerts and an MCP server for Claude & Cursor", "Workspace roles, and roles per project on Business"],
         },
       ],
     },
     agents: {
       eyebrow: "AI agents",
-      title: "Six AI agents that take the busywork off your QA team",
+      title: "Eight AI agents that take the busywork off your QA team",
       subtitle: "Each one does a job a tester used to do by hand — and every AI turn is included in your plan.",
       items: [
-        { title: "Test generator", text: "Writes test cases from requirements, edge cases included." },
-        { title: "Script writer", text: "Turns test cases into Playwright specs that follow your repo and opens the PR." },
-        { title: "Failure analyst", text: "Clusters failures and explains the root cause with evidence." },
-        { title: "PR reviewer", text: "Reads each pull request and says which tests matter — and which are missing." },
-        { title: "Locator healer", text: "Finds the new locator when the UI changes and proposes the fix." },
-        { title: "Explorer", text: "Clicks through your site like a user and reports the bugs it finds." },
+        { title: "AI Test Generator", text: "Writes test cases from your requirements, edge cases and boundaries included.", plan: "" },
+        { title: "Automation Scripts", text: "Turns test cases into Playwright specs that follow your repo, and opens the pull request.", plan: "Team" },
+        { title: "PR Impact Analysis", text: "Reads every pull request, lists the tests to run and proposes the ones that are missing.", plan: "Team" },
+        { title: "AI Failure Analysis", text: "Groups failures that share a cause and explains the root cause with evidence.", plan: "" },
+        { title: "Self-Healing", text: "Finds the new locator when the UI changes and delivers the fix as a pull request.", plan: "Business" },
+        { title: "Visual Regression AI", text: "Compares screenshots with the approved baseline and tells real changes from noise.", plan: "Business" },
+        { title: "AI Explorer", text: "Clicks through your site like a real user and reports the bugs it finds.", plan: "Business" },
+        { title: "AI Assistant", text: "Answers questions about your tests and runs — and hands over to a Veriqa expert when unsure.", plan: "" },
       ],
     },
     compare: {
@@ -129,21 +140,23 @@ const COPY = {
           tag: "Phối hợp",
           title: "Bug, cảnh báo và trợ lý mà cả đội thật sự dùng",
           text: "Báo bug từ test lỗi với bằng chứng đính kèm sẵn. Lần chạy lỗi báo về Slack. Hỏi trợ lý bất cứ điều gì về test của bạn — khi AI không trả lời được, chuyên gia Veriqa sẽ vào trả lời.",
-          points: ["Quản lý bug sẵn có, có người sửa và người kiểm", "Cảnh báo Slack và MCP server cho Claude & Cursor", "Phân quyền theo project, mọi thao tác đều có nhật ký"],
+          points: ["Quản lý bug sẵn có, có người sửa và người kiểm", "Cảnh báo Slack và MCP server cho Claude & Cursor", "Phân quyền workspace, và theo từng project ở gói Business"],
         },
       ],
     },
     agents: {
       eyebrow: "AI agent",
-      title: "Sáu AI agent gánh việc tay chân cho đội QA",
+      title: "Tám AI agent gánh việc tay chân cho đội QA",
       subtitle: "Mỗi agent làm một việc tester từng làm thủ công — và mọi lượt AI đều nằm trong gói của bạn.",
       items: [
-        { title: "Sinh test case", text: "Viết test case từ tài liệu yêu cầu, kể cả các trường hợp biên." },
-        { title: "Viết script", text: "Chuyển test case thành Playwright spec theo đúng cấu trúc repo và mở PR." },
-        { title: "Phân tích lỗi", text: "Gom nhóm lỗi và giải thích nguyên nhân gốc kèm bằng chứng." },
-        { title: "Review PR", text: "Đọc từng pull request, chỉ ra test nào cần chạy — và test nào còn thiếu." },
-        { title: "Sửa locator", text: "Tìm locator mới khi giao diện đổi và đề xuất bản sửa." },
-        { title: "Khám phá", text: "Tự bấm qua website như người dùng thật và báo lại bug tìm được." },
+        { title: "AI Test Generator", text: "Viết test case từ tài liệu yêu cầu, kể cả trường hợp biên.", plan: "" },
+        { title: "Automation Scripts", text: "Chuyển test case thành Playwright spec theo đúng cấu trúc repo và mở pull request.", plan: "Team" },
+        { title: "PR Impact Analysis", text: "Đọc từng pull request, liệt kê test cần chạy và đề xuất test còn thiếu.", plan: "Team" },
+        { title: "AI Failure Analysis", text: "Gom các lỗi chung nguyên nhân và giải thích nguyên nhân gốc kèm bằng chứng.", plan: "" },
+        { title: "Self-Healing", text: "Tìm locator mới khi giao diện đổi và gửi bản sửa dưới dạng pull request.", plan: "Business" },
+        { title: "Visual Regression AI", text: "So sánh ảnh chụp với bản đã duyệt và phân biệt thay đổi thật với nhiễu.", plan: "Business" },
+        { title: "AI Explorer", text: "Tự bấm qua website như người dùng thật và báo lại bug tìm được.", plan: "Business" },
+        { title: "AI Assistant", text: "Trả lời câu hỏi về test và lần chạy — chuyển cho chuyên gia Veriqa khi không chắc.", plan: "" },
       ],
     },
     compare: {
@@ -163,8 +176,40 @@ const COPY = {
   },
 } as const;
 
+/** Every module in the product, grouped as in its sidebar; plan = the lowest plan that has it. */
+const CATALOG = {
+  en: {
+    eyebrow: "Everything in Veriqa",
+    title: "Every tool, in one workspace",
+    subtitle: "The same modules you see in the product's sidebar. Free covers the basics; Team and Business add automation and the AI agents.",
+    groups: [
+      { name: "Design", items: [["Requirements", "Upload or import specs; AI lists the acceptance criteria", ""], ["Test Cases", "Suites, tags, steps, history, Excel import and export", ""], ["Shared Steps", "Write a login once, reuse it in every case", ""], ["AI Test Generator", "Test cases written from your requirements", ""], ["Automation Scripts", "Playwright specs generated and opened as a PR", "Team"]] },
+      { name: "Run", items: [["Test Executions", "Manual runs step by step, CI runs side by side", ""], ["Test Plans", "Group cases for a release, a sprint or a smoke test", ""], ["Bugs", "Built-in tracking from the failed test, evidence attached", ""], ["PR Impact Analysis", "Tests to run and tests missing for each pull request", "Team"], ["Reports & Analytics", "Pass rate, trends, PDF and Excel reports", ""]] },
+      { name: "AI agents", items: [["AI Failure Analysis", "Failures grouped, root cause explained, flaky tests quarantined", ""], ["Self-Healing", "Broken locators fixed by pull request", "Business"], ["Visual Regression AI", "Screenshots compared with the approved baseline", "Business"], ["AI Explorer", "An agent that explores your site and reports bugs", "Business"], ["AI Assistant", "Ask anything about your tests — experts on hand", ""]] },
+      { name: "Platform", items: [["Integrations", "GitHub, Slack, Notion, Playwright reporter", "Team"], ["MCP Server", "Use Veriqa from Claude, Cursor and other AI tools", "Team"], ["Roles & permissions", "Owner, admin, member, viewer — per project on Business", ""], ["API tokens", "Send CI results and automate with the API", ""], ["English & Tiếng Việt", "Each person picks their language and time zone", ""]] },
+    ],
+  },
+  vi: {
+    eyebrow: "Mọi tính năng trong Veriqa",
+    title: "Mọi công cụ, trong một workspace",
+    subtitle: "Đúng các module bạn thấy ở menu sản phẩm. Gói Free có đủ phần cơ bản; Team và Business thêm tự động hoá và các AI agent.",
+    groups: [
+      { name: "Thiết kế", items: [["Requirements", "Tải lên hoặc nhập tài liệu; AI liệt kê tiêu chí nghiệm thu", ""], ["Test Cases", "Suite, tag, các bước, lịch sử, nhập và xuất Excel", ""], ["Shared Steps", "Viết bước đăng nhập một lần, dùng lại ở mọi case", ""], ["AI Test Generator", "Test case viết từ tài liệu yêu cầu", ""], ["Automation Scripts", "Sinh Playwright spec và mở thành PR", "Team"]] },
+      { name: "Chạy", items: [["Test Executions", "Chạy tay từng bước, chạy CI nằm cạnh nhau", ""], ["Test Plans", "Gom case cho một bản phát hành, sprint hay smoke test", ""], ["Bugs", "Quản lý bug ngay từ test lỗi, bằng chứng đính kèm", ""], ["PR Impact Analysis", "Test cần chạy và test còn thiếu cho mỗi pull request", "Team"], ["Reports & Analytics", "Tỉ lệ đạt, xu hướng, báo cáo PDF và Excel", ""]] },
+      { name: "AI agent", items: [["AI Failure Analysis", "Gom nhóm lỗi, giải thích nguyên nhân, cách ly test chập chờn", ""], ["Self-Healing", "Locator hỏng được sửa bằng pull request", "Business"], ["Visual Regression AI", "So sánh ảnh chụp với bản đã duyệt", "Business"], ["AI Explorer", "Agent tự khám phá website và báo bug", "Business"], ["AI Assistant", "Hỏi gì về test cũng được — có chuyên gia hỗ trợ", ""]] },
+      { name: "Nền tảng", items: [["Tích hợp", "GitHub, Slack, Notion, Playwright reporter", "Team"], ["MCP Server", "Dùng Veriqa từ Claude, Cursor và công cụ AI khác", "Team"], ["Phân quyền", "Chủ sở hữu, admin, thành viên, người xem — theo từng project ở gói Business", ""], ["API token", "Gửi kết quả CI và tự động hoá qua API", ""], ["Tiếng Việt & English", "Mỗi người chọn ngôn ngữ và múi giờ riêng", ""]] },
+    ],
+  },
+} as const;
+const CATALOG_ICONS: LucideIcon[][] = [
+  [FileText, ClipboardList, Layers, Wand2, Code2],
+  [PlayCircle, FolderKanban, Bug, GitPullRequest, BarChart3],
+  [Sparkles, ScanEye, Images, Compass, Bot],
+  [Plug, MessageSquare, ShieldCheck, KeyRound, FlaskConical],
+];
+
 const PILLAR_ICONS: LucideIcon[] = [FileText, PlayCircle, Sparkles, GitPullRequest, MessageSquare];
-const AGENT_ICONS: LucideIcon[] = [Wand2, FileText, Sparkles, GitPullRequest, ScanEye, Compass];
+const AGENT_ICONS: LucideIcon[] = [Wand2, Code2, GitPullRequest, Sparkles, ScanEye, Images, Compass, Bot];
 const copyOf = (locale: Locale) => COPY[locale === "vi" ? "vi" : "en"];
 
 /* ─────────────── small UI pieces for the illustrations ─────────────── */
@@ -476,13 +521,16 @@ export function AiAgents({ locale }: { locale: Locale }) {
     <section className="bg-[#1b1a3a] py-20 text-white sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} dark />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = AGENT_ICONS[i];
             return (
               <div key={it.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/20 hover:bg-white/[0.07]">
-                <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-indigo-200">
-                  <Icon className="size-5" aria-hidden="true" />
+                <span className="flex items-start justify-between">
+                  <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-indigo-200">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  {it.plan && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-100/80">{it.plan}</span>}
                 </span>
                 <p className="mt-4 text-[16px] font-semibold">{it.title}</p>
                 <p className="mt-1.5 text-[13.5px] leading-6 text-indigo-100/70">{it.text}</p>
@@ -517,6 +565,44 @@ export function Compare({ locale }: { locale: Locale }) {
               <p className="flex items-start gap-2.5 border-l border-border bg-primary/[0.025] px-5 py-4 font-medium">
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" strokeWidth={2.5} aria-hidden="true" /> {b}
               </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Every module of the product, grouped like its sidebar, with the plan that has it. */
+export function FeatureCatalog({ locale }: { locale: Locale }) {
+  const c = CATALOG[locale === "vi" ? "vi" : "en"];
+  return (
+    <section className="border-b border-border bg-surface/40 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} />
+        <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          {c.groups.map((g, gi) => (
+            <div key={g.name} className="rounded-2xl border border-border bg-surface p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{g.name}</p>
+              <ul className="mt-4 grid gap-4">
+                {g.items.map(([name, text, plan], i) => {
+                  const Icon = CATALOG_ICONS[gi][i];
+                  return (
+                    <li key={name} className="flex gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-center gap-1.5 text-[14px] font-semibold">
+                          {name}
+                          {plan && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{plan}</span>}
+                        </span>
+                        <span className="mt-0.5 block text-[12.5px] leading-5 text-muted-foreground">{text}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
           ))}
         </div>

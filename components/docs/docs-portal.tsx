@@ -7,18 +7,48 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  BarChart3,
+  Bell,
   BookOpen,
+  Bot,
+  Bug,
   Check,
   ChevronRight,
+  ClipboardList,
+  Clock,
+  Code2,
+  Compass,
   Copy,
+  CreditCard,
+  FileText,
+  GitBranch,
+  GitPullRequest,
   Globe,
   Hash,
+  Images,
   Info,
+  Layers,
+  LifeBuoy,
   Lightbulb,
+  Lock,
+  type LucideIcon,
   Menu,
+  MessageSquare,
+  PlayCircle,
+  Plug,
+  Rocket,
+  ScanEye,
   Search,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  ThumbsDown,
+  ThumbsUp,
+  Users,
+  Wand2,
   X,
 } from "lucide-react";
+import { Logo } from "@/components/shared/logo";
 import { PORTAL_ARTICLES, type PortalDocArticle, type PortalDocBlock } from "@/lib/docs/portal-articles";
 import { cn } from "@/lib/utils";
 import { DocFigure, DocSteps, rich } from "./doc-figure";
@@ -32,6 +62,44 @@ function slugify(text: string): string {
     .trim()
     .replace(/\s+/g, "-");
 }
+
+/** An icon per guide, so the sidebar reads at a glance. */
+const ARTICLE_ICON: Record<string, LucideIcon> = {
+  "getting-started": Rocket,
+  "workspaces-projects": Users,
+  roles: ShieldCheck,
+  billing: CreditCard,
+  "account-security": Lock,
+  requirements: FileText,
+  "test-generator": Wand2,
+  "test-cases": ClipboardList,
+  "shared-steps-plans": Layers,
+  "manual-runs": PlayCircle,
+  "ci-reporter": Terminal,
+  "github-actions": GitBranch,
+  bugs: Bug,
+  "failure-analysis": Sparkles,
+  assistant: Bot,
+  analytics: BarChart3,
+  "automation-scripts": Code2,
+  "pr-impact": GitPullRequest,
+  "self-healing": ScanEye,
+  "visual-regression": Images,
+  "ai-explorer": Compass,
+  "slack-jira": MessageSquare,
+  mcp: Plug,
+  notifications: Bell,
+};
+/** "PR Impact Analysis (Team)" → the name and the plan it needs. */
+const splitPlan = (title: string) => {
+  const m = /^(.*?)\s*\((Team|Business|Enterprise)\)\s*$/.exec(title);
+  return m ? { name: m[1], plan: m[2] } : { name: title, plan: null as string | null };
+};
+const textOf = (a: PortalDocArticle) =>
+  a.blocks
+    .map((b) => (b.type === "list" ? b.items.join(" ") : b.type === "steps" ? b.items.map((x) => `${x.title} ${x.text}`).join(" ") : "text" in b ? b.text : ""))
+    .join(" ");
+const minutesToRead = (a: PortalDocArticle) => Math.max(1, Math.round(textOf(a).split(/\s+/).length / 200));
 
 /** Headings of the page, in order; used by the "On this page" list. */
 type Heading = { text: string; id: string; level: "h2" | "h3" };
@@ -105,7 +173,7 @@ export function DocsPortal() {
     const q = query.trim().toLowerCase();
     if (!q) return articles;
     return articles.filter(
-      (a) => a.title.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q),
+      (a) => a.title.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || a.cat.toLowerCase().includes(q) || textOf(a).toLowerCase().includes(q),
     );
   }, [articles, query]);
 
@@ -168,15 +236,18 @@ export function DocsPortal() {
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
-          <Link href="/projects" className="flex shrink-0 items-center gap-2 font-semibold">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">V</span>
-            <span>Veriqa</span>
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Veriqa">
+            <Logo />
           </Link>
-          <span className="hidden rounded-md bg-elevated px-2 py-0.5 text-xs font-medium text-muted-foreground sm:inline">Docs</span>
+          <span className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+          <span className="hidden text-sm font-semibold text-muted-foreground sm:inline">{lang === "vi" ? "Tài liệu" : "Documentation"}</span>
 
           <div className="ml-auto hidden w-full max-w-sm md:block">{searchInput("")}</div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+            <Link href="/contact" className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition hover:bg-hover hover:text-foreground lg:inline">
+              {lang === "vi" ? "Liên hệ" : "Contact"}
+            </Link>
             <Button
               variant="outline"
               size="xs"
@@ -225,7 +296,7 @@ export function DocsPortal() {
           <div className="space-y-6">
             {categories.map(([cat, items]) => (
               <div key={cat}>
-                <div className="mb-2 px-2.5 text-xs font-semibold text-muted-foreground">{cat}</div>
+                <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{cat}</div>
                 <nav className="space-y-0.5">
                   {items.map((item) => {
                     const isActive = item.id === active.id;
@@ -243,8 +314,9 @@ export function DocsPortal() {
                         )}
                       >
                         {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
-                        <BookOpen className={cn("size-3.5 shrink-0", isActive ? "opacity-100" : "opacity-60")} />
-                        <span className="leading-snug">{item.title}</span>
+                        {React.createElement(ARTICLE_ICON[item.id] ?? BookOpen, { className: cn("size-4 shrink-0", isActive ? "text-primary" : "opacity-60") })}
+                        <span className="min-w-0 flex-1 leading-snug">{splitPlan(item.title).name}</span>
+                        {splitPlan(item.title).plan && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{splitPlan(item.title).plan}</span>}
                       </button>
                     );
                   })}
@@ -263,8 +335,25 @@ export function DocsPortal() {
               <span className="truncate text-foreground">{active.title}</span>
             </nav>
 
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{active.title}</h1>
-            <p className="mt-3 text-base leading-7 text-muted-foreground">{active.desc}</p>
+            <div className="flex items-start gap-4">
+              <span className="mt-1 hidden size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary sm:grid">
+                {React.createElement(ARTICLE_ICON[active.id] ?? BookOpen, { className: "size-6" })}
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-3xl font-bold tracking-[-0.025em] sm:text-[38px] sm:leading-[1.15]">{splitPlan(active.title).name}</h1>
+                <p className="mt-3 text-base leading-7 text-muted-foreground">{active.desc}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
+                    <Clock className="size-3.5" /> {lang === "vi" ? `${minutesToRead(active)} phút đọc` : `${minutesToRead(active)} min read`}
+                  </span>
+                  {splitPlan(active.title).plan && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/[0.06] px-2.5 py-1 font-semibold text-primary">
+                      {lang === "vi" ? `Có từ gói ${splitPlan(active.title).plan}` : `${splitPlan(active.title).plan} plan and above`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
 
             <div className="mt-8 border-t border-border pt-2">
               {active.blocks.map((block, idx) => {
@@ -331,8 +420,10 @@ export function DocsPortal() {
               })}
             </div>
 
+            <DocFeedback key={active.id} lang={lang} />
+
             {/* Previous / next */}
-            <div className="mt-14 grid gap-3 border-t border-border pt-8 sm:grid-cols-2">
+            <div className="mt-8 grid gap-3 border-t border-border pt-8 sm:grid-cols-2">
               {prev ? (
                 <button
                   type="button"
@@ -343,7 +434,7 @@ export function DocsPortal() {
                     <ArrowLeft className="size-3" />
                     {lang === "vi" ? "Bài trước" : "Previous"}
                   </span>
-                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{prev.title}</span>
+                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{splitPlan(prev.title).name}</span>
                 </button>
               ) : (
                 <div />
@@ -358,7 +449,7 @@ export function DocsPortal() {
                     {lang === "vi" ? "Bài tiếp theo" : "Next"}
                     <ArrowRight className="size-3" />
                   </span>
-                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{next.title}</span>
+                  <span className="mt-1 text-sm font-medium group-hover:text-primary">{splitPlan(next.title).name}</span>
                 </button>
               )}
             </div>
@@ -392,6 +483,47 @@ export function DocsPortal() {
           )}
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** "Was this page helpful?" and where to get more help. */
+function DocFeedback({ lang }: { lang: "en" | "vi" }) {
+  const [vote, setVote] = React.useState<"up" | "down" | null>(null);
+  const vi = lang === "vi";
+  return (
+    <div className="mt-14 grid gap-3 sm:grid-cols-2">
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-5">
+        <p className="text-sm font-semibold">{vi ? "Trang này có hữu ích không?" : "Was this page helpful?"}</p>
+        {vote ? (
+          <p className="text-sm text-muted-foreground">
+            {vote === "up" ? (vi ? "Cảm ơn bạn!" : "Thanks for letting us know!") : vi ? "Cảm ơn — hãy cho chúng tôi biết còn thiếu gì qua trang Liên hệ." : "Thanks — tell us what was missing on the Contact page."}
+          </p>
+        ) : (
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setVote("up")}>
+              <ThumbsUp /> {vi ? "Có" : "Yes"}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setVote("down")}>
+              <ThumbsDown /> {vi ? "Chưa" : "Not really"}
+            </Button>
+          </div>
+        )}
+      </div>
+      <Link href="/contact" className="group flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/[0.04] p-5 transition hover:border-primary/40">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-white">
+          <LifeBuoy className="size-4" />
+        </span>
+        <span>
+          <span className="block text-sm font-semibold">{vi ? "Vẫn cần giúp?" : "Still need help?"}</span>
+          <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">
+            {vi ? "Hỏi Ask AI trong ứng dụng, hoặc nhắn cho đội Veriqa — trả lời trong một ngày làm việc." : "Ask AI in the app, or message the Veriqa team — we reply within one business day."}
+          </span>
+          <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
+            {vi ? "Liên hệ" : "Contact us"} <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
+          </span>
+        </span>
+      </Link>
     </div>
   );
 }

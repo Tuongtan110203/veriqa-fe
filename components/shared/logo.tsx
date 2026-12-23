@@ -1,3 +1,4 @@
+import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -6,15 +7,17 @@ import { cn } from "@/lib/utils";
  * A small spark marks the AI. Blue → violet gradient = QA trust + AI.
  */
 export function LogoMark({ className }: { className?: string }) {
+  // one gradient id per mark: a hidden copy of the logo must not own the gradient the visible one points to
+  const id = `vq-bg-${React.useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 32 32" fill="none" className={cn("size-7", className)} role="img" aria-label="Veriqa">
       <defs>
-        <linearGradient id="vq-bg" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+        <linearGradient id={id} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
           <stop stopColor="#2563eb" />
           <stop offset="1" stopColor="#7c3aed" />
         </linearGradient>
       </defs>
-      <rect x="1" y="1" width="30" height="30" rx="9" fill="url(#vq-bg)" />
+      <rect x="1" y="1" width="30" height="30" rx="9" fill={`url(#${id})`} />
       <rect x="1.5" y="1.5" width="29" height="29" rx="8.5" stroke="#fff" strokeOpacity="0.14" />
       {/* dashed left arm: test steps */}
       <path d="M8 10.5 L13.6 22.2" stroke="#fff" strokeOpacity="0.75" strokeWidth="2.6" strokeLinecap="round" strokeDasharray="0.1 4.4" />

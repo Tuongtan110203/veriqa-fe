@@ -197,8 +197,11 @@ export function PrivacyContent() {
                   ["Hạ tầng & PostgreSQL", "Lưu trữ cơ sở dữ liệu dự án, tài khoản và lịch sử chạy.", "Luôn kích hoạt khi bạn dùng Dịch vụ."],
                   ["Lưu trữ đối tượng (R2 / Storage)", "Lưu file yêu cầu SRS/PRD và ảnh/trace minh chứng chạy test.", "Khi bạn tải lên tài liệu hoặc reporter đẩy artifacts."],
                   ["SMTP Email Delivery", "Gửi email mã xác thực, reset mật khẩu và lời mời nhóm.", "Khi phát sinh tác vụ xác thực hoặc mời thành viên."],
-                  ["Nhà cung cấp AI (Gemini / Anthropic / OpenAI)", "Phân tích yêu cầu, sinh test case và chẩn đoán lỗi.", "Chỉ gửi phần ngữ cảnh cần thiết khi bạn chủ động bấm tính năng AI."],
-                  ["GitHub API", "Đọc danh sách repo/branch và kích hoạt workflow CI.", "Chỉ khi quản trị viên kết nối GitHub OAuth hoặc PAT."],
+                  ["Nhà cung cấp mô hình AI", "Phân tích yêu cầu, sinh test case, phân tích lỗi, review pull request và trả lời trợ lý.", "Chỉ gửi phần nội dung cần thiết khi một tính năng AI được dùng."],
+                  ["GitHub API", "Đọc repository và pull request, kích hoạt workflow CI, ghi trạng thái lên pull request.", "Chỉ khi quản trị viên kết nối GitHub."],
+                  ["Thanh toán (SePay, ngân hàng)", "Đối soát chuyển khoản VietQR với đơn hàng để kích hoạt gói.", "Chỉ khi workspace mua gói trả phí. Veriqa không lưu thông tin thẻ."],
+                  ["Đăng nhập Google / Microsoft", "Xác minh danh tính khi bạn chọn đăng nhập bằng các tài khoản này.", "Chỉ khi bạn chọn cách đăng nhập đó."],
+                  ["Slack, Notion", "Gửi cảnh báo lần chạy lỗi; nhập tài liệu yêu cầu.", "Chỉ khi quản trị viên bật tích hợp tương ứng."],
                 ]}
               />
             </>
@@ -211,8 +214,11 @@ export function PrivacyContent() {
                   ["Hosting & PostgreSQL", "Stores workspace projects, test cases, users, and execution records.", "Always active while using the Service."],
                   ["Object Storage (R2 / Local)", "Stores uploaded SRS/PRD files and Playwright evidence artifacts.", "When documents or test run artifacts are uploaded."],
                   ["SMTP Email Delivery", "Delivers verification OTPs, password resets, and invitations.", "Triggered on auth actions and workspace invites."],
-                  ["AI Providers (Gemini / Anthropic / OpenAI)", "Analyses requirements, drafts cases, and diagnoses failures.", "Only when you explicitly invoke an AI feature (or via your BYOK)."],
-                  ["GitHub API", "Lists repositories/branches and dispatches CI workflows.", "Only when an admin links GitHub OAuth or a repo token."],
+                  ["AI model providers", "Analyses requirements, drafts test cases, explains failures, reviews pull requests and answers the assistant.", "Only the content needed, when an AI feature is used."],
+                  ["GitHub API", "Reads repositories and pull requests, starts CI workflows, writes pull request statuses.", "Only when an admin connects GitHub."],
+                  ["Payments (SePay, banks)", "Matches VietQR bank transfers to orders to start a plan.", "Only when a workspace buys a paid plan. Veriqa never stores card details."],
+                  ["Google / Microsoft sign-in", "Confirms who you are when you sign in with those accounts.", "Only when you choose that way of signing in."],
+                  ["Slack, Notion", "Posts failed-run alerts; imports requirement documents.", "Only when an admin turns the integration on."],
                 ]}
               />
             </>
@@ -264,7 +270,11 @@ export function PrivacyContent() {
                 ["Thông tin tài khoản", "Lưu trong suốt thời gian tài khoản còn hoạt động cho tới khi bạn yêu cầu xóa."],
                 ["Dữ liệu Workspace & Test case", "Lưu tới khi xóa. Test case xóa mềm có thể khôi phục; xóa dự án hoặc workspace sẽ xóa vĩnh viễn."],
                 ["Mã OTP & Reset mật khẩu", "Tự động hết hạn sau vài phút và bị vô hiệu hóa ngay khi dùng xong."],
-                ["Phiên đăng nhập & Log bảo mật", "Session lưu tới khi hết hạn hoặc đăng xuất; log kỹ thuật lưu có thời hạn để audit rồi tự xóa."],
+                ["Phiên đăng nhập", "Lưu tới khi đăng xuất hoặc hết hạn (tối đa 30 ngày nếu chọn “Ghi nhớ đăng nhập”)."],
+                ["Nhật ký hoạt động", "Mọi thay đổi trong workspace (ai, lúc nào, làm gì, địa chỉ IP) được lưu tối đa 12 tháng rồi tự xoá."],
+                ["Nhật ký lỗi hệ thống", "Lỗi máy chủ, email gửi hỏng và webhook bị từ chối được lưu 30 ngày để xử lý sự cố."],
+                ["Hội thoại với trợ lý & chuyên gia", "Lưu cùng workspace; câu trả lời được dạy lại cho trợ lý không kèm thông tin định danh."],
+                ["Tin nhắn qua form liên hệ", "Lưu trong hộp thư của Veriqa để trả lời bạn; xoá khi bạn yêu cầu."],
               ]}
             />
           ) : (
@@ -274,7 +284,11 @@ export function PrivacyContent() {
                 ["Account profile", "Retained while your account remains active or until deletion is requested."],
                 ["Workspace & QA content", "Retained until deleted. Soft-deleted cases may be restored temporarily; project/workspace deletion removes data permanently."],
                 ["Verification & reset codes", "Expire within minutes and invalidate immediately after use."],
-                ["Sessions & server logs", "Sessions expire on sign-out or TTL; operational logs are kept for a limited security window then purged."],
+                ["Sessions", "Kept until you sign out or they expire (up to 30 days with “Keep me signed in”)."],
+                ["Activity log", "Every change in a workspace (who, when, what, IP address) is kept for up to 12 months, then deleted."],
+                ["System error log", "Server errors, emails that failed and refused webhooks are kept 30 days to fix problems."],
+                ["Assistant & expert conversations", "Kept with the workspace; answers taught to the assistant carry nothing that identifies you."],
+                ["Contact form messages", "Kept in Veriqa's mailbox to answer you; deleted on request."],
               ]}
             />
           )}
@@ -287,9 +301,9 @@ export function PrivacyContent() {
                 Theo <strong>Nghị định 13/2023/NĐ-CP</strong> về bảo vệ dữ liệu cá nhân tại Việt Nam và <strong>GDPR</strong> (nếu bạn ở EU/UK), bạn có các quyền sau:
               </p>
               <ul>
-                <li><strong>Quyền được biết & truy cập:</strong> xem và nhận bản sao dữ liệu cá nhân của bạn — tự tải ở <Link href="/settings?tab=profile">Cài đặt → Hồ sơ</Link>.</li>
+                <li><strong>Quyền được biết & truy cập:</strong> xem và nhận bản sao dữ liệu cá nhân của bạn — gửi yêu cầu tới <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a>, chúng tôi gửi bản xuất trong vòng 30 ngày.</li>
                 <li><strong>Quyền chỉnh sửa:</strong> tự cập nhật tên, avatar, ngôn ngữ, múi giờ ngay trong <Link href="/settings">Cài đặt → Hồ sơ</Link>.</li>
-                <li><strong>Quyền xóa dữ liệu, hạn chế hoặc phản đối xử lý</strong> trong các trường hợp luật định — bạn tự xoá được tài khoản ngay trang đó.</li>
+                <li><strong>Quyền xóa dữ liệu, hạn chế hoặc phản đối xử lý</strong> trong các trường hợp luật định — gửi yêu cầu qua email; chủ workspace có thể tự xoá project hoặc workspace bất cứ lúc nào.</li>
                 <li><strong>Quyền rút lại sự đồng ý</strong> và khiếu nại lên cơ quan bảo vệ dữ liệu có thẩm quyền.</li>
               </ul>
             </>
@@ -299,9 +313,9 @@ export function PrivacyContent() {
                 Under Vietnam&apos;s <strong>Decree 13/2023/ND-CP</strong> on personal data protection and, where applicable, the EU/UK <strong>GDPR</strong>, you have the right to:
               </p>
               <ul>
-                <li><strong>Access & portability:</strong> know what personal data we hold and receive a copy of it — download it yourself in <Link href="/settings?tab=profile">Settings → Profile</Link>;</li>
+                <li><strong>Access & portability:</strong> know what personal data we hold and receive a copy of it — email <a href={`mailto:${LEGAL.privacyEmail}`}>{LEGAL.privacyEmail}</a> and we send the export within 30 days;</li>
                 <li><strong>Rectification:</strong> update your profile, locale, and timezone directly in <Link href="/settings">Settings → Profile</Link>;</li>
-                <li><strong>Erasure, restriction, or objection</strong> to processing where permitted by law — you can delete your account yourself on the same page;</li>
+                <li><strong>Erasure, restriction, or objection</strong> to processing where permitted by law — email us; workspace owners can delete a project or the whole workspace themselves at any time;</li>
                 <li><strong>Withdraw consent</strong> and lodge a complaint with your supervisory authority.</li>
               </ul>
             </>

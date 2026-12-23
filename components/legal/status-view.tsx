@@ -15,7 +15,6 @@ import {
   Play,
   RefreshCw,
   Server,
-  Terminal,
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -86,22 +85,18 @@ export function StatusPageContent() {
 
   return (
     <PublicPage
-      eyebrow={isVi ? "Giám sát vận hành" : "Observability"}
+      eyebrow={isVi ? "Trạng thái" : "Status"}
       title={isVi ? "Trạng thái hệ thống" : "System status"}
       description={
         isVi
-          ? "Kiểm tra trực tiếp sức khỏe ứng dụng web, NestJS API, độ trễ PostgreSQL và trạng thái gửi email SMTP."
-          : "Live telemetry of the Veriqa web app, NestJS API, PostgreSQL round-trip latency, and SMTP email delivery."
+          ? "Tình trạng hiện tại của website, máy chủ, cơ sở dữ liệu và hệ thống email của Veriqa — kiểm tra trực tiếp mỗi 30 giây."
+          : "How Veriqa is doing right now — the website, the servers, the database and email — checked live every 30 seconds."
       }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-2xs">
-            <Terminal className="size-3.5 text-primary" aria-hidden="true" />
-            GET /health
-          </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs">
             <Activity className="size-3.5 text-pass" aria-hidden="true" />
-            {isVi ? "Tự làm mới mỗi 30 giây" : "Polls every 30s"}
+            {isVi ? "Tự cập nhật mỗi 30 giây" : "Updates every 30 seconds"}
           </span>
         </>
       }
@@ -186,26 +181,26 @@ export function StatusView() {
     if (!overall) {
       return {
         title: isVi ? "Đang kiểm tra hệ thống…" : "Checking Veriqa…",
-        sub: isVi ? "Đang gửi probe tới API và cơ sở dữ liệu." : "Probing the API, PostgreSQL, and mail transport.",
+        sub: isVi ? "Đang kiểm tra máy chủ, cơ sở dữ liệu và email." : "Checking the servers, the database and email.",
       };
     }
     if (overall === "operational") {
       return {
         title: isVi ? "Tất cả dịch vụ hoạt động ổn định" : "All systems operational",
-        sub: isVi ? "Web, API, PostgreSQL và Email đang vận hành bình thường." : "Web app, API, PostgreSQL, and email delivery are healthy.",
+        sub: isVi ? "Website, máy chủ, cơ sở dữ liệu và email đều hoạt động bình thường." : "The website, servers, database and email are all working normally.",
       };
     }
     if (overall === "degraded") {
       return {
         title: isVi ? "Một số thành phần đang suy giảm hiệu năng" : "Some systems are degraded",
         sub: isVi
-          ? "Hệ thống vẫn truy cập được nhưng có thành phần phản hồi chậm hoặc đang chạy chế độ log."
-          : "Veriqa is reachable, though one dependency is slow or running in fallback mode.",
+          ? "Veriqa vẫn dùng được nhưng một thành phần đang chậm hoặc chưa hoạt động đầy đủ."
+          : "Veriqa is usable, but one part is slow or not fully working.",
       };
     }
     return {
       title: isVi ? "Hệ thống đang gặp gián đoạn" : "Service outage detected",
-      sub: error || (isVi ? "Không kết nối được tới Veriqa API." : "Unable to reach the Veriqa API."),
+      sub: error || (isVi ? "Không kết nối được tới máy chủ Veriqa." : "Veriqa's servers cannot be reached."),
     };
   }, [overall, error, isVi]);
 
@@ -221,15 +216,15 @@ export function StatusView() {
     extra?: React.ReactNode;
   }[] = [
     {
-      name: isVi ? "Ứng dụng Web (Next.js)" : "Web app (Next.js)",
-      desc: isVi ? "Giao diện người dùng, xác thực và điều hướng" : "UI, authentication screens, and client routing",
+      name: isVi ? "Website & ứng dụng" : "Website & app",
+      desc: isVi ? "Các trang bạn mở trong trình duyệt" : "The pages you open in your browser",
       Icon: Globe,
       status: "operational",
       metric: isVi ? "Đang phục vụ phiên hiện tại" : "Serving this page",
     },
     {
-      name: isVi ? "Veriqa API (NestJS)" : "Veriqa API (NestJS)",
-      desc: isVi ? "Xử lý yêu cầu từ giao diện, CI và MCP" : "Handles workspace requests, CI webhooks, and MCP",
+      name: isVi ? "Máy chủ Veriqa" : "Veriqa servers",
+      desc: isVi ? "Xử lý mọi thao tác, kết quả CI, GitHub và MCP" : "Every action you take, CI results, GitHub and MCP",
       Icon: Server,
       status: health ? health.checks.api.status : error ? "down" : null,
       metric: health
@@ -241,8 +236,8 @@ export function StatusView() {
           : undefined,
     },
     {
-      name: isVi ? "Cơ sở dữ liệu PostgreSQL" : "PostgreSQL Database",
-      desc: isVi ? "Lưu dự án, test case, yêu cầu và lịch sử chạy" : "Stores projects, test cases, requirements, and runs",
+      name: isVi ? "Cơ sở dữ liệu" : "Database",
+      desc: isVi ? "Dự án, test case, yêu cầu và lịch sử chạy" : "Projects, test cases, requirements and runs",
       Icon: Database,
       status: health ? health.checks.database.status : null,
       metric: health
@@ -271,7 +266,7 @@ export function StatusView() {
     },
     {
       name: isVi ? "Hệ thống gửi Email" : "Email delivery",
-      desc: isVi ? "Mã OTP xác thực, đặt lại mật khẩu và lời mời" : "Verification OTPs, password resets, and invitations",
+      desc: isVi ? "Mã xác minh, đặt lại mật khẩu, lời mời và thông báo" : "Sign-in codes, password resets, invitations and notifications",
       Icon: Mail,
       status: health ? health.checks.email.status : null,
       metric: health
@@ -282,10 +277,10 @@ export function StatusView() {
           : health.checks.email.delivery === "smtp"
           ? isVi
             ? "Đang gửi qua SMTP"
-            : "Delivering via SMTP"
+            : "Delivering normally"
           : isVi
-            ? "Chế độ log server (chưa bật SMTP)"
-            : "Logged to server console (SMTP off)"
+            ? "Đang tạm dừng gửi email"
+            : "Email sending is paused"
         : error
           ? isVi
             ? "Không xác định"
@@ -445,12 +440,12 @@ export function StatusView() {
           <div>
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Activity className="size-4 text-primary" aria-hidden="true" />
-              {isVi ? "Nhật ký probe trực tiếp trong phiên này" : "Live probes recorded in this session"}
+              {isVi ? "Các lần kiểm tra từ lúc bạn mở trang" : "Checks since you opened this page"}
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {isVi
-                ? "Chỉ ghi nhận các lần gọi GET /health thực tế kể từ lúc bạn mở trang (không tạo số liệu giả)."
-                : "Shows only real GET /health responses observed since opening this page — no simulated history."}
+                ? "Mỗi cột là một lần kiểm tra thật kể từ lúc bạn mở trang."
+                : "Each bar is one real check since you opened this page."}
             </p>
           </div>
           <span className="tabular font-mono text-xs text-faint">
@@ -489,17 +484,17 @@ export function StatusView() {
       <div className="grid gap-3 sm:grid-cols-2">
         <section className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="text-sm font-semibold text-foreground">
-            {isVi ? "Cơ chế kiểm tra & Ngưỡng cảnh báo" : "How these checks & thresholds work"}
+            {isVi ? "Cách chúng tôi kiểm tra" : "How we check"}
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {isVi
-              ? `Trình duyệt gọi endpoint công khai GET /health trên API. API thực hiện ping PostgreSQL (độ trễ > ${DB_SLOW_MS} ms được đánh dấu Degraded, quá ${DB_TIMEOUT_MS} ms được đánh dấu Down) và đăng nhập thử vào máy chủ mail (không gửi thư, kết quả giữ 5 phút).`
-              : `Your browser polls the public GET /health endpoint. The API measures a PostgreSQL round-trip (latency > ${DB_SLOW_MS} ms marks Degraded, > ${DB_TIMEOUT_MS} ms timeout marks Down) and signs in to the mail server without sending anything (remembered for 5 minutes).`}
+              ? `Trình duyệt của bạn hỏi máy chủ Veriqa mỗi 30 giây. Máy chủ kiểm tra cơ sở dữ liệu (chậm hơn ${DB_SLOW_MS} ms là “suy giảm”, quá ${DB_TIMEOUT_MS} ms là “gián đoạn”) và đăng nhập thử vào máy chủ email mà không gửi thư nào.`
+              : `Your browser asks Veriqa's servers every 30 seconds. They check the database (slower than ${DB_SLOW_MS} ms counts as degraded, over ${DB_TIMEOUT_MS} ms as down) and sign in to the email server without sending anything.`}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => void copyDiagnostics()}>
               {copiedJson ? <Check className="size-3.5 text-pass" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-              {copiedJson ? (isVi ? "Đã chép JSON" : "Copied JSON") : isVi ? "Chép Diagnostic JSON" : "Copy Diagnostic JSON"}
+              {copiedJson ? (isVi ? "Đã chép" : "Copied") : isVi ? "Chép thông tin cho đội hỗ trợ" : "Copy details for support"}
             </Button>
           </div>
         </section>
@@ -507,17 +502,17 @@ export function StatusView() {
         <section className="rounded-2xl border border-border bg-surface p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <History className="size-4 text-muted-foreground" aria-hidden="true" />
-            {isVi ? "Lịch sử sự cố & Báo lỗi" : "Incident history & reporting"}
+            {isVi ? "Gặp sự cố?" : "Having trouble?"}
           </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             {isVi
-              ? "Hệ thống hiện hiển thị trạng thái trực tiếp theo thời gian thực (chưa lưu kho lịch sử sự cố dài hạn). Nếu bạn gặp lỗi mà bảng này chưa ghi nhận, hãy gửi kèm Diagnostic JSON cho đội kỹ thuật."
-              : "Veriqa currently reports real-time status without a historical incident archive. If you experience an issue not reflected here, attach the Diagnostic JSON and reach out to us."}
+              ? "Nếu bạn gặp lỗi mà mọi mục bên trên đều xanh, hãy báo cho chúng tôi — kèm thông tin đã chép bên trái và việc bạn đang làm."
+              : "If something is not working for you but everything above is green, tell us — include the details copied on the left and what you were doing."}
           </p>
           <div className="mt-4">
             <Button asChild variant="secondary" size="sm">
               <a href={`mailto:${LEGAL.contactEmail}?subject=Veriqa%20Status%20Report`}>
-                {isVi ? "Báo cáo sự cố qua Email" : "Report an incident"}
+                {isVi ? "Báo sự cố" : "Report a problem"}
               </a>
             </Button>
           </div>

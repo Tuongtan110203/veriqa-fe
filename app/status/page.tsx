@@ -3,7 +3,7 @@ import { StatusPageContent } from "@/components/legal/status-view";
 
 export const metadata: Metadata = {
   title: "System status",
-  description: "Live health telemetry of the Veriqa web app, NestJS API, PostgreSQL database, and SMTP email delivery.",
+  description: "Live status of Veriqa: the website, servers, database and email.",
 };
 
 export default function StatusPage() {

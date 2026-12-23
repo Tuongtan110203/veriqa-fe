@@ -24,7 +24,7 @@ import { HeroLiveStage } from "./hero-live-stage";
 import { Integrations, Pricing, Trust } from "./landing-sections";
 import { LazySection } from "./lazy-section";
 import { SocialProofFaqSkeleton } from "./skeletons";
-import { AiAgents, Compare, FeaturePillars } from "./landing-features";
+import { AiAgents, Compare, FeatureCatalog, FeaturePillars } from "./landing-features";
 
 const LazyCtaAndFooter = dynamic(
   () => import("./cta-footer").then((m) => m.CtaAndFooter),
@@ -342,6 +342,7 @@ export function LandingPage() {
 
         <FeaturePillars locale={locale} />
         <AiAgents locale={locale} />
+        <FeatureCatalog locale={locale} />
         <Compare locale={locale} />
         <Pricing locale={locale} signedIn={signedIn} />
         <Trust locale={locale} />

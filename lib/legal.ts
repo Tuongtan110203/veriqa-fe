@@ -6,15 +6,15 @@ export const LEGAL = {
   product: "Veriqa",
   /** Not a registered company yet: an independent product. Put the legal name and address here once there is one. */
   entity: "Veriqa",
-  contactEmail: "tuongtan110203@gmail.com",
-  supportEmail: "tuongtan110203@gmail.com",
-  privacyEmail: "tuongtan110203@gmail.com",
-  securityEmail: "tuongtan110203@gmail.com",
+  contactEmail: "veriqa1102@gmail.com",
+  supportEmail: "veriqa1102@gmail.com",
+  privacyEmail: "veriqa1102@gmail.com",
+  securityEmail: "veriqa1102@gmail.com",
   governingLaw: "Vietnam",
   governingLawVi: "Việt Nam",
-  effectiveDate: "November 27, 2026",
-  effectiveDateVi: "27 tháng 11, 2026",
-  version: "v2.0",
+  effectiveDate: "December 23, 2026",
+  effectiveDateVi: "23 tháng 12, 2026",
+  version: "v3.0",
 } as const;
 
 export const PUBLIC_LINKS = [

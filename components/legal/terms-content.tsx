@@ -94,7 +94,7 @@ export function TermsContent() {
                     Gợi ý từ AI (test case, phân tích lỗi, vá locator) có thể sai sót — luôn <strong>review trước khi áp dụng</strong>.
                   </React.Fragment>,
                   <React.Fragment key={3}>
-                    Nền tảng hiện miễn phí; chúng tôi luôn thông báo trước rõ ràng nếu có thay đổi gói trả phí.
+                    Gói Free miễn phí mãi mãi; gói trả phí thanh toán trước theo tháng hoặc năm, <strong>không tự động gia hạn</strong>.
                   </React.Fragment>,
                 ]
               : [
@@ -108,7 +108,7 @@ export function TermsContent() {
                     AI drafts, root-cause hypotheses, and healed locators are assistive — <strong>review before relying on them</strong>.
                   </React.Fragment>,
                   <React.Fragment key={3}>
-                    The Service is free today; you will receive advance notice before any paid billing begins.
+                    The Free plan is free for ever; paid plans are paid in advance, monthly or yearly, and <strong>never renew automatically</strong>.
                   </React.Fragment>,
                 ]
           }
@@ -232,18 +232,24 @@ export function TermsContent() {
               <p>
                 Veriqa tích hợp các tính năng AI để phân tích tài liệu yêu cầu, đề xuất test case, gợi ý locator tự vá và tổng hợp giả thuyết nguyên nhân lỗi (Root-Cause Analysis). Đầu ra của AI mang tính hỗ trợ và có thể thiếu ngữ cảnh nghiệp vụ đặc thù.
               </p>
-              <InfoCallout title="Nguyên tắc Human-in-the-Loop & API Key riêng (BYOK)" tone="ai">
-                Bạn chịu trách nhiệm review test case và kịch bản trước khi merge hoặc chạy trên môi trường thật. Khi bật tính năng AI, dữ liệu liên quan sẽ được gửi đến nhà cung cấp mô hình AI đang cấu hình (hoặc nhà cung cấp của API key riêng do workspace của bạn thiết lập). Chúng tôi không dùng nội dung workspace của bạn để huấn luyện mô hình AI nền tảng.
+              <InfoCallout title="Con người luôn là người quyết định" tone="ai">
+                Bạn chịu trách nhiệm review test case và kịch bản trước khi merge hoặc chạy trên môi trường thật. Khi bạn dùng một tính năng AI, chỉ phần nội dung cần thiết (ví dụ tài liệu yêu cầu, thay đổi của pull request, thông báo lỗi) được gửi tới nhà cung cấp mô hình AI mà Veriqa sử dụng. Chúng tôi không dùng nội dung workspace của bạn để huấn luyện mô hình AI. Mỗi gói có số lượt AI mỗi tháng; khi hết lượt, tính năng AI tạm dừng tới tháng sau hoặc khi bạn nâng gói.
               </InfoCallout>
+              <p>
+                Khi trợ lý AI không trả lời được, hoặc bạn bấm “Hỏi chuyên gia Veriqa”, cuộc trò chuyện đó sẽ được một thành viên đội Veriqa đọc và trả lời. Câu trả lời có thể được dùng (không kèm thông tin định danh) để trợ lý trả lời tốt hơn cho những câu hỏi tương tự.
+              </p>
             </>
           ) : (
             <>
               <p>
                 Veriqa uses AI models to extract acceptance criteria, suggest test cases, propose resilient locators, and generate failure root-cause hypotheses. Because probabilistic models can make mistakes, <strong>you must review AI output before relying on it in production releases.</strong>
               </p>
-              <InfoCallout title="Human-in-the-Loop & Bring-Your-Own-Key (BYOK)" tone="ai">
-                When you invoke an AI feature, the relevant requirement or trace context is sent to the configured AI provider (or the provider tied to your workspace&apos;s own API key). We do not use your workspace content to train foundation models.
+              <InfoCallout title="People stay in charge" tone="ai">
+                When you use an AI feature, only the content it needs (for example a requirement document, a pull request&apos;s changes or an error message) is sent to the AI model provider Veriqa uses. We do not use your workspace content to train AI models. Each plan includes a number of AI turns a month; when they run out, AI features pause until the next month or until you upgrade.
               </InfoCallout>
+              <p>
+                When the assistant cannot answer, or you choose “Ask a Veriqa expert”, a member of the Veriqa team reads that conversation and replies. An answer may be reused, without anything that identifies you, to help the assistant answer similar questions.
+              </p>
             </>
           )}
         </Section>
@@ -251,24 +257,42 @@ export function TermsContent() {
         <Section {...S.integrations}>
           {isVi ? (
             <p>
-              Các tích hợp như GitHub OAuth / GitHub Actions, Playwright Reporter, Slack, Notion hoặc MCP client bên ngoài vận hành theo điều khoản của bên thứ ba tương ứng. Bạn chủ động lựa chọn repo, nhánh và quyền token khi kết nối; bạn có thể ngắt kết nối hoặc thu hồi API token bất kỳ lúc nào trong trang Cài đặt workspace.
+              Các tích hợp như GitHub (kết nối repository, GitHub Actions, trạng thái pull request), Playwright Reporter, Slack, Notion, đăng nhập Google / Microsoft hoặc MCP client bên ngoài vận hành theo điều khoản của bên thứ ba tương ứng. Bạn chủ động lựa chọn repo, nhánh và quyền token khi kết nối; bạn có thể ngắt kết nối hoặc thu hồi API token bất kỳ lúc nào trong trang Cài đặt workspace.
             </p>
           ) : (
             <p>
-              Integrations such as GitHub OAuth / GitHub Actions, our Playwright Reporter, issue trackers, or external MCP clients are governed by their respective third-party terms. You control which repositories, branches, and API tokens are connected and may revoke them at any time from Workspace Settings.
+              Integrations such as GitHub (repository access, GitHub Actions, pull request statuses), our Playwright Reporter, Slack, Notion, Google / Microsoft sign-in, or external MCP clients are governed by their respective third-party terms. You control which repositories, branches, and API tokens are connected and may revoke them at any time from Workspace Settings.
             </p>
           )}
         </Section>
 
         <Section {...S.plans}>
           {isVi ? (
-            <p>
-              Hiện tại Dịch vụ được cung cấp miễn phí để phục vụ cộng đồng và thử nghiệm quy trình QA. Nếu chúng tôi ra mắt các gói trả phí (Team, Business, Enterprise) trong tương lai, bảng giá và điều kiện thanh toán sẽ được công bố minh bạch trước và không bao giờ tự động thu phí nếu chưa có sự đồng ý của bạn.
-            </p>
+            <>
+              <p>
+                Veriqa có gói <strong>Free</strong> miễn phí và các gói trả phí <strong>Team</strong>, <strong>Business</strong> tính <strong>một mức giá cho cả workspace</strong> (không tính theo số người), cùng gói <strong>Enterprise</strong> theo thoả thuận. Giá hiện hành luôn được công bố trên trang chủ và trong Cài đặt → Thanh toán.
+              </p>
+              <ul>
+                <li>Thanh toán trước theo tháng hoặc theo năm (trả năm tính bằng 10 tháng) qua chuyển khoản ngân hàng (VietQR). Gói được kích hoạt khi khoản tiền khớp với đơn hàng.</li>
+                <li>Gói <strong>không tự động gia hạn</strong>. Khi hết thời hạn mà chưa gia hạn, workspace trở về gói Free và giữ nguyên dữ liệu; các giới hạn của gói Free sẽ áp dụng cho việc tạo mới.</li>
+                <li>Mã giảm giá chỉ áp dụng theo điều kiện ghi kèm mã (gói, chu kỳ, số lượt, hạn dùng) và không quy đổi thành tiền.</li>
+                <li>Workspace mới có thể dùng thử gói Business 14 ngày một lần, không cần thanh toán.</li>
+                <li>Nếu bạn cho rằng mình bị tính tiền sai, hãy liên hệ trong vòng 14 ngày; mọi khoản hoàn tiền được xem xét theo từng trường hợp và chuyển lại bằng chuyển khoản.</li>
+              </ul>
+            </>
           ) : (
-            <p>
-              The Service is currently offered free of charge. If we introduce paid tiers (such as Team, Business, or Enterprise plans), pricing and billing terms will be published in advance and nothing will ever be billed without your explicit agreement.
-            </p>
+            <>
+              <p>
+                Veriqa has a <strong>Free</strong> plan and paid <strong>Team</strong> and <strong>Business</strong> plans with <strong>one price for the whole workspace</strong> (not per person), plus an <strong>Enterprise</strong> plan by agreement. Current prices are always published on our home page and in Settings → Billing.
+              </p>
+              <ul>
+                <li>Plans are paid in advance, monthly or yearly (a year costs ten months), by bank transfer (VietQR). A plan starts once the payment matches its order.</li>
+                <li>Plans <strong>do not renew automatically</strong>. When a plan ends without being renewed, the workspace returns to the Free plan and keeps its data; Free limits then apply to anything new.</li>
+                <li>Discount codes apply only under the conditions shown with the code (plan, billing period, number of uses, end date) and have no cash value.</li>
+                <li>A new workspace may try the Business plan for 14 days once, without paying.</li>
+                <li>If you believe you were charged in error, contact us within 14 days; refunds are considered case by case and paid back by bank transfer.</li>
+              </ul>
+            </>
           )}
         </Section>
 
