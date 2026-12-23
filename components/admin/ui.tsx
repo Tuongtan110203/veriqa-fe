@@ -154,19 +154,18 @@ export function Card({ title, description, actions, children, className, bodyCla
 /* ───────── numbers ───────── */
 
 const ACCENTS = {
-  indigo: { chip: "from-indigo-500 to-violet-500", stroke: "#6366f1" },
-  violet: { chip: "from-violet-500 to-fuchsia-500", stroke: "#8b5cf6" },
-  emerald: { chip: "from-emerald-500 to-teal-500", stroke: "#10b981" },
-  amber: { chip: "from-amber-500 to-orange-500", stroke: "#f59e0b" },
-  sky: { chip: "from-sky-500 to-indigo-500", stroke: "#0ea5e9" },
-  rose: { chip: "from-rose-500 to-pink-500", stroke: "#f43f5e" },
+  indigo: { chip: "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300", stroke: "#6366f1" },
+  violet: { chip: "bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300", stroke: "#8b5cf6" },
+  emerald: { chip: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300", stroke: "#10b981" },
+  amber: { chip: "bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300", stroke: "#f59e0b" },
+  sky: { chip: "bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300", stroke: "#0ea5e9" },
+  rose: { chip: "bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300", stroke: "#f43f5e" },
 };
 export type Accent = keyof typeof ACCENTS;
 
-/** A headline number: gradient icon chip, value, a line under it and, when given, a 30-day sparkline. */
+/** A headline number: tinted icon chip, value, a line under it and, when given, a 30-day sparkline. */
 export function KpiCard({ label, value, hint, icon: Icon, accent = "indigo", series, delay = 0 }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ComponentType<{ className?: string }>; accent?: Accent; series?: number[]; delay?: number }) {
   const a = ACCENTS[accent];
-  const id = React.useId().replace(/:/g, "");
   return (
     <div
       className="anim-fade-up group relative overflow-hidden rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_12px_32px_-18px_rgb(79_70_229/0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(16_24_40/0.04),0_20px_40px_-18px_rgb(79_70_229/0.35)]"
@@ -174,7 +173,7 @@ export function KpiCard({ label, value, hint, icon: Icon, accent = "indigo", ser
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm", a.chip)}>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", a.chip)}>
           <Icon className="size-4.5" />
         </span>
       </div>
@@ -184,13 +183,7 @@ export function KpiCard({ label, value, hint, icon: Icon, accent = "indigo", ser
         <div className="pointer-events-none -mx-5 -mb-5 mt-3 h-14 opacity-90">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series.map((v, i) => ({ i, v }))} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id={`kpi-${id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={a.stroke} stopOpacity={0.35} />
-                  <stop offset="100%" stopColor={a.stroke} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <Area type="monotone" dataKey="v" stroke={a.stroke} strokeWidth={2} fill={`url(#kpi-${id})`} isAnimationActive={false} />
+              <Area type="monotone" dataKey="v" stroke={a.stroke} strokeWidth={2} fill={a.stroke} fillOpacity={0.08} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -241,9 +234,9 @@ export const statusColor = (s: string): PillColor =>
         ? "amber"
         : "gray";
 
-const AVATAR = ["from-indigo-500 to-violet-500", "from-sky-500 to-indigo-500", "from-violet-500 to-fuchsia-500", "from-emerald-500 to-teal-500", "from-amber-500 to-rose-500", "from-rose-500 to-violet-500"];
+const AVATAR = ["bg-indigo-500", "bg-sky-600", "bg-violet-500", "bg-emerald-600", "bg-amber-600", "bg-rose-500"];
 
-/** Initials on a gradient picked from the name: every person keeps the same colour. */
+/** Initials on a colour picked from the name: every person keeps the same colour. */
 export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
   const initials = name
     .split(/[\s@._-]+/)
@@ -253,7 +246,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
     .join("");
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length;
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold text-white shadow-sm ring-2 ring-surface", AVATAR[hue], size === "sm" && "size-7 text-[11px]", size === "md" && "size-9 text-xs", size === "lg" && "size-14 text-lg")}>
+    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-surface", AVATAR[hue], size === "sm" && "size-7 text-[11px]", size === "md" && "size-9 text-xs", size === "lg" && "size-14 text-lg")}>
       {initials || "?"}
     </span>
   );
@@ -303,7 +296,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={cn("rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all", value === v ? "bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-sm" : "text-muted-foreground hover:text-foreground")}
+          className={cn("rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all", value === v ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground")}
         >
           {l}
         </button>

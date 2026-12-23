@@ -13,27 +13,18 @@ const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(und
 
 type Series = { key: string; label: string; color: string };
 
-/** Smooth gradient areas over days; `stacked` piles them up (parts of one total). */
+/** Smooth areas over days with a light flat fill; `stacked` piles them up (parts of one total). */
 export function TrendArea({ data, series, height = 260, stacked, format = (v) => Number(v).toLocaleString() }: { data: Record<string, unknown>[]; series: Series[]; height?: number; stacked?: boolean; format?: (v: number | string) => string }) {
-  const id = React.useId().replace(/:/g, "");
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-          <defs>
-            {series.map((s) => (
-              <linearGradient key={s.key} id={`${id}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={s.color} stopOpacity={0.32} />
-                <stop offset="100%" stopColor={s.color} stopOpacity={0.02} />
-              </linearGradient>
-            ))}
-          </defs>
           <CartesianGrid {...gridProps} />
           <XAxis dataKey="day" {...axisProps} tickFormatter={dayLabel} minTickGap={24} />
           <YAxis {...axisProps} width={56} tickFormatter={(v: number) => format(v)} />
           <Tooltip cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }} content={<ChartTooltip valueFormatter={format} showTotal={stacked && series.length > 1} />} labelFormatter={(d) => dayLabel(String(d))} />
           {series.map((s) => (
-            <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stackId={stacked ? "1" : undefined} stroke={s.color} strokeWidth={2.25} fill={`url(#${id}-${s.key})`} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
+            <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stackId={stacked ? "1" : undefined} stroke={s.color} strokeWidth={2.25} fill={s.color} fillOpacity={0.1} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
           ))}
         </AreaChart>
       </ResponsiveContainer>
@@ -129,7 +120,7 @@ export function RankBars({ data, labels = {}, format = (v) => Number(v).toLocale
             <span className="font-semibold tabular">{format(Number(d.value))}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-elevated">
-            <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(Number(d.value) / max) * 100}%`, background: `linear-gradient(90deg, ${color}, ${PALETTE[1]})` }} />
+            <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${(Number(d.value) / max) * 100}%`, background: color }} />
           </div>
         </li>
       ))}
@@ -151,7 +142,7 @@ export function ChartTabs<T extends string>({ value, onChange, tabs }: { value: 
         >
           <p className="text-xs font-medium text-muted-foreground">{tab.label}</p>
           <p className="mt-0.5 text-xl font-bold tracking-[-0.02em] tabular">{tab.value}</p>
-          {value === tab.key && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-indigo-500 to-violet-500" />}
+          {value === tab.key && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />}
         </button>
       ))}
     </div>

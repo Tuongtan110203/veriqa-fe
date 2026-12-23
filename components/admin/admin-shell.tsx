@@ -65,13 +65,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <AdminCtx.Provider value={admin}>
       <div className="flex h-dvh overflow-hidden bg-background">
-        <aside className="relative flex w-[264px] shrink-0 flex-col overflow-hidden bg-[#141133] text-indigo-100/75">
-          {/* glow */}
-          <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 size-72 rounded-full bg-violet-600/30 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-32 -right-24 size-72 rounded-full bg-indigo-500/20 blur-3xl" />
+        <aside className="relative flex w-[264px] shrink-0 flex-col overflow-hidden bg-[#1b1a3a] text-indigo-100/75">
 
           <div className="relative flex items-center gap-3 px-5 pb-4 pt-5">
-            <LogoMark className="size-9 drop-shadow-[0_6px_18px_rgba(139,92,246,0.45)]" />
+            <LogoMark className="size-9" />
             <div className="leading-tight">
               <p className="text-[15px] font-semibold text-white">Veriqa</p>
               <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-200">
@@ -94,11 +91,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                           aria-current={active ? "page" : undefined}
                           className={cn(
                             "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all",
-                            active ? "bg-gradient-to-r from-white/[0.14] to-white/[0.04] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.06)]" : "hover:bg-white/[0.06] hover:text-white",
+                            active ? "bg-white/[0.10] font-semibold text-white" : "hover:bg-white/[0.06] hover:text-white",
                           )}
                         >
-                          {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-violet-300 to-indigo-400" />}
-                          <span className={cn("grid size-7 place-items-center rounded-lg transition-colors", active ? "bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-[0_4px_14px_rgb(139_92_246/0.45)]" : "bg-white/[0.06] text-indigo-200/80 group-hover:text-white")}>
+                          {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-300" />}
+                          <span className={cn("grid size-7 place-items-center rounded-lg transition-colors", active ? "bg-primary text-white" : "bg-white/[0.06] text-indigo-200/80 group-hover:text-white")}>
                             <Icon className="size-4" />
                           </span>
                           {t(label)}
@@ -126,7 +123,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_100%_at_30%_0%,rgb(99_102_241/0.10),transparent),radial-gradient(40%_80%_at_90%_0%,rgb(168_85_247/0.08),transparent)]" />
           <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-background/70 px-6 backdrop-blur-xl lg:px-10">
             <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("Admin")}</span>

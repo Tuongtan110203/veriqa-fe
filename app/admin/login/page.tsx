@@ -128,9 +128,9 @@ function AdminLogin() {
         <footer className="px-6 pb-6 text-center text-xs text-faint">© 2026 Veriqa</footer>
       </main>
 
-      <aside className="sticky top-3 m-3 ml-0 hidden h-[calc(100dvh-1.5rem)] flex-col justify-center self-start overflow-hidden rounded-3xl bg-gradient-to-br from-[#e2e1fb] via-[#efeefd] to-[#f5eafb] px-10 dark:from-[#1e1d38] dark:via-[#191a27] dark:to-[#241c33] lg:flex xl:px-16">
+      <aside className="sticky top-3 m-3 ml-0 hidden h-[calc(100dvh-1.5rem)] flex-col justify-center self-start overflow-hidden rounded-3xl bg-[#eef0fd] px-10 dark:bg-[#1c1b33] lg:flex xl:px-16">
         <h2 className="anim-fade-up text-balance text-[28px] font-bold leading-[1.2] tracking-[-0.025em] xl:text-[34px]">
-          <span className="bg-gradient-to-r from-[#4f46e5] to-[#9333ea] bg-clip-text text-transparent dark:from-[#a5b4fc] dark:to-[#d8b4fe]">{t("Everything on Veriqa")}</span>
+          <span className="text-primary dark:text-ring">{t("Everything on Veriqa")}</span>
           <br />
           {t("in one place")}
         </h2>
@@ -208,7 +208,7 @@ function MfaStep({ challenge, onDone, onBack }: { challenge: MfaChallenge; onDon
             <Num n={2} />
             <div className="min-w-0 flex-1">
               <p className="text-muted-foreground">{t("Scan this QR code with the app.")}</p>
-              <div className="mt-3 flex items-center gap-4 rounded-2xl border border-border bg-gradient-to-br from-primary-soft/60 to-transparent p-3">
+              <div className="mt-3 flex items-center gap-4 rounded-2xl border border-border bg-primary-soft/40 p-3">
                 <div className="grid size-36 shrink-0 place-items-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-border">{qr ? <img src={qr} alt={t("QR code for the authenticator app")} className="size-full" /> : <Loader2 className="size-5 animate-spin text-primary" />}</div>
                 <div className="min-w-0 text-xs">
                   <p className="text-muted-foreground">{t("Cannot scan? Enter this key:")}</p>
@@ -279,7 +279,7 @@ function MfaStep({ challenge, onDone, onBack }: { challenge: MfaChallenge; onDon
 }
 
 function Num({ n }: { n: number }) {
-  return <span className="grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-semibold text-white">{n}</span>;
+  return <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-white">{n}</span>;
 }
 
 /** Shown once, right after setting up: the codes that open the account without the phone. */
