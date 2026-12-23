@@ -29,7 +29,7 @@ async function call<T, M = Record<string, unknown>>(path: string, init: Init = {
     | null;
   if (body?.success) return { data: body.data, meta: (body.meta ?? {}) as M };
   if (body && !body.success) {
-    if (res.status === 401 && path !== "/admin/auth/login" && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("veriqa-admin:unauthorized"));
+    if (res.status === 401 && !path.startsWith("/admin/auth/") && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("veriqa-admin:unauthorized"));
     throw new ApiError(res.status, body.error.code, body.error.message, body.error.details);
   }
   throw new ApiError(res.status, "UNEXPECTED_RESPONSE", "The server sent an unexpected response. Please try again.");
@@ -38,9 +38,12 @@ const get = <T,>(path: string, query?: Query) => call<T>(path, { query }).then((
 const list = <T,>(path: string, query?: Query) => call<T[], PageMeta>(path, { query });
 
 export type AdminUser = { id: string; email: string; name: string };
+export type MfaChallenge = { mfa: "setup"; ticket: string; secret: string; otpauthUrl: string } | { mfa: "verify"; ticket: string };
 export type UserRow = AdminUser & { avatarUrl: string | null; createdAt: string; emailVerifiedAt: string | null; lockedAt: string | null; isAdmin: boolean; workspaces: number; lastSignInAt: string | null };
 export type UserDetail = UserRow & {
   lockedReason: string | null;
+  mfaEnabledAt: string | null;
+  recoveryCodesLeft: number;
   locale: string | null;
   timezone: string | null;
   hasPassword: boolean;
@@ -62,9 +65,41 @@ export type WorkspaceDetail = Omit<WorkspaceRow, "members" | "projects" | "testC
   projects: ProjectRow[];
   orders: OrderRow[];
 };
+export type KeyValue = { key: string; value: number };
+export type OverviewDay = {
+  day: string;
+  signUps: number;
+  workspaces: number;
+  projects: number;
+  activeUsers: number;
+  runs: number;
+  manualRuns: number;
+  ciRuns: number;
+  passed: number;
+  failed: number;
+  testCases: number;
+  bugs: number;
+  pullRequests: number;
+  aiJobs: number;
+  aiFailed: number;
+  aiCostUsd: number;
+  revenueVnd: number;
+};
 export type Overview = {
   totals: Record<string, number>;
-  daily: { day: string; signUps: number; workspaces: number; runs: number; aiJobs: number; aiCostUsd: number }[];
+  daily: OverviewDay[];
+  breakdowns: {
+    plans: KeyValue[];
+    runStatus: KeyValue[];
+    runKind: KeyValue[];
+    bugSeverity: KeyValue[];
+    bugStatus: KeyValue[];
+    aiByModel: KeyValue[];
+    aiByKind: KeyValue[];
+    accounts: KeyValue[];
+    automation: KeyValue[];
+    topWorkspaces: { id: string; name: string; plan: string; runs: number; members: number; aiCostUsd: number }[];
+  };
 };
 export type AiJobRow = { id: string; kind: string; status: string; model: string | null; inputTokens: number | null; outputTokens: number | null; costUsd: number | null; error: string | null; createdAt: string; seconds: number | null; workspaceId: string | null; workspaceName: string | null; requestedBy: string | null };
 export type AiGroup = { key: string; jobs: number; failed: number; costUsd: number; inputTokens: number; outputTokens: number; avgSeconds: number | null; p95Seconds: number | null };
@@ -74,7 +109,11 @@ export type AdminActionRow = { id: string; action: string; targetType: string; t
 export type Health = { status: string; checkedAt: string; uptimeS: number; version: string; checks: Record<string, { status: string; latencyMs?: number; delivery?: string }> };
 
 export const adminApi = {
-  login: (email: string, password: string) => call<{ user: AdminUser }>("/admin/auth/login", { body: { email, password } }).then((r) => r.data),
+  /** Step 1: the password. "setup" = add this key to an authenticator app first; "verify" = ask for a code. */
+  login: (email: string, password: string) => call<MfaChallenge>("/admin/auth/login", { body: { email, password } }).then((r) => r.data),
+  /** Step 2: a 6-digit code or a recovery code; sets the admin cookie. recoveryCodes only right after setup. */
+  verifyMfa: (ticket: string, code: string) => call<{ user: AdminUser; recoveryCodes: string[] | null }>("/admin/auth/mfa", { body: { ticket, code } }).then((r) => r.data),
+  resetMfa: (id: string) => call<UserDetail>(`/admin/users/${id}/reset-mfa`, { method: "POST" }).then((r) => r.data),
   logout: () => call<void>("/admin/auth/logout", { method: "POST" }),
   me: () => get<{ user: AdminUser }>("/admin/auth/me"),
 

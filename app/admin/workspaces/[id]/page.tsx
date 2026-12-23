@@ -4,7 +4,7 @@ import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Ban, Loader2, RotateCcw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { AdminPage, Card, Facts, FilterSelect, Loading, PLANS, Pill, RowLink, Table, Td, fmtDate, fmtDay, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
+import { AdminPage, Card, Facts, FilterSelect, Loading, PLANS, PersonCell, Pill, RowLink, Table, Td, fmtDate, fmtDay, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/admin.api";
 import { errorMessage } from "@/lib/api/client";
@@ -141,8 +141,7 @@ export default function AdminWorkspaceDetail() {
           {w.members.map((m) => (
             <tr key={m.id}>
               <Td>
-                <RowLink href={`/admin/users/${m.id}`}>{m.name}</RowLink> {m.lockedAt && <Pill color="red">{t("Locked")}</Pill>}
-                <p className="text-xs text-muted-foreground">{m.email}</p>
+                <PersonCell href={`/admin/users/${m.id}`} name={m.name} email={m.email} extra={m.lockedAt ? <Pill color="red">{t("Locked")}</Pill> : undefined} />
               </Td>
               <Td className="capitalize">{t(m.role)}</Td>
               <Td className="text-muted-foreground">{fmtDay(m.joinedAt)}</Td>

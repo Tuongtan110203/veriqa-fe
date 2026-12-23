@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
+import { Area, AreaChart, ResponsiveContainer } from "recharts";
+import { ChevronLeft, ChevronRight, Inbox, Loader2, Search } from "lucide-react";
 import type { PageMeta } from "@/lib/api/admin.api";
 import { errorMessage } from "@/lib/api/client";
 import { t, timeAgo } from "@/lib/i18n";
@@ -27,12 +28,10 @@ export const fmtVnd = (n: number | string | null | undefined) => (n === null || 
 export const fmtSec = (s: number | null | undefined) =>
   s === null || s === undefined ? "—" : s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)} m ${Math.round(s % 60)} s`;
 
-/* ───────── list state: search + filters + page, fetched from the API ───────── */
+/* ───────── data hooks ───────── */
 
-export function useAdminList<T>(
-  load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>,
-  initial: Record<string, string> = {},
-) {
+/** A paginated, searchable, filterable list from the admin API (search waits 250 ms after typing). */
+export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}) {
   const [filters, setFilters] = React.useState<Record<string, string>>({ q: "", ...initial });
   const [page, setPage] = React.useState(1);
   const pageSize = 25;
@@ -97,20 +96,35 @@ export function useAdminItem<T>(load: () => Promise<T>, deps: React.DependencyLi
   return { item, setItem, error, reload };
 }
 
-/* ───────── building blocks ───────── */
+/* ───────── page frame ───────── */
 
-export function AdminPage({ title, description, actions, back, children }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string }; children: React.ReactNode }) {
+export function AdminPage({
+  title,
+  description,
+  actions,
+  back,
+  eyebrow,
+  children,
+}: {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  back?: { href: string; label: string };
+  eyebrow?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="mx-auto w-full max-w-7xl px-6 py-6">
+    <div className="mx-auto w-full max-w-[1400px] px-6 pb-12 pt-7 lg:px-10">
       {back && (
-        <Link href={back.href} className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          <ChevronLeft className="size-3.5" /> {back.label}
+        <Link href={back.href} className="group mb-3 inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary">
+          <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" /> {back.label}
         </Link>
       )}
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <header className="anim-fade-up mb-7 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          {eyebrow && <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary dark:text-ring">{eyebrow}</p>}
+          <h1 className="truncate text-[28px] font-bold leading-9 tracking-[-0.025em]">{title}</h1>
+          {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-6 text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
@@ -119,41 +133,103 @@ export function AdminPage({ title, description, actions, back, children }: { tit
   );
 }
 
-export function Card({ title, actions, children, className }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/** The surface every section sits on: soft border, rounded, a faint indigo shadow. */
+export function Card({ title, description, actions, children, className, bodyClassName }: { title?: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; bodyClassName?: string }) {
   return (
-    <section className={cn("overflow-hidden rounded-xl border border-border bg-surface", className)}>
+    <section className={cn("anim-fade-up overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_1px_2px_rgb(16_24_40/0.04),0_12px_32px_-18px_rgb(79_70_229/0.25)]", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
+            {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+          </div>
           {actions}
         </header>
       )}
-      {children}
+      <div className={bodyClassName}>{children}</div>
     </section>
   );
 }
 
+/* ───────── numbers ───────── */
+
+const ACCENTS = {
+  indigo: { chip: "from-indigo-500 to-violet-500", stroke: "#6366f1" },
+  violet: { chip: "from-violet-500 to-fuchsia-500", stroke: "#8b5cf6" },
+  emerald: { chip: "from-emerald-500 to-teal-500", stroke: "#10b981" },
+  amber: { chip: "from-amber-500 to-orange-500", stroke: "#f59e0b" },
+  sky: { chip: "from-sky-500 to-indigo-500", stroke: "#0ea5e9" },
+  rose: { chip: "from-rose-500 to-pink-500", stroke: "#f43f5e" },
+};
+export type Accent = keyof typeof ACCENTS;
+
+/** A headline number: gradient icon chip, value, a line under it and, when given, a 30-day sparkline. */
+export function KpiCard({ label, value, hint, icon: Icon, accent = "indigo", series, delay = 0 }: { label: string; value: React.ReactNode; hint?: React.ReactNode; icon: React.ComponentType<{ className?: string }>; accent?: Accent; series?: number[]; delay?: number }) {
+  const a = ACCENTS[accent];
+  const id = React.useId().replace(/:/g, "");
+  return (
+    <div
+      className="anim-fade-up group relative overflow-hidden rounded-2xl border border-border/80 bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04),0_12px_32px_-18px_rgb(79_70_229/0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_1px_2px_rgb(16_24_40/0.04),0_20px_40px_-18px_rgb(79_70_229/0.35)]"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white shadow-sm", a.chip)}>
+          <Icon className="size-4.5" />
+        </span>
+      </div>
+      <p className="mt-1 text-[30px] font-bold leading-9 tracking-[-0.03em] tabular">{value}</p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+      {series && series.length > 1 && (
+        <div className="pointer-events-none -mx-5 -mb-5 mt-3 h-14 opacity-90">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={series.map((v, i) => ({ i, v }))} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={`kpi-${id}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={a.stroke} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={a.stroke} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <Area type="monotone" dataKey="v" stroke={a.stroke} strokeWidth={2} fill={`url(#kpi-${id})`} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A small number in a row of them. */
 export function Stat({ label, value, hint, tone }: { label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "warn" | "fail" | "pass" }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
+    <div className="rounded-2xl border border-border/80 bg-surface px-4 py-3.5">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular", tone === "warn" && "text-warn", tone === "fail" && "text-fail", tone === "pass" && "text-pass")}>{value}</p>
+      <p className={cn("mt-1 text-2xl font-bold tracking-[-0.02em] tabular", tone === "warn" && "text-warn", tone === "fail" && "text-fail", tone === "pass" && "text-pass")}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-faint">{hint}</p>}
     </div>
   );
 }
 
+/* ───────── labels ───────── */
+
 const PILL = {
-  green: "bg-pass/10 text-pass",
-  red: "bg-fail/10 text-fail",
-  amber: "bg-warn/10 text-warn",
-  blue: "bg-primary-soft text-primary",
-  gray: "bg-elevated text-muted-foreground",
-  violet: "bg-ai-soft text-ai",
+  green: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-300",
+  red: "bg-rose-500/10 text-rose-700 ring-rose-500/20 dark:text-rose-300",
+  amber: "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300",
+  blue: "bg-indigo-500/10 text-indigo-700 ring-indigo-500/20 dark:text-indigo-300",
+  gray: "bg-slate-500/10 text-slate-600 ring-slate-500/15 dark:text-slate-300",
+  violet: "bg-violet-500/10 text-violet-700 ring-violet-500/20 dark:text-violet-300",
 };
+const DOT = { green: "bg-emerald-500", red: "bg-rose-500", amber: "bg-amber-500", blue: "bg-indigo-500", gray: "bg-slate-400", violet: "bg-violet-500" };
 export type PillColor = keyof typeof PILL;
-export function Pill({ color = "gray", children }: { color?: PillColor; children: React.ReactNode }) {
-  return <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium", PILL[color])}>{children}</span>;
+
+export function Pill({ color = "gray", dot = true, children }: { color?: PillColor; dot?: boolean; children: React.ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", PILL[color])}>
+      {dot && <span className={cn("size-1.5 rounded-full", DOT[color])} />}
+      {children}
+    </span>
+  );
 }
 export const planColor = (plan: string): PillColor => (plan === "free" ? "gray" : plan === "team" ? "blue" : "violet");
 export const statusColor = (s: string): PillColor =>
@@ -165,16 +241,36 @@ export const statusColor = (s: string): PillColor =>
         ? "amber"
         : "gray";
 
+const AVATAR = ["from-indigo-500 to-violet-500", "from-sky-500 to-indigo-500", "from-violet-500 to-fuchsia-500", "from-emerald-500 to-teal-500", "from-amber-500 to-rose-500", "from-rose-500 to-violet-500"];
+
+/** Initials on a gradient picked from the name: every person keeps the same colour. */
+export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+  const initials = name
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length;
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold text-white shadow-sm ring-2 ring-surface", AVATAR[hue], size === "sm" && "size-7 text-[11px]", size === "md" && "size-9 text-xs", size === "lg" && "size-14 text-lg")}>
+      {initials || "?"}
+    </span>
+  );
+}
+
+/* ───────── list controls ───────── */
+
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="relative block w-full max-w-xs">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
+    <label className="relative block w-full max-w-sm">
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-3 text-sm outline-none placeholder:text-faint focus:border-primary"
+        className="h-10 w-full rounded-xl border border-border bg-background/60 pl-9 pr-3 text-sm outline-none transition-[border-color,box-shadow] placeholder:text-faint focus:border-primary focus:shadow-[0_0_0_4px_rgb(79_70_229/0.12)]"
       />
     </label>
   );
@@ -182,7 +278,12 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 
 export function FilterSelect({ value, onChange, options, label }: { value: string; onChange: (v: string) => void; options: [string, string][]; label: string }) {
   return (
-    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2.5 text-sm outline-none focus:border-primary">
+    <select
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-10 cursor-pointer rounded-xl border border-border bg-background/60 px-3 text-sm font-medium outline-none transition-[border-color,box-shadow] hover:border-border-strong focus:border-primary focus:shadow-[0_0_0_4px_rgb(79_70_229/0.12)]"
+    >
       {options.map(([v, l]) => (
         <option key={v} value={v}>
           {l}
@@ -192,63 +293,103 @@ export function FilterSelect({ value, onChange, options, label }: { value: strin
   );
 }
 
+/** Pick one of a few: a pill-shaped segmented control. */
+export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: [T, string][]; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl border border-border bg-surface p-1 shadow-xs">
+      {options.map(([v, l]) => (
+        <button
+          key={v}
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className={cn("rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all", value === v ? "bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-sm" : "text-muted-foreground hover:text-foreground")}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Toolbar({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">{children}</div>;
+  return <div className="flex flex-wrap items-center gap-2.5 border-b border-border/70 px-5 py-3.5">{children}</div>;
 }
 
 export function Table({ head, children, empty, loading, error }: { head: React.ReactNode[]; children: React.ReactNode; empty: boolean; loading: boolean; error?: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead>
-          <tr className="border-b border-border bg-elevated/40 text-left text-xs text-muted-foreground">
-            {head.map((h, i) => (
-              <th key={i} className="whitespace-nowrap px-4 py-2 font-medium">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">{children}</tbody>
+      <table className="w-full min-w-[760px] text-sm">
+        {head.length > 0 && (
+          <thead>
+            <tr className="border-b border-border/70 text-left">
+              {head.map((h, i) => (
+                <th key={i} className="whitespace-nowrap px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+        )}
+        <tbody className="divide-y divide-border/60 [&_tr]:transition-colors [&_tr:hover]:bg-primary/[0.03]">{children}</tbody>
       </table>
       {error ? (
-        <p className="px-4 py-8 text-center text-sm text-fail">{error}</p>
+        <p className="px-5 py-10 text-center text-sm text-fail">{error}</p>
       ) : loading ? (
-        <p className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {t("Loading…")}
-        </p>
+        <div className="grid gap-2 px-5 py-4" aria-busy>
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-10 animate-pulse rounded-lg bg-elevated/70" />
+          ))}
+        </div>
       ) : empty ? (
-        <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("Nothing here.")}</p>
+        <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
+          <span className="grid size-11 place-items-center rounded-2xl bg-primary-soft text-primary dark:text-ring">
+            <Inbox className="size-5" />
+          </span>
+          <p className="text-sm text-muted-foreground">{t("Nothing here.")}</p>
+        </div>
       ) : null}
     </div>
   );
 }
 
-export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <td className={cn("whitespace-nowrap px-4 py-2.5 align-middle", className)}>{children}</td>
-);
+export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => <td className={cn("whitespace-nowrap px-5 py-3 align-middle", className)}>{children}</td>;
 
 export function RowLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="font-medium hover:text-primary hover:underline">
+    <Link href={href} className="font-semibold text-foreground transition-colors hover:text-primary">
       {children}
     </Link>
   );
 }
 
+/** Avatar + name + email, linking to the person. */
+export function PersonCell({ href, name, email, extra }: { href?: string; name: string; email: string; extra?: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar name={name || email} />
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">{href ? <RowLink href={href}>{name}</RowLink> : <span className="font-semibold">{name}</span>}{extra}</div>
+        <p className="truncate text-xs text-muted-foreground">{email}</p>
+      </div>
+    </div>
+  );
+}
+
 export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const from = total ? (page - 1) * pageSize + 1 : 0;
   return (
-    <div className="flex items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
-      <span>{t("{n} in all", { n: fmtNum(total) })}</span>
-      <div className="flex items-center gap-1">
-        <button aria-label={t("Previous page")} disabled={page <= 1} onClick={() => onPage(page - 1)} className="rounded-md p-1 hover:bg-hover disabled:opacity-40">
+    <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-[13px] text-muted-foreground">
+      <span>{t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(Math.min(total, page * pageSize)), n: fmtNum(total) })}</span>
+      <div className="flex items-center gap-1.5">
+        <button aria-label={t("Previous page")} disabled={page <= 1} onClick={() => onPage(page - 1)} className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:bg-hover disabled:opacity-40">
           <ChevronLeft className="size-4" />
         </button>
-        <span className="tabular">
+        <span className="min-w-14 text-center font-medium tabular text-foreground">
           {page} / {pages}
         </span>
-        <button aria-label={t("Next page")} disabled={page >= pages} onClick={() => onPage(page + 1)} className="rounded-md p-1 hover:bg-hover disabled:opacity-40">
+        <button aria-label={t("Next page")} disabled={page >= pages} onClick={() => onPage(page + 1)} className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:bg-hover disabled:opacity-40">
           <ChevronRight className="size-4" />
         </button>
       </div>
@@ -256,12 +397,12 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   );
 }
 
-/** Label: value rows for a detail card. */
+/** Label: value pairs of a detail card. */
 export function Facts({ items }: { items: [string, React.ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-2 p-4 text-sm sm:grid-cols-2">
+    <dl className="grid gap-x-8 px-5 pb-4 sm:grid-cols-2">
       {items.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-3 border-b border-border/60 pb-1.5">
+        <div key={k} className="flex items-center justify-between gap-3 border-b border-dashed border-border/80 py-2.5 text-sm last:border-0 sm:[&:nth-last-child(2)]:border-0">
           <dt className="shrink-0 text-muted-foreground">{k}</dt>
           <dd className="min-w-0 truncate text-right font-medium">{v}</dd>
         </div>
@@ -272,8 +413,8 @@ export function Facts({ items }: { items: [string, React.ReactNode][] }) {
 
 export function Loading() {
   return (
-    <p className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" /> {t("Loading…")}
-    </p>
+    <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
+      <Loader2 className="size-4 animate-spin text-primary" /> {t("Loading…")}
+    </div>
   );
 }

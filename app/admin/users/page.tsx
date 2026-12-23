@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminPage, Card, FilterSelect, Pager, Pill, RowLink, SearchBox, Table, Td, Toolbar, fmtAgo, fmtDay, fmtNum, useAdminList } from "@/components/admin/ui";
+import { AdminPage, Card, FilterSelect, Pager, PersonCell, Pill, SearchBox, Table, Td, Toolbar, fmtAgo, fmtDay, fmtNum, useAdminList } from "@/components/admin/ui";
 import { adminApi, type UserRow } from "@/lib/api/admin.api";
 import { t } from "@/lib/i18n";
 
@@ -22,8 +22,7 @@ export default function AdminUsers() {
           {list.rows?.map((u) => (
             <tr key={u.id} className="hover:bg-hover/40">
               <Td>
-                <RowLink href={`/admin/users/${u.id}`}>{u.name}</RowLink>
-                <p className="text-xs text-muted-foreground">{u.email}</p>
+                <PersonCell href={`/admin/users/${u.id}`} name={u.name} email={u.email} />
               </Td>
               <Td>
                 <div className="flex flex-wrap gap-1">

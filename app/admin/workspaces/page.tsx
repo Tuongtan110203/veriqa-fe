@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminPage, Card, FilterSelect, PLANS, Pager, Pill, RowLink, SearchBox, Table, Td, Toolbar, fmtDay, fmtNum, fmtUsd, planColor, useAdminList } from "@/components/admin/ui";
+import { AdminPage, Avatar, Card, FilterSelect, PLANS, Pager, Pill, RowLink, SearchBox, Table, Td, Toolbar, fmtDay, fmtNum, fmtUsd, planColor, useAdminList } from "@/components/admin/ui";
 import { adminApi, type WorkspaceRow } from "@/lib/api/admin.api";
 import { t } from "@/lib/i18n";
 
@@ -18,8 +18,13 @@ export default function AdminWorkspaces() {
           {list.rows?.map((w) => (
             <tr key={w.id} className="hover:bg-hover/40">
               <Td>
-                <RowLink href={`/admin/workspaces/${w.id}`}>{w.name}</RowLink> {w.suspendedAt && <Pill color="red">{t("Suspended")}</Pill>}
-                <p className="text-xs text-muted-foreground">{w.slug}</p>
+                <div className="flex items-center gap-3">
+                  <Avatar name={w.name} />
+                  <div>
+                    <RowLink href={`/admin/workspaces/${w.id}`}>{w.name}</RowLink> {w.suspendedAt && <Pill color="red">{t("Suspended")}</Pill>}
+                    <p className="text-xs text-muted-foreground">{w.slug}</p>
+                  </div>
+                </div>
               </Td>
               <Td>
                 <Pill color={planColor(w.plan)}>{w.plan}</Pill>

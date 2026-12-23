@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Eye, Lock, LogOut, ShieldCheck, ShieldOff, Trash2, Unlock } from "lucide-react";
+import { Eye, KeyRound, Lock, LogOut, ShieldCheck, ShieldOff, Trash2, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { useAdmin } from "@/components/admin/admin-shell";
-import { AdminPage, Card, Facts, Loading, Pill, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
+import { AdminPage, Avatar, Card, Facts, Loading, Pill, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { adminApi, type UserDetail } from "@/lib/api/admin.api";
 import { errorMessage } from "@/lib/api/client";
@@ -69,8 +69,19 @@ export default function AdminUserDetail() {
   return (
     <AdminPage
       back={{ href: "/admin/users", label: t("Users") }}
-      title={u.name}
-      description={u.email}
+      title={
+        <span className="flex items-center gap-4">
+          <Avatar name={u.name || u.email} size="lg" />
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              {u.name}
+              {u.isAdmin && <Pill color="violet">{t("Admin")}</Pill>}
+              {u.lockedAt ? <Pill color="red">{t("Locked")}</Pill> : <Pill color="green">{t("Active")}</Pill>}
+            </span>
+            <span className="block truncate text-[15px] font-normal tracking-normal text-muted-foreground">{u.email}</span>
+          </span>
+        </span>
+      }
       actions={
         !self && (
           <>
@@ -106,6 +117,20 @@ export default function AdminUserDetail() {
             >
               {u.isAdmin ? <ShieldOff /> : <ShieldCheck />} {u.isAdmin ? t("Remove admin") : t("Make admin")}
             </Button>
+            {u.mfaEnabledAt && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!!busy}
+                onClick={() =>
+                  void confirmAction({ title: t("Reset two-step sign-in for {email}?", { email: u.email }), description: t("For a lost phone: they are signed out of the admin site and set up a new authenticator at the next sign-in."), confirmLabel: t("Reset"), tone: "danger" }).then(async (ok) => {
+                    if (ok) await act("mfa", () => adminApi.resetMfa(u.id), t("Two-step sign-in reset"));
+                  })
+                }
+              >
+                <KeyRound /> {t("Reset 2FA")}
+              </Button>
+            )}
             <Button size="sm" variant="destructive" disabled={!!busy} onClick={() => void remove()}>
               <Trash2 /> {t("Delete")}
             </Button>
@@ -120,6 +145,7 @@ export default function AdminUserDetail() {
               [t("Status"), u.lockedAt ? <Pill color="red">{t("Locked")}</Pill> : <Pill color="green">{t("Active")}</Pill>],
               [t("Lock reason"), u.lockedReason || "—"],
               [t("Admin"), u.isAdmin ? t("Yes") : t("No")],
+              [t("Two-step sign-in"), u.mfaEnabledAt ? <Pill color="green">{t("On · {n} recovery codes left", { n: u.recoveryCodesLeft })}</Pill> : u.isAdmin ? <Pill color="amber">{t("Set up at next sign-in")}</Pill> : "—"],
               [t("Email verified"), u.emailVerifiedAt ? fmtDate(u.emailVerifiedAt) : t("No")],
               [t("Sign-in methods"), [u.hasPassword ? t("Password") : null, ...u.providers].filter(Boolean).join(", ") || "—"],
               [t("Signed-in devices"), fmtNum(u.activeSessions)],
