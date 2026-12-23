@@ -85,7 +85,7 @@ export function ResetView() {
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const e: typeof errors = {};
-    if (password.length < 8) e.password = t("Password must be at least 8 characters.");
+    if (password.length < 10) e.password = t("Password must be at least 10 characters.");
     else if (passwordScore(password) < 3) e.password = t("Make the password stronger: meet at least 3 of the rules below.");
     if (!confirm) e.confirm = t("Re-enter the new password.");
     else if (confirm !== password) e.confirm = t("Passwords don't match.");

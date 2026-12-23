@@ -66,7 +66,7 @@ export function RegisterView() {
     const e: Errors = {};
     if (name.trim().length < 2) e.name = t("Enter your full name.");
     if (!emailOk(email)) e.email = t("Enter a valid work email.");
-    if (password.length < 8) e.password = t("Password must be at least 8 characters.");
+    if (password.length < 10) e.password = t("Password must be at least 10 characters.");
     else if (passwordScore(password) < 3) e.password = t("Make the password stronger: meet at least 3 of the rules below.");
     if (!confirm) e.confirm = t("Re-enter your password.");
     else if (confirm !== password) e.confirm = t("Passwords don't match.");
