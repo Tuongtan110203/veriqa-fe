@@ -103,7 +103,8 @@ export interface PrChange {
   description: string;
   files: string[];
   /** existing tests that check this change */
-  covered: { code: string; reason: string }[];
+  /** existing tests that check it; deleted ones are left out */
+    covered: { code: string; reason: string; testCaseId: string; title: string }[];
 }
 
 export interface ProposedTest {

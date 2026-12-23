@@ -106,7 +106,7 @@ export function TestCasesView() {
   const router = useRouter();
   const { workspace } = useAuthed();
   /** From a link (⌘K, notifications): ?project=<id>&open=<caseId>. Kept after the URL is cleaned up. */
-  const [linked, setLinked] = React.useState<{ project: string | null; open: string | null }>({ project: null, open: null });
+  const [linked, setLinked] = React.useState<{ project: string | null; open: string | null; q?: string | null }>({ project: null, open: null });
   const { projects, project, select, loading: projectsLoading } = useTestProject(linked.project);
   const role = useProjectRole(project?.id);
   const canEdit = atLeast(role, "member");
@@ -154,6 +154,7 @@ export function TestCasesView() {
     }
   };
   const [presetResult, setPresetResult] = React.useState<TestResult | null>(null);
+  const [presetQuery, setPresetQuery] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (params.get("import") && canEdit) {
@@ -162,8 +163,9 @@ export function TestCasesView() {
     }
     const p = params.get("project");
     const o = params.get("open");
+    const lq = params.get("q");
     if (p || o) {
-      setLinked({ project: p, open: o });
+      setLinked({ project: p, open: o, q: lq });
       router.replace("/test-cases");
     }
   }, [params, router, canEdit]);
@@ -173,6 +175,11 @@ export function TestCasesView() {
     if ((!linked.open && !linked.project) || !project) return;
     if (linked.project && project.id !== linked.project) return;
     if (linked.open) setOpenId(linked.open);
+    // a link that names the case (e.g. from PR Impact) shows it in the list too
+    if (linked.q) {
+      setView("table");
+      setPresetQuery(linked.q);
+    }
     if (linked.project) select(project.id); // remember it like a manual pick
     setLinked({ project: null, open: null });
   }, [linked, project, select]);
@@ -340,6 +347,8 @@ export function TestCasesView() {
           onCreate={() => openCreate()}
           presetResult={presetResult}
           onPresetUsed={() => setPresetResult(null)}
+          presetQuery={presetQuery}
+          onPresetQueryUsed={() => setPresetQuery(null)}
         />
       )}
 
@@ -392,6 +401,8 @@ function CasesTable({
   onOpen,
   onCreate,
   presetResult,
+  presetQuery,
+  onPresetQueryUsed,
   onPresetUsed,
 }: {
   project: ApiProject;
@@ -403,6 +414,8 @@ function CasesTable({
   onOpen: (id: string) => void;
   onCreate: () => void;
   presetResult: TestResult | null;
+  presetQuery: string | null;
+  onPresetQueryUsed: () => void;
   onPresetUsed: () => void;
 }) {
   const [q, setQ] = React.useState("");
@@ -425,6 +438,13 @@ function CasesTable({
     setF({ ...EMPTY, result: [presetResult] });
     onPresetUsed();
   }, [presetResult, onPresetUsed]);
+
+  React.useEffect(() => {
+    if (!presetQuery) return;
+    setF(EMPTY);
+    setQ(presetQuery);
+    onPresetQueryUsed();
+  }, [presetQuery, onPresetQueryUsed]);
 
   const query = React.useMemo(() => toQuery(dq, f, sort), [dq, f, sort]);
   React.useEffect(() => setPage(1), [query]);

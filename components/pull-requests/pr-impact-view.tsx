@@ -978,12 +978,17 @@ function FilesPanel({ a }: { a: PrAnalysis }) {
   );
 }
 
+/** The Test Cases page with this case open and the list narrowed to it. */
+function caseHref(projectId: string, caseId: string, code: string) {
+  return `/test-cases?project=${projectId}&open=${caseId}&q=${encodeURIComponent(code)}`;
+}
+
 function TestList({ projectId, tests }: { projectId: string; tests: PrAnalysisTest[] }) {
   return (
     <ul className="divide-y divide-border">
       {tests.map((x) => (
         <li key={x.testCaseId} className="flex items-start gap-3 px-4 py-2.5 text-sm">
-          <Link href={`/test-cases?project=${projectId}&open=${x.testCaseId}`} className="mt-0.5 shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
+          <Link href={caseHref(projectId, x.testCaseId, x.code)} className="mt-0.5 shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
           <div className="min-w-0 flex-1">
             <div className="font-medium">{x.title}</div>
             <div className="text-xs text-muted-foreground">{x.reason}</div>
@@ -1019,7 +1024,6 @@ function FilesSection({
   onAcceptAll: () => void;
 }) {
   const waiting = a.proposed.filter((p) => p.status === "proposed");
-  const byCode = new Map(a.tests.map((x) => [x.code, x]));
 
   // a change belongs to the first of its files that is in the pull request (the AI may write just the file name)
   const indexOf = (name: string) => {
@@ -1036,7 +1040,7 @@ function FilesSection({
   const withChanges = a.files.filter((f) => mine.has(f.path));
   const untouched = a.files.filter((f) => !mine.has(f.path));
 
-  const block = (c: PrChange) => <ChangeBlock key={c.id} projectId={projectId} c={c} a={a} byCode={byCode} canEdit={canEdit} busy={busy} onAccept={onAccept} onReject={onReject} />;
+  const block = (c: PrChange) => <ChangeBlock key={c.id} projectId={projectId} c={c} a={a} canEdit={canEdit} busy={busy} onAccept={onAccept} onReject={onReject} />;
 
   return (
     <section className="grid gap-3">
@@ -1107,7 +1111,6 @@ function ChangeBlock({
   projectId,
   c,
   a,
-  byCode,
   canEdit,
   busy,
   onAccept,
@@ -1116,7 +1119,6 @@ function ChangeBlock({
   projectId: string;
   c: PrChange;
   a: NonNullable<PrDetail["analysis"]>;
-  byCode: Map<string, PrAnalysisTest>;
   canEdit: boolean;
   busy: string;
   onAccept: (id: string) => void;
@@ -1140,8 +1142,8 @@ function ChangeBlock({
           {c.covered.map((x) => (
             <li key={x.code} className="flex items-start gap-2 text-sm">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-pass" />
-              <Link href={`/test-cases?project=${projectId}&open=${byCode.get(x.code)?.testCaseId ?? ""}`} className="shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
-              <span className="min-w-0 flex-1"><span className="font-medium">{byCode.get(x.code)?.title}</span><span className="block text-xs text-muted-foreground">{x.reason}</span></span>
+              <Link href={caseHref(projectId, x.testCaseId, x.code)} className="shrink-0 font-mono text-xs text-primary hover:underline">{x.code}</Link>
+              <span className="min-w-0 flex-1"><span className="font-medium">{x.title}</span><span className="block text-xs text-muted-foreground">{x.reason}</span></span>
             </li>
           ))}
         </ul>
