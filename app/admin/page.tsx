@@ -57,7 +57,7 @@ export default function AdminOverview() {
     >
       {/* headline numbers */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={t("Users")} value={fmtNum(n.users)} hint={t("{n} new this week · {s} signed in now", { n: fmtNum(n.usersNew7d), s: fmtNum(n.usersSignedIn) })} icon={Users} accent="indigo" series={series("signUps")} />
+        <KpiCard label={t("Users")} value={fmtNum(n.users)} hint={t("{n} new this week · {s} online now", { n: fmtNum(n.usersNew7d), s: fmtNum(n.usersSignedIn) })} icon={Users} accent="indigo" series={series("signUps")} />
         <KpiCard label={t("Workspaces")} value={fmtNum(n.workspaces)} hint={t("{n} paying · {s} suspended", { n: fmtNum(n.workspacesPaid), s: fmtNum(n.workspacesSuspended) })} icon={Building2} accent="violet" series={series("workspaces")} delay={40} />
         <KpiCard label={t("Revenue this month")} value={fmtVnd(n.revenueMonthVnd)} hint={t("{v} in all · {p} orders pending", { v: fmtVnd(n.revenueAllVnd), p: fmtNum(n.ordersPending) })} icon={CircleDollarSign} accent="emerald" series={series("revenueVnd")} delay={80} />
         <KpiCard label={t("AI cost this month")} value={fmtUsd(n.aiCostMonthUsd)} hint={t("{n} calls in 24 h · {f} failed", { n: fmtNum(n.aiJobs24h), f: fmtNum(n.aiFailed24h) })} icon={Bot} accent="amber" series={series("aiCostUsd")} delay={120} />

@@ -207,6 +207,31 @@ export function Stat({ label, value, hint, tone }: { label: string; value: React
   );
 }
 
+/* ───────── presence ───────── */
+
+const ONLINE_MS = 5 * 60_000;
+export const isOnline = (lastSeenAt: string | null | undefined) => !!lastSeenAt && Date.now() - new Date(lastSeenAt).getTime() < ONLINE_MS;
+
+/** "● Online" when seen in the last 5 minutes, else when they were last active. */
+export function Presence({ lastSeenAt, lastSignInAt }: { lastSeenAt: string | null; lastSignInAt?: string | null }) {
+  if (isOnline(lastSeenAt))
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-300">
+        <span className="relative flex size-1.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-70" />
+          <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+        </span>
+        {t("Online")}
+      </span>
+    );
+  return (
+    <span>
+      <span className="text-foreground">{lastSeenAt ? t("Active {when}", { when: fmtAgo(lastSeenAt) }) : "—"}</span>
+      {lastSignInAt && <span className="block text-xs text-faint">{t("Signed in {when}", { when: fmtAgo(lastSignInAt) })}</span>}
+    </span>
+  );
+}
+
 /* ───────── labels ───────── */
 
 const PILL = {

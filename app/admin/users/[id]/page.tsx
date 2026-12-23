@@ -6,7 +6,7 @@ import { Eye, KeyRound, Lock, LogOut, ShieldCheck, ShieldOff, Trash2, Unlock } f
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/admin/activity-feed";
 import { useAdmin } from "@/components/admin/admin-shell";
-import { AdminPage, Avatar, Card, Facts, Loading, Pill, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
+import { AdminPage, Avatar, Card, Facts, Loading, Pill, Presence, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { adminApi, type UserDetail } from "@/lib/api/admin.api";
 import { errorMessage } from "@/lib/api/client";
@@ -150,6 +150,7 @@ export default function AdminUserDetail() {
               [t("Email verified"), u.emailVerifiedAt ? fmtDate(u.emailVerifiedAt) : t("No")],
               [t("Sign-in methods"), [u.hasPassword ? t("Password") : null, ...u.providers].filter(Boolean).join(", ") || "—"],
               [t("Signed-in devices"), fmtNum(u.activeSessions)],
+              [t("Online"), <Presence key="p" lastSeenAt={u.lastSeenAt} />],
               [t("Last sign-in"), fmtAgo(u.lastSignInAt)],
               [t("Joined"), fmtDate(u.createdAt)],
               [t("Language · time zone"), `${u.locale ?? "—"} · ${u.timezone ?? t("browser")}`],

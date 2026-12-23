@@ -3081,4 +3081,8 @@ export const vi: Record<string, string> = {
   "checked": "đã kiểm tra",
   "via MCP": "qua MCP",
   "Veriqa (automatic)": "Veriqa (tự động)",
+  "Online": "Online",
+  "Active {when}": "Hoạt động {when}",
+  "Signed in {when}": "Đăng nhập {when}",
+  "{n} new this week · {s} online now": "{n} mới tuần này · {s} đang online",
 };

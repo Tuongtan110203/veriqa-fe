@@ -39,7 +39,7 @@ const list = <T,>(path: string, query?: Query) => call<T[], PageMeta>(path, { qu
 
 export type AdminUser = { id: string; email: string; name: string };
 export type MfaChallenge = { mfa: "setup"; ticket: string; secret: string; otpauthUrl: string } | { mfa: "verify"; ticket: string };
-export type UserRow = AdminUser & { avatarUrl: string | null; createdAt: string; emailVerifiedAt: string | null; lockedAt: string | null; isAdmin: boolean; workspaces: number; lastSignInAt: string | null };
+export type UserRow = AdminUser & { avatarUrl: string | null; createdAt: string; emailVerifiedAt: string | null; lockedAt: string | null; isAdmin: boolean; workspaces: number; lastSignInAt: string | null; /** last signed-in request; online = within 5 minutes */ lastSeenAt: string | null };
 export type UserDetail = UserRow & {
   lockedReason: string | null;
   mfaEnabledAt: string | null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { AdminPage, Card, FilterSelect, Pager, PersonCell, Pill, SearchBox, Table, Td, Toolbar, fmtAgo, fmtDay, fmtNum, useAdminList } from "@/components/admin/ui";
+import { AdminPage, Card, FilterSelect, Pager, PersonCell, Pill, Presence, SearchBox, Table, Td, Toolbar, fmtDay, fmtNum, useAdminList } from "@/components/admin/ui";
 import { adminApi, type UserRow } from "@/lib/api/admin.api";
 import { t } from "@/lib/i18n";
 
@@ -18,7 +18,7 @@ export default function AdminUsers() {
             options={[["", t("All accounts")], ["locked", t("Locked")], ["admin", t("Admins")], ["unverified", t("Email not verified")]]}
           />
         </Toolbar>
-        <Table head={[t("User"), t("Status"), t("Workspaces"), t("Last sign-in"), t("Joined")]} loading={!list.rows} empty={list.rows?.length === 0} error={list.error}>
+        <Table head={[t("User"), t("Status"), t("Workspaces"), t("Activity"), t("Joined")]} loading={!list.rows} empty={list.rows?.length === 0} error={list.error}>
           {list.rows?.map((u) => (
             <tr key={u.id} className="hover:bg-hover/40">
               <Td>
@@ -33,7 +33,9 @@ export default function AdminUsers() {
                 </div>
               </Td>
               <Td className="tabular">{fmtNum(u.workspaces)}</Td>
-              <Td className="text-muted-foreground">{fmtAgo(u.lastSignInAt)}</Td>
+              <Td>
+                <Presence lastSeenAt={u.lastSeenAt} lastSignInAt={u.lastSignInAt} />
+              </Td>
               <Td className="text-muted-foreground">{fmtDay(u.createdAt)}</Td>
             </tr>
           ))}
