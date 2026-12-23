@@ -19,6 +19,7 @@ import { AIAssistant } from "./ai-assistant";
 import { DocsDialog } from "./docs-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { SuspendedWorkspace } from "./suspended-workspace";
+import { AnnouncementsBar } from "./announcements-bar";
 import { Logo } from "@/components/shared/logo";
 import Link from "next/link";
 
@@ -140,6 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <AccountMenu />
           </div>
         </header>
+        <AnnouncementsBar />
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
           {(() => {
             if (workspace?.suspendedAt) return <SuspendedWorkspace />;
@@ -208,6 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:shadow-panel">
         <Topbar onMenu={() => setMobileOpen(true)} />
+        <AnnouncementsBar />
         <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
           {workspace?.suspendedAt ? <SuspendedWorkspace /> : children}
         </main>

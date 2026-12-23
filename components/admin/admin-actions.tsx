@@ -17,6 +17,43 @@ const SIGN_IN: Record<string, string> = {
   "admin.mfa_enabled": "Turned on two-step sign-in",
   "admin.recovery_code_used": "Used a recovery code",
 };
+const NAMES: Record<string, string> = {
+  ...SIGN_IN,
+  "user.lock": "Locked an account",
+  "user.unlock": "Unlocked an account",
+  "user.sign_out": "Signed a person out",
+  "user.grant_admin": "Made an admin",
+  "user.revoke_admin": "Removed admin rights",
+  "user.delete": "Deleted an account",
+  "user.reset_mfa": "Reset two-step sign-in",
+  "user.impersonate": "Viewed as a user",
+  "workspace.set_plan": "Changed a plan",
+  "workspace.set_limits": "Changed limits",
+  "workspace.suspend": "Suspended a workspace",
+  "workspace.restore": "Restored a workspace",
+  "workspace.delete": "Deleted a workspace",
+  "workspace.member_role": "Changed a member's role",
+  "workspace.member_remove": "Removed a member",
+  "project.delete": "Deleted a project",
+  "order.mark_paid": "Marked an order paid",
+  "order.cancel": "Cancelled an order",
+  "order.refund": "Refunded an order",
+  "coupon.create": "Created a discount code",
+  "coupon.enable": "Turned a code on",
+  "coupon.disable": "Turned a code off",
+  "announcement.create": "Published an announcement",
+  "announcement.end": "Stopped an announcement",
+  "announcement.delete": "Deleted an announcement",
+  "ops.settings": "Changed alerts & digest",
+  "ops.digest_sent": "Sent the digest",
+  "support.reply": "Answered a customer",
+  "support.reply_and_teach": "Answered and taught the assistant",
+  "support.resolve": "Handed a chat back to the AI",
+  "knowledge.add": "Taught the assistant",
+  "knowledge.delete": "Removed a taught answer",
+};
+/** "Locked an account" for "user.lock"; unknown actions stay as they are. */
+export const actionName = (action: string) => (NAMES[action] ? t(NAMES[action]) : action);
 
 const colorOf = (action: string): PillColor =>
   action in SIGN_IN ? "gray" : /delete|lock|suspend|refund|cancel|remove/.test(action) ? "red" : "blue";
@@ -32,7 +69,7 @@ export function AdminActions({ adminId, pageSize = 10 }: { adminId?: string; pag
             <Td className="text-muted-foreground">{fmtDate(a.createdAt)}</Td>
             {!adminId && <Td>{a.adminEmail ?? "—"}</Td>}
             <Td>
-              <Pill color={colorOf(a.action)}>{SIGN_IN[a.action] ? t(SIGN_IN[a.action]) : a.action}</Pill>
+              <Pill color={colorOf(a.action)}>{actionName(a.action)}</Pill>
             </Td>
             <Td>
               {a.targetType === "user" && a.targetId ? (
@@ -47,7 +84,7 @@ export function AdminActions({ adminId, pageSize = 10 }: { adminId?: string; pag
           </tr>
         ))}
       </Table>
-      <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} onPageSize={list.setPageSize} />
+      <Pager page={list.page} pageSize={list.pageSize} total={list.total} more={list.more} loading={list.loading} onPage={list.setPage} onPageSize={list.setPageSize} />
     </>
   );
 }

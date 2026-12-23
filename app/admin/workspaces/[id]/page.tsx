@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Ban, Loader2, RotateCcw, Save, Trash2, UserMinus } from "lucide-react";
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/admin/activity-feed";
+import { WorkspaceLimits } from "@/components/admin/workspace-limits";
 import { AdminPage, Card, Facts, FilterSelect, Loading, PLANS, PersonCell, Pill, RowLink, Table, Td, fmtDate, fmtDay, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/admin.api";
@@ -51,6 +52,13 @@ export default function AdminWorkspaceDetail() {
       t("Plan updated"),
     );
   };
+  /** Moves the end date on from the later of today and the current end. */
+  const extend = (days: number) =>
+    setPlan((p) => {
+      const base = new Date(Math.max(Date.now(), p.expiresAt ? new Date(p.expiresAt).getTime() : 0));
+      base.setDate(base.getDate() + days);
+      return { ...p, expiresAt: base.toLocaleDateString("en-CA") };
+    });
   const remove = async () => {
     if (!(await confirmDelete(w.name, t("Every project, test, run, bug and file in it is deleted for all {n} members. This cannot be undone.", { n: w.members.length })))) return;
     setBusy("delete");
@@ -128,6 +136,20 @@ export default function AdminWorkspaceDetail() {
                   <span className="text-muted-foreground">{t("Ends on (empty = no end)")}</span>
                   <input type="date" value={plan.expiresAt} onChange={(e) => setPlan((p) => ({ ...p, expiresAt: e.target.value }))} className="h-9 rounded-lg border border-border bg-surface px-2.5 outline-none focus:border-primary" />
                 </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground">{t("Give extra")}</span>
+                  {(
+                    [
+                      [7, t("+7 days")],
+                      [30, t("+1 month")],
+                      [365, t("+1 year")],
+                    ] as const
+                  ).map(([d, l]) => (
+                    <button key={d} type="button" onClick={() => extend(d)} className="h-7 rounded-md border border-border px-2 text-xs font-semibold text-muted-foreground transition hover:border-primary hover:text-primary">
+                      {l}
+                    </button>
+                  ))}
+                </div>
               </>
             )}
             <Button size="sm" disabled={!!busy} onClick={() => void savePlan()}>
@@ -135,6 +157,10 @@ export default function AdminWorkspaceDetail() {
             </Button>
           </div>
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <WorkspaceLimits w={w} onSaved={setItem} />
       </div>
 
       <Card title={t("Members ({n})", { n: w.members.length })} className="mt-4">

@@ -30,35 +30,49 @@ export const fmtSec = (s: number | null | undefined) =>
 
 /* ───────── data hooks ───────── */
 
-/** A paginated, searchable, filterable list from the admin API (search waits 250 ms after typing). */
+/**
+ * A paginated, searchable, filterable list from the admin API. Typing in the search waits 250 ms; a page, a page
+ * size or a filter loads at once. `loading` is true while a new page is on its way (the old rows stay shown).
+ */
 export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}, initialPageSize = 10) {
   const [filters, setFilters] = React.useState<Record<string, string>>({ q: "", ...initial });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSizeState] = React.useState(initialPageSize);
   const [rows, setRows] = React.useState<T[] | null>(null);
   const [total, setTotal] = React.useState(0);
+  const [more, setMore] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
   const [version, setVersion] = React.useState(0);
   const loadRef = React.useRef(load);
+  const lastQ = React.useRef(filters.q);
   React.useEffect(() => {
     loadRef.current = load;
   });
 
   React.useEffect(() => {
     let alive = true;
-    const timer = window.setTimeout(() => {
-      loadRef
-        .current({ ...filters, page, pageSize })
-        .then((r) => {
-          if (!alive) return;
-          setRows(r.data);
-          setTotal(r.meta.total ?? 0);
-          setError("");
-        })
-        .catch((e: unknown) => {
-          if (alive) setError(errorMessage(e));
-        });
-    }, 250);
+    const typed = lastQ.current !== filters.q;
+    lastQ.current = filters.q;
+    setLoading(true);
+    const timer = window.setTimeout(
+      () => {
+        loadRef
+          .current({ ...filters, page, pageSize })
+          .then((r) => {
+            if (!alive) return;
+            setRows(r.data);
+            setTotal(r.meta.total ?? 0);
+            setMore(Boolean((r.meta as { more?: boolean }).more));
+            setError("");
+          })
+          .catch((e: unknown) => {
+            if (alive) setError(errorMessage(e));
+          })
+          .finally(() => alive && setLoading(false));
+      },
+      typed ? 250 : 0,
+    );
     return () => {
       alive = false;
       window.clearTimeout(timer);
@@ -73,7 +87,7 @@ export function useAdminList<T>(load: (q: Record<string, string | number>) => Pr
     setPageSizeState(n);
     setPage(1);
   };
-  return { rows, total, page, pageSize, setPage, setPageSize, filters, set, error, reload: () => setVersion((v) => v + 1) };
+  return { rows, total, more, loading, page, pageSize, setPage, setPageSize, filters, set, error, reload: () => setVersion((v) => v + 1) };
 }
 
 /** One object loaded from the API, with a way to reload or replace it after an action. */
@@ -398,13 +412,17 @@ export function PersonCell({ href, name, email, extra }: { href?: string; name: 
   );
 }
 
-export function Pager({ page, pageSize, total, onPage, onPageSize }: { page: number; pageSize: number; total: number; onPage: (p: number) => void; onPageSize?: (n: number) => void }) {
+export function Pager({ page, pageSize, total, more, loading, onPage, onPageSize }: { page: number; pageSize: number; total: number; /** more lines than `total` (the API stopped counting) */ more?: boolean; loading?: boolean; onPage: (p: number) => void; onPageSize?: (n: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const plus = more ? "+" : "";
   const from = total ? (page - 1) * pageSize + 1 : 0;
   return (
     <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-[13px] text-muted-foreground">
       <div className="flex items-center gap-4">
-        <span>{t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(Math.min(total, page * pageSize)), n: fmtNum(total) })}</span>
+        <span className="inline-flex items-center gap-2">
+          {t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(more ? page * pageSize : Math.min(total, page * pageSize)), n: `${fmtNum(total)}${plus}` })}
+          {loading && <Loader2 aria-label={t("Loading…")} className="size-3.5 animate-spin text-primary" />}
+        </span>
         {onPageSize && (
           <label className="inline-flex items-center gap-2">
             <span className="hidden sm:inline">{t("Rows per page")}</span>
@@ -428,9 +446,10 @@ export function Pager({ page, pageSize, total, onPage, onPageSize }: { page: num
           <ChevronLeft className="size-4" />
         </button>
         <span className="min-w-14 text-center font-medium tabular text-foreground">
-          {page} / {pages}
+          {page} / {fmtNum(pages)}
+          {plus}
         </span>
-        <button aria-label={t("Next page")} disabled={page >= pages} onClick={() => onPage(page + 1)} className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:bg-hover disabled:opacity-40">
+        <button aria-label={t("Next page")} disabled={page >= pages && !more} onClick={() => onPage(page + 1)} className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:bg-hover disabled:opacity-40">
           <ChevronRight className="size-4" />
         </button>
       </div>

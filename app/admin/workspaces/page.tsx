@@ -38,7 +38,7 @@ export default function AdminWorkspaces() {
             </tr>
           ))}
         </Table>
-        <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} onPageSize={list.setPageSize} />
+        <Pager page={list.page} pageSize={list.pageSize} total={list.total} more={list.more} loading={list.loading} onPage={list.setPage} onPageSize={list.setPageSize} />
       </Card>
     </AdminPage>
   );

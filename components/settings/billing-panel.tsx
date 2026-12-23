@@ -2,12 +2,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Sparkles, Users } from "lucide-react";
+import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Sparkles, TicketPercent, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { workspacesApi, type WorkspaceBillingOverview } from "@/lib/api/workspaces.api";
+import { type CouponPreview, workspacesApi, type WorkspaceBillingOverview } from "@/lib/api/workspaces.api";
 import { errorMessage } from "@/lib/api/client";
 import { useRealtime } from "@/lib/realtime";
 import { atLeast, PLAN_LABEL, useSession } from "@/lib/session";
@@ -134,6 +134,12 @@ export function BillingPanel() {
   const [error, setError] = React.useState("");
   const [busyPlan, setBusyPlan] = React.useState<string | null>(null);
   const [startingTrial, setStartingTrial] = React.useState(false);
+  // a discount code: typed, then checked for each paid plan in the chosen billing cycle
+  const [codeOpen, setCodeOpen] = React.useState(false);
+  const [codeText, setCodeText] = React.useState("");
+  const [code, setCode] = React.useState<string | null>(null);
+  const [codeResult, setCodeResult] = React.useState<Partial<Record<"team" | "business", CouponPreview | string>>>({});
+  const [checkingCode, setCheckingCode] = React.useState(false);
 
   const load = React.useCallback(async () => {
     if (!workspace) return;
@@ -154,16 +160,54 @@ export function BillingPanel() {
     void load();
   });
 
+  const checkCode = React.useCallback(
+    async (value: string, forCycle: "monthly" | "annual") => {
+      if (!workspace) return;
+      setCheckingCode(true);
+      const results = await Promise.all(
+        (["team", "business"] as const).map((plan) =>
+          workspacesApi
+            .billingPreviewCoupon(workspace.id, { code: value, plan, cycle: forCycle })
+            .then((r): [typeof plan, CouponPreview | string] => [plan, r])
+            .catch((e: unknown): [typeof plan, CouponPreview | string] => [plan, errorMessage(e)]),
+        ),
+      );
+      setCheckingCode(false);
+      setCodeResult(Object.fromEntries(results));
+      if (results.every(([, r]) => typeof r === "string")) {
+        toast.error(String(results[0][1]));
+        setCode(null);
+      } else setCode(value);
+    },
+    [workspace],
+  );
+  React.useEffect(() => {
+    if (code) void checkCode(code, cycle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cycle]);
+
   if (!workspace) return null;
 
   const canManage = atLeast(workspace.role, "admin");
-  const activePlan = data?.plans.find((p) => p.id === (data?.plan ?? workspace.plan));
+  const basePlan = data?.plans.find((p) => p.id === (data?.plan ?? workspace.plan));
+  // the workspace's own limits (the Veriqa team may have given it more than its plan)
+  const activePlan = basePlan && data?.limits ? { ...basePlan, limits: data.limits } : basePlan;
   const u = data?.usage;
 
   const startCheckout = async (plan: "team" | "business") => {
     setBusyPlan(plan);
     try {
-      const order = await workspacesApi.billingCheckout(workspace.id, { plan, cycle });
+      const valid = code && typeof codeResult[plan] === "object" ? code : undefined;
+      const order = await workspacesApi.billingCheckout(workspace.id, { plan, cycle, coupon: valid });
+      if (order.status === "paid") {
+        // nothing to pay (a 100 % code): the plan already started
+        toast.success(t("{plan} is active — enjoy!", { plan: t(PLAN_LABEL[plan] ?? plan) }));
+        setBusyPlan(null);
+        setCode(null);
+        setCodeResult({});
+        await Promise.all([load(), refreshSession()]);
+        return;
+      }
       router.push(`/settings/billing/checkout?order=${order.orderCode}`);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -331,12 +375,69 @@ export function BillingPanel() {
               </TabsList>
             </Tabs>
           </div>
+          {canManage && (data.billingAvailable || data.sandboxAvailable) && (
+            <div className="px-6 pt-4">
+              {code ? (
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-pass/30 bg-pass/[0.07] px-3 py-2 text-sm">
+                  <TicketPercent className="size-4 text-pass" />
+                  <span className="font-mono font-semibold tracking-wider">{code}</span>
+                  <span className="text-muted-foreground">
+                    {(["team", "business"] as const)
+                      .map((pl) => {
+                        const r = codeResult[pl];
+                        return typeof r === "object" ? t("{plan}: −{x}", { plan: t(PLAN_LABEL[pl] ?? pl), x: fmtVnd(r.discountVnd) }) : null;
+                      })
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setCode(null);
+                      setCodeResult({});
+                      setCodeText("");
+                    }}
+                    aria-label={t("Remove the code")}
+                    className="rounded-md p-0.5 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ) : codeOpen ? (
+                <form
+                  className="flex max-w-md items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (codeText.trim()) void checkCode(codeText.trim().toUpperCase(), cycle);
+                  }}
+                >
+                  <input
+                    autoFocus
+                    value={codeText}
+                    onChange={(e) => setCodeText(e.target.value.toUpperCase())}
+                    placeholder={t("Discount code")}
+                    aria-label={t("Discount code")}
+                    maxLength={32}
+                    className="h-9 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-sm uppercase tracking-wider outline-none focus:border-primary"
+                  />
+                  <Button type="submit" size="sm" variant="secondary" disabled={!codeText.trim() || checkingCode}>
+                    {checkingCode && <Loader2 className="animate-spin" />} {t("Apply")}
+                  </Button>
+                </form>
+              ) : (
+                <button onClick={() => setCodeOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                  <TicketPercent className="size-4" /> {t("Have a discount code?")}
+                </button>
+              )}
+            </div>
+          )}
           <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-4">
             {data.plans.map((p, idx) => {
               const isCurrent = p.id === data.plan;
               const isLowerTier = (PLAN_RANK[p.id] ?? 0) < (PLAN_RANK[data.plan] ?? 0);
               const isPaidCurrent = isCurrent && data.planCycle !== "trial";
               const price = cycle === "annual" ? p.annualMonthlyPriceVnd : p.monthlyPriceVnd;
+              const deal = code && (p.id === "team" || p.id === "business") ? codeResult[p.id] : undefined;
+              const dealOk = typeof deal === "object" ? deal : null;
               const featured = p.id === "business";
               const pitch = PLAN_PITCH[p.id];
               const prev = idx > 0 ? data.plans[idx - 1] : null;
@@ -367,6 +468,12 @@ export function BillingPanel() {
                     <span className="tabular whitespace-nowrap text-3xl font-bold tracking-tight">{price === null ? t("Custom") : fmtVnd(price)}</span>
                     {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ workspace / mo")}</span>}
                   </div>
+                  {dealOk && (
+                    <div className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-pass/10 px-2 py-0.5 text-xs font-semibold text-pass">
+                      <TicketPercent className="size-3.5" /> {dealOk.amountVnd === 0 ? t("Free with {code}", { code: dealOk.code }) : cycle === "annual" ? t("{x} for the year with {code}", { x: fmtVnd(dealOk.amountVnd), code: dealOk.code }) : t("{x} with {code}", { x: fmtVnd(dealOk.amountVnd), code: dealOk.code })}
+                    </div>
+                  )}
+                  {typeof deal === "string" && <div className="mt-1 text-xs text-muted-foreground">{t("The code does not apply here")}</div>}
                   <div className="mt-1 h-4 text-2xs text-faint">
                     {cycle === "annual" && price ? t("{0} billed yearly", { 0: fmtVnd((p.monthlyPriceVnd ?? 0) * 10) }) : p.id === "free" ? t("Free forever") : p.id === "enterprise" ? t("Tailored to your team") : t("Billed monthly")}
                   </div>

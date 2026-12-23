@@ -207,7 +207,8 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
   const group = ACTIVITY_GROUPS.find((g) => g.key === list.filters.group);
   React.useEffect(() => {
     // the API filters by entity types: keep them in step with the chosen group
-    list.set("types", group ? group.types.join(",") : "");
+    const types = group ? group.types.join(",") : "";
+    if (list.filters.types !== types) list.set("types", types);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list.filters.group]);
 
@@ -232,9 +233,13 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
       ) : list.rows.length === 0 ? (
         <p className="px-5 py-12 text-center text-sm text-muted-foreground">{t("Nothing here.")}</p>
       ) : (
-        <ul>{list.rows.map((a) => <Row key={a.id} a={a} showWorkspace={!workspaceId} />)}</ul>
+        <ul aria-busy={list.loading} className={cn("transition-opacity", list.loading && "opacity-50")}>
+          {list.rows.map((a) => (
+            <Row key={a.id} a={a} showWorkspace={!workspaceId} />
+          ))}
+        </ul>
       )}
-      <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} onPageSize={list.setPageSize} />
+      <Pager page={list.page} pageSize={list.pageSize} total={list.total} more={list.more} loading={list.loading} onPage={list.setPage} onPageSize={list.setPageSize} />
     </>
   );
 }

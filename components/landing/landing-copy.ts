@@ -6,6 +6,8 @@ export const LANDING_COPY = {
       features: "Features",
       workflow: "Workflow",
       sandbox: "Live Preview",
+      pricing: "Pricing",
+      docs: "Docs",
       faq: "FAQ",
       signIn: "Sign in",
       startFree: "Start free",
@@ -15,20 +17,20 @@ export const LANDING_COPY = {
       closeMenu: "Close navigation menu",
     },
     hero: {
-      eyebrow: "AI-Powered QA Engineering Platform · Playwright + MCP",
+      eyebrow: "The AI test management platform for QA teams",
       titleStart: "Ship with",
       titleAccent: "verified",
       titleEnd: "quality — from spec to green CI.",
       subtitle:
-        "Turn SRS documents into review-ready test cases, run Playwright across your GitHub PRs, and pinpoint real root causes instead of flaky noise.",
+        "Veriqa turns requirement documents into reviewed test cases, brings manual runs and Playwright CI results into one place, and tells you which tests a pull request puts at risk — so every release ships with evidence, not hope.",
       primaryCta: "Start free workspace",
       primaryCtaAuthed: "Open your workspace",
-      secondaryCta: "Explore live preview",
+      secondaryCta: "See how it works",
       signInLink: "Already have an account?",
       trustItems: [
-        "No credit card required",
-        "Playwright & GitHub CI ready",
-        "Bilingual EN / VI workspace",
+        "Free plan, no card needed",
+        "14-day Business trial",
+        "English & Vietnamese",
       ],
       chipTop: "Locator auto-healed",
       chipBottom: "PR #1185 · 38 specs",
@@ -42,9 +44,9 @@ export const LANDING_COPY = {
     },
     bento: {
       eyebrow: "Platform capabilities",
-      title: "Everything a modern QA team needs in one calm workspace",
+      title: "Everything a QA team needs, in one calm workspace",
       subtitle:
-        "Lazy-loaded on scroll with zero layout shift — inspect every module live right below.",
+        "From the first requirement to the last green run: plan, generate, run, analyse and fix — without switching tools.",
       cards: {
         req: {
           tag: "AI Requirements",
@@ -93,10 +95,9 @@ export const LANDING_COPY = {
     },
     workflow: {
       eyebrow: "How Veriqa works",
-      title: "Three steps from requirement doc to self-healing release",
+      title: "Three steps from requirement to a release you can trust",
       subtitle:
-        "Switch tabs below to preview live workspace modules — each tab uses progressive skeleton loading for snappy responsiveness.",
-      replaySkeleton: "Preview lazy skeleton",
+        "This is the real workspace your team gets. Switch the tabs to look around.",
       steps: [
         {
           step: "01",
@@ -125,33 +126,48 @@ export const LANDING_COPY = {
       faqTitle: "Frequently asked questions",
       faqs: [
         {
-          q: "Does Veriqa work with existing Playwright repositories?",
-          a: "Yes. Connect your GitHub repository or drop in our Playwright reporter to stream test runs, traces, and screenshots into Veriqa without rewriting existing suites.",
+          q: "Does Veriqa work with our existing Playwright tests?",
+          a: "Yes. Add the Veriqa reporter (one npm package) to your Playwright config and every CI run streams its results, steps, screenshots and traces into Veriqa. Nothing in your tests has to be rewritten.",
         },
         {
-          q: "How does lazy skeleton loading work on this page and inside the app?",
-          a: "Heavy below-the-fold sections use Next.js dynamic code splitting paired with IntersectionObserver and fixed-height shimmer skeletons so initial page paint stays instant with zero layout shift.",
+          q: "Do we still need manual testing?",
+          a: "Veriqa is built for both. Testers run manual test runs step by step with evidence and comments, and automated results from CI land next to them in the same reports.",
         },
         {
-          q: "Can we switch between English and Vietnamese?",
-          a: "Yes — Veriqa supports full EN / VI localization across authentication, workspaces, test management, and this landing page.",
+          q: "How does the AI work, and what does it cost?",
+          a: "AI writes test cases from your requirements, analyses failures and reviews pull requests. Each plan includes a number of AI turns a month (10 on Free, 500 on Team, 2,000 on Business) — there is no separate AI bill.",
         },
         {
-          q: "Are animations safe for users who prefer reduced motion?",
-          a: "Completely. All motion uses GPU-composited transform and opacity only, pauses automatically offscreen or in background tabs, and disables gracefully when prefers-reduced-motion is enabled.",
+          q: "Is our data safe?",
+          a: "Every workspace is private to its members, with roles down to each project. Tokens and passwords are stored encrypted, every change is written to an activity log, and you can ask us to export or delete your data at any time.",
+        },
+        {
+          q: "How do we pay, and can we cancel?",
+          a: "Pay monthly or yearly by bank transfer (VietQR) — a year costs ten months. There is no contract: if you stop paying, the workspace returns to the Free plan and keeps its data.",
+        },
+        {
+          q: "Can we use Veriqa in Vietnamese?",
+          a: "Yes. The whole product and its documentation are in Vietnamese and English; each person picks their own language and time zone.",
         },
       ],
       cta: {
-        badge: "Ready to ship calmer releases?",
-        title: "Start verifying your next release in under 2 minutes.",
-        desc: "Create a free workspace or connect your Playwright repo today.",
-        primary: "Create free account",
+        badge: "Free to start",
+        title: "Make your next release the one you are sure about.",
+        desc: "Create a workspace in two minutes. Bring your test cases from Excel, or let the AI write the first ones from your requirements.",
+        primary: "Create free workspace",
         primaryAuthed: "Go to Dashboard",
-        secondary: "Check system status",
+        secondary: "Talk to us",
       },
     },
     footer: {
-      rights: "© 2026 Veriqa · AI-Powered QA Engineering Platform",
+      rights: "© 2026 Veriqa. All rights reserved.",
+      tagline: "AI test management for QA teams — from requirement to release.",
+      product: "Product",
+      resources: "Resources",
+      company: "Company",
+      docs: "Documentation",
+      pricing: "Pricing",
+      features: "Features",
       terms: "Terms",
       privacy: "Privacy",
       status: "Status",
@@ -164,6 +180,8 @@ export const LANDING_COPY = {
       features: "Tính năng",
       workflow: "Quy trình",
       sandbox: "Xem thử trực tiếp",
+      pricing: "Bảng giá",
+      docs: "Tài liệu",
       faq: "Hỏi đáp",
       signIn: "Đăng nhập",
       startFree: "Dùng miễn phí",
@@ -173,20 +191,20 @@ export const LANDING_COPY = {
       closeMenu: "Đóng menu điều hướng",
     },
     hero: {
-      eyebrow: "Nền tảng QA Engineering tích hợp AI · Playwright + MCP",
-      titleStart: "Phát hành với chất lượng",
-      titleAccent: "được kiểm chứng",
-      titleEnd: "— từ SRS tới CI xanh.",
+      eyebrow: "Nền tảng quản lý kiểm thử có AI cho đội QA",
+      titleStart: "Phát hành",
+      titleAccent: "có kiểm chứng",
+      titleEnd: "— từ yêu cầu tới CI xanh.",
       subtitle:
-        "Chuyển tài liệu yêu cầu thành test case sẵn sàng review, chạy Playwright trực tiếp trên GitHub PR và tìm đúng nguyên nhân gốc thay vì mò lỗi rời rạc.",
+        "Veriqa biến tài liệu yêu cầu thành test case đã được review, gom kết quả chạy tay và Playwright CI về một chỗ, và cho biết pull request nào đang đe doạ test nào — để mỗi bản phát hành đều có bằng chứng, không phải hy vọng.",
       primaryCta: "Tạo workspace miễn phí",
       primaryCtaAuthed: "Vào workspace của bạn",
-      secondaryCta: "Xem demo tương tác",
+      secondaryCta: "Xem cách hoạt động",
       signInLink: "Đã có tài khoản?",
       trustItems: [
-        "Không cần thẻ tín dụng",
-        "Hỗ trợ Playwright & GitHub CI",
-        "Hỗ trợ song ngữ VI / EN",
+        "Gói miễn phí, không cần thẻ",
+        "Dùng thử Business 14 ngày",
+        "Tiếng Việt & tiếng Anh",
       ],
       chipTop: "Tự sửa locator",
       chipBottom: "PR #1185 · 38 specs",
@@ -200,9 +218,9 @@ export const LANDING_COPY = {
     },
     bento: {
       eyebrow: "Năng lực nền tảng",
-      title: "Mọi công cụ QA hiện đại trong một không gian dịu mắt, mạch lạc",
+      title: "Mọi thứ đội QA cần, trong một không gian làm việc gọn gàng",
       subtitle:
-        "Tải lười theo cuộn trang với khung xương giữ chỗ chống giật layout (CLS = 0) — bấm tương tác trực tiếp ngay bên dưới.",
+        "Từ yêu cầu đầu tiên đến lần chạy xanh cuối cùng: lập kế hoạch, sinh test, chạy, phân tích và sửa — không phải đổi công cụ.",
       cards: {
         req: {
           tag: "AI Requirements",
@@ -251,10 +269,9 @@ export const LANDING_COPY = {
     },
     workflow: {
       eyebrow: "Cách Veriqa vận hành",
-      title: "3 bước từ tài liệu yêu cầu đến release xanh mượt",
+      title: "3 bước từ yêu cầu đến bản phát hành đáng tin",
       subtitle:
-        "Chuyển các tab bên dưới để xem trước từng màn hình — mỗi lần chuyển tab sẽ hiển thị skeleton shimmer rồi bung dữ liệu mượt mà.",
-      replaySkeleton: "Xem lại hiệu ứng skeleton",
+        "Đây là không gian làm việc thật mà đội bạn sẽ dùng. Chuyển tab để xem thử.",
       steps: [
         {
           step: "01",
@@ -283,33 +300,48 @@ export const LANDING_COPY = {
       faqTitle: "Câu hỏi thường gặp",
       faqs: [
         {
-          q: "Veriqa có tích hợp được với repo Playwright sẵn có không?",
-          a: "Có. Chỉ cần kết nối GitHub repository hoặc gắn Playwright reporter của Veriqa là log chạy, trace và screenshot tự động đồng bộ về workspace.",
+          q: "Veriqa có dùng được với bộ test Playwright sẵn có không?",
+          a: "Có. Thêm Veriqa reporter (một gói npm) vào cấu hình Playwright là mỗi lần chạy CI sẽ gửi kết quả, các bước, ảnh chụp và trace về Veriqa. Không phải viết lại test nào.",
         },
         {
-          q: "Cơ chế lazy loading skeleton trên trang này hoạt động thế nào?",
-          a: "Các phân khu bên dưới được tách bundle qua Next.js dynamic() kết hợp IntersectionObserver và khung xương .skeleton cố định chiều cao, giúp trang tải tức thì mà không bị giật bố cục (CLS = 0).",
+          q: "Vẫn cần kiểm thử thủ công chứ?",
+          a: "Veriqa làm cho cả hai. Tester chạy test thủ công từng bước, kèm bằng chứng và bình luận; kết quả tự động từ CI nằm cạnh đó trong cùng một báo cáo.",
         },
         {
-          q: "Có hỗ trợ chuyển đổi Tiếng Việt và Tiếng Anh không?",
-          a: "Có — Veriqa hỗ trợ song ngữ VI / EN xuyên suốt từ màn hình đăng nhập, dashboard quản lý test cho tới landing page này.",
+          q: "AI hoạt động thế nào và tốn bao nhiêu?",
+          a: "AI viết test case từ tài liệu yêu cầu, phân tích lỗi và review pull request. Mỗi gói có sẵn số lượt AI mỗi tháng (Free 10, Team 500, Business 2.000) — không có hoá đơn AI riêng.",
         },
         {
-          q: "Hiệu ứng animation có thân thiện với người nhạy cảm chuyển động không?",
-          a: "Hoàn toàn thân thiện. Mọi chuyển động chỉ dùng transform/opacity trên GPU, tự tạm dừng khi cuộn ra ngoài khung nhìn hoặc chuyển tab, và tắt mượt khi bật prefers-reduced-motion.",
+          q: "Dữ liệu của chúng tôi có an toàn không?",
+          a: "Mỗi workspace chỉ thành viên mới thấy, phân quyền tới từng project. Token và mật khẩu được mã hoá, mọi thay đổi đều được ghi nhật ký, và bạn có thể yêu cầu xuất hoặc xoá dữ liệu bất cứ lúc nào.",
+        },
+        {
+          q: "Thanh toán thế nào, có huỷ được không?",
+          a: "Trả theo tháng hoặc theo năm bằng chuyển khoản (VietQR) — trả năm chỉ tính 10 tháng. Không ràng buộc hợp đồng: ngừng trả thì workspace về gói Free và vẫn giữ dữ liệu.",
+        },
+        {
+          q: "Có dùng Veriqa bằng tiếng Việt được không?",
+          a: "Có. Toàn bộ sản phẩm và tài liệu hướng dẫn đều có tiếng Việt và tiếng Anh; mỗi người tự chọn ngôn ngữ và múi giờ của mình.",
         },
       ],
       cta: {
-        badge: "Sẵn sàng nâng cấp quy trình QA?",
-        title: "Bắt đầu kiểm thử bản phát hành tiếp theo trong chưa đầy 2 phút.",
-        desc: "Tạo workspace miễn phí hoặc kết nối repo Playwright ngay hôm nay.",
-        primary: "Tạo tài khoản miễn phí",
+        badge: "Bắt đầu miễn phí",
+        title: "Để bản phát hành tới là bản bạn yên tâm nhất.",
+        desc: "Tạo workspace trong hai phút. Nhập test case từ Excel, hoặc để AI viết những case đầu tiên từ tài liệu yêu cầu.",
+        primary: "Tạo workspace miễn phí",
         primaryAuthed: "Vào Dashboard ngay",
-        secondary: "Xem trạng thái hệ thống",
+        secondary: "Liên hệ chúng tôi",
       },
     },
     footer: {
-      rights: "© 2026 Veriqa · Nền tảng QA Engineering tích hợp AI",
+      rights: "© 2026 Veriqa. Bảo lưu mọi quyền.",
+      tagline: "Quản lý kiểm thử có AI cho đội QA — từ yêu cầu đến phát hành.",
+      product: "Sản phẩm",
+      resources: "Tài nguyên",
+      company: "Công ty",
+      docs: "Tài liệu",
+      pricing: "Bảng giá",
+      features: "Tính năng",
       terms: "Điều khoản",
       privacy: "Bảo mật",
       status: "Trạng thái",

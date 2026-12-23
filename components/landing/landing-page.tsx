@@ -21,6 +21,7 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { getLandingCopy } from "./landing-copy";
 import { HeroLiveStage } from "./hero-live-stage";
+import { Integrations, Pricing, Trust } from "./landing-sections";
 import { LazySection } from "./lazy-section";
 import {
   BentoShowcaseSkeleton,
@@ -59,7 +60,7 @@ export function LandingPage() {
 
   React.useEffect(() => {
     setMounted(true);
-    if (window.location.hash === "#faq" || window.location.hash === "#features" || window.location.hash === "#workflow") {
+    if (["#faq", "#features", "#workflow", "#pricing"].includes(window.location.hash)) {
       setEagerSections(true);
       const id = window.location.hash.slice(1);
       requestAnimationFrame(() => {
@@ -114,6 +115,7 @@ export function LandingPage() {
               {[
                 { id: "features", label: copy.nav.features },
                 { id: "workflow", label: copy.nav.workflow },
+                { id: "pricing", label: copy.nav.pricing },
                 { id: "faq", label: copy.nav.faq },
               ].map((item) => (
                 <button
@@ -125,6 +127,12 @@ export function LandingPage() {
                   {item.label}
                 </button>
               ))}
+              <Link
+                href="/docs"
+                className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+              >
+                {copy.nav.docs}
+              </Link>
               <Link
                 href="/contact"
                 className="rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
@@ -213,6 +221,7 @@ export function LandingPage() {
               {[
                 { id: "features", label: copy.nav.features },
                 { id: "workflow", label: copy.nav.workflow },
+                { id: "pricing", label: copy.nav.pricing },
                 { id: "faq", label: copy.nav.faq },
               ].map((item) => (
                 <button
@@ -254,7 +263,7 @@ export function LandingPage() {
         {/* GPU-composited reading progress indicator */}
         <div className="h-[2px] w-full bg-transparent" aria-hidden="true">
           <div
-            className="h-full origin-left bg-gradient-to-r from-primary via-ai to-primary transition-transform duration-75"
+            className="h-full origin-left bg-primary transition-transform duration-75"
             style={{ transform: `scaleX(${scrollProgress})` }}
           />
         </div>
@@ -283,7 +292,7 @@ export function LandingPage() {
                 style={{ animationDelay: "60ms" }}
               >
                 {copy.hero.titleStart}{" "}
-                <span className="bg-gradient-to-r from-primary via-ai to-primary bg-clip-text text-transparent">
+                <span className="text-primary">
                   {copy.hero.titleAccent}
                 </span>{" "}
                 {copy.hero.titleEnd}
@@ -344,6 +353,8 @@ export function LandingPage() {
           </div>
         </section>
 
+        <Integrations locale={locale} />
+
         {/* Lazy-loaded Chunk 1: Bento Showcase with Skeleton fallback */}
         <LazySection id="features" fallback={<BentoShowcaseSkeleton />} minSkeletonMs={360} eager={eagerSections}>
           <LazyBentoShowcase locale={locale} />
@@ -359,6 +370,9 @@ export function LandingPage() {
         >
           <LazyWorkflowSandbox locale={locale} />
         </LazySection>
+
+        <Pricing locale={locale} signedIn={signedIn} />
+        <Trust locale={locale} />
 
         {/* Lazy-loaded Chunk 3: FAQ, Final CTA & Footer */}
         <LazySection fallback={<SocialProofFaqSkeleton />} minSkeletonMs={360} eager={eagerSections}>

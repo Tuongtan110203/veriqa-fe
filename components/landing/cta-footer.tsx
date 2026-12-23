@@ -65,9 +65,8 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
         </div>
 
         {/* Final Conversion CTA */}
-        <div className="relative mt-20 overflow-hidden rounded-3xl bg-gradient-to-br from-[#2b2870] via-[#312b7e] to-[#43308d] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(43,40,112,0.5)] sm:px-12 sm:py-16">
-          <div className="anim-drift-a pointer-events-none absolute -left-24 -top-24 size-80 rounded-full bg-[radial-gradient(circle,rgba(129,140,248,0.35),transparent_65%)] blur-2xl" aria-hidden="true" />
-          <div className="anim-drift-b pointer-events-none absolute -bottom-28 -right-24 size-80 rounded-full bg-[radial-gradient(circle,rgba(167,139,250,0.3),transparent_65%)] blur-2xl" aria-hidden="true" />
+        <div className="relative mt-20 overflow-hidden rounded-3xl bg-[#1b1a3a] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(27,26,58,0.55)] sm:px-12 sm:py-16">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" aria-hidden="true" />
 
           <div className="relative mx-auto max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-indigo-100">
@@ -91,7 +90,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
                 variant="outline"
                 className="border-white/25 bg-white/10 text-white hover:bg-white/20"
               >
-                <Link href="/status">{social.cta.secondary}</Link>
+                <Link href="/contact">{social.cta.secondary}</Link>
               </Button>
             </div>
           </div>
@@ -100,28 +99,42 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
 
       {/* Footer */}
       <footer className="border-t border-border bg-surface/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-4">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div>
             <Logo />
-            <span>{copy.footer.rights}</span>
+            <p className="mt-3 max-w-xs text-[13px] leading-6 text-muted-foreground">{copy.footer.tagline}</p>
+            <Button asChild size="sm" className="mt-4">
+              <Link href={signedIn ? "/dashboard" : "/register"}>
+                {signedIn ? copy.nav.openDashboard : copy.nav.startFree} <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
-          <nav className="flex flex-wrap items-center gap-5" aria-label={t("Footer links")}>
-            <Link href="/terms" className="hover:text-foreground">
-              {copy.footer.terms}
-            </Link>
-            <Link href="/privacy" className="hover:text-foreground">
-              {copy.footer.privacy}
-            </Link>
-            <Link href="/status" className="hover:text-foreground">
-              {copy.footer.status}
-            </Link>
-            <Link href="/contact" className="hover:text-foreground">
-              {copy.footer.contact}
-            </Link>
-            <Link href={signedIn ? "/dashboard" : "/login"} className="font-medium text-primary hover:underline">
-              {signedIn ? copy.nav.openDashboard : copy.footer.login}
-            </Link>
-          </nav>
+          {(
+            [
+              [copy.footer.product, [[copy.footer.features, "/#features"], [copy.footer.pricing, "/#pricing"], [signedIn ? copy.nav.openDashboard : copy.footer.login, signedIn ? "/dashboard" : "/login"]]],
+              [copy.footer.resources, [[copy.footer.docs, "/docs"], [copy.footer.status, "/status"], [copy.nav.faq, "/#faq"]]],
+              [copy.footer.company, [[copy.footer.contact, "/contact"], [copy.footer.terms, "/terms"], [copy.footer.privacy, "/privacy"]]],
+            ] as const
+          ).map(([title, links]) => (
+            <nav key={title} aria-label={title}>
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-faint">{title}</p>
+              <ul className="mt-3 grid gap-2.5 text-[13.5px]">
+                {links.map(([label, href]) => (
+                  <li key={href}>
+                    <Link href={href} className="text-muted-foreground transition-colors hover:text-foreground">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="border-t border-border">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-muted-foreground sm:px-6">
+            <span>{copy.footer.rights}</span>
+            <span>{t("Made for QA teams · English & Tiếng Việt")}</span>
+          </div>
         </div>
       </footer>
     </>

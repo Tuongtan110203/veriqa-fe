@@ -2,24 +2,70 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Bot, Building2, Bug, CircleDollarSign, FlaskConical, FolderKanban, GitPullRequest, ListChecks, PlayCircle, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight, Bot, CalendarClock, CircleCheck, CircleDollarSign, Headset, type LucideIcon, Receipt, Repeat, ServerCrash, Users } from "lucide-react";
+import { actionName } from "@/components/admin/admin-actions";
 import { useAdmin } from "@/components/admin/admin-shell";
-import { ChartTabs, Donut, PALETTE, RankBars, TrendArea, TrendBars, TrendLine } from "@/components/admin/charts";
+import { ChartTabs, Donut, Funnel, PALETTE, RankBars, TrendArea, TrendBars } from "@/components/admin/charts";
 import { AdminPage, Avatar, Card, KpiCard, Loading, Pill, Segmented, fmtAgo, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
-import { type AdminActionRow, type Health, adminApi } from "@/lib/api/admin.api";
+import { type AdminActionRow, type Health, type Overview, adminApi } from "@/lib/api/admin.api";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 type Range = "7" | "30" | "90";
 type Growth = "signUps" | "activeUsers" | "workspaces" | "projects";
 
 const PLAN_COLORS = { free: "#94a3b8", team: "#6366f1", business: "#8b5cf6", enterprise: "#0ea5e9" };
-const RUN_COLORS = { passed: "#10b981", failed: "#f43f5e", running: "#f59e0b", queued: "#94a3b8", cancelled: "#64748b" };
-const SEVERITY_COLORS = { critical: "#e11d48", major: "#f97316", high: "#f97316", medium: "#f59e0b", minor: "#0ea5e9", low: "#10b981", trivial: "#94a3b8" };
+const AI_KINDS: Record<string, string> = { pr_impact: "PR Impact", test_generation: "Test generation", requirement_analysis: "Requirement analysis", failure_analysis: "Failure analysis", script_generation: "Script generation", locator_healing: "Self-healing", visual_classification: "Visual regression", explorer: "AI Explorer", assistant: "Assistant" };
 const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((n, r) => n + (Number(f(r)) || 0), 0);
+const kVnd = (v: number | string) => (Number(v) >= 1_000_000 ? `${(Number(v) / 1_000_000).toFixed(1)}M` : Number(v) >= 1000 ? `${Math.round(Number(v) / 1000)}k` : String(v));
 const greeting = () => {
   const h = new Date().getHours();
   return t(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 };
+const More = ({ href, label }: { href: string; label: string }) => (
+  <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+    {label} <ArrowUpRight className="size-3.5" />
+  </Link>
+);
+
+/** What needs the admin now: each tile links to where it is handled; calm when there is nothing. */
+function Attention({ a }: { a: Overview["attention"] }) {
+  const items: { n: number; label: string; hint: string; href: string; icon: LucideIcon; tone: "rose" | "amber" | "indigo" }[] = [
+    { n: a.supportWaiting + a.supportReplied, label: t("Customers waiting"), hint: a.supportReplied ? t("{n} wrote again", { n: a.supportReplied }) : t("in the support inbox"), href: "/admin/support", icon: Headset, tone: "rose" },
+    { n: a.ordersPending, label: t("Orders not paid"), hint: t("check the bank if they say they paid"), href: "/admin/billing", icon: Receipt, tone: "amber" },
+    { n: a.serverErrors24h + a.otherErrors24h, label: t("Errors today"), hint: a.serverErrors24h ? t("{n} seen by customers", { n: a.serverErrors24h }) : t("emails, webhooks, AI"), href: "/admin/errors", icon: ServerCrash, tone: "rose" },
+    { n: a.plansEnding7d, label: t("Plans ending in 7 days"), hint: a.trials ? t("{n} on a trial", { n: a.trials }) : t("a nudge may keep them"), href: "/admin/workspaces", icon: CalendarClock, tone: "indigo" },
+  ];
+  if (!items.some((i) => i.n > 0))
+    return (
+      <div className="anim-fade-up flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] px-5 py-3.5">
+        <CircleCheck className="size-5 shrink-0 text-emerald-600" />
+        <p className="text-[14px]">
+          <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t("All clear.")}</span> <span className="text-muted-foreground">{t("Nobody is waiting, no unpaid orders, no errors today.")}</span>
+        </p>
+      </div>
+    );
+  const tone = { rose: "bg-rose-500 text-white", amber: "bg-amber-500 text-white", indigo: "bg-indigo-500 text-white" };
+  return (
+    <div className="anim-fade-up rounded-2xl border border-border/80 bg-surface p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
+      <p className="px-3.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{t("Needs you")}</p>
+      <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+        {items.map((i) => (
+          <Link key={i.label} href={i.href} className={cn("group flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors", i.n ? "hover:bg-elevated/70" : "opacity-55 hover:opacity-100")}>
+            <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", i.n ? tone[i.tone] : "bg-elevated text-faint")}>
+              {i.n ? <span className="text-[15px] font-bold tabular">{i.n}</span> : <i.icon className="size-4" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-semibold">{i.label}</span>
+              <span className="block truncate text-xs text-muted-foreground">{i.hint}</span>
+            </span>
+            <ArrowUpRight className="size-4 text-faint transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminOverview() {
   const admin = useAdmin();
@@ -35,10 +81,21 @@ export default function AdminOverview() {
   const d = item.daily;
   const b = item.breakdowns;
   const series = (k: keyof (typeof d)[number]) => d.map((x) => Number(x[k]));
-  const runsWithRate = d.map((x) => ({ ...x, passRate: x.passed + x.failed ? Math.round((x.passed / (x.passed + x.failed)) * 100) : null }));
+  // running totals: a calm rising line reads better in a small card than spiky days
+  const cumulative = (k: keyof (typeof d)[number]) => {
+    let run = 0;
+    return d.map((x) => (run += Number(x[k]) || 0));
+  };
+  const periodLabel = t("last {n} days", { n: range });
+  const revenue = sum(d, (x) => x.revenueVnd);
+  const aiCost = sum(d, (x) => x.aiCostUsd);
   const executed = sum(d, (x) => x.passed + x.failed);
   const passRate = executed ? Math.round((sum(d, (x) => x.passed) / executed) * 100) : null;
-  const periodLabel = t("last {n} days", { n: range });
+  const verified = sum(
+    b.accounts.filter((a) => a.key !== "unverified"),
+    (a) => a.value,
+  );
+  const errorsToday = item.attention.serverErrors24h + item.attention.otherErrors24h;
 
   const growthTabs: { key: Growth; label: string; value: string }[] = [
     { key: "signUps", label: t("Sign-ups"), value: fmtNum(sum(d, (x) => x.signUps)) },
@@ -55,79 +112,88 @@ export default function AdminOverview() {
       description={t("Everything happening on Veriqa, across every workspace.")}
       actions={<Segmented label={t("Period")} value={range} onChange={setRange} options={[["7", t("7 days")], ["30", t("30 days")], ["90", t("90 days")]]} />}
     >
-      {/* headline numbers */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={t("Users")} value={fmtNum(n.users)} hint={t("{n} new this week · {s} online now", { n: fmtNum(n.usersNew7d), s: fmtNum(n.usersSignedIn) })} icon={Users} accent="indigo" series={series("signUps")} />
-        <KpiCard label={t("Workspaces")} value={fmtNum(n.workspaces)} hint={t("{n} paying · {s} suspended", { n: fmtNum(n.workspacesPaid), s: fmtNum(n.workspacesSuspended) })} icon={Building2} accent="violet" series={series("workspaces")} delay={40} />
-        <KpiCard label={t("Revenue this month")} value={fmtVnd(n.revenueMonthVnd)} hint={t("{v} in all · {p} orders pending", { v: fmtVnd(n.revenueAllVnd), p: fmtNum(n.ordersPending) })} icon={CircleDollarSign} accent="emerald" series={series("revenueVnd")} delay={80} />
-        <KpiCard label={t("AI cost this month")} value={fmtUsd(n.aiCostMonthUsd)} hint={t("{n} calls in 24 h · {f} failed", { n: fmtNum(n.aiJobs24h), f: fmtNum(n.aiFailed24h) })} icon={Bot} accent="amber" series={series("aiCostUsd")} delay={120} />
-      </div>
+      <Attention a={item.attention} />
+
+      {/* the business in four numbers */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={t("Projects")} value={fmtNum(n.projects)} hint={t("{n} new in {p}", { n: fmtNum(sum(d, (x) => x.projects)), p: periodLabel })} icon={FolderKanban} accent="sky" series={series("projects")} delay={160} />
-        <KpiCard label={t("Test cases")} value={fmtNum(n.testCases)} hint={t("{a} automated ({p}%)", { a: fmtNum(n.testCasesAutomated), p: n.testCases ? Math.round((n.testCasesAutomated / n.testCases) * 100) : 0 })} icon={ListChecks} accent="indigo" series={series("testCases")} delay={200} />
-        <KpiCard label={t("Test runs")} value={fmtNum(n.runs)} hint={passRate === null ? t("no results in {p}", { p: periodLabel }) : t("{r}% passed in {p}", { r: passRate, p: periodLabel })} icon={PlayCircle} accent="emerald" series={series("runs")} delay={240} />
-        <KpiCard label={t("Bugs · pull requests")} value={`${fmtNum(n.bugs)} · ${fmtNum(n.pullRequests)}`} hint={t("{n} bugs still open", { n: fmtNum(n.bugsOpen) })} icon={Bug} accent="rose" series={series("bugs")} delay={280} />
+        <KpiCard label={t("Monthly recurring revenue")} value={fmtVnd(n.mrrVnd)} hint={t("{n} paying workspaces", { n: fmtNum(n.workspacesPaying) })} icon={Repeat} accent="emerald" />
+        <KpiCard label={t("Revenue")} value={fmtVnd(revenue)} hint={t("{p} · {v} in all", { p: periodLabel, v: fmtVnd(n.revenueAllVnd) })} icon={CircleDollarSign} accent="indigo" series={cumulative("revenueVnd")} delay={40} />
+        <KpiCard label={t("Users")} value={fmtNum(n.users)} hint={t("{n} new this week · {s} online now", { n: fmtNum(n.usersNew7d), s: fmtNum(n.usersSignedIn) })} icon={Users} accent="violet" series={cumulative("signUps")} delay={80} />
+        <KpiCard label={t("AI cost")} value={fmtUsd(aiCost)} hint={t("{p} · {f} failed today", { p: periodLabel, f: fmtNum(n.aiFailed24h) })} icon={Bot} accent="amber" series={cumulative("aiCostUsd")} delay={120} />
       </div>
 
-      {/* growth */}
-      <div className="mt-6 grid gap-4 xl:grid-cols-3">
+      {/* growth + funnel */}
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title={t("Growth")} description={t("People and workspaces joining Veriqa, {p}", { p: periodLabel })} className="xl:col-span-2" bodyClassName="pb-4">
           <ChartTabs value={growth} onChange={setGrowth} tabs={growthTabs} />
           <div className="px-3 pt-4">
             <TrendArea data={d} series={[{ key: growth, label: growthTabs.find((x) => x.key === growth)!.label, color: growthColor }]} height={280} />
           </div>
         </Card>
+        <Card title={t("From sign-up to paying")} description={t("Everyone so far; the % is how many made it from the step before")} bodyClassName="px-5 pb-5">
+          <Funnel
+            steps={[
+              { label: t("Signed up"), value: n.users },
+              { label: t("Verified their email"), value: verified },
+              { label: t("Workspaces created"), value: n.workspaces },
+              { label: t("Paying workspaces"), value: n.workspacesPaying, hint: item.attention.trials ? t("plus {n} on a trial", { n: item.attention.trials }) : undefined },
+            ]}
+          />
+          <p className="mt-4 rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[13px] text-muted-foreground">
+            {t("Workspaces that pay:")} <span className="font-bold text-foreground tabular">{n.workspaces ? Math.round((n.workspacesPaying / n.workspaces) * 100) : 0}%</span>
+          </p>
+        </Card>
+      </div>
+
+      {/* money */}
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Card title={t("Revenue per day")} description={t("Paid orders, {p}", { p: periodLabel })} actions={<More href="/admin/billing" label={t("Payments")} />} className="xl:col-span-2" bodyClassName="px-3 pb-4">
+          {revenue ? <TrendBars data={d} series={[{ key: "revenueVnd", label: t("Revenue"), color: PALETTE[3] }]} format={kVnd} /> : <p className="grid h-[240px] place-items-center text-sm text-muted-foreground">{t("No payments in this period yet.")}</p>}
+        </Card>
         <Card title={t("Workspaces by plan")} description={t("Right now")} bodyClassName="px-5 pb-5">
           <Donut data={b.plans} centerLabel={t("workspaces")} colors={PLAN_COLORS} labels={{ free: "Free", team: "Team", business: "Business", enterprise: "Enterprise" }} />
-          <div className="mt-5 border-t border-border/70 pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-faint">{t("Accounts")}</p>
-            <Donut data={b.accounts} centerLabel={t("users")} colors={{ active: "#10b981", unverified: "#f59e0b", locked: "#f43f5e" }} labels={{ active: t("Active"), unverified: t("Email not verified"), locked: t("Locked") }} />
-          </div>
         </Card>
       </div>
 
-      {/* testing */}
+      {/* product use */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card title={t("Test runs per day")} description={t("Manual runs and CI runs, {p}", { p: periodLabel })} className="xl:col-span-2" bodyClassName="px-3 pb-4">
+        <Card title={t("Test runs per day")} description={t("How much customers use Veriqa: manual and CI runs, {p}", { p: periodLabel })} className="xl:col-span-2" bodyClassName="px-3 pb-4">
           <TrendBars data={d} series={[{ key: "manualRuns", label: t("Manual"), color: PALETTE[0] }, { key: "ciRuns", label: t("CI"), color: PALETTE[2] }]} />
         </Card>
-        <Card title={t("Run results")} description={periodLabel} bodyClassName="px-5 pb-5">
-          <Donut data={b.runStatus} centerLabel={t("runs")} colors={RUN_COLORS} labels={{ passed: t("Passed"), failed: t("Failed"), running: t("Running"), queued: t("Queued"), cancelled: t("Cancelled") }} />
-        </Card>
-      </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card title={t("Pass rate")} description={t("Tests passed out of tests executed, per day")} className="xl:col-span-2" bodyClassName="px-3 pb-4">
-          <TrendLine data={runsWithRate} dataKey="passRate" label={t("Pass rate")} />
-        </Card>
-        <Card title={t("Test cases")} description={t("Automated or run by hand")} bodyClassName="px-5 pb-5">
-          <Donut data={b.automation} centerLabel={t("test cases")} colors={{ automated: "#8b5cf6", manual: "#94a3b8" }} labels={{ automated: t("Automated"), manual: t("Manual") }} />
+        <Card title={t("In Veriqa now")} bodyClassName="px-5 pb-5">
+          <dl className="grid grid-cols-2 gap-2.5">
+            {(
+              [
+                [t("Projects"), fmtNum(n.projects)],
+                [t("Test cases"), fmtNum(n.testCases)],
+                [t("Automated"), n.testCases ? `${Math.round((n.testCasesAutomated / n.testCases) * 100)}%` : "—"],
+                [t("Pass rate"), passRate === null ? "—" : `${passRate}%`],
+                [t("Open bugs"), fmtNum(n.bugsOpen)],
+                [t("Pull requests"), fmtNum(n.pullRequests)],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="rounded-xl border border-border/70 bg-elevated/30 px-3.5 py-2.5">
+                <dt className="text-xs text-muted-foreground">{k}</dt>
+                <dd className="mt-0.5 text-lg font-bold tabular">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
       </div>
 
-      {/* money & AI */}
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <Card title={t("Revenue")} description={t("Paid orders per day, {p}", { p: periodLabel })} bodyClassName="px-3 pb-4">
-          <TrendBars data={d} series={[{ key: "revenueVnd", label: t("Revenue"), color: PALETTE[3] }]} format={(v) => (Number(v) >= 1000 ? `${Math.round(Number(v) / 1000)}k` : String(v))} />
-        </Card>
-        <Card title={t("AI spend")} description={t("Cost of AI calls per day, {p}", { p: periodLabel })} bodyClassName="px-3 pb-4">
+      {/* AI */}
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <Card title={t("AI spend per day")} description={t("What AI calls cost Veriqa, {p}", { p: periodLabel })} actions={<More href="/admin/ai" label={t("AI usage")} />} className="xl:col-span-2" bodyClassName="px-3 pb-4">
           <TrendArea data={d} series={[{ key: "aiCostUsd", label: t("AI cost (USD)"), color: PALETTE[4] }]} format={(v) => `$${Number(v).toFixed(2)}`} height={240} />
         </Card>
-      </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Card title={t("AI cost by model")} description={periodLabel} bodyClassName="px-5 pb-5">
-          <Donut data={b.aiByModel} centerLabel="USD" format={(v) => `$${v.toFixed(2)}`} />
-        </Card>
         <Card title={t("AI calls by feature")} description={periodLabel} bodyClassName="px-5 pb-5">
-          <RankBars data={b.aiByKind} labels={{ pr_impact: "PR Impact", test_generation: t("Test generation"), requirement_analysis: t("Requirement analysis"), failure_analysis: t("Failure analysis"), script_generation: t("Script generation"), locator_healing: t("Self-healing"), visual_classification: t("Visual regression"), explorer: "AI Explorer", assistant: t("Assistant") }} />
-        </Card>
-        <Card title={t("Bugs by severity")} description={periodLabel} bodyClassName="px-5 pb-5">
-          <Donut data={b.bugSeverity} centerLabel={t("bugs")} colors={SEVERITY_COLORS} />
+          <RankBars data={b.aiByKind.slice(0, 6)} labels={Object.fromEntries(Object.entries(AI_KINDS).map(([k, v]) => [k, t(v)]))} color={PALETTE[1]} />
         </Card>
       </div>
 
       {/* who, what, health */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card title={t("Most active workspaces")} description={periodLabel} actions={<Link href="/admin/workspaces" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">{t("All")} <ArrowUpRight className="size-3.5" /></Link>}>
+        <Card title={t("Most active workspaces")} description={periodLabel} actions={<More href="/admin/workspaces" label={t("All")} />}>
           <ul className="divide-y divide-border/60">
             {b.topWorkspaces.map((w, i) => (
               <li key={w.id}>
@@ -145,14 +211,14 @@ export default function AdminOverview() {
             {!b.topWorkspaces.length && <li className="px-5 py-8 text-center text-sm text-muted-foreground">{t("Nothing here.")}</li>}
           </ul>
         </Card>
-        <Card title={t("Recent admin actions")} actions={<Link href="/admin/activity" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">{t("All")} <ArrowUpRight className="size-3.5" /></Link>}>
+        <Card title={t("Recent admin actions")} actions={<More href="/admin/activity" label={t("All")} />}>
           <ol className="relative px-5 pb-4">
             {(actions.item ?? []).map((a: AdminActionRow) => (
-              <li key={a.id} className="relative flex gap-3 pb-4 pl-1 last:pb-0">
-                <span className="absolute bottom-0 left-[9px] top-5 w-px bg-border last:hidden" aria-hidden />
-                <span className={`relative mt-1.5 size-3 shrink-0 rounded-full ring-4 ring-surface ${/delete|lock|suspend|revoke/.test(a.action) ? "bg-rose-500" : "bg-indigo-500"}`} />
+              <li key={a.id} className="group relative flex gap-3 pb-4 pl-1 last:pb-0">
+                <span className="absolute bottom-0 left-[9px] top-5 w-px bg-border group-last:hidden" aria-hidden />
+                <span className={cn("relative mt-1.5 size-3 shrink-0 rounded-full ring-4 ring-surface", /delete|lock|suspend|revoke|refund|cancel/.test(a.action) ? "bg-rose-500" : "bg-indigo-500")} />
                 <span className="min-w-0 text-[13px]">
-                  <span className="block truncate font-medium">{a.action}</span>
+                  <span className="block truncate font-medium">{actionName(a.action)}</span>
                   <span className="block truncate text-muted-foreground">
                     {a.targetLabel ?? a.targetType} · {a.adminEmail ?? "—"}
                   </span>
@@ -163,13 +229,12 @@ export default function AdminOverview() {
             {actions.item?.length === 0 && <li className="py-8 text-center text-sm text-muted-foreground">{t("Nothing here.")}</li>}
           </ol>
         </Card>
-        <Card title={t("System health")} actions={<Link href="/admin/health" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">{t("Details")} <ArrowUpRight className="size-3.5" /></Link>}>
+        <Card title={t("System health")} actions={<More href="/admin/health" label={t("Details")} />}>
           <HealthList health={health.item} />
-          <div className="mx-5 mb-5 mt-1 grid grid-cols-3 gap-2">
-            <Mini icon={ShieldCheck} label={t("Admins with 2FA")} value={`${fmtNum(n.adminsWithMfa)}/${fmtNum(n.admins)}`} />
-            <Mini icon={GitPullRequest} label={t("Pull requests")} value={fmtNum(n.pullRequests)} />
-            <Mini icon={FlaskConical} label={t("AI calls today")} value={fmtNum(n.aiJobs24h)} />
-          </div>
+          <Link href="/admin/errors" className="mx-5 mb-5 flex items-center justify-between rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[13px] transition hover:bg-elevated">
+            <span className="text-muted-foreground">{t("Errors in the last 24 hours")}</span>
+            <span className={cn("font-bold tabular", errorsToday ? "text-rose-600" : "text-emerald-600")}>{fmtNum(errorsToday)}</span>
+          </Link>
         </Card>
       </div>
     </AdminPage>
@@ -179,7 +244,7 @@ export default function AdminOverview() {
 function HealthList({ health }: { health: Health | null }) {
   if (!health) return <div className="mx-5 mb-4 h-28 animate-pulse rounded-xl bg-elevated/70" />;
   return (
-    <ul className="grid gap-2 px-5 pb-4">
+    <ul className="grid gap-2 px-5 pb-3">
       {Object.entries(health.checks).map(([name, c]) => (
         <li key={name} className="flex items-center justify-between rounded-xl border border-border/70 px-3.5 py-2.5 text-sm">
           <span className="font-medium capitalize">{name}</span>
@@ -190,15 +255,5 @@ function HealthList({ health }: { health: Health | null }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Mini({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-elevated/60 px-3 py-2.5">
-      <Icon className="mb-1 size-4 text-primary dark:text-ring" />
-      <p className="text-base font-bold tabular">{value}</p>
-      <p className="text-[11px] leading-4 text-muted-foreground">{label}</p>
-    </div>
   );
 }

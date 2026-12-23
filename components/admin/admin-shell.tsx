@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bot, GraduationCap, Headset, Building2, ChevronRight, CreditCard, FolderKanban, HeartPulse, LayoutDashboard, Loader2, LogOut, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { BellRing, Bot, GraduationCap, Headset, Building2, ChevronRight, CreditCard, FolderKanban, HeartPulse, LayoutDashboard, Loader2, LogOut, Megaphone, ScrollText, ServerCrash, ShieldCheck, TicketPercent, Users } from "lucide-react";
 import { QuickFind, SupportBell, useSupportWaiting } from "@/components/admin/topbar-tools";
 import { Avatar } from "@/components/admin/ui";
 import { LogoMark } from "@/components/shared/logo";
@@ -12,10 +12,11 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const GROUPS = [
-  { label: "Insights", items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin/ai", label: "AI usage", icon: Bot }, { href: "/admin/billing", label: "Payments", icon: CreditCard }] },
+  { label: "Insights", items: [{ href: "/admin", label: "Overview", icon: LayoutDashboard }, { href: "/admin/ai", label: "AI usage", icon: Bot }] },
   { label: "Customers", items: [{ href: "/admin/users", label: "Users", icon: Users }, { href: "/admin/workspaces", label: "Workspaces", icon: Building2 }, { href: "/admin/projects", label: "Projects", icon: FolderKanban }] },
-  { label: "Support", items: [{ href: "/admin/support", label: "Support inbox", icon: Headset }, { href: "/admin/knowledge", label: "Knowledge base", icon: GraduationCap }] },
-  { label: "Platform", items: [{ href: "/admin/activity", label: "Activity log", icon: ScrollText }, { href: "/admin/health", label: "System health", icon: HeartPulse }] },
+  { label: "Revenue", items: [{ href: "/admin/billing", label: "Payments", icon: CreditCard }, { href: "/admin/coupons", label: "Discount codes", icon: TicketPercent }] },
+  { label: "Support", items: [{ href: "/admin/support", label: "Support inbox", icon: Headset }, { href: "/admin/knowledge", label: "Knowledge base", icon: GraduationCap }, { href: "/admin/announcements", label: "Announcements", icon: Megaphone }] },
+  { label: "Platform", items: [{ href: "/admin/alerts", label: "Alerts & digest", icon: BellRing }, { href: "/admin/errors", label: "System errors", icon: ServerCrash }, { href: "/admin/activity", label: "Activity log", icon: ScrollText }, { href: "/admin/health", label: "System health", icon: HeartPulse }] },
 ];
 const ALL = GROUPS.flatMap((g) => g.items);
 
@@ -70,7 +71,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-dvh overflow-hidden bg-background">
         <aside className="relative flex w-[264px] shrink-0 flex-col overflow-hidden bg-[#1b1a3a] text-indigo-100/75">
 
-          <div className="relative flex items-center gap-3 px-5 pb-4 pt-5">
+          <div className="relative flex items-center gap-3 px-5 pb-3 pt-4">
             <LogoMark className="size-9" />
             <div className="leading-tight">
               <p className="text-[15px] font-semibold text-white">Veriqa</p>
@@ -82,8 +83,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <nav className="relative flex-1 overflow-y-auto px-3 py-2" aria-label={t("Admin")}>
             {GROUPS.map((g) => (
-              <div key={g.label} className="mb-4">
-                <p className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-200/45">{t(g.label)}</p>
+              <div key={g.label} className="mb-3">
+                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-200/45">{t(g.label)}</p>
                 <ul className="grid gap-0.5">
                   {g.items.map(({ href, label, icon: Icon }) => {
                     const active = current?.href === href;
@@ -93,13 +94,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                           href={href}
                           aria-current={active ? "page" : undefined}
                           className={cn(
-                            "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-all",
+                            "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13.5px] transition-all",
                             active ? "bg-white/[0.10] font-semibold text-white" : "hover:bg-white/[0.06] hover:text-white",
                           )}
                         >
                           {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-300" />}
-                          <span className={cn("grid size-7 place-items-center rounded-lg transition-colors", active ? "bg-primary text-white" : "bg-white/[0.06] text-indigo-200/80 group-hover:text-white")}>
-                            <Icon className="size-4" />
+                          <span className={cn("grid size-6 place-items-center rounded-md transition-colors", active ? "bg-primary text-white" : "text-indigo-200/75 group-hover:text-white")}>
+                            <Icon className="size-[15px]" />
                           </span>
                           <span className="flex-1">{t(label)}</span>
                           {href === "/admin/support" && waiting > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[10px] font-bold leading-[18px] text-white">{waiting}</span>}

@@ -6,7 +6,7 @@ import { ApiError } from "@/lib/api/client";
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 type Init = { method?: string; body?: unknown; query?: Query };
-export type PageMeta = { page: number; pageSize: number; total: number };
+export type PageMeta = { page: number; pageSize: number; total: number; /** more lines than total (the count stopped) */ more?: boolean };
 
 async function call<T, M = Record<string, unknown>>(path: string, init: Init = {}): Promise<{ data: T; meta: M }> {
   const qs = new URLSearchParams();
@@ -61,11 +61,75 @@ export type WorkspaceDetail = Omit<WorkspaceRow, "members" | "projects" | "testC
   runs: number;
   bugs: number;
   aiJobsMonth: number;
+  activeProjects: number;
+  testCases: number;
+  editors: number;
+  /** keys set by an admin: a number, or null = unlimited */
+  limitOverrides: Partial<Record<LimitKey, number | null>>;
+  planLimits: Limits;
+  limits: Limits;
   members: { id: string; email: string; name: string; role: string; joinedAt: string; lockedAt: string | null }[];
   projects: ProjectRow[];
   orders: OrderRow[];
 };
+export type LimitKey = "editors" | "projects" | "testCases" | "aiTurnsPerMonth" | "storageBytes";
+export type Limits = Record<LimitKey, number | null> & { aiTurnsPerEditor: boolean; retentionDays: number | null };
 export type KeyValue = { key: string; value: number };
+
+export type OpsSettings = {
+  digest: { enabled: boolean; hour: number };
+  alerts: {
+    payment: boolean;
+    unmatchedPayment: boolean;
+    aiCost: { enabled: boolean; usdPerDay: number };
+    errors: { enabled: boolean; perTenMinutes: number };
+    signIns: { enabled: boolean; failedPerIp: number };
+  };
+};
+export type AlertRow = { id: string; kind: string; title: string; body: string; details: Record<string, unknown>; createdAt: string };
+export type DigestItem = { label: string; value: string; flag?: boolean };
+export type Digest = { date: string; headline: string; sections: { title: string; items: DigestItem[] }[]; notes: string[] };
+export type SystemEventKind = "http" | "mail" | "webhook" | "job";
+export type SystemEventRow = { id: string; kind: SystemEventKind; message: string; details: Record<string, unknown>; createdAt: string };
+export type SystemEventSummary = {
+  totals: { kind: SystemEventKind; day: number; week: number }[];
+  daily: { date: string; kind: SystemEventKind; n: number }[];
+  top: { kind: SystemEventKind; message: string; n: number; last: string }[];
+};
+export type CouponRow = {
+  id: string;
+  code: string;
+  percentOff: number | null;
+  amountOffVnd: number | null;
+  plans: string[] | null;
+  cycles: string[] | null;
+  maxRedemptions: number | null;
+  redemptions: number;
+  expiresAt: string | null;
+  active: boolean;
+  note: string;
+  createdAt: string;
+  createdBy: string | null;
+  revenueVnd: number;
+  discountVnd: number;
+};
+export type NewCoupon = { code: string; percentOff?: number; amountOffVnd?: number; plans?: string[]; cycles?: string[]; maxRedemptions?: number; expiresAt?: string; note?: string };
+export type AnnouncementTone = "info" | "warning" | "success";
+export type AnnouncementRow = {
+  id: string;
+  title: string;
+  body: string;
+  tone: AnnouncementTone;
+  linkUrl: string | null;
+  linkLabel: string | null;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  startsAt: string;
+  endsAt: string | null;
+  createdAt: string;
+  createdBy: string | null;
+};
+export type NewAnnouncement = { title: string; body?: string; tone?: AnnouncementTone; linkUrl?: string; linkLabel?: string; workspaceId?: string; startsAt?: string; endsAt?: string };
 export type OverviewDay = {
   day: string;
   signUps: number;
@@ -87,6 +151,8 @@ export type OverviewDay = {
 };
 export type Overview = {
   totals: Record<string, number>;
+  /** what needs an admin now */
+  attention: { supportWaiting: number; supportReplied: number; ordersPending: number; serverErrors24h: number; otherErrors24h: number; plansEnding7d: number; trials: number };
   daily: OverviewDay[];
   breakdowns: {
     plans: KeyValue[];
@@ -214,4 +280,24 @@ export const adminApi = {
   orders: (q: Query) => list<OrderRow>("/admin/billing/orders", q),
   activity: (q: Query) => list<ActivityRow>("/admin/activity", q),
   actions: (q: Query) => list<AdminActionRow>("/admin/actions", q),
+
+  ops: () => get<{ settings: OpsSettings; recent: AlertRow[] }>("/admin/ops"),
+  saveOps: (settings: OpsSettings) => call<OpsSettings>("/admin/ops/settings", { method: "PUT", body: settings }).then((r) => r.data),
+  digest: () => get<Digest & { numbers: Record<string, unknown> }>("/admin/ops/digest"),
+  sendDigest: (everyone: boolean) => call<{ sent: number }>("/admin/ops/digest/send", { body: { everyone } }).then((r) => r.data),
+  runChecks: () => call<AlertRow[]>("/admin/ops/checks", { method: "POST" }).then((r) => r.data),
+
+  errors: (q: Query) => list<SystemEventRow>("/admin/errors", q),
+  errorSummary: () => get<SystemEventSummary>("/admin/errors/summary"),
+
+  coupons: (q: Query) => list<CouponRow>("/admin/coupons", q),
+  createCoupon: (body: NewCoupon) => call<CouponRow>("/admin/coupons", { body }).then((r) => r.data),
+  setCouponActive: (id: string, active: boolean) => call<CouponRow>(`/admin/coupons/${id}`, { method: "PATCH", body: { active } }).then((r) => r.data),
+
+  announcements: (q: Query) => list<AnnouncementRow>("/admin/announcements", q),
+  createAnnouncement: (body: NewAnnouncement) => call<AnnouncementRow>("/admin/announcements", { body }).then((r) => r.data),
+  endAnnouncement: (id: string) => call<AnnouncementRow>(`/admin/announcements/${id}/end`, { method: "POST" }).then((r) => r.data),
+  removeAnnouncement: (id: string) => call<void>(`/admin/announcements/${id}`, { method: "DELETE" }),
+
+  setLimits: (id: string, limits: Partial<Record<LimitKey, number | null>>) => call<WorkspaceDetail>(`/admin/workspaces/${id}/limits`, { method: "PUT", body: limits }).then((r) => r.data),
 };

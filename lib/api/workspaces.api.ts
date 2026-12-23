@@ -95,6 +95,15 @@ export interface BillingOrder {
   createdAt: string;
 }
 
+export interface CouponPreview {
+  code: string;
+  percentOff: number | null;
+  amountOffVnd: number | null;
+  priceVnd: number;
+  discountVnd: number;
+  amountVnd: number;
+}
+
 export interface WorkspaceBillingOverview {
   plan: Plan;
   planCycle: string | null;
@@ -108,6 +117,8 @@ export interface WorkspaceBillingOverview {
     accountName: string;
   } | null;
   plans: WorkspaceBillingPlan[];
+  /** This workspace's limits: the plan's, or what the Veriqa team set for it. */
+  limits?: WorkspaceBillingPlan["limits"];
   orders: BillingOrder[];
   usage: {
     editors: number;
@@ -137,8 +148,11 @@ export const workspacesApi = {
   billing: (id: string) => api<WorkspaceBillingOverview>(`/workspaces/${id}/billing`),
   billingStartTrial: (id: string) =>
     api<WorkspaceBillingOverview>(`/workspaces/${id}/billing/trial`, { method: "POST" }),
-  billingCheckout: (id: string, body: { plan: "team" | "business"; cycle: "monthly" | "annual" }) =>
+  billingCheckout: (id: string, body: { plan: "team" | "business"; cycle: "monthly" | "annual"; coupon?: string }) =>
     api<BillingOrder>(`/workspaces/${id}/billing/checkout`, { body }),
+  /** What a discount code takes off; throws COUPON_INVALID with a reason. */
+  billingPreviewCoupon: (id: string, body: { code: string; plan: "team" | "business"; cycle: "monthly" | "annual" }) =>
+    api<CouponPreview>(`/workspaces/${id}/billing/coupon`, { body }),
   billingSyncOrder: (id: string, orderCode: number, simulate = false) =>
     api<BillingOrder>(`/workspaces/${id}/billing/orders/${orderCode}/sync`, { body: { simulate } }),
   billingCancelOrder: (id: string, orderCode: number) =>

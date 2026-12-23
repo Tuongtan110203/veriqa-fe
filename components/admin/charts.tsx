@@ -24,7 +24,7 @@ export function TrendArea({ data, series, height = 260, stacked, format = (v) =>
           <YAxis {...axisProps} width={56} tickFormatter={(v: number) => format(v)} />
           <Tooltip cursor={{ stroke: "var(--border-strong)", strokeDasharray: "4 4" }} content={<ChartTooltip valueFormatter={format} showTotal={stacked && series.length > 1} />} labelFormatter={(d) => dayLabel(String(d))} />
           {series.map((s) => (
-            <Area key={s.key} type="monotone" dataKey={s.key} name={s.label} stackId={stacked ? "1" : undefined} stroke={s.color} strokeWidth={2.25} fill={s.color} fillOpacity={0.1} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
+            <Area key={s.key} animationDuration={600} type="monotone" dataKey={s.key} name={s.label} stackId={stacked ? "1" : undefined} stroke={s.color} strokeWidth={2.25} fill={s.color} fillOpacity={0.1} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
           ))}
         </AreaChart>
       </ResponsiveContainer>
@@ -43,7 +43,7 @@ export function TrendBars({ data, series, height = 240, format = (v) => Number(v
           <YAxis {...axisProps} width={56} allowDecimals={false} tickFormatter={(v: number) => format(v)} />
           <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip valueFormatter={format} showTotal={series.length > 1} />} labelFormatter={(d) => dayLabel(String(d))} />
           {series.map((s, i) => (
-            <Bar key={s.key} dataKey={s.key} name={s.label} stackId="1" fill={s.color} radius={i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={28} />
+            <Bar key={s.key} animationDuration={600} dataKey={s.key} name={s.label} stackId="1" fill={s.color} radius={i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} maxBarSize={28} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -146,5 +146,34 @@ export function ChartTabs<T extends string>({ value, onChange, tabs }: { value: 
         </button>
       ))}
     </div>
+  );
+}
+
+/** Steps people go through, each bar as wide as its share of the first, with the drop between steps. */
+export function Funnel({ steps, color = PALETTE[0] }: { steps: { label: string; value: number; hint?: string }[]; color?: string }) {
+  const first = Math.max(1, steps[0]?.value ?? 1);
+  return (
+    <ol className="grid gap-2.5">
+      {steps.map((s, i) => {
+        const pct = (s.value / first) * 100;
+        const prev = i > 0 ? steps[i - 1].value : null;
+        const kept = prev ? Math.round((s.value / Math.max(1, prev)) * 100) : null;
+        return (
+          <li key={s.label}>
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+              <span className="truncate text-muted-foreground">{s.label}</span>
+              <span className="flex items-baseline gap-2">
+                <span className="font-semibold tabular">{s.value.toLocaleString()}</span>
+                {kept !== null && <span className={cn("w-11 text-right text-[11px] font-semibold tabular", kept >= 50 ? "text-emerald-600" : kept >= 20 ? "text-amber-600" : "text-rose-600")}>{kept}%</span>}
+              </span>
+            </div>
+            <div className="h-7 overflow-hidden rounded-lg bg-elevated/70">
+              <div className="h-full rounded-lg transition-[width] duration-700" style={{ width: `${Math.max(pct, s.value ? 2 : 0)}%`, background: color, opacity: 1 - i * 0.16 }} />
+            </div>
+            {s.hint && <p className="mt-0.5 text-[11px] text-faint">{s.hint}</p>}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

@@ -7,7 +7,6 @@ import {
   FileText,
   FlaskConical,
   PlayCircle,
-  RefreshCw,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -86,16 +85,6 @@ export function WorkflowSandbox({ locale }: { locale: Locale }) {
           <p className="mt-2.5 text-sm leading-6 text-muted-foreground sm:text-base">{copy.subtitle}</p>
         </div>
 
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => triggerTabLoad(activeTab)}
-          className="shrink-0 self-start sm:self-end"
-        >
-          <RefreshCw className={cn("size-3.5", loadingTab && "animate-spin")} aria-hidden="true" />
-          {copy.replaySkeleton}
-        </Button>
       </div>
 
       {/* 3-step pipeline cards with animated flow indicator */}

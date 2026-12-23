@@ -194,7 +194,7 @@ export function HeroLiveStage({ locale }: { locale: Locale }) {
                 <span
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-md",
-                    active ? "bg-gradient-to-br from-[#4f46e5] to-[#7c3aed] text-white" : "bg-white/10 text-slate-300",
+                    active ? "bg-[#4f46e5] text-white" : "bg-white/10 text-slate-300",
                   )}
                 >
                   <Icon className="size-3" aria-hidden="true" />
@@ -202,7 +202,7 @@ export function HeroLiveStage({ locale }: { locale: Locale }) {
                 <span className="truncate">{copy.tabs[i].label}</span>
                 <span className="absolute inset-x-2 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/10" aria-hidden="true">
                   <span
-                    className="block h-full origin-left rounded-full bg-gradient-to-r from-indigo-400 to-violet-400 transition-transform duration-100 ease-linear"
+                    className="block h-full origin-left rounded-full bg-indigo-400 transition-transform duration-100 ease-linear"
                     style={{ transform: `scaleX(${pct / 100})` }}
                   />
                 </span>
@@ -317,7 +317,7 @@ function RunScene({ t }: { t: number }) {
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
           <div
-            className="h-full origin-left rounded-full bg-gradient-to-r from-emerald-400 via-indigo-400 to-violet-400 transition-transform duration-150"
+            className="h-full origin-left rounded-full bg-emerald-400 transition-transform duration-150"
             style={{ transform: `scaleX(${progress})` }}
           />
         </div>
