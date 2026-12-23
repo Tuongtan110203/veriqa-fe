@@ -22,7 +22,7 @@ import { Logo } from "@/components/shared/logo";
 import Link from "next/link";
 
 // Full-bleed pages without the app chrome. Landing, auth pages + public pages (terms, privacy, status) need no session.
-const AUTH_ROUTES = ["/", "/docs", "/oauth/authorize", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding", "/terms", "/privacy", "/status", "/contact", "/share"];
+const AUTH_ROUTES = ["/impersonate", "/", "/docs", "/oauth/authorize", "/login", "/register", "/verify-email", "/forgot-password", "/reset-password", "/logout", "/invite", "/onboarding", "/terms", "/privacy", "/status", "/contact", "/share"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = React.useState(false);

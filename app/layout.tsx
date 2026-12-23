@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import { Providers } from "./providers";
-import { AppShell } from "@/components/layout/app-shell";
+import { ShellSwitch } from "@/components/layout/shell-switch";
 import { GoogleAnalytics } from "@/components/layout/google-analytics";
 import "./globals.css";
 
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <Providers>
-          <AppShell>{children}</AppShell>
+          <ShellSwitch>{children}</ShellSwitch>
         </Providers>
         <GoogleAnalytics />
       </body>

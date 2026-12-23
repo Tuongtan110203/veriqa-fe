@@ -18,6 +18,8 @@ export interface Profile extends UserIdentity {
 export interface Me {
   user: Profile;
   workspaces: WorkspaceSummary[];
+  /** an admin of Veriqa is viewing the product as this user */
+  impersonation: { admin: { name: string; email: string } } | null;
 }
 
 export type ProfilePatch = Partial<Pick<Profile, "name" | "avatarUrl" | "color" | "locale" | "theme" | "timezone">>;

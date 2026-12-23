@@ -13,9 +13,11 @@ export type ConfirmOptions = {
   confirmLabel?: string;
   /** danger = a red button and a warning icon (deleting, removing, disconnecting) */
   tone?: "danger" | "default";
+  /** asks for a line of text too (a reason); confirming resolves with it */
+  input?: { label: string; placeholder?: string };
 };
 
-type Pending = ConfirmOptions & { resolve: (ok: boolean) => void };
+type Pending = ConfirmOptions & { resolve: (ok: boolean, text?: string) => void };
 let show: ((p: Pending) => void) | null = null;
 
 /**
@@ -25,7 +27,13 @@ let show: ((p: Pending) => void) | null = null;
 export function confirmAction(options: ConfirmOptions): Promise<boolean> {
   // before the host mounts (never in practice): still ask
   if (!show) return Promise.resolve(window.confirm(options.title));
-  return new Promise((resolve) => show!({ ...options, resolve }));
+  return new Promise((resolve) => show!({ ...options, resolve: (ok) => resolve(ok) }));
+}
+
+/** Like confirmAction, with a text field: the text on confirm (may be empty), null when cancelled. */
+export function confirmWithText(options: ConfirmOptions & { input: { label: string; placeholder?: string } }): Promise<string | null> {
+  if (!show) return Promise.resolve(window.confirm(options.title) ? "" : null);
+  return new Promise((resolve) => show!({ ...options, resolve: (ok, text) => resolve(ok ? (text ?? "").trim() : null) }));
 }
 
 /** "Delete X?" with the usual warning; `what` is how the person knows the thing (a name, a code, "this comment"). */
@@ -57,8 +65,10 @@ export function ConfirmHost() {
     };
   }, []);
   const current = queue[0];
+  const [text, setText] = React.useState("");
   const close = (ok: boolean) => {
-    current?.resolve(ok);
+    current?.resolve(ok, text);
+    setText("");
     setQueue((q) => q.slice(1));
   };
   const danger = current?.tone !== "default";
@@ -76,6 +86,12 @@ export function ConfirmHost() {
             <div className="grid gap-1.5 pr-6">
               <DialogTitle>{current.title}</DialogTitle>
               {current.description && <DialogDescription>{current.description}</DialogDescription>}
+              {current.input && (
+                <label className="mt-2 grid gap-1 text-sm">
+                  <span className="text-muted-foreground">{current.input.label}</span>
+                  <input autoFocus value={text} maxLength={500} placeholder={current.input.placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && close(true)} className="h-9 rounded-lg border border-border bg-surface px-3 outline-none focus:border-primary" />
+                </label>
+              )}
             </div>
           </DialogHeader>
           <DialogFooter className="p-5 pt-3">

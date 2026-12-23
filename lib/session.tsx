@@ -19,6 +19,8 @@ type SessionState = {
   /** Re-reads /me (after sign-in, profile or workspace changes). Resolves to the fresh data, or null when signed out. */
   refresh: () => Promise<Me | null>;
   signOut: () => Promise<void>;
+  /** an admin of Veriqa is viewing the product as this user */
+  impersonation: Me["impersonation"];
 };
 
 const Ctx = React.createContext<SessionState | null>(null);
@@ -123,6 +125,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setWorkspaceId,
     refresh,
     signOut,
+    impersonation: me?.impersonation ?? null,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
