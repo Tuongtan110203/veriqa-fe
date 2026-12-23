@@ -87,7 +87,7 @@ export default function AdminAi() {
               </React.Fragment>
             ))}
           </Table>
-          <Pager page={jobs.page} pageSize={jobs.pageSize} total={jobs.total} onPage={jobs.setPage} />
+          <Pager page={jobs.page} pageSize={jobs.pageSize} total={jobs.total} onPage={jobs.setPage} onPageSize={jobs.setPageSize} />
         </Card>
       </div>
     </AdminPage>

@@ -49,7 +49,7 @@ export default function AdminProjects() {
             </tr>
           ))}
         </Table>
-        <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} />
+        <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} onPageSize={list.setPageSize} />
       </Card>
     </AdminPage>
   );

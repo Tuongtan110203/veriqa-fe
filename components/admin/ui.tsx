@@ -31,10 +31,10 @@ export const fmtSec = (s: number | null | undefined) =>
 /* ───────── data hooks ───────── */
 
 /** A paginated, searchable, filterable list from the admin API (search waits 250 ms after typing). */
-export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}) {
+export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}, initialPageSize = 25) {
   const [filters, setFilters] = React.useState<Record<string, string>>({ q: "", ...initial });
   const [page, setPage] = React.useState(1);
-  const pageSize = 25;
+  const [pageSize, setPageSizeState] = React.useState(initialPageSize);
   const [rows, setRows] = React.useState<T[] | null>(null);
   const [total, setTotal] = React.useState(0);
   const [error, setError] = React.useState("");
@@ -63,13 +63,17 @@ export function useAdminList<T>(load: (q: Record<string, string | number>) => Pr
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [filters, page, version]);
+  }, [filters, page, pageSize, version]);
 
   const set = (k: string, v: string) => {
     setFilters((f) => ({ ...f, [k]: v }));
     setPage(1);
   };
-  return { rows, total, page, pageSize, setPage, filters, set, error, reload: () => setVersion((v) => v + 1) };
+  const setPageSize = (n: number) => {
+    setPageSizeState(n);
+    setPage(1);
+  };
+  return { rows, total, page, pageSize, setPage, setPageSize, filters, set, error, reload: () => setVersion((v) => v + 1) };
 }
 
 /** One object loaded from the API, with a way to reload or replace it after an action. */
@@ -369,12 +373,31 @@ export function PersonCell({ href, name, email, extra }: { href?: string; name: 
   );
 }
 
-export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+export function Pager({ page, pageSize, total, onPage, onPageSize }: { page: number; pageSize: number; total: number; onPage: (p: number) => void; onPageSize?: (n: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total ? (page - 1) * pageSize + 1 : 0;
   return (
     <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-[13px] text-muted-foreground">
-      <span>{t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(Math.min(total, page * pageSize)), n: fmtNum(total) })}</span>
+      <div className="flex items-center gap-4">
+        <span>{t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(Math.min(total, page * pageSize)), n: fmtNum(total) })}</span>
+        {onPageSize && (
+          <label className="inline-flex items-center gap-2">
+            <span className="hidden sm:inline">{t("Rows per page")}</span>
+            <select
+              aria-label={t("Rows per page")}
+              value={pageSize}
+              onChange={(e) => onPageSize(Number(e.target.value))}
+              className="h-8 cursor-pointer rounded-lg border border-border bg-background/60 px-2 text-[13px] font-medium text-foreground outline-none focus:border-primary"
+            >
+              {[10, 25, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <div className="flex items-center gap-1.5">
         <button aria-label={t("Previous page")} disabled={page <= 1} onClick={() => onPage(page - 1)} className="grid size-8 place-items-center rounded-lg border border-border transition-colors hover:bg-hover disabled:opacity-40">
           <ChevronLeft className="size-4" />

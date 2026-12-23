@@ -200,8 +200,9 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
 export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspaceId?: string; actorUserId?: string; pageSize?: number }) {
   // "group" lives only here: the API gets the entity types it stands for
   const list = useAdminList<ActivityRow>(
-    ({ group: _group, ...q }) => adminApi.activity({ ...q, ...(pageSize ? { pageSize } : {}), workspaceId, actorUserId }),
+    ({ group: _group, ...q }) => adminApi.activity({ ...q, workspaceId, actorUserId }),
     { group: "", types: "", days: "30", failed: "" },
+    pageSize ?? 25,
   );
   const group = ACTIVITY_GROUPS.find((g) => g.key === list.filters.group);
   React.useEffect(() => {
@@ -230,7 +231,7 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
       ) : (
         <ul>{list.rows.map((a) => <Row key={a.id} a={a} showWorkspace={!workspaceId} />)}</ul>
       )}
-      <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} />
+      <Pager page={list.page} pageSize={list.pageSize} total={list.total} onPage={list.setPage} onPageSize={list.setPageSize} />
     </>
   );
 }
