@@ -110,12 +110,18 @@ export function DistributionChart({
       { name: "Passed", value: distribution?.passed ?? 0, color: "var(--chart-pass)" },
       { name: "Failed", value: distribution?.failed ?? 0, color: "var(--chart-fail)" },
       { name: "Flaky", value: distribution?.flaky ?? 0, color: "var(--flaky)" },
+      { name: "Blocked", value: distribution?.blocked ?? 0, color: "var(--chart-3)" },
       { name: "Skipped", value: distribution?.skipped ?? 0, color: "var(--skip)" },
     ],
     [distribution],
   );
   const total = dist.reduce((a, d) => a + d.value, 0);
-  const shown = active === null ? { name: "Pass rate", value: dist[0].value } : dist[active];
+  // pass rate = passed over executed (passed, failed, flaky, blocked; skipped is not executed) — as everywhere else
+  const executed = dist.slice(0, 4).reduce((a, d) => a + d.value, 0);
+  const centre =
+    active === null
+      ? { name: t("Pass rate"), pct: executed ? (dist[0].value / executed) * 100 : 0 }
+      : { name: t(dist[active].name), pct: total ? (dist[active].value / total) * 100 : 0 };
 
   return (
     <Panel
@@ -155,8 +161,8 @@ export function DistributionChart({
               </ResponsiveContainer>
             </ChartFrame>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="tabular text-2xl font-semibold tracking-tight">{((shown.value / total) * 100).toFixed(1)}%</span>
-              <span className="text-2xs text-muted-foreground">{shown.name}</span>
+              <span className="tabular text-2xl font-semibold tracking-tight">{centre.pct.toFixed(1)}%</span>
+              <span className="text-2xs text-muted-foreground">{centre.name}</span>
             </div>
           </div>
           <div className="w-full space-y-1">
@@ -169,7 +175,7 @@ export function DistributionChart({
               >
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <span className="size-2 rounded-[2px]" style={{ background: d.color }} />
-                  {d.name}
+                  {t(d.name)}
                 </span>
                 <span className="tabular">
                   {formatNumber(d.value)} <span className="ml-1 text-xs text-faint">{((d.value / total) * 100).toFixed(1)}%</span>
