@@ -19,6 +19,8 @@ const randomCode = () => {
 };
 const discountText = (c: { percentOff: number | null; amountOffVnd: number | null }) => (c.percentOff ? `−${c.percentOff}%` : `−${fmtVnd(c.amountOffVnd ?? 0)}`);
 const PLAN_NAMES: Record<string, string> = { team: "Team", business: "Business" };
+/** Monthly prices of the paid plans (a year costs ten months), as in the API's plan catalog. */
+const PRICES: Record<string, number> = { team: 29_000, business: 59_000 };
 
 function Chips<T extends string>({ value, onChange, options, label }: { value: T[]; onChange: (v: T[]) => void; options: [T, string][]; label: string }) {
   return (
@@ -82,7 +84,18 @@ function NewCouponDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
     }
   };
 
-  const preview = Number(f.value) > 0 ? (f.kind === "percent" ? `29.000 ₫ → ${fmtVnd(Math.round(29000 * (1 - Math.min(100, Number(f.value)) / 100)))}` : `29.000 ₫ → ${fmtVnd(Math.max(0, 29000 - Number(f.value)))}`) : null;
+  // what the code does to the real prices of the plans and billing it is for (none picked = all of them)
+  const value = Number(f.value);
+  const preview =
+    value > 0
+      ? (f.plans.length ? f.plans : ["team", "business"]).flatMap((plan) =>
+          (f.cycles.length ? f.cycles : ["monthly", "annual"]).map((cycle) => {
+            const price = (PRICES[plan] ?? 0) * (cycle === "annual" ? 10 : 1);
+            const off = f.kind === "percent" ? Math.round((price * Math.min(100, value)) / 100) : Math.min(price, value);
+            return { key: `${plan}-${cycle}`, label: `${PLAN_NAMES[plan] ?? plan} · ${cycle === "annual" ? t("Yearly") : t("Monthly")}`, from: price, to: price - off };
+          }),
+        )
+      : [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -119,8 +132,19 @@ function NewCouponDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
                   ))}
                 </div>
                 <Input type="number" required min={f.kind === "percent" ? 1 : 1000} max={f.kind === "percent" ? 100 : undefined} step={f.kind === "percent" ? 1 : 1000} value={f.value} onChange={(e) => set("value", e.target.value)} placeholder={f.kind === "percent" ? "50" : "10000"} className="w-36" />
-                {preview && <span className="self-center text-xs text-muted-foreground">{t("Team monthly: {x}", { x: preview })}</span>}
               </div>
+              {preview.length > 0 && (
+                <ul className="mt-1 grid gap-1 rounded-lg bg-elevated/60 px-3 py-2 text-xs">
+                  {preview.map((r) => (
+                    <li key={r.key} className="flex items-center justify-between gap-3">
+                      <span className="text-muted-foreground">{r.label}</span>
+                      <span className="tabular">
+                        <span className="text-faint line-through">{fmtVnd(r.from)}</span> → <span className={cn("font-semibold", r.to === 0 ? "text-pass" : "text-foreground")}>{r.to === 0 ? t("Free") : fmtVnd(r.to)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
