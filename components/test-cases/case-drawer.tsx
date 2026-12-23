@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -172,6 +173,7 @@ export function CaseDrawer({
   const remove = async () => {
     if (!tc) return;
     const { id, code } = tc;
+    if (!(await confirmDelete(String(code), t("It moves to the archive; you can restore it from there.")))) return;
     try {
       await testCasesApi.remove(projectId, id);
       onOpenChange(false);

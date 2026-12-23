@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -474,6 +475,7 @@ function RequirementDetail({
   };
 
   const unlink = async (caseId: string) => {
+    if (!(await confirmAction({ title: t("Unlink this test case?"), description: t("The test case stays; only its link to this requirement is removed."), confirmLabel: t("Unlink"), tone: "danger" }))) return;
     try {
       await onChanged(await requirementsApi.unlinkCase(projectId, r.id, caseId));
       toast.success(t("Test case unlinked"));

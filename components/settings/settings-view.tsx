@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction, confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import { SlackCard } from "./slack-card";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -433,6 +434,7 @@ function Workspace() {
   };
 
   const removeMember = async (m: WorkspaceMember) => {
+    if (!(await confirmAction({ title: t("Remove {name} from {workspace}?", { name: m.name, workspace: workspace.name }), description: t("They lose access to every project in it."), confirmLabel: t("Remove"), tone: "danger" }))) return;
     try {
       await membersApi.remove(workspace.id, m.userId);
       setMembers((xs) => xs?.filter((x) => x.userId !== m.userId) ?? null);
@@ -443,6 +445,7 @@ function Workspace() {
   };
 
   const leave = async () => {
+    if (!(await confirmAction({ title: t("Leave {workspace}?", { workspace: workspace.name }), description: t("You lose access until someone invites you again."), confirmLabel: t("Leave"), tone: "danger" }))) return;
     try {
       await membersApi.remove(workspace.id, user.id);
       const fresh = await refresh();
@@ -466,6 +469,7 @@ function Workspace() {
   };
 
   const revoke = async (inv: Invitation) => {
+    if (!(await confirmAction({ title: t("Revoke the invitation to {email}?", { email: inv.email }), description: t("The link they received stops working."), confirmLabel: t("Revoke"), tone: "danger" }))) return;
     try {
       await invitationsApi.revoke(workspace.id, inv.id);
       setInvites((xs) => xs.filter((x) => x.id !== inv.id));
@@ -945,6 +949,7 @@ function Api() {
 
   const handleGithubDisconnect = async () => {
     if (!workspace) return;
+    if (!(await confirmDisconnect("GitHub"))) return;
     setGhBusy(true);
     try {
       await workspaceGithubApi.disconnect(workspace.id);
@@ -993,6 +998,7 @@ function Api() {
 
   const handleNotionDisconnect = async () => {
     if (!workspace) return;
+    if (!(await confirmDisconnect("Notion"))) return;
     setNotionBusy(true);
     try {
       await notionApi.disconnect(workspace.id);
@@ -1025,6 +1031,7 @@ function Api() {
 
   const handleRevoke = async (k: ApiTokenItem) => {
     if (!workspace) return;
+    if (!(await confirmAction({ title: t("Revoke {name}?", { name: k.name }), description: t("Anything that uses this key stops working at once."), confirmLabel: t("Revoke"), tone: "danger" }))) return;
     try {
       await apiTokensApi.revoke(workspace.id, k.id);
       setKeys((xs) => xs.filter((x) => x.id !== k.id));
@@ -1413,6 +1420,7 @@ function LogoPicker({ workspace, canEdit, onChanged }: { workspace: WorkspaceSum
     }
   };
   const remove = async () => {
+    if (!(await confirmAction({ title: t("Remove the workspace logo?"), confirmLabel: t("Remove"), tone: "danger" }))) return;
     setBusy(true);
     try {
       await workspacesApi.removeLogo(workspace.id);

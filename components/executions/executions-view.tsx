@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete, confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -306,6 +307,7 @@ function ConnectCiDialog({
 
   const disconnectWorkspaceGithub = async () => {
     if (!workspaceId) return;
+    if (!(await confirmDisconnect("GitHub"))) return;
     setGhBusy(true);
     try {
       await workspaceGithubApi.disconnect(workspaceId);
@@ -367,6 +369,7 @@ function ConnectCiDialog({
   };
 
   const disconnectGithub = async () => {
+    if (!(await confirmDisconnect(t("GitHub CI")))) return;
     setBusy(true);
     try {
       await ciConnectionApi.remove(projectId);
@@ -972,6 +975,7 @@ export function ExecutionsView() {
 
   const deleteGroup = async (group: ApiRunGroup) => {
     if (!project) return;
+    if (!(await confirmDelete(group.name))) return;
     try {
       await runGroupsApi.remove(project.id, group.id);
       toast.success(t("Group deleted"));

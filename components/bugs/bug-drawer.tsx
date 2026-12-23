@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -116,8 +117,8 @@ export function BugDrawer({
     }
   };
 
-  const remove = () => {
-    if (!bug || !window.confirm(t("Delete {code}? This cannot be undone.", { code: bug.code }))) return;
+  const remove = async () => {
+    if (!bug || !(await confirmDelete(bug.code))) return;
     void run(async () => {
       await bugsApi.remove(projectId, bug.id);
       onClose();
@@ -310,6 +311,7 @@ export function BugDrawer({
                   canDelete={(a) => canEdit && (a.uploadedBy?.id === meId || isAdmin)}
                   onDelete={(a) =>
                     void run(async () => {
+                      if (!(await confirmDelete(a.name))) return;
                       await bugsApi.removeAttachment(projectId, bug.id, a.id);
                       setBug((cur) => (cur ? { ...cur, attachments: cur.attachments.filter((x) => x.id !== a.id) } : cur));
                     })
@@ -362,6 +364,7 @@ export function BugDrawer({
                       aria-label={t("Delete comment")}
                       onClick={() =>
                         void run(async () => {
+                          if (!(await confirmDelete(t("this comment")))) return;
                           await bugsApi.removeComment(projectId, bug.id, c.id);
                           show(await bugsApi.get(projectId, bug.id));
                         })

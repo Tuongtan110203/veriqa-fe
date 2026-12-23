@@ -6,6 +6,7 @@ import { UIProvider } from "@/components/layout/ui-store";
 import { SessionProvider, useSession } from "@/lib/session";
 import { profileApi } from "@/lib/api/profile.api";
 import { type Locale, PreferencesProvider } from "@/lib/i18n";
+import { ConfirmHost } from "@/lib/confirm";
 import * as React from "react";
 
 /** Language / time zone from the account when signed in (saved there on change). */
@@ -50,6 +51,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             <UIProvider>
               {children}
               <ThemedToaster />
+              <ConfirmHost />
             </UIProvider>
           </SessionPreferences>
         </SessionProvider>

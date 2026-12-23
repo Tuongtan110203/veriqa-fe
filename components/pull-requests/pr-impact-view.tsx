@@ -3,6 +3,7 @@
  * PR Impact: the pull requests of the project's repositories, and for each what it may break, which tests to
  * run, which tests are missing, and what to watch across repositories (change sets, contracts).
  */
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -446,7 +447,9 @@ export function PrImpactView() {
                     canEdit={canEdit}
                     busy={busy}
                     onOpen={(id) => setActiveId(id)}
-                    onLeave={() => void act("link", () => pullRequestsApi.leaveChangeSet(projectId!, pr.id)).then((n) => n && toast.success(t("Removed from the change set")))}
+                    onLeave={() => void confirmAction({ title: t("Remove this pull request from the change set?"), description: t("They are no longer analyzed or warned about together."), confirmLabel: t("Remove"), tone: "danger" }).then(async (ok) => {
+                      if (ok && (await act("link", () => pullRequestsApi.leaveChangeSet(projectId!, pr.id)))) toast.success(t("Removed from the change set"));
+                    })}
                   />
                 )}
 

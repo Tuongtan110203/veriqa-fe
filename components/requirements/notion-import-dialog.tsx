@@ -1,4 +1,5 @@
 "use client";
+import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import {
   ArrowRight,
@@ -193,6 +194,7 @@ export function NotionImportDialog({
 
   const disconnect = async () => {
     if (!workspaceId) return;
+    if (!(await confirmDisconnect("Notion"))) return;
     setConnecting(true);
     try {
       await notionApi.disconnect(workspaceId);

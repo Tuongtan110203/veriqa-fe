@@ -3,6 +3,7 @@
  * The services of the application PR Impact reads: one per repository (microservices), or one per folder of a
  * shared repository (monorepo), and who depends on whom. Admins change it; everyone else reads it.
  */
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import { toast } from "sonner";
 import { ArrowRight, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -195,8 +196,8 @@ export function ServicesDialog({
                             const ask = links
                               ? t("Remove the repository {name}? Its {n} dependencies are removed too, and you would have to declare them again. To change its folder, branch or token, use Edit instead.", { name: s.name, n: links })
                               : t("Remove the repository {name}? Pull requests already read stay.", { name: s.name });
-                            if (window.confirm(ask))
-                              void work(`rm-${s.id}`, () => servicesApi.remove(projectId, s.id), t("Repository removed"));
+                            void confirmAction({ title: ask, confirmLabel: t("Remove"), tone: "danger" }).then((ok) => ok &&
+                              work(`rm-${s.id}`, () => servicesApi.remove(projectId, s.id), t("Repository removed")));
                           }}
                         >
                           {busy === `rm-${s.id}` ? <Loader2 className="animate-spin" /> : <Trash2 />}
@@ -283,7 +284,7 @@ export function ServicesDialog({
                         <span className="font-mono text-xs">{nameOf(d.toServiceId)}</span>
                         <span className="flex-1 truncate text-2xs text-faint">{t("depends on it")}</span>
                         {canEdit && (
-                          <Button size="icon-sm" variant="ghost" aria-label={t("Remove dependency")} disabled={!!busy} onClick={() => void work(`rd-${d.id}`, () => servicesApi.removeDependency(projectId, d.id))}>
+                          <Button size="icon-sm" variant="ghost" aria-label={t("Remove dependency")} disabled={!!busy} onClick={() => void confirmAction({ title: t("Remove the dependency {from} → {to}?", { from: nameOf(d.fromServiceId), to: nameOf(d.toServiceId) }), confirmLabel: t("Remove"), tone: "danger" }).then((ok) => ok && work(`rd-${d.id}`, () => servicesApi.removeDependency(projectId, d.id)))}>
                             {busy === `rd-${d.id}` ? <Loader2 className="animate-spin" /> : <Trash2 />}
                           </Button>
                         )}

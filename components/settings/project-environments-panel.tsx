@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -111,6 +112,7 @@ export function ProjectEnvironmentsPanel() {
 
   const remove = async (id: string) => {
     if (!project?.id) return;
+    if (!(await confirmDelete(items.find((x) => x.id === id)?.name ?? t("this environment")))) return;
     setDeletingId(id);
     try {
       await projectQaApi.deleteEnvironment(project.id, id);

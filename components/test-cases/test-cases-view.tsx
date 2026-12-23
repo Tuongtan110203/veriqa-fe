@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -506,6 +507,7 @@ function CasesTable({
 
   const bulkDelete = async () => {
     const ids = selected;
+    if (!(await confirmDelete(t("{n} test cases", { n: ids.length }), t("It moves to the archive; you can restore it from there.")))) return;
     setBusy(true);
     try {
       const { deleted } = await testCasesApi.bulkDelete(project.id, ids);

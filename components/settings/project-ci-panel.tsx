@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2, ExternalLink, GitBranch, Info, Play, Unplug } from "lucide-react";
@@ -84,6 +85,7 @@ export function ProjectCiPanel() {
 
   const handleDisconnect = async () => {
     if (!project?.id) return;
+    if (!(await confirmDisconnect(t("GitHub CI")))) return;
     try {
       await ciConnectionApi.remove(project.id);
       setConn(null);

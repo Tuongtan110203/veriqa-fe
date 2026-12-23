@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { ReportBug } from "@/components/bugs/report-bug";
 import Link from "next/link";
@@ -203,7 +204,7 @@ export function AutomatedRunDetail({
   };
 
   const remove = async () => {
-    if (!window.confirm(t('Delete run #{n} "{name}"? This cannot be undone.', { n: run.number, name: run.name }))) return;
+    if (!(await confirmDelete(t('run #{n} "{name}"', { n: run.number, name: run.name })))) return;
     try {
       await runsApi.remove(projectId, run.id);
       toast.success(t("Run deleted"));

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction, confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -220,8 +221,8 @@ export function AutomationView() {
     if (job.scriptId) setActiveId(job.scriptId);
   });
 
-  const open = (id: string) => {
-    if (draft && !window.confirm(t("Discard your unsaved changes?"))) return;
+  const open = async (id: string) => {
+    if (draft && !(await confirmAction({ title: t("Discard your unsaved changes?"), confirmLabel: t("Discard"), tone: "danger" }))) return;
     setActiveId(id);
   };
 
@@ -280,8 +281,8 @@ export function AutomationView() {
       toast.success(t("Started on GitHub CI"), { description: t("Results show up here and in Test Executions when the run finishes.") });
     });
   };
-  const remove = () => {
-    if (!window.confirm(t("Delete {name}? This cannot be undone.", { name: fileName(script!.path) }))) return;
+  const remove = async () => {
+    if (!(await confirmDelete(fileName(script!.path)))) return;
     void run("delete", async () => {
       await scriptsApi.remove(projectId!, script!.id);
       setActiveId(null);

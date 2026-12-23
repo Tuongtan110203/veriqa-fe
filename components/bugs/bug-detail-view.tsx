@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -183,8 +184,8 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
   const backHref = projectId ? `/bugs?project=${projectId}` : "/bugs";
 
-  const remove = () => {
-    if (!bug || !window.confirm(t("Delete {code}? This cannot be undone.", { code: bug.code }))) return;
+  const remove = async () => {
+    if (!bug || !(await confirmDelete(bug.code))) return;
     void run(async () => {
       await bugsApi.remove(projectId, bug.id);
       router.push(backHref);
@@ -407,6 +408,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 canDelete={(a) => canEdit && (a.uploadedBy?.id === meId || isAdmin)}
                 onDelete={(a) =>
                   void run(async () => {
+                    if (!(await confirmDelete(a.name))) return;
                     await bugsApi.removeAttachment(projectId, bug.id, a.id);
                     setBug((cur) => (cur ? { ...cur, attachments: cur.attachments.filter((x) => x.id !== a.id) } : cur));
                   })
@@ -445,6 +447,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                             disabled={busy}
                             onClick={() =>
                               void run(async () => {
+                                if (!(await confirmDelete(t("this comment")))) return;
                                 await bugsApi.removeComment(projectId, bug.id, c.id);
                                 show(await bugsApi.get(projectId, bug.id));
                               })

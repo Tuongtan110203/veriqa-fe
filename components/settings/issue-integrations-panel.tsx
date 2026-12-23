@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -86,6 +87,7 @@ export function IssueIntegrationsPanel() {
 
   const removeProvider = async (provider: IssueProvider) => {
     if (!project?.id) return;
+    if (!(await confirmDisconnect(provider === "jira" ? "Jira" : "Linear"))) return;
     try {
       await projectQaApi.deleteIssueIntegration(project.id, provider);
       toast.success(t("Integration removed"));

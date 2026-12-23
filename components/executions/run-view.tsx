@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction, confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -249,7 +250,7 @@ export function RunView({ runId }: { runId: string }) {
   };
   const complete = () =>
     act(async () => {
-      if (run.untested > 0 && !window.confirm(t("{n} test(s) still untested. Complete the run anyway?", { n: run.untested }))) return;
+      if (run.untested > 0 && !(await confirmAction({ title: t("{n} test(s) still untested. Complete the run anyway?", { n: run.untested }), confirmLabel: t("Complete run"), tone: "default" }))) return;
       setRun(await runsApi.complete(projectId, run.id));
       toast.success(t("Run completed"));
     });
@@ -262,7 +263,7 @@ export function RunView({ runId }: { runId: string }) {
     });
   const remove = () =>
     act(async () => {
-      if (!window.confirm(t("Delete run #{n} \"{name}\" with all its results, files and comments? This can't be undone.", { n: run.number, name: run.name }))) return;
+      if (!(await confirmDelete(t('run #{n} "{name}"', { n: run.number, name: run.name }), t("All its results, files and comments are deleted too. This cannot be undone.")))) return;
       await runsApi.remove(projectId, run.id);
       toast.success(t("Run deleted"));
       router.push(`/executions?project=${projectId}`);

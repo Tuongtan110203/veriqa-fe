@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -278,7 +279,9 @@ export function VisualRegressionView() {
                         masks={shot.masks}
                         drawing={drawing}
                         onDraw={(rect) => { setDrawing(false); void run("mask", () => visualApi.addMask(projectId!, shot.id, rect)); }}
-                        onRemoveMask={canEdit ? (id) => void run("mask", () => visualApi.removeMask(projectId!, shot.id, id)) : undefined}
+                        onRemoveMask={canEdit ? (id) => void confirmAction({ title: t("Remove this ignored area?"), confirmLabel: t("Remove"), tone: "danger" }).then(async (ok) => {
+                          if (ok) await run("mask", () => visualApi.removeMask(projectId!, shot.id, id));
+                        }) : undefined}
                       />
                     </figure>
                   </div>

@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { ReportBug } from "@/components/bugs/report-bug";
 import Link from "next/link";
@@ -277,6 +278,7 @@ export function ResultPanel({
   };
   const removeFile = async (a: ApiAttachment) => {
     if (!r) return;
+    if (!(await confirmDelete(a.name))) return;
     try {
       await runResultsApi.removeAttachment(projectId, runId, r.id, a.id);
       setR((cur) => (cur ? { ...cur, attachments: cur.attachments.filter((x) => x.id !== a.id), attachmentCount: cur.attachmentCount - 1 } : cur));
@@ -308,6 +310,7 @@ export function ResultPanel({
   };
   const removeComment = async (id: string) => {
     if (!r) return;
+    if (!(await confirmDelete(t("this comment")))) return;
     try {
       await runResultsApi.removeComment(projectId, runId, r.id, id);
       setR((cur) => (cur ? { ...cur, comments: cur.comments.filter((x) => x.id !== id), commentCount: cur.commentCount - 1 } : cur));

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { Loader2, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -100,6 +101,7 @@ export function ManageTagsDialog({
   };
 
   const remove = async (tag: ApiTag) => {
+    if (!(await confirmDelete(tag.name, t("It is removed from every test case that has it.")))) return;
     setBusyId(tag.id);
     try {
       await tagsApi.remove(projectId, tag.id);

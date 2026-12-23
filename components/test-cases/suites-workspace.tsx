@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -539,6 +540,7 @@ export function SuitesWorkspace({
   };
 
   const remove = async (c: ApiTestCaseDetail) => {
+    if (!(await confirmDelete(String(c.code), t("It moves to the archive; you can restore it from there.")))) return;
     try {
       await testCasesApi.remove(project.id, c.id);
       setActiveId(null);

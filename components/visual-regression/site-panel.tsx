@@ -1,5 +1,6 @@
 "use client";
 /** "Monitored website": the pages Veriqa opens itself, the test account it signs in with, and "Check now". */
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import { toast } from "sonner";
 import { CheckCheck, ChevronDown, Globe, KeyRound, Loader2, Pencil, Play, Plus, Trash2 } from "lucide-react";
@@ -154,7 +155,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
                 {canEdit && (
                   <>
                     <Button size="icon-xs" variant="ghost" aria-label={t("Edit {name}", { name: p.name })} onClick={() => setEditing(p)}><Pencil /></Button>
-                    <Button size="icon-xs" variant="ghost" aria-label={t("Delete {name}", { name: p.name })} className="text-fail hover:text-fail" onClick={() => window.confirm(t("Stop watching {name}?", { name: p.name })) && void mutate(() => siteApi.removeTarget(projectId, p.id))}><Trash2 /></Button>
+                    <Button size="icon-xs" variant="ghost" aria-label={t("Delete {name}", { name: p.name })} className="text-fail hover:text-fail" onClick={() => void confirmAction({ title: t("Stop watching {name}?", { name: p.name }), description: t("Its baselines and history are removed."), confirmLabel: t("Remove"), tone: "danger" }).then((ok) => ok && mutate(() => siteApi.removeTarget(projectId, p.id)))}><Trash2 /></Button>
                   </>
                 )}
               </li>
@@ -227,7 +228,12 @@ function LoginCard({ projectId, site, isAdmin, onSaved }: { projectId: string; s
         <KeyRound className="size-4 text-muted-foreground" />
         <h2 className="flex-1 font-semibold">{t("Sign-in")} <span className="font-normal text-faint">· {t("only if your pages need it")}</span></h2>
         {l && isAdmin && (
-          <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => window.confirm(t("Forget the saved account?")) && void siteApi.removeLogin(projectId).then(() => siteApi.get(projectId)).then(onSaved).then(() => setForm((f) => ({ ...f, loginUrl: "", username: "", password: "" })))}>
+          <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void confirmAction({ title: t("Forget the saved account?"), description: t("Pages behind the login are captured signed out until you save one again."), confirmLabel: t("Forget"), tone: "danger" }).then(async (ok) => {
+            if (!ok) return;
+            await siteApi.removeLogin(projectId);
+            onSaved(await siteApi.get(projectId));
+            setForm((f) => ({ ...f, loginUrl: "", username: "", password: "" }));
+          })}>
             {t("Remove")}
           </Button>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmAction, confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -219,6 +220,7 @@ export function TestPlansView() {
 
   const handleDetach = async (planId: string, runId: string) => {
     if (!project?.id) return;
+    if (!(await confirmAction({ title: t("Remove this run from the plan?"), description: t("The run itself is kept."), confirmLabel: t("Remove"), tone: "danger" }))) return;
     try {
       await projectQaApi.detachRun(project.id, planId, runId);
       await load();
@@ -229,6 +231,7 @@ export function TestPlansView() {
 
   const handleDelete = async (planId: string) => {
     if (!project?.id) return;
+    if (!(await confirmDelete(plans.find((p) => p.id === planId)?.name ?? t("this test plan")))) return;
     try {
       await projectQaApi.deletePlan(project.id, planId);
       toast.success(t("Test plan deleted"));

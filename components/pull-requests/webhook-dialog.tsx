@@ -1,5 +1,6 @@
 "use client";
 /** Lets GitHub tell Veriqa about new and updated pull requests (admins; needs a public API address). */
+import { confirmAction } from "@/lib/confirm";
 import * as React from "react";
 import { toast } from "sonner";
 import { Copy, Webhook } from "lucide-react";
@@ -61,6 +62,7 @@ export function WebhookDialog({ projectId }: { projectId: string }) {
   };
 
   const disable = async () => {
+    if (!(await confirmAction({ title: t("Turn off Auto-analyze?"), description: t("Calls from GitHub are refused from now on; a pull request is analyzed only when someone presses Analyze."), confirmLabel: t("Turn off"), tone: "danger" }))) return;
     try {
       await pullRequestsApi.disableWebhook(projectId);
       setSecret(null);

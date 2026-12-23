@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import { ChevronDown, ChevronRight, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -142,6 +143,7 @@ export function SharedStepsView() {
 
   const remove = async (id: string) => {
     if (!project?.id) return;
+    if (!(await confirmDelete(items.find((x) => x.id === id)?.title ?? t("this shared step")))) return;
     try {
       await projectQaApi.deleteSharedStep(project.id, id);
       toast.success(t("Shared step deleted"));

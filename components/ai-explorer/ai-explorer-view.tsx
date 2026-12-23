@@ -1,4 +1,5 @@
 "use client";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -145,7 +146,7 @@ export function AiExplorerView() {
   };
 
   const remove = async () => {
-    if (!detail || !projectId || !window.confirm(t("Delete this exploration and its screenshots?"))) return;
+    if (!detail || !projectId || !(await confirmDelete(t("this exploration"), t("Its screenshots are deleted too. This cannot be undone.")))) return;
     try {
       await explorerApi.remove(projectId, detail.id);
       setDetail(null);

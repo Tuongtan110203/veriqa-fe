@@ -1,4 +1,5 @@
 "use client";
+import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import { toast } from "sonner";
 import { Loader2, MessageSquare, Send } from "lucide-react";
@@ -80,7 +81,9 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
             size="xs"
             variant={status.connected ? "ghost" : "secondary"}
             disabled={busy}
-            onClick={() => (status.connected ? void act(() => slackApi.disconnect(workspaceId), t("Slack disconnected")) : setOpen(true))}
+            onClick={() => (status.connected ? void confirmDisconnect("Slack").then(async (ok) => {
+                    if (ok) await act(() => slackApi.disconnect(workspaceId), t("Slack disconnected"));
+                  }) : setOpen(true))}
           >
             {status.connected ? t("Disconnect") : t("Connect")}
           </Button>

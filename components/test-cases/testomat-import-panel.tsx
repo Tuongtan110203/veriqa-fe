@@ -1,4 +1,5 @@
 "use client";
+import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import {
   ArrowLeft,
@@ -213,6 +214,7 @@ export function TestomatImportPanel({
   };
 
   const disconnect = async () => {
+    if (!(await confirmDisconnect("Testomat.io"))) return;
     setFetching(true);
     try {
       await testomatApi.disconnect(project.id);

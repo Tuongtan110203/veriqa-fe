@@ -1,4 +1,5 @@
 "use client";
+import { confirmAction, confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -399,6 +400,7 @@ export function AIAssistant() {
   /** Deletes one of the caller's conversations. If it is the open one, the chat is cleared too. */
   const removeConversation = async (id: string) => {
     if (!workspace?.id) return;
+    if (!(await confirmDelete(t("this conversation")))) return;
     const wsId = workspace.id;
     setDeletingId(id);
     try {
