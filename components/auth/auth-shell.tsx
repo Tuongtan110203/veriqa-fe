@@ -34,7 +34,7 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
   );
 }
 
-function LanguageSwitch() {
+export function LanguageSwitch() {
   const { locale, setLocale } = usePreferences();
   return (
     <div className="flex rounded-lg bg-elevated p-1 text-xs" role="group" aria-label={t("Language")}>
