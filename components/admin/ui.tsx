@@ -114,7 +114,7 @@ export function AdminPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-6 pb-12 pt-7 lg:px-10">
+    <div className="w-full px-6 pb-12 pt-7 lg:px-8 2xl:px-12">
       {back && (
         <Link href={back.href} className="group mb-3 inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary">
           <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" /> {back.label}

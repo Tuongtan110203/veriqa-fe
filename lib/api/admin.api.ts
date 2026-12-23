@@ -104,7 +104,36 @@ export type Overview = {
 export type AiJobRow = { id: string; kind: string; status: string; model: string | null; inputTokens: number | null; outputTokens: number | null; costUsd: number | null; error: string | null; createdAt: string; seconds: number | null; workspaceId: string | null; workspaceName: string | null; requestedBy: string | null };
 export type AiGroup = { key: string; jobs: number; failed: number; costUsd: number; inputTokens: number; outputTokens: number; avgSeconds: number | null; p95Seconds: number | null };
 export type AiStats = { byModel: AiGroup[]; byKind: AiGroup[]; byWorkspace: { workspaceId: string | null; workspaceName: string; jobs: number; costUsd: number }[] };
-export type ActivityRow = { id: string; action: string; entityType: string; entityId: string | null; actorType: string; metadata: unknown; createdAt: string; workspaceId: string | null; workspaceName: string | null; actorEmail: string | null };
+export type ActivityMeta = {
+  method?: string;
+  path?: string;
+  route?: string;
+  status?: number;
+  error?: string;
+  label?: string | null;
+  ip?: string | null;
+  userAgent?: string | null;
+  body?: unknown;
+  file?: { name?: string; size?: number; type?: string };
+  impersonatedBy?: string;
+  apiToken?: string;
+  parent?: { param: string; id: string };
+  [k: string]: unknown;
+};
+export type ActivityRow = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  actorType: string;
+  metadata: ActivityMeta;
+  createdAt: string;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  actorUserId: string | null;
+  actorEmail: string | null;
+  actorName: string | null;
+};
 export type AdminActionRow = { id: string; action: string; targetType: string; targetId: string | null; targetLabel: string | null; details: Record<string, unknown>; createdAt: string; adminEmail: string | null };
 export type Health = { status: string; checkedAt: string; uptimeS: number; version: string; checks: Record<string, { status: string; latencyMs?: number; delivery?: string }> };
 

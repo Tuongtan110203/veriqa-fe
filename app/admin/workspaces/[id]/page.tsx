@@ -4,6 +4,7 @@ import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Ban, Loader2, RotateCcw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { ActivityFeed } from "@/components/admin/activity-feed";
 import { AdminPage, Card, Facts, FilterSelect, Loading, PLANS, PersonCell, Pill, RowLink, Table, Td, fmtDate, fmtDay, fmtNum, fmtUsd, fmtVnd, planColor, statusColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/admin.api";
@@ -188,6 +189,9 @@ export default function AdminWorkspaceDetail() {
             </tr>
           ))}
         </Table>
+      </Card>
+      <Card title={t("Activity")} description={t("Everything done in this workspace, newest first")} className="mt-4">
+        <ActivityFeed workspaceId={w.id} pageSize={15} />
       </Card>
     </AdminPage>
   );

@@ -123,7 +123,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-background/70 px-6 backdrop-blur-xl lg:px-10">
+          <header className="relative z-10 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-background/70 px-6 backdrop-blur-xl lg:px-8 2xl:px-12">
             <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-1.5 text-sm">
               <span className="text-muted-foreground">{t("Admin")}</span>
               <ChevronRight className="size-3.5 text-faint" />

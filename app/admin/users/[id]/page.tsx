@@ -4,6 +4,7 @@ import * as React from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Eye, KeyRound, Lock, LogOut, ShieldCheck, ShieldOff, Trash2, Unlock } from "lucide-react";
 import { toast } from "sonner";
+import { ActivityFeed } from "@/components/admin/activity-feed";
 import { useAdmin } from "@/components/admin/admin-shell";
 import { AdminPage, Avatar, Card, Facts, Loading, Pill, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,9 @@ export default function AdminUserDetail() {
               </tr>
             ))}
           </Table>
+        </Card>
+        <Card title={t("Activity")} description={t("Everything this person did, newest first")}>
+          <ActivityFeed actorUserId={u.id} pageSize={15} />
         </Card>
       </div>
     </AdminPage>
