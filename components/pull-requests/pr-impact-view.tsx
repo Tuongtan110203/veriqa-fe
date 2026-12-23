@@ -355,6 +355,7 @@ export function PrImpactView() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <StateBadge state={pr.state} />
+                        {pr.draft && pr.state === "open" && <DraftBadge />}
                         <span aria-hidden>·</span>
                         <span className="font-medium text-foreground">{pr.repo}</span>
                         <span className="font-mono">#{pr.number}</span>
@@ -552,6 +553,10 @@ function Notice({ tone, icon, children }: { tone: "warn" | "muted"; icon: React.
   );
 }
 
+function DraftBadge() {
+  return <span className="rounded-full border border-dashed border-border px-1.5 text-2xs font-medium text-muted-foreground">{t("Draft")}</span>;
+}
+
 function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolean; manyRepos: boolean; onOpen: () => void }) {
   return (
     <button
@@ -563,6 +568,7 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
         {manyRepos && <span className="rounded-md bg-elevated px-1.5 py-0.5 font-medium text-foreground">{shortRepo(p.repo)}</span>}
         <span className="font-mono">#{p.number}</span>
         {p.state !== "open" && <StateBadge state={p.state} />}
+        {p.draft && p.state === "open" && <DraftBadge />}
         <span className="ml-auto">{timeAgo(p.updatedAt)}</span>
       </div>
       <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{p.title}</p>

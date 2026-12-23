@@ -14,6 +14,8 @@ export interface PrListItem {
   author: string;
   url: string;
   state: "open" | "closed" | "merged";
+  /** not ready for review: Auto-analyze waits until it is */
+  draft: boolean;
   additions: number;
   deletions: number;
   openedByVeriqa: boolean;
@@ -154,6 +156,7 @@ export interface PrDetail {
   author: string;
   url: string;
   state: "open" | "closed" | "merged";
+  draft: boolean;
   additions: number;
   deletions: number;
   analysis: PrAnalysis | null;
@@ -177,7 +180,14 @@ export interface PrWebhook {
   lastEventAt: string | null;
 }
 
+export interface PrSettings {
+  /** true: "veriqa/impact" stays pending while proposed tests or cross-repository warnings are left, so a required check holds the merge */
+  blockMerge: boolean;
+}
+
 export const pullRequestsApi = {
+  settings: (projectId: string) => api<PrSettings>(`${base(projectId)}/settings`),
+  updateSettings: (projectId: string, body: PrSettings) => api<PrSettings>(`${base(projectId)}/settings`, { method: "PATCH", body }),
   webhook: (projectId: string) => api<PrWebhook>(`${base(projectId)}/webhook`),
   /** the secret is returned only here */
   enableWebhook: (projectId: string) => api<PrWebhook & { secret: string }>(`${base(projectId)}/webhook`, { method: "POST" }),
