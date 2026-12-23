@@ -11,7 +11,7 @@ import { confirmAction } from "@/lib/confirm";
 import { t } from "@/lib/i18n";
 
 export default function AdminBilling() {
-  const list = useAdminList<OrderRow>((q) => adminApi.orders(q), { status: "" });
+  const list = useAdminList<OrderRow>((q) => adminApi.orders(q), { status: "paid" });
   const [busy, setBusy] = React.useState<string | null>(null);
 
   const act = async (o: OrderRow, work: () => Promise<unknown>, done: string) => {
@@ -27,7 +27,7 @@ export default function AdminBilling() {
     }
   };
   const markPaid = async (o: OrderRow) => {
-    if (!(await confirmAction({ title: t("Mark order {code} paid?", { code: o.orderCode }), description: t("Use it when the money arrived outside SePay. The {plan} plan starts now for {workspace}.", { plan: o.plan, workspace: o.workspaceName ?? "" }), confirmLabel: t("Mark paid"), tone: "default" }))) return;
+    if (!(await confirmAction({ title: t("Mark order {code} paid?", { code: o.orderCode }), description: t("Only after you saw the money in the bank account yourself: Veriqa does not check it. The {plan} plan starts now for {workspace}.", { plan: o.plan, workspace: o.workspaceName ?? "" }), confirmLabel: t("Mark paid"), tone: "default" }))) return;
     await act(o, () => adminApi.markPaid(o.id), t("Order marked paid; the plan started"));
   };
   const cancel = async (o: OrderRow) => {
@@ -35,7 +35,7 @@ export default function AdminBilling() {
     await act(o, () => adminApi.cancelOrder(o.id), t("Order cancelled"));
   };
   const refund = async (o: OrderRow) => {
-    const keep = await confirmAction({ title: t("Mark order {code} refunded?", { code: o.orderCode }), description: t("Record that the money went back. Next you choose whether the workspace keeps its plan."), confirmLabel: t("Refunded"), tone: "danger" });
+    const keep = await confirmAction({ title: t("Mark order {code} refunded?", { code: o.orderCode }), description: t("Veriqa does not send money back: transfer it to the customer from the bank first, then record it here. Next you choose whether the workspace keeps its plan."), confirmLabel: t("Refunded"), tone: "danger" });
     if (!keep) return;
     const downgrade = await confirmAction({ title: t("Put {workspace} back on the Free plan?", { workspace: o.workspaceName ?? "" }), description: t("Choose Cancel to keep their current plan until it ends."), confirmLabel: t("Back to Free"), tone: "danger" });
     await act(o, () => adminApi.refundOrder(o.id, downgrade), t("Order marked refunded"));
@@ -47,22 +47,27 @@ export default function AdminBilling() {
         <Toolbar>
           <FilterSelect label={t("Status")} value={list.filters.status} onChange={(v) => list.set("status", v)} options={[["", t("Any status")], ["paid", t("Paid")], ["pending", t("Pending")], ["refunded", t("Refunded")], ["expired", t("Expired")], ["cancelled", t("Cancelled")]]} />
         </Toolbar>
-        <Table head={[t("Order"), t("Workspace"), t("Plan"), t("Amount"), t("Status"), t("Ordered by"), t("Paid"), t("Created"), ""]} loading={!list.rows} empty={list.rows?.length === 0} error={list.error}>
+        <Table head={[t("Order"), t("Workspace"), t("Plan"), t("Amount"), t("Status"), ""]} loading={!list.rows} empty={list.rows?.length === 0} error={list.error}>
           {list.rows?.map((o) => (
             <tr key={o.id}>
-              <Td className="font-mono text-xs">{o.orderCode}</Td>
-              <Td>{o.workspaceId ? <RowLink href={`/admin/workspaces/${o.workspaceId}`}>{o.workspaceName ?? "—"}</RowLink> : "—"}</Td>
               <Td>
-                {o.plan} · {o.cycle}
+                <div className="font-mono text-xs text-foreground">{o.orderCode}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">{fmtDate(o.createdAt)}</div>
               </Td>
-              <Td className="tabular">{fmtVnd(o.amountVnd)}</Td>
               <Td>
-                <Pill color={o.status === "refunded" ? "violet" : statusColor(o.status)}>{o.status}</Pill>
+                {o.workspaceId ? <RowLink href={`/admin/workspaces/${o.workspaceId}`}>{o.workspaceName ?? "—"}</RowLink> : "—"}
+                <div className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground">{o.createdBy ?? "—"}</div>
               </Td>
-              <Td className="text-muted-foreground">{o.createdBy ?? "—"}</Td>
-              <Td className="text-muted-foreground">{fmtDate(o.paidAt)}</Td>
-              <Td className="text-muted-foreground">{fmtDate(o.createdAt)}</Td>
-              <Td className="text-right">
+              <Td>
+                <span className="capitalize">{o.plan}</span>
+                <div className="mt-0.5 text-xs text-muted-foreground">{o.cycle === "annual" ? t("Yearly") : t("Monthly")}</div>
+              </Td>
+              <Td className="tabular font-semibold">{fmtVnd(o.amountVnd)}</Td>
+              <Td>
+                <Pill color={o.status === "refunded" ? "violet" : statusColor(o.status)}>{t(o.status)}</Pill>
+                {o.paidAt && <div className="mt-1 text-xs text-muted-foreground">{t("Paid {date}", { date: fmtDate(o.paidAt) })}</div>}
+              </Td>
+              <Td className="w-px text-right">
                 <div className="flex justify-end gap-1.5">
                   {o.status === "pending" && (
                     <>

@@ -165,7 +165,7 @@ export type KnowledgeRow = { id: string; question: string; answer: string; creat
 
 export const adminApi = {
   support: (q: Query) => list<SupportRow>("/admin/support", q),
-  supportCounts: () => get<{ waiting: number; active: number }>("/admin/support/counts"),
+  supportCounts: () => get<{ waiting: number; active: number; replied: number }>("/admin/support/counts"),
   supportDetail: (id: string) => get<SupportDetail>(`/admin/support/${id}`),
   supportReply: (id: string, body: { message: string; teach?: boolean; question?: string }) => call<SupportDetail>(`/admin/support/${id}/reply`, { body }).then((r) => r.data),
   supportResolve: (id: string) => call<SupportDetail>(`/admin/support/${id}/resolve`, { method: "POST" }).then((r) => r.data),

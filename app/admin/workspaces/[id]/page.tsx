@@ -214,7 +214,7 @@ export default function AdminWorkspaceDetail() {
         </Table>
       </Card>
       <Card title={t("Activity")} description={t("Everything done in this workspace, newest first")} className="mt-4">
-        <ActivityFeed workspaceId={w.id} pageSize={15} />
+        <ActivityFeed workspaceId={w.id} />
       </Card>
     </AdminPage>
   );

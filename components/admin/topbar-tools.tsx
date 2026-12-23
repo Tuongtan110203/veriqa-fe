@@ -3,13 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Building2, Search, User } from "lucide-react";
-import { Avatar } from "@/components/admin/ui";
-import { adminApi, type UserRow, type WorkspaceRow } from "@/lib/api/admin.api";
+import { Bell, Building2, CheckCheck, Inbox, Search, User } from "lucide-react";
+import { SUPPORT_CHANGED } from "@/components/admin/support-inbox";
+import { Avatar, fmtAgo } from "@/components/admin/ui";
+import { adminApi, type SupportRow, type UserRow, type WorkspaceRow } from "@/lib/api/admin.api";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Customers waiting for an expert, polled every 30 s; also shown in the tab title. */
+/**
+ * Customers who need an admin — waiting for one, or written to again while an admin is in the chat — polled
+ * every 15 s and refreshed at once after an answer; also shown in the tab title.
+ */
 export function useSupportWaiting(enabled: boolean) {
   const [waiting, setWaiting] = React.useState(0);
   React.useEffect(() => {
@@ -18,13 +22,15 @@ export function useSupportWaiting(enabled: boolean) {
     const load = () =>
       adminApi
         .supportCounts()
-        .then((c) => alive && setWaiting(c.waiting))
+        .then((c) => alive && setWaiting(c.waiting + (c.replied ?? 0)))
         .catch(() => undefined);
     void load();
-    const timer = window.setInterval(load, 30_000);
+    const timer = window.setInterval(load, 15_000);
+    window.addEventListener(SUPPORT_CHANGED, load);
     return () => {
       alive = false;
       window.clearInterval(timer);
+      window.removeEventListener(SUPPORT_CHANGED, load);
     };
   }, [enabled]);
   React.useEffect(() => {
@@ -33,21 +39,96 @@ export function useSupportWaiting(enabled: boolean) {
   return waiting;
 }
 
+/** The bell: opens the conversations that need an answer, newest first, without leaving the page. */
 export function SupportBell({ waiting }: { waiting: number }) {
+  const [open, setOpen] = React.useState(false);
+  const [rows, setRows] = React.useState<SupportRow[] | null>(null);
+  const box = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    void Promise.all([adminApi.support({ status: "waiting", pageSize: 10 }), adminApi.support({ status: "active", pageSize: 30 })])
+      .then(([w, a]) => {
+        if (!alive) return;
+        const replied = a.data.filter((c) => c.lastRole === "user");
+        setRows([...replied, ...w.data].sort((x, y) => Date.parse(y.updatedAt ?? "") - Date.parse(x.updatedAt ?? "")).slice(0, 10));
+      })
+      .catch(() => alive && setRows([]));
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onClick);
+    return () => {
+      alive = false;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+    };
+  }, [open, waiting]);
+
+  const label = waiting ? t("{n} customers waiting for an answer", { n: waiting }) : t("Notifications");
   return (
-    <Link
-      href="/admin/support"
-      aria-label={waiting ? t("{n} customers waiting for an answer", { n: waiting }) : t("Support inbox")}
-      title={waiting ? t("{n} customers waiting for an answer", { n: waiting }) : t("Support inbox")}
-      className="relative grid size-9 place-items-center rounded-xl border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <Bell className="size-4" />
-      {waiting > 0 && (
-        <span className="absolute -right-1 -top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-background">
-          {waiting > 99 ? "99+" : waiting}
-        </span>
+    <div ref={box} className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title={label}
+        className={cn("relative grid size-9 place-items-center rounded-xl border border-border bg-surface text-muted-foreground transition-colors hover:text-foreground", open && "border-primary/40 text-foreground")}
+      >
+        <Bell className="size-4" />
+        {waiting > 0 && (
+          <span className="absolute -right-1 -top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-background">
+            {waiting > 99 ? "99+" : waiting}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div role="dialog" aria-label={t("Notifications")} className="absolute right-0 top-11 z-50 w-[380px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
+          <div className="flex items-center justify-between border-b border-border/80 px-4 py-3">
+            <p className="text-[14px] font-semibold">{t("Notifications")}</p>
+            {waiting > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:bg-rose-500/15">{t("{n} need you", { n: waiting })}</span>}
+          </div>
+          <div className="max-h-[420px] overflow-y-auto">
+            {!rows ? (
+              <div className="grid gap-2 p-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-elevated/70" />)}</div>
+            ) : rows.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+                <span className="grid size-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15">
+                  <CheckCheck className="size-5" />
+                </span>
+                <p className="text-[13px] font-semibold">{t("You are all caught up")}</p>
+                <p className="text-xs text-muted-foreground">{t("New questions from customers show up here.")}</p>
+              </div>
+            ) : (
+              rows.map((c) => {
+                const replied = c.status === "active";
+                return (
+                  <Link key={c.id} href={`/admin/support/${c.id}`} onClick={() => setOpen(false)} className="flex gap-3 border-b border-border/60 px-4 py-3 transition-colors last:border-0 hover:bg-elevated/60">
+                    <Avatar name={c.userName || c.userEmail} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] leading-5">
+                        <span className="font-semibold">{c.userName || c.userEmail}</span>{" "}
+                        <span className="text-muted-foreground">{replied ? t("replied") : c.reason === "asked_for_human" ? t("asked for a person") : t("needs an answer")}</span>
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-muted-foreground">“{c.lastMessage ?? c.question ?? c.title}”</span>
+                      <span className="mt-1 block text-[11px] text-faint">
+                        {c.workspaceName} · {fmtAgo(c.updatedAt)}
+                      </span>
+                    </span>
+                    <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", replied ? "bg-rose-500" : "bg-amber-500")} />
+                  </Link>
+                );
+              })
+            )}
+          </div>
+          <Link href="/admin/support" onClick={() => setOpen(false)} className="flex items-center justify-center gap-1.5 border-t border-border/80 bg-elevated/30 px-4 py-2.5 text-[13px] font-medium text-primary hover:bg-elevated/60">
+            <Inbox className="size-4" /> {t("Open support inbox")}
+          </Link>
+        </div>
       )}
-    </Link>
+    </div>
   );
 }
 

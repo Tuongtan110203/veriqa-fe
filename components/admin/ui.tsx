@@ -31,7 +31,7 @@ export const fmtSec = (s: number | null | undefined) =>
 /* ───────── data hooks ───────── */
 
 /** A paginated, searchable, filterable list from the admin API (search waits 250 ms after typing). */
-export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}, initialPageSize = 25) {
+export function useAdminList<T>(load: (q: Record<string, string | number>) => Promise<{ data: T[]; meta: PageMeta }>, initial: Record<string, string> = {}, initialPageSize = 10) {
   const [filters, setFilters] = React.useState<Record<string, string>>({ q: "", ...initial });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSizeState] = React.useState(initialPageSize);

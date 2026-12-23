@@ -202,7 +202,7 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
   const list = useAdminList<ActivityRow>(
     ({ group: _group, ...q }) => adminApi.activity({ ...q, workspaceId, actorUserId }),
     { group: "", types: "", days: "30", failed: "" },
-    pageSize ?? 25,
+    pageSize ?? 10,
   );
   const group = ACTIVITY_GROUPS.find((g) => g.key === list.filters.group);
   React.useEffect(() => {
@@ -217,9 +217,12 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
         <SearchBox value={list.filters.q} onChange={(v) => list.set("q", v)} placeholder={t("Search by action, email, name or IP")} />
         <FilterSelect label={t("Kind")} value={list.filters.group} onChange={(v) => list.set("group", v)} options={[["", t("Everything")], ...ACTIVITY_GROUPS.map((g): [string, string] => [g.key, t(g.label)])]} />
         <FilterSelect label={t("Period")} value={list.filters.days} onChange={(v) => list.set("days", v)} options={[["1", t("Last 24 hours")], ["7", t("Last 7 days")], ["30", t("Last 30 days")], ["90", t("Last 90 days")], ["0", t("All time")]]} />
-        <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-muted-foreground">
+        <label
+          className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-muted-foreground"
+          title={t("Wrong passwords and changes the server refused: no permission, invalid input, a limit reached")}
+        >
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={list.filters.failed === "true"} onChange={(e) => list.set("failed", e.target.checked ? "true" : "")} />
-          {t("Only failed attempts")}
+          {t("Only refused attempts")}
         </label>
       </Toolbar>
       {list.error ? (

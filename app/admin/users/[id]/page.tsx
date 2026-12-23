@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Eye, KeyRound, Lock, LogOut, ShieldCheck, ShieldOff, Trash2, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { ActivityFeed } from "@/components/admin/activity-feed";
+import { AdminActions } from "@/components/admin/admin-actions";
 import { useAdmin } from "@/components/admin/admin-shell";
 import { AdminPage, Avatar, Card, Facts, Loading, Pill, Presence, RowLink, Table, Td, fmtAgo, fmtDate, fmtNum, planColor, useAdminItem } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
@@ -174,8 +175,13 @@ export default function AdminUserDetail() {
             ))}
           </Table>
         </Card>
-        <Card title={t("Activity")} description={t("Everything this person did, newest first")}>
-          <ActivityFeed actorUserId={u.id} pageSize={15} />
+        {u.isAdmin && (
+          <Card title={t("On the admin site")} description={t("Sign-ins and every change this admin made here, newest first")}>
+            <AdminActions adminId={u.id} />
+          </Card>
+        )}
+        <Card title={t("Activity")} description={t("Everything this person did in the product, newest first")}>
+          <ActivityFeed actorUserId={u.id} />
         </Card>
       </div>
     </AdminPage>
