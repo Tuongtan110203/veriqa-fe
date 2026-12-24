@@ -68,7 +68,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
     >
       <Legend
         className="mb-2 px-3"
-        items={series}
+        items={series.map((s) => ({ ...s, label: t(s.label) }))}
         hidden={hidden}
         onToggle={(k) =>
           setHidden((h) => {
@@ -86,7 +86,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
       ) : (
         <ChartFrame height={248}>
           <ResponsiveContainer>
-            <BarChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }} barCategoryGap={range === "7" ? "32%" : "22%"}>
+            <BarChart data={data} margin={{ top: 8, right: 24, left: -8, bottom: 0 }} barCategoryGap={range === "7" ? "32%" : "22%"}>
               <CartesianGrid {...gridProps} />
               <XAxis
                 dataKey="date"

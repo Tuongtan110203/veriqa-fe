@@ -21,6 +21,7 @@ import {
   Loader2,
   MessageSquare,
   Paperclip,
+  Plus,
   Terminal,
   Trash2,
   XCircle,
@@ -47,6 +48,14 @@ import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 type TextKey = "title" | "stepsToReproduce" | "expectedResult" | "actualResult" | "description" | "environment" | "foundInVersion" | "fixedInVersion";
 const TEXT_KEYS: TextKey[] = ["title", "stepsToReproduce", "expectedResult", "actualResult", "description", "environment", "foundInVersion", "fixedInVersion"];
+/** The long text sections of a bug; empty ones are offered as "+ Add …" instead of an empty box. */
+type DetailKey = "stepsToReproduce" | "expectedResult" | "actualResult" | "description";
+const DETAIL_LABEL: Record<DetailKey, string> = {
+  stepsToReproduce: "Steps to reproduce",
+  expectedResult: "Expected result",
+  actualResult: "Actual result",
+  description: "Error log & notes",
+};
 const pick = (b: BugDetail) => Object.fromEntries(TEXT_KEYS.map((k) => [k, b[k]])) as Record<TextKey, string>;
 
 type Icon = React.ComponentType<{ className?: string }>;
@@ -88,6 +97,8 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
   const [bug, setBug] = React.useState<BugDetail | null>(null);
   const [text, setText] = React.useState<Record<TextKey, string> | null>(null);
+  // empty detail sections opened from the "+ Add" row (shown until the page is left)
+  const [revealed, setRevealed] = React.useState<DetailKey[]>([]);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
   const [comment, setComment] = React.useState("");
   const [commentFiles, setCommentFiles] = React.useState<File[]>([]);
@@ -230,6 +241,10 @@ export function BugDetailView({ bugId }: { bugId: string }) {
       </PageContainer>
     );
   }
+  const filled = (k: DetailKey) => !!text[k].trim();
+  const visible = (k: DetailKey) => filled(k) || revealed.includes(k);
+  const missing = (Object.keys(DETAIL_LABEL) as DetailKey[]).filter((k) => !visible(k));
+
 
   const people = members.filter((m) => m.role !== "viewer");
   const done = DONE_STATUSES.includes(bug.status);
@@ -306,8 +321,10 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
+          {visible("stepsToReproduce") && (
           <EditableSection
             id="bug-page-steps"
+            autoEdit={!text.stepsToReproduce.trim()}
             icon={ListOrdered}
             title={t("Steps to reproduce")}
             value={text.stepsToReproduce}
@@ -338,10 +355,14 @@ export function BugDetailView({ bugId }: { bugId: string }) {
               );
             }}
           />
+          )}
 
+          {(visible("expectedResult") || visible("actualResult")) && (
           <div className="grid gap-4 md:grid-cols-2">
+            {visible("expectedResult") && (
             <EditableSection
               id="bug-page-expected"
+              autoEdit={!text.expectedResult.trim()}
               icon={CheckCircle2}
               iconClass="text-pass"
               accent="border-l-pass"
@@ -356,8 +377,11 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 val.trim() ? <p className="whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{val}</p> : <EmptyHint>{t("Not specified")}</EmptyHint>
               }
             />
+            )}
+            {visible("actualResult") && (
             <EditableSection
               id="bug-page-actual"
+              autoEdit={!text.actualResult.trim()}
               icon={XCircle}
               iconClass="text-fail"
               accent="border-l-fail"
@@ -372,10 +396,14 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 val.trim() ? <p className="whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{val}</p> : <EmptyHint>{t("Not specified")}</EmptyHint>
               }
             />
+            )}
           </div>
+          )}
 
+          {visible("description") && (
           <EditableSection
             id="bug-page-description"
+            autoEdit={!text.description.trim()}
             icon={Terminal}
             title={t("Error log & notes")}
             mono
@@ -396,6 +424,21 @@ export function BugDetailView({ bugId }: { bugId: string }) {
               )
             }
           />
+          )}
+
+          {missing.length > 0 &&
+            (canEdit ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3">
+                <span className="text-xs text-muted-foreground">{t("Add details")}</span>
+                {missing.map((k) => (
+                  <Button key={k} type="button" size="xs" variant="secondary" onClick={() => setRevealed((r) => [...r, k])}>
+                    <Plus className="size-3.5" /> {t(DETAIL_LABEL[k])}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              missing.length === 4 && <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">{t("No details recorded yet.")}</p>
+            ))}
 
           <SectionCard
             icon={ImageIcon}
@@ -726,8 +769,11 @@ function EditableSection({
   onChange,
   onSave,
   renderView,
+  autoEdit,
 }: {
   id: string;
+  /** start in edit mode (a section just opened from "+ Add …") */
+  autoEdit?: boolean;
   icon: Icon;
   iconClass?: string;
   accent?: string;
@@ -743,7 +789,7 @@ function EditableSection({
   onSave: () => void;
   renderView: (value: string) => React.ReactNode;
 }) {
-  const [editing, setEditing] = React.useState(false);
+  const [editing, setEditing] = React.useState(!!autoEdit);
 
   const actions = (
     <>

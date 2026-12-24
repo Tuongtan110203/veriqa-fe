@@ -12,8 +12,6 @@ import {
   Link2,
   Pencil,
   Plus,
-  ShieldAlert,
-  ShieldCheck,
   Trash2,
   Unlink,
   Zap,
@@ -33,6 +31,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
 import { formatDate, t } from "@/lib/i18n";
+import { readinessBadge } from "./readiness";
 
 type PlanStatusFilter = "all" | "active" | "completed" | "archived";
 type ReadinessFilter = "all" | "ready" | "at_risk" | "blocked";
@@ -343,7 +342,57 @@ export function TestPlansView() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-surface">
-              <div className="overflow-x-auto">
+              {/* phones: one card per plan instead of a 760 px wide table */}
+              <ul className="divide-y divide-border md:hidden">
+                {plans.map((plan) => {
+                  const badge = readinessBadge(plan.stats);
+                  return (
+                    <li key={plan.id} className="px-4 py-3">
+                      <div className="flex items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">{plan.name}</span>
+                            {plan.targetVersion && (
+                              <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">{plan.targetVersion}</span>
+                            )}
+                          </div>
+                          {plan.description && <p className="mt-0.5 truncate text-xs text-muted-foreground">{plan.description}</p>}
+                        </div>
+                        <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium ${badge.cls}`}>
+                          <badge.Icon className="size-3" />
+                          {badge.label}
+                        </span>
+                      </div>
+                      {badge.reason && <p className="mt-1 text-right text-2xs text-muted-foreground">{badge.reason}</p>}
+                      {plan.stats.total > 0 && <Progress value={plan.stats.passRate ?? 0} className="mt-2 h-1.5" />}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
+                        <span>
+                          {t("Pass rate")} <span className="tabular font-medium text-foreground">{plan.stats.passRate === null ? "—" : `${plan.stats.passRate}%`}</span>
+                        </span>
+                        <span>{plan.stats.runCount} {t("runs")}</span>
+                        <span className={plan.stats.blockerBugs > 0 ? "text-fail" : ""}>
+                          {plan.stats.blockerBugs} {t("blocker bugs")}
+                        </span>
+                        {plan.dueDate && <span>{formatDate(plan.dueDate)}</span>}
+                        {canEdit && (
+                          <span className="ml-auto inline-flex items-center gap-1">
+                            <Button size="icon-xs" variant="ghost" onClick={() => { setAttachPlan(plan); setSelectedRuns([]); }} title={t("Attach runs")}>
+                              <Link2 className="size-3.5" />
+                            </Button>
+                            <Button size="icon-xs" variant="ghost" onClick={() => openEdit(plan)} title={t("Edit")}>
+                              <Pencil className="size-3.5" />
+                            </Button>
+                            <Button size="icon-xs" variant="ghost" className="text-muted-foreground hover:text-fail" onClick={() => void handleDelete(plan.id)} title={t("Delete")}>
+                              <Trash2 className="size-3.5" />
+                            </Button>
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead className="border-b border-border bg-elevated/40">
                     <tr>
@@ -359,12 +408,7 @@ export function TestPlansView() {
                   <tbody className="divide-y divide-border">
                     {plans.map((plan) => {
                       const isOpen = expanded.has(plan.id);
-                      const badge =
-                        plan.stats.readiness === "ready"
-                          ? { label: t("Go · Ready"), cls: "bg-pass/15 text-pass", Icon: ShieldCheck }
-                          : plan.stats.readiness === "blocked"
-                            ? { label: t("No-Go · Blocked"), cls: "bg-fail/15 text-fail", Icon: ShieldAlert }
-                            : { label: t("At risk"), cls: "bg-flaky/15 text-flaky", Icon: ShieldAlert };
+                      const badge = readinessBadge(plan.stats);
 
                       return (
                         <React.Fragment key={plan.id}>
@@ -423,6 +467,7 @@ export function TestPlansView() {
                                 <badge.Icon className="size-3.5 shrink-0" />
                                 {badge.label}
                               </span>
+                              {badge.reason && <div className="mt-1 text-2xs text-muted-foreground">{badge.reason}</div>}
                             </td>
                             <td className="px-3 py-3">
                               <span

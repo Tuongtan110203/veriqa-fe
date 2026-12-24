@@ -7,6 +7,7 @@ import { useRealtime } from "@/lib/realtime";
 import { BadgeCheck, Bandage, Check, CheckCircle2, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { GettingStarted } from "@/components/shared/getting-started";
 import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
@@ -298,7 +299,37 @@ export function SelfHealingView() {
             </aside>
 
             <div className="min-w-0 space-y-4">
-              {!heal ? (
+              {!heal && !total && counts ? (
+                <GettingStarted
+                  icon={<Bandage />}
+                  title={t("How Self-Healing starts")}
+                  description={t("When a test fails because the UI changed and its locator no longer finds the element, Veriqa proposes a new locator and opens a pull request you review.")}
+                  steps={[
+                    {
+                      title: t("Connect GitHub CI"),
+                      text: t("Veriqa reads your Playwright tests and their failed CI results from the connected repository."),
+                      action: (
+                        <Button size="xs" variant="secondary" asChild>
+                          <Link href="/settings?tab=ci">{t("Open CI settings")}</Link>
+                        </Button>
+                      ),
+                    },
+                    {
+                      title: t("Let CI run your tests"),
+                      text: t("Failed runs with a missing locator are picked up — with the page snapshot Playwright attaches on failure."),
+                    },
+                    {
+                      title: t("Scan and review"),
+                      text: t("Press Scan CI failures, or turn on Scan when CI fails. Approving a suggestion opens a pull request; nothing is merged for you."),
+                      action: canEdit ? (
+                        <Button size="xs" onClick={() => void scan()} disabled={busy === "scan" || policy?.mode === "off" || !projectId}>
+                          {busy === "scan" ? <Loader2 className="animate-spin" /> : <ScanSearch />} {t("Scan CI failures")}
+                        </Button>
+                      ) : undefined,
+                    },
+                  ]}
+                />
+              ) : !heal ? (
                 <EmptyState icon={<Bandage />} title={t("Pick a suggestion")} description={t("Each one is a test that failed because its locator no longer finds the element.")} />
               ) : (
                 <>

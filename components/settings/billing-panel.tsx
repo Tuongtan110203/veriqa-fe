@@ -287,8 +287,12 @@ export function BillingPanel() {
               </Button>
             )}
             {planId !== "enterprise" && canManage && (
-              <Button onClick={() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" })}>
-                {t("Upgrade plan")}
+              <Button
+                variant={planId === "business" ? "secondary" : "default"}
+                onClick={() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" })}
+              >
+                {/* Business is the highest plan bought here: nothing above it to upgrade to */}
+                {planId === "business" ? t("Change plan") : t("Upgrade plan")}
               </Button>
             )}
           </div>
@@ -338,7 +342,7 @@ export function BillingPanel() {
                 accent
                 label={t("AI turns (this month)")}
                 value={String(u.ai.turnsUsed)}
-                limit={u.ai.turnsLimit !== null ? String(u.ai.turnsLimit) : null}
+                limit={u.ai.turnsLimit !== null ? u.ai.turnsLimit.toLocaleString() : null}
                 pct={u.ai.turnsLimit ? (u.ai.turnsUsed / u.ai.turnsLimit) * 100 : null}
                 subtext={t("{0} AI runs this month", { 0: String(u.ai.jobsThisMonth) })}
                 hint={t("Most AI actions count as 1 turn. An assistant message counts as 0.2, so the total can have a decimal; an AI Explorer run counts as 10.")}

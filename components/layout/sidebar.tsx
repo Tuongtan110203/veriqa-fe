@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   BookOpen,
   Check,
+  ChevronDown,
   ChevronsUpDown,
   Lock,
   LogOut,
@@ -174,6 +175,27 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
   );
 }
 
+const CLOSED_GROUPS_KEY = "veriqa:nav-closed-groups";
+
+/** Sidebar groups the person folded (remembered on this device). */
+function useClosedNavGroups(): [string[], (label: string) => void] {
+  const [closed, setClosed] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    try {
+      setClosed(JSON.parse(localStorage.getItem(CLOSED_GROUPS_KEY) ?? "[]") as string[]);
+    } catch {
+      setClosed([]);
+    }
+  }, []);
+  const toggle = (label: string) =>
+    setClosed((prev) => {
+      const next = prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label];
+      localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(next));
+      return next;
+    });
+  return [closed, toggle];
+}
+
 export function SidebarContent({
   collapsed = false,
   onToggle,
@@ -189,6 +211,7 @@ export function SidebarContent({
   const { user, workspaces, workspace: ws, setWorkspaceId } = useAuthed();
   const { projects, project: activeProject, select: selectProject } = useTestProject();
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [closedGroups, toggleGroup] = useClosedNavGroups();
 
   const bottomLink = (href: string, label: string, Icon: typeof Settings, onClick?: () => void) => {
     const active = pathname.startsWith(href);
@@ -291,21 +314,34 @@ export function SidebarContent({
         </div>
       </div>
 
-      <nav className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]", collapsed && "px-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden")}>
-        {navGroups.map((g) => (
-          <div key={g.label}>
-            {!collapsed ? (
-              <div className="mb-1.5 px-3 text-2xs font-semibold text-faint">{t(g.label)}</div>
-            ) : (
-              <div className="mx-auto mb-2 h-px w-5 bg-border" />
-            )}
-            <div className="space-y-0.5">
-              {g.items.map((item) => (
-                <NavLink key={item.href} item={item} collapsed={collapsed} plan={ws?.plan} onNavigate={onNavigate} />
-              ))}
+      <nav className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]", collapsed && "px-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden")}>
+        {navGroups.map((g) => {
+          // a closed group still shows the page you are on
+          const closed = !collapsed && closedGroups.includes(g.label);
+          const items = closed ? g.items.filter((i) => pathname === i.href || pathname.startsWith(i.href + "/")) : g.items;
+          return (
+            <div key={g.label}>
+              {!collapsed ? (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(g.label)}
+                  aria-expanded={!closed}
+                  className="group/label mb-1 flex w-full items-center gap-1 rounded-md px-3 py-0.5 text-left text-2xs font-semibold text-faint transition-colors hover:text-muted-foreground"
+                >
+                  {t(g.label)}
+                  <ChevronDown className={cn("size-3 opacity-0 transition group-hover/label:opacity-100", closed && "-rotate-90 opacity-100")} />
+                </button>
+              ) : (
+                <div className="mx-auto mb-2 h-px w-5 bg-border" />
+              )}
+              <div className="space-y-0.5">
+                {items.map((item) => (
+                  <NavLink key={item.href} item={item} collapsed={collapsed} plan={ws?.plan} onNavigate={onNavigate} />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className={cn("space-y-0.5 border-t border-border px-3 py-2", collapsed && "px-2.5")}>

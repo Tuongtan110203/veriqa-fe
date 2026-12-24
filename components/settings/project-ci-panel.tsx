@@ -222,7 +222,7 @@ export function ProjectCiPanel() {
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t("Veriqa launches Playwright tests with the")}{" "}
             <code className="rounded bg-elevated px-1.5 py-0.5 text-foreground">--grep</code>{" "}
-            {t("option using each test case's ID (for example")} <code className="rounded bg-elevated px-1.5 py-0.5 text-foreground">{project.key}-TC-12</code>).{" "}
+            {t("option using each test case's ID (for example")} <code className="rounded bg-elevated px-1.5 py-0.5 text-foreground">@{project.key}12</code>).{" "}
             {t("Make sure your test titles or annotations include their Veriqa Test IDs so individual runs can be targeted.")}
           </p>
         </div>

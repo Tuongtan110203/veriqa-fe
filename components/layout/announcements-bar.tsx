@@ -45,7 +45,7 @@ export function AnnouncementsBar() {
     localStorage.setItem(KEY, JSON.stringify(next));
   };
   return (
-    <div className="grid gap-2 px-4 pt-3 sm:px-6">
+    <div className="grid gap-1.5 px-4 pt-2.5 sm:px-6">
       {shown.map((a) => (
         <AnnouncementBanner key={a.id} title={a.title} body={a.body} tone={a.tone} linkUrl={a.linkUrl} linkLabel={a.linkLabel} onDismiss={() => dismiss(a.id)} />
       ))}

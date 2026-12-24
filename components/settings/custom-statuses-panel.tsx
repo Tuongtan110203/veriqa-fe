@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 
 type OutcomeKey = keyof CustomStatusesMap;
 
+/** Tinted like the result they belong to (passed / failed / skipped badges elsewhere). */
 const OUTCOME_GROUPS: Array<{
   key: OutcomeKey;
   label: string;
@@ -21,17 +22,17 @@ const OUTCOME_GROUPS: Array<{
   {
     key: "passed",
     label: "Custom statuses when test is passed",
-    pillClass: "bg-sky-500/90 text-white",
+    pillClass: "border border-pass/30 bg-pass/10 text-pass",
   },
   {
     key: "failed",
     label: "Custom statuses when test is failed",
-    pillClass: "bg-sky-500/90 text-white",
+    pillClass: "border border-fail/30 bg-fail/10 text-fail",
   },
   {
     key: "skipped",
     label: "Custom statuses when test is skipped",
-    pillClass: "bg-sky-500/90 text-white",
+    pillClass: "border border-border bg-elevated text-muted-foreground",
   },
 ];
 
@@ -146,7 +147,7 @@ export function CustomStatusesPanel() {
                         type="button"
                         onClick={() => removeTag(group.key, tag)}
                         disabled={saving}
-                        className="rounded-full p-0.5 hover:bg-black/15"
+                        className="rounded-full p-0.5 hover:bg-foreground/10"
                         title={t("Remove")}
                       >
                         <X className="size-3" />

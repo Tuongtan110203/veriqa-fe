@@ -367,3 +367,81 @@ html[data-density="compact"] table :is(td, th) {
 html[data-density="compact"] table td {
   font-size: 0.8125rem;
 }
+
+/* ───────── Landing page motion ───────── */
+
+/* Scroll reveal: elements fade up the first time they come into view (LandingPage marks them .is-in). */
+.reveal {
+  opacity: 0;
+  translate: 0 20px;
+  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-in { opacity: 1; translate: 0 0; }
+/* the same for each child, one after another */
+.reveal-stagger > * {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-stagger.is-in > * { opacity: 1; translate: 0 0; }
+.reveal-stagger.is-in > *:nth-child(2) { transition-delay: 70ms; }
+.reveal-stagger.is-in > *:nth-child(3) { transition-delay: 140ms; }
+.reveal-stagger.is-in > *:nth-child(4) { transition-delay: 210ms; }
+.reveal-stagger.is-in > *:nth-child(5) { transition-delay: 280ms; }
+.reveal-stagger.is-in > *:nth-child(6) { transition-delay: 350ms; }
+.reveal-stagger.is-in > *:nth-child(n + 7) { transition-delay: 420ms; }
+
+/* Hero title: words rise out of a soft blur, one after another */
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(0.45em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.anim-word { display: inline-block; opacity: 0; animation: word-in 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+/* Hero product window: tilted back, straightens as the page scrolls (--tilt 0…1 set by LandingPage) */
+.hero-window {
+  transform: perspective(1600px) rotateX(calc(var(--tilt, 1) * 14deg)) scale(calc(0.94 + (1 - var(--tilt, 1)) * 0.06));
+  transform-origin: 50% 0%;
+  transition: transform 120ms linear;
+  will-change: transform;
+}
+
+/* Logo strip that scrolls forever (the list is rendered twice); pauses on hover */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.marquee { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* "How it works": the line draws itself, then each step lights up in turn */
+.flow-line { transform: scaleX(0); transform-origin: left; transition: transform 1600ms cubic-bezier(0.65, 0, 0.35, 1); }
+.is-in .flow-line { transform: scaleX(1); }
+.flow-step .flow-dot { background: var(--surface); color: var(--muted-foreground); transition: background 400ms, color 400ms, box-shadow 400ms; }
+.is-in .flow-step .flow-dot { background: var(--primary); color: var(--primary-foreground); box-shadow: 0 0 0 6px color-mix(in oklab, var(--primary) 14%, transparent); }
+.is-in .flow-step:nth-child(1) .flow-dot { transition-delay: 150ms; }
+.is-in .flow-step:nth-child(2) .flow-dot { transition-delay: 450ms; }
+.is-in .flow-step:nth-child(3) .flow-dot { transition-delay: 800ms; }
+.is-in .flow-step:nth-child(4) .flow-dot { transition-delay: 1150ms; }
+.is-in .flow-step:nth-child(5) .flow-dot { transition-delay: 1500ms; }
+
+/* Cards light up under the pointer (LandingPage sets --mx / --my on the hovered .spotlight) */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--primary) 9%, transparent), transparent 65%);
+  opacity: 0;
+  transition: opacity 300ms;
+  pointer-events: none;
+}
+.spotlight:hover::before { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-stagger > *, .anim-word { opacity: 1 !important; translate: none !important; transform: none !important; filter: none !important; }
+  .hero-window { transform: none !important; }
+  .marquee-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
+  .marquee-dup { display: none; }
+  .flow-line { transform: scaleX(1); }
+}

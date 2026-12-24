@@ -40,7 +40,7 @@ function KpiTile({
           ) : (
             <div className="tabular text-3xl font-semibold tracking-tight">{value}</div>
           )}
-          <div className="mt-1.5 truncate text-xs text-muted-foreground">{loading ? " " : detail}</div>
+          <div className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{loading ? " " : detail}</div>
         </div>
         {!loading && spark && color && <Sparkline data={spark} color={color} label={t("{label} trend", { label })} />}
       </div>

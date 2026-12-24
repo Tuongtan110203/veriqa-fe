@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Bug, CheckCircle2, ClipboardCheck, Flag, GitPullRequest, ShieldAlert, ShieldCheck, Target, Wrench, XCircle } from "lucide-react";
+import { ArrowRight, Bug, CheckCircle2, ClipboardCheck, Flag, GitPullRequest, ShieldCheck, Target, Wrench, XCircle } from "lucide-react";
 import { Panel } from "@/components/shared/primitives";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
@@ -12,6 +12,7 @@ import { projectQaApi, type ApiTestPlan } from "@/lib/api/projects.api";
 import { pullRequestsApi, type PrListItem } from "@/lib/api/pull-requests.api";
 import { formatDate, t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { readinessBadge } from "@/components/test-plans/readiness";
 
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 const SEVERITY_BAR: Record<(typeof SEVERITIES)[number], string> = {
@@ -241,12 +242,7 @@ function Release({ plans, loading }: { plans: ApiTestPlan[] | null; loading: boo
       ) : (
         <ul>
           {plans.map((p) => {
-            const badge =
-              p.stats.readiness === "ready"
-                ? { label: t("Go · Ready"), cls: "bg-pass/15 text-pass", Icon: ShieldCheck }
-                : p.stats.readiness === "blocked"
-                  ? { label: t("No-Go · Blocked"), cls: "bg-fail/15 text-fail", Icon: ShieldAlert }
-                  : { label: t("At risk"), cls: "bg-flaky/15 text-flaky", Icon: ShieldAlert };
+            const badge = readinessBadge(p.stats);
             return (
               <li key={p.id}>
                 <Link href="/test-plans" className="block border-b border-border px-4 py-2.5 transition-colors last:border-0 hover:bg-hover/60">
@@ -255,7 +251,7 @@ function Release({ plans, loading }: { plans: ApiTestPlan[] | null; loading: boo
                       {p.name}
                       {p.targetVersion && <span className="ml-1.5 font-mono text-2xs font-normal text-faint">{p.targetVersion}</span>}
                     </span>
-                    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium", badge.cls)}>
+                    <span title={badge.reason || undefined} className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium", badge.cls)}>
                       <badge.Icon className="size-3" /> {badge.label}
                     </span>
                   </div>

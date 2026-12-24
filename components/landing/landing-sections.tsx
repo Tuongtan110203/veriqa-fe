@@ -90,7 +90,7 @@ const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
 
 function SectionHead({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
+    <div className="reveal mx-auto max-w-2xl text-center">
       <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
         <Sparkles className="size-3.5" aria-hidden="true" /> {eyebrow}
       </span>
@@ -106,16 +106,23 @@ export function Integrations({ locale }: { locale: Locale }) {
     <section className="border-y border-border bg-surface/50 py-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <p className="text-center text-[13px] font-medium text-muted-foreground">{c.title}</p>
-        <ul className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          {c.items.map((name, i) => {
-            const Icon = INTEGRATION_ICONS[i];
-            return (
-              <li key={name} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground/80 shadow-xs">
-                <Icon className="size-4 text-primary" aria-hidden="true" /> {name}
-              </li>
-            );
-          })}
-        </ul>
+        {/* one strip that scrolls forever: the list twice, the copy hidden from screen readers */}
+        <div className="marquee mt-5 overflow-hidden">
+          <div className="marquee-track">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className={cn("flex shrink-0 items-center gap-2.5 pr-2.5", copy === 1 && "marquee-dup")} aria-hidden={copy === 1 || undefined}>
+                {c.items.map((name, i) => {
+                  const Icon = INTEGRATION_ICONS[i];
+                  return (
+                    <li key={name} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground/80 shadow-xs">
+                      <Icon className="size-4 text-primary" aria-hidden="true" /> {name}
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -152,13 +159,13 @@ export function Pricing({ locale, signedIn }: { locale: Locale; signedIn: boolea
           </div>
         </div>
 
-        <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="reveal-stagger mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {plans.map((p) => {
             const featured = p.id === "business";
             const monthly = p.id === "enterprise" ? null : PRICES[p.id];
             const shown = monthly === null ? null : yearly ? Math.round((monthly * 10) / 12) : monthly;
             return (
-              <div key={p.id} className={cn("relative flex flex-col rounded-2xl border bg-surface p-6 transition", featured ? "border-primary shadow-[0_24px_48px_-24px_rgb(79_70_229/0.45)] ring-4 ring-primary/10" : "border-border hover:border-border-strong")}>
+              <div key={p.id} className={cn("spotlight relative flex flex-col rounded-2xl border bg-surface p-6 transition", featured ? "border-primary shadow-[0_24px_48px_-24px_rgb(79_70_229/0.45)] ring-4 ring-primary/10" : "border-border hover:border-border-strong")}>
                 {featured && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-white">{c.popular}</span>}
                 <p className="text-lg font-bold">{p.name}</p>
                 <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted-foreground">{p.pitch}</p>
@@ -204,11 +211,11 @@ export function Trust({ locale }: { locale: Locale }) {
     <section className="border-y border-border bg-surface/40 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead eyebrow={c.eyebrow} title={c.title} />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal-stagger mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = TRUST_ICONS[i];
             return (
-              <div key={it.title} className="rounded-2xl border border-border bg-surface p-6">
+              <div key={it.title} className="spotlight rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-border-strong">
                 <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>

@@ -24,11 +24,17 @@ export function PageHeader({
   return (
     <header className={cn("pb-6", className)}>
       {eyebrow && <div className="mb-2">{eyebrow}</div>}
+      {/* phones: title → description → actions; wider: actions on the title's row, description below */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <h1 className="min-w-0 text-[1.625rem] font-semibold leading-8 tracking-[-0.025em]">{title}</h1>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {description && (
+          // a full-width row of its own, so the description never sits beside the title
+          <div className="order-2 -mt-1.5 w-full sm:order-3">
+            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
+          </div>
+        )}
+        {actions && <div className="order-3 flex flex-wrap items-center gap-2 sm:order-2">{actions}</div>}
       </div>
-      {description && <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>}
     </header>
   );
 }

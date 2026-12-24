@@ -190,7 +190,27 @@ export function BugsView() {
               }
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* phones: one card per bug instead of a table cut at the side */}
+            <ul className="divide-y divide-border md:hidden">
+              {rows.map((b) => (
+                <li key={b.id}>
+                  <button type="button" onClick={() => open(b.id)} className="block w-full px-4 py-3 text-left transition-colors hover:bg-hover/60">
+                    <div className="flex items-center gap-2 text-2xs text-muted-foreground">
+                      <span className="font-mono">{b.code}</span>
+                      <span className="ml-auto">{timeAgo(b.updatedAt)}</span>
+                    </div>
+                    <div className="mt-1 text-sm font-medium">{b.title}</div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <Pill className={STATUS_CLASS[b.status]}>{t(STATUS_LABEL[b.status])}</Pill>
+                      <Pill className={SEVERITY_CLASS[b.severity]}>{t(SEVERITY_LABEL[b.severity])}</Pill>
+                      {b.assignee && <span className="ml-auto"><Person p={b.assignee} /></span>}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left">
@@ -226,6 +246,7 @@ export function BugsView() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
           <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </section>

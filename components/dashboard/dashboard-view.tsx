@@ -230,7 +230,8 @@ export function DashboardView() {
       </div>
 
       {/* KPI strip */}
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3 xl:grid-cols-5">
+      {/* 5 tiles: on 2 or 3 columns the last one fills the row instead of leaving an empty cell */}
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1">
         <StatTile
           loading={loading || projectsLoading}
           href="/automation"
@@ -278,6 +279,9 @@ export function DashboardView() {
         </div>
       )}
 
+      {/* What needs attention first (bugs, my work, releases, failing tests, coverage), then the trends */}
+      {activeProject && <AttentionPanels projectId={activeProject.id} version={version} />}
+
       {/* Charts */}
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
@@ -285,9 +289,6 @@ export function DashboardView() {
         </div>
         <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
       </div>
-
-      {/* What needs attention in this project: bugs, my work, releases, failing tests, coverage */}
-      {activeProject && <AttentionPanels projectId={activeProject.id} version={version} />}
 
       {/* Executions + Insights */}
       <div className="mb-4 grid gap-4 lg:grid-cols-3">

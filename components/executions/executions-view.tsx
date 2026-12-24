@@ -1259,7 +1259,44 @@ export function ExecutionsView() {
               onMoveRun={(runId, runGroupId) => void moveRunToGroup(runId, runGroupId)}
             />
           ) : (
-          <table className="w-full min-w-[980px] text-sm">
+          <>
+          {/* phones: one card per run instead of a 980 px wide table */}
+          <ul className="divide-y divide-border md:hidden">
+            {(runs ?? []).map((r) => {
+              const openRun = r.status === "running" || r.status === "queued";
+              return (
+                <li key={r.id}>
+                  <Link href={runHref(r)} className="block px-4 py-3 transition-colors hover:bg-hover/60">
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">{formatRunTitle(r)}</span>
+                      {openRun && r.kind === "manual" ? (
+                        <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
+                      ) : (
+                        <RunStatusBadge status={RUN_STATUS_LABEL[r.status]} />
+                      )}
+                    </div>
+                    <div className="mt-2">
+                      {openRun ? (
+                        <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
+                      ) : (
+                        <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+                      )}
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
+                      <span className="text-pass">{t("{n} passed", { n: r.passed })}</span>
+                      {r.failed > 0 && <span className="text-fail">{t("{n} failed", { n: r.failed })}</span>}
+                      <span>·</span>
+                      <span>{r.kind === "manual" ? t("Manual") : "CI"}</span>
+                      <EnvBadge env={ENV_LABEL[r.environment]} />
+                      <span className="ml-auto"><RelativeTime value={r.startedAt ?? r.createdAt} /></span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <table className="hidden w-full min-w-[980px] text-sm md:table">
             <thead className="border-b border-border bg-elevated/30">
               <tr>
                 <Th>{t("Run")}</Th>
@@ -1353,6 +1390,7 @@ export function ExecutionsView() {
                   })}
             </tbody>
           </table>
+          </>
           )}
           {error && (
             <EmptyState icon={<PlayCircle />} title={t("Couldn't load runs")} description={error} action={<Button variant="secondary" onClick={() => void load()}>{t("Try again")}</Button>} />

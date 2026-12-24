@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
 import {
+  MoreHorizontal,
   Code2,
   FileSpreadsheet,
   Filter,
@@ -281,19 +282,50 @@ export function TestCasesView() {
               <TabsTrigger value="table"><Table2 />{" "}{t("Table")}</TabsTrigger>
             </TabsList>
           </Tabs>
+          {/* phones: Tags, Import and Export live in one "more" menu so the bar stays on one row */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="secondary" className="md:hidden" disabled={!project} aria-label={t("More actions")}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {canEdit && (
+                <DropdownMenuItem onSelect={() => setTagsOpen(true)}>
+                  <Tag className="size-3.5" /> {t("Tags")}
+                </DropdownMenuItem>
+              )}
+              {canEdit && (
+                <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                  <Import className="size-3.5" /> {t("Import")}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t("Export")}</DropdownMenuLabel>
+              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("xlsx")}>
+                <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("csv")}>
+                <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("md")}>
+                <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canEdit && (
-            <Button size="sm" variant="secondary" onClick={() => setTagsOpen(true)} disabled={!project}>
+            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setTagsOpen(true)} disabled={!project}>
               <Tag />{" "}{t("Tags")}
             </Button>
           )}
           {canEdit && (
-            <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)} disabled={!project}>
+            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setImportOpen(true)} disabled={!project}>
               <Import />{" "}{t("Import")}
             </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary" disabled={!project || exportingHeader || !stats?.total}>
+              <Button size="sm" variant="secondary" className="hidden md:inline-flex" disabled={!project || exportingHeader || !stats?.total}>
                 {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
                 {" "}{t("Export")}
               </Button>

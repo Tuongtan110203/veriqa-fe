@@ -517,10 +517,9 @@ function Workspace() {
             <Input value={name} disabled={!isAdmin} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
             {err.name && <p className="mt-1 text-xs text-fail">{err.name}</p>}
           </Row>
-          <Row label={t("Workspace URL")} hint={t("Set when the workspace is created")}>
+          <Row label={t("Workspace slug")} hint={t("Set when the workspace is created")}>
             <div className="flex max-w-sm items-center rounded-md border border-input bg-elevated/40">
-              <span className="pl-2.5 font-mono text-xs text-faint">app.veriqa.ai/</span>
-              <input value={workspace.slug} readOnly className="h-8 min-w-0 flex-1 bg-transparent pr-2.5 font-mono text-xs text-muted-foreground outline-none" />
+              <input value={workspace.slug} readOnly aria-label={t("Workspace slug")} className="h-8 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-xs text-muted-foreground outline-none" />
             </div>
           </Row>
           <Row label={t("Plan")}>

@@ -20,7 +20,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
       {/* FAQ */}
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         {/* FAQ Accordion */}
-        <div id="faq" className="mx-auto max-w-3xl scroll-mt-20">
+        <div id="faq" className="reveal mx-auto max-w-3xl scroll-mt-20">
           <h3 className="text-center text-xl font-bold tracking-[-0.02em] text-foreground sm:text-2xl">
             {social.faqTitle}
           </h3>
@@ -65,7 +65,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
         </div>
 
         {/* Final Conversion CTA */}
-        <div className="relative mt-20 overflow-hidden rounded-3xl bg-[#1b1a3a] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(27,26,58,0.55)] sm:px-12 sm:py-16">
+        <div className="reveal relative mt-20 overflow-hidden rounded-3xl bg-[#1b1a3a] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(27,26,58,0.55)] sm:px-12 sm:py-16">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" aria-hidden="true" />
 
           <div className="relative mx-auto max-w-2xl">

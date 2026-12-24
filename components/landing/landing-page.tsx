@@ -25,6 +25,7 @@ import { Integrations, Pricing, Trust } from "./landing-sections";
 import { LazySection } from "./lazy-section";
 import { SocialProofFaqSkeleton } from "./skeletons";
 import { AiAgents, Compare, FeatureCatalog, FeaturePillars } from "./landing-features";
+import { HowItWorks } from "./landing-flow";
 
 const LazyCtaAndFooter = dynamic(
   () => import("./cta-footer").then((m) => m.CtaAndFooter),
@@ -37,6 +38,13 @@ export function LandingPage() {
   const { resolvedTheme, setTheme } = useTheme();
   const signedIn = status === "authenticated";
   const copy = getLandingCopy(locale);
+  // the hero title, word by word (accent words in the brand colour)
+  const titleWords = [
+    ...copy.hero.titleStart.split(" ").map((w) => ({ w, accent: false })),
+    ...copy.hero.titleAccent.split(" ").map((w) => ({ w, accent: true })),
+    ...copy.hero.titleEnd.split(" ").map((w) => ({ w, accent: false })),
+  ].filter((x) => x.w);
+
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [scrollProgress, setScrollProgress] = React.useState(0);
@@ -67,6 +75,8 @@ export function LandingPage() {
         const max = el.scrollHeight - el.clientHeight;
         setScrollProgress(max > 0 ? Math.min(1, el.scrollTop / max) : 0);
         setShowTop(el.scrollTop > 360);
+        // the hero window straightens over the first ~420 px of scrolling
+        el.style.setProperty("--tilt", String(Math.max(0, 1 - el.scrollTop / 420)));
       });
     };
     el.addEventListener("scroll", onScroll, { passive: true });
@@ -75,6 +85,55 @@ export function LandingPage() {
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
+
+  // Scroll reveal: mark .reveal / .reveal-stagger / .reveal-trigger the first time they come into view,
+  // including the sections that load later.
+  React.useEffect(() => {
+    const root = scrollRef.current;
+    if (!root) return;
+    const SEL = ".reveal, .reveal-stagger, .reveal-trigger";
+    if (typeof IntersectionObserver === "undefined") {
+      root.querySelectorAll(SEL).forEach((el) => el.classList.add("is-in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) {
+            e.target.classList.add("is-in");
+            io.unobserve(e.target);
+          }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    const watch = (scope: ParentNode) =>
+      scope.querySelectorAll(SEL).forEach((el) => {
+        if (!el.classList.contains("is-in")) io.observe(el);
+      });
+    watch(root);
+    const mo = new MutationObserver((muts) => {
+      for (const m of muts)
+        m.addedNodes.forEach((n) => {
+          if (!(n instanceof Element)) return;
+          if (n.matches(SEL)) io.observe(n);
+          watch(n);
+        });
+    });
+    mo.observe(root, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+
+  // Cards light up under the pointer: the hovered .spotlight gets the pointer position
+  const onPointerMove = (e: React.PointerEvent) => {
+    const card = (e.target as Element).closest?.(".spotlight") as HTMLElement | null;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
+  };
 
   const scrollToSection = (id: string) => {
     setMobileMenuOpen(false);
@@ -88,6 +147,7 @@ export function LandingPage() {
   return (
     <div
       ref={scrollRef}
+      onPointerMove={onPointerMove}
       className="h-dvh overflow-y-auto overflow-x-hidden scroll-smooth bg-background text-foreground"
     >
       {/* Sticky header with scroll progress */}
@@ -255,90 +315,92 @@ export function LandingPage() {
       </header>
 
       <main id="main" tabIndex={-1} className="focus:outline-none">
-        {/* Hero — above-the-fold, instant SSR render (never gated behind lazy loading) */}
-        <section className="relative overflow-hidden pb-16 pt-12 sm:pb-24 sm:pt-20">
-          <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="hero-glow pointer-events-none absolute -left-24 -top-24 h-[460px] w-[960px]" aria-hidden="true" />
+        {/* Hero — centered message, then the product in a window that straightens as you scroll */}
+        <section className="relative overflow-hidden pb-20 pt-14 sm:pb-28 sm:pt-20">
           <div
-            className="anim-drift-a pointer-events-none absolute right-[-120px] top-12 size-[420px] rounded-full bg-[radial-gradient(circle,rgba(99,102,241,0.12),transparent_68%)] blur-2xl"
+            className="bg-grid pointer-events-none absolute inset-0"
+            style={{ maskImage: "radial-gradient(ellipse 70% 55% at 50% 0%, black 20%, transparent 75%)" }}
             aria-hidden="true"
           />
 
-          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-10">
-            <div>
-              <div className="anim-fade-up inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-[var(--shadow-card)]">
-                <span className="size-2 rounded-full bg-pass" aria-hidden="true" />
-                <Sparkles className="size-3.5 text-ai" aria-hidden="true" />
-                <span>{copy.hero.eyebrow}</span>
-              </div>
-
-              <h1
-                className="anim-fade-up mt-6 text-balance text-[34px] font-bold leading-[1.13] tracking-[-0.03em] text-foreground sm:text-[46px] lg:text-[50px]"
-                style={{ animationDelay: "60ms" }}
-              >
-                {copy.hero.titleStart}{" "}
-                <span className="text-primary">
-                  {copy.hero.titleAccent}
-                </span>{" "}
-                {copy.hero.titleEnd}
-              </h1>
-
-              <p
-                className="anim-fade-up mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-base"
-                style={{ animationDelay: "120ms" }}
-              >
-                {copy.hero.subtitle}
-              </p>
-
-              <div
-                className="anim-fade-up mt-8 flex flex-wrap items-center gap-3"
-                style={{ animationDelay: "180ms" }}
-              >
-                <Button asChild size="lg">
-                  <Link href={signedIn ? "/dashboard" : "/register"}>
-                    {signedIn ? copy.hero.primaryCtaAuthed : copy.hero.primaryCta}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="secondary"
-                  onClick={() => scrollToSection("features")}
-                >
-                  {copy.hero.secondaryCta}
-                </Button>
-              </div>
-
-              {!signedIn && (
-                <p className="anim-fade-up mt-3 text-xs text-muted-foreground" style={{ animationDelay: "210ms" }}>
-                  {copy.hero.signInLink}{" "}
-                  <Link href="/login" className="font-semibold text-primary hover:underline">
-                    {copy.nav.signIn}
-                  </Link>
-                </p>
-              )}
-
-              <ul
-                className="anim-fade-up mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
-                style={{ animationDelay: "240ms" }}
-              >
-                {copy.hero.trustItems.map((item) => (
-                  <li key={item} className="flex items-center gap-1.5">
-                    <CheckCircle2 className="size-3.5 shrink-0 text-pass" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+          <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
+            <div className="anim-fade-up inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-[var(--shadow-card)]">
+              <span className="size-2 rounded-full bg-pass" aria-hidden="true" />
+              <Sparkles className="size-3.5 text-ai" aria-hidden="true" />
+              <span>{copy.hero.eyebrow}</span>
             </div>
 
-            <div className="anim-scale-in" style={{ animationDelay: "140ms" }}>
-              <HeroLiveStage locale={locale} />
+            <h1 className="mx-auto mt-6 max-w-4xl text-balance text-[36px] font-bold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[54px] lg:text-[62px]">
+              {titleWords.map(({ w, accent }, i) => (
+                <span
+                  key={i}
+                  className={cn("anim-word mr-[0.24em] last:mr-0", accent && "text-primary")}
+                  style={{ animationDelay: `${80 + i * 55}ms` }}
+                >
+                  {w}
+                </span>
+              ))}
+            </h1>
+
+            <p
+              className="anim-fade-up mx-auto mt-6 max-w-2xl text-pretty text-[15px] leading-7 text-muted-foreground sm:text-[17px] sm:leading-8"
+              style={{ animationDelay: `${160 + titleWords.length * 55}ms` }}
+            >
+              {copy.hero.subtitle}
+            </p>
+
+            <div
+              className="anim-fade-up mt-9 flex flex-wrap items-center justify-center gap-3"
+              style={{ animationDelay: `${240 + titleWords.length * 55}ms` }}
+            >
+              <Button asChild size="lg">
+                <Link href={signedIn ? "/dashboard" : "/register"}>
+                  {signedIn ? copy.hero.primaryCtaAuthed : copy.hero.primaryCta}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </Button>
+              <Button type="button" size="lg" variant="secondary" onClick={() => scrollToSection("features")}>
+                {copy.hero.secondaryCta}
+              </Button>
+            </div>
+
+            {!signedIn && (
+              <p
+                className="anim-fade-up mt-3 text-xs text-muted-foreground"
+                style={{ animationDelay: `${280 + titleWords.length * 55}ms` }}
+              >
+                {copy.hero.signInLink}{" "}
+                <Link href="/login" className="font-semibold text-primary hover:underline">
+                  {copy.nav.signIn}
+                </Link>
+              </p>
+            )}
+
+            <ul
+              className="anim-fade-up mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground"
+              style={{ animationDelay: `${320 + titleWords.length * 55}ms` }}
+            >
+              {copy.hero.trustItems.map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5 shrink-0 text-pass" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div
+              className="anim-scale-in relative mx-auto mt-16 max-w-5xl text-left"
+              style={{ animationDelay: `${360 + titleWords.length * 55}ms` }}
+            >
+              <div className="hero-window">
+                <HeroLiveStage locale={locale} />
+              </div>
             </div>
           </div>
         </section>
 
         <Integrations locale={locale} />
+        <HowItWorks locale={locale} />
 
         <FeaturePillars locale={locale} />
         <AiAgents locale={locale} />

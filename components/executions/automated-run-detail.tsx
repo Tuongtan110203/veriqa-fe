@@ -403,7 +403,11 @@ export function AutomatedRunDetail({
                 ))}
               </div>
             ) : results.length === 0 ? (
-              <EmptyState icon={<ListTree />} title={t("No matching tests")} description="Try another filter or search query." />
+              filter === "all" && !q.trim() ? (
+                <EmptyState icon={<ListTree />} title={t("No test results")} description={t("The CI run sent no test results to Veriqa.")} />
+              ) : (
+                <EmptyState icon={<ListTree />} title={t("No matching tests")} description={t("Try another filter or search query.")} />
+              )
             ) : (
               results.map((r) => {
                 const open = expanded === r.id;

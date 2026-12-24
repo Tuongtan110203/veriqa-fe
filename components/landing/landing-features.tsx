@@ -86,7 +86,7 @@ const COPY = {
         { title: "PR Impact Analysis", text: "Reads every pull request, lists the tests to run and proposes the ones that are missing.", plan: "Team" },
         { title: "AI Failure Analysis", text: "Groups failures that share a cause and explains the root cause with evidence.", plan: "" },
         { title: "Self-Healing", text: "Finds the new locator when the UI changes and delivers the fix as a pull request.", plan: "Business" },
-        { title: "Visual Regression AI", text: "Compares screenshots with the approved baseline and tells real changes from noise.", plan: "Business" },
+        { title: "Visual Regression", text: "Compares screenshots with the approved baseline and tells real changes from noise.", plan: "Business" },
         { title: "AI Explorer", text: "Clicks through your site like a real user and reports the bugs it finds.", plan: "Business" },
         { title: "AI Assistant", text: "Answers questions about your tests and runs — and hands over to a Veriqa expert when unsure.", plan: "" },
       ],
@@ -154,7 +154,7 @@ const COPY = {
         { title: "PR Impact Analysis", text: "Đọc từng pull request, liệt kê test cần chạy và đề xuất test còn thiếu.", plan: "Team" },
         { title: "AI Failure Analysis", text: "Gom các lỗi chung nguyên nhân và giải thích nguyên nhân gốc kèm bằng chứng.", plan: "" },
         { title: "Self-Healing", text: "Tìm locator mới khi giao diện đổi và gửi bản sửa dưới dạng pull request.", plan: "Business" },
-        { title: "Visual Regression AI", text: "So sánh ảnh chụp với bản đã duyệt và phân biệt thay đổi thật với nhiễu.", plan: "Business" },
+        { title: "Visual Regression", text: "So sánh ảnh chụp với bản đã duyệt và phân biệt thay đổi thật với nhiễu.", plan: "Business" },
         { title: "AI Explorer", text: "Tự bấm qua website như người dùng thật và báo lại bug tìm được.", plan: "Business" },
         { title: "AI Assistant", text: "Trả lời câu hỏi về test và lần chạy — chuyển cho chuyên gia Veriqa khi không chắc.", plan: "" },
       ],
@@ -185,7 +185,7 @@ const CATALOG = {
     groups: [
       { name: "Design", items: [["Requirements", "Upload or import specs; AI lists the acceptance criteria", ""], ["Test Cases", "Suites, tags, steps, history, Excel import and export", ""], ["Shared Steps", "Write a login once, reuse it in every case", ""], ["AI Test Generator", "Test cases written from your requirements", ""], ["Automation Scripts", "Playwright specs generated and opened as a PR", "Team"]] },
       { name: "Run", items: [["Test Executions", "Manual runs step by step, CI runs side by side", ""], ["Test Plans", "Group cases for a release, a sprint or a smoke test", ""], ["Bugs", "Built-in tracking from the failed test, evidence attached", ""], ["PR Impact Analysis", "Tests to run and tests missing for each pull request", "Team"], ["Reports & Analytics", "Pass rate, trends, PDF and Excel reports", ""]] },
-      { name: "AI agents", items: [["AI Failure Analysis", "Failures grouped, root cause explained, flaky tests quarantined", ""], ["Self-Healing", "Broken locators fixed by pull request", "Business"], ["Visual Regression AI", "Screenshots compared with the approved baseline", "Business"], ["AI Explorer", "An agent that explores your site and reports bugs", "Business"], ["AI Assistant", "Ask anything about your tests — experts on hand", ""]] },
+      { name: "AI agents", items: [["AI Failure Analysis", "Failures grouped, root cause explained, flaky tests quarantined", ""], ["Self-Healing", "Broken locators fixed by pull request", "Business"], ["Visual Regression", "Screenshots compared with the approved baseline", "Business"], ["AI Explorer", "An agent that explores your site and reports bugs", "Business"], ["AI Assistant", "Ask anything about your tests — experts on hand", ""]] },
       { name: "Platform", items: [["Integrations", "GitHub, Slack, Notion, Testomat.io, Jira & Linear", "Team"], ["MCP Server", "Use Veriqa from Claude, Cursor and other AI tools", "Team"], ["Roles & permissions", "Owner, admin, member, viewer — per project on Business", ""], ["API tokens", "Send CI results with the Playwright reporter, automate with the API", ""], ["English & Tiếng Việt", "Each person picks their language and time zone", ""]] },
     ],
   },
@@ -196,7 +196,7 @@ const CATALOG = {
     groups: [
       { name: "Thiết kế", items: [["Requirements", "Tải lên hoặc nhập tài liệu; AI liệt kê tiêu chí nghiệm thu", ""], ["Test Cases", "Suite, tag, các bước, lịch sử, nhập và xuất Excel", ""], ["Shared Steps", "Viết bước đăng nhập một lần, dùng lại ở mọi case", ""], ["AI Test Generator", "Test case viết từ tài liệu yêu cầu", ""], ["Automation Scripts", "Sinh Playwright spec và mở thành PR", "Team"]] },
       { name: "Chạy", items: [["Test Executions", "Chạy tay từng bước, chạy CI nằm cạnh nhau", ""], ["Test Plans", "Gom case cho một bản phát hành, sprint hay smoke test", ""], ["Bugs", "Quản lý bug ngay từ test lỗi, bằng chứng đính kèm", ""], ["PR Impact Analysis", "Test cần chạy và test còn thiếu cho mỗi pull request", "Team"], ["Reports & Analytics", "Tỉ lệ đạt, xu hướng, báo cáo PDF và Excel", ""]] },
-      { name: "AI agent", items: [["AI Failure Analysis", "Gom nhóm lỗi, giải thích nguyên nhân, cách ly test chập chờn", ""], ["Self-Healing", "Locator hỏng được sửa bằng pull request", "Business"], ["Visual Regression AI", "So sánh ảnh chụp với bản đã duyệt", "Business"], ["AI Explorer", "Agent tự khám phá website và báo bug", "Business"], ["AI Assistant", "Hỏi gì về test cũng được — có chuyên gia hỗ trợ", ""]] },
+      { name: "AI agent", items: [["AI Failure Analysis", "Gom nhóm lỗi, giải thích nguyên nhân, cách ly test chập chờn", ""], ["Self-Healing", "Locator hỏng được sửa bằng pull request", "Business"], ["Visual Regression", "So sánh ảnh chụp với bản đã duyệt", "Business"], ["AI Explorer", "Agent tự khám phá website và báo bug", "Business"], ["AI Assistant", "Hỏi gì về test cũng được — có chuyên gia hỗ trợ", ""]] },
       { name: "Nền tảng", items: [["Tích hợp", "GitHub, Slack, Notion, Testomat.io, Jira & Linear", "Team"], ["MCP Server", "Dùng Veriqa từ Claude, Cursor và công cụ AI khác", "Team"], ["Phân quyền", "Chủ sở hữu, admin, thành viên, người xem — theo từng project ở gói Business", ""], ["API token", "Gửi kết quả CI bằng Playwright reporter, tự động hoá qua API", ""], ["Tiếng Việt & English", "Mỗi người chọn ngôn ngữ và múi giờ riêng", ""]] },
     ],
   },
@@ -455,7 +455,7 @@ const VISUALS = [PlanVisual, RunVisual, AnalyseVisual, ProtectVisual, Collaborat
 
 function Head({ eyebrow, title, subtitle, dark }: { eyebrow: string; title: string; subtitle?: string; dark?: boolean }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
+    <div className="reveal mx-auto max-w-2xl text-center">
       <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", dark ? "bg-white/10 text-indigo-100" : "border border-primary/20 bg-primary/[0.06] text-primary")}>
         <Sparkles className="size-3.5" aria-hidden="true" /> {eyebrow}
       </span>
@@ -478,7 +478,7 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
             const Icon = PILLAR_ICONS[i];
             const Visual = VISUALS[i];
             return (
-              <div key={it.tag} className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+              <div key={it.tag} className="reveal grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
                 <div className={cn(i % 2 === 1 && "lg:order-2")}>
                   <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-primary">
                     <span className="grid size-8 place-items-center rounded-lg bg-primary text-white">
@@ -521,11 +521,11 @@ export function AiAgents({ locale }: { locale: Locale }) {
     <section className="bg-[#1b1a3a] py-20 text-white sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} dark />
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal-stagger mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = AGENT_ICONS[i];
             return (
-              <div key={it.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/20 hover:bg-white/[0.07]">
+              <div key={it.title} className="spotlight rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/20 hover:bg-white/[0.07]">
                 <span className="flex items-start justify-between">
                   <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-indigo-200">
                     <Icon className="size-5" aria-hidden="true" />
@@ -550,7 +550,7 @@ export function Compare({ locale }: { locale: Locale }) {
     <section className="py-20 sm:py-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} />
-        <div className="mt-12 overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="reveal mt-12 overflow-hidden rounded-2xl border border-border bg-surface">
           <div className="grid grid-cols-2 border-b border-border bg-elevated/40 text-[13px] font-semibold">
             <p className="flex items-center gap-2 px-5 py-3.5 text-muted-foreground">
               <X className="size-4 text-rose-500" aria-hidden="true" /> {c.without}
@@ -580,9 +580,9 @@ export function FeatureCatalog({ locale }: { locale: Locale }) {
     <section className="border-b border-border bg-surface/40 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} />
-        <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="reveal-stagger mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {c.groups.map((g, gi) => (
-            <div key={g.name} className="rounded-2xl border border-border bg-surface p-5">
+            <div key={g.name} className="spotlight rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{g.name}</p>
               <ul className="mt-4 grid gap-4">
                 {g.items.map(([name, text, plan], i) => {

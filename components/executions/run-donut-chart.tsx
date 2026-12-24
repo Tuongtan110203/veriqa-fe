@@ -21,17 +21,18 @@ export function RunDonutChart({
 }) {
   const raw: Slice[] = [
     { key: "passed", name: t("Passed"), value: run.passed, color: "var(--chart-pass, #10b981)" },
-    { key: "skipped", name: t("Skipped"), value: run.skipped, color: "var(--warn, #f59e0b)" },
+    { key: "skipped", name: t("Skipped"), value: run.skipped, color: "var(--skip)" },
     { key: "failed", name: t("Failed"), value: run.failed, color: "var(--chart-fail, #ef4444)" },
     { key: "flaky", name: t("Flaky"), value: run.flaky, color: "var(--flaky, #f97316)" },
-    { key: "blocked", name: t("Blocked"), value: run.blocked, color: "var(--flaky, #fb923c)" },
+    { key: "blocked", name: t("Blocked"), value: run.blocked, color: "var(--chart-3)" },
     { key: "retest", name: t("Retest"), value: run.retest, color: "var(--run, #3b82f6)" },
     { key: "pending", name: t("Pending"), value: run.untested, color: "var(--border-strong, #94a3b8)" },
   ];
 
   const activeSlices = raw.filter((s) => s.value > 0);
   const data = activeSlices.length > 0 ? activeSlices : [{ key: "empty", name: t("No tests"), value: 1, color: "var(--border)" }];
-  const passPct = passRateOf(run, 0) ?? 0;
+  // passed over executed tests, as everywhere ("—" until something was executed)
+  const passPct = passRateOf(run, 0);
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -73,8 +74,9 @@ export function RunDonutChart({
             )}
           </PieChart>
         </ResponsiveContainer>
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="tabular text-xl font-semibold tracking-tight">{passPct}%</span>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="tabular text-xl font-semibold tracking-tight">{passPct === null ? "—" : `${passPct}%`}</span>
+          <span className="text-[10px] leading-3 text-muted-foreground">{t("Pass rate")}</span>
         </div>
       </div>
 

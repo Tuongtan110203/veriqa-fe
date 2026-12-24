@@ -25,7 +25,9 @@ import {
   Info,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { GettingStarted } from "@/components/shared/getting-started";
 import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -465,6 +467,31 @@ export function FailureAnalysisView() {
                 <Skeleton className="h-72 rounded-lg" />
               </div>
             </div>
+          ) : !detail && !loadingList && list.length === 0 ? (
+            <GettingStarted
+              icon={<Sparkles />}
+              title={t("How failure analysis works")}
+              description={t("Failed tests are grouped by their root cause, so one broken service shows up as one problem instead of fifty red tests.")}
+              steps={[
+                {
+                  title: t("Run your tests"),
+                  text: t("Run them by hand in Veriqa, or send Playwright results from CI with the Veriqa reporter."),
+                  action: (
+                    <Button size="xs" variant="secondary" asChild>
+                      <Link href="/executions">{t("Open Test Executions")}</Link>
+                    </Button>
+                  ),
+                },
+                {
+                  title: t("Analyze a failed run"),
+                  text: t("Open a failed run and press Analyze failures. The AI explains each group from the logs, traces and history."),
+                },
+                {
+                  title: t("Act on each group"),
+                  text: t("Mark it as a product bug, a test script issue or flaky; report a bug in one click or quarantine a flaky test."),
+                },
+              ]}
+            />
           ) : !detail ? (
             <div className="rounded-xl border border-border bg-surface p-12 text-center text-sm text-muted-foreground">
               {t("Select a failure cluster on the left or analyze a failed test run from Executions.")}
