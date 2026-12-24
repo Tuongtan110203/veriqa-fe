@@ -57,10 +57,11 @@ export async function apiWithMeta<T, M = Record<string, unknown>>(
   }
 
   const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+  const method = init.method ?? (init.body === undefined ? "GET" : "POST");
   let res: Response;
   try {
     res = await fetch(url, {
-      method: init.method ?? (init.body === undefined ? "GET" : "POST"),
+      method,
       credentials: "include",
       // FormData (file uploads) sets its own multipart Content-Type with the boundary.
       headers: init.body === undefined || isForm ? undefined : { "Content-Type": "application/json" },
@@ -71,6 +72,9 @@ export async function apiWithMeta<T, M = Record<string, unknown>>(
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError(0, "NETWORK_ERROR", "Can't reach the Veriqa server. Check your connection and try again.");
   }
+
+  // something was changed: the sidebar counts may be out of date (lib/inbox.tsx)
+  if (res.ok && method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new CustomEvent("veriqa:changed", { detail: path }));
 
   if (res.status === 204) return { data: undefined as T, meta: {} as M };
 

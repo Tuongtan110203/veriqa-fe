@@ -103,7 +103,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
   const Icon = item.icon;
   const { inbox } = useInbox();
   const count = item.counter ? (inbox?.badges[item.counter.of] ?? 0) : 0;
-  const badge = count > 0 ? { text: count > 99 ? "99+" : String(count), tone: item.counter!.tone } : null;
+  const badge = count > 0 ? { text: count > 99 ? "99+" : String(count), hint: t(item.counter!.hint, { n: count }) } : null;
   const locked = !isPlanAtLeast(plan, item.minPlan);
 
   if (locked) {
@@ -149,25 +149,22 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       <Icon className={cn("size-[18px] shrink-0", active ? "text-primary dark:text-ring" : "text-faint group-hover:text-muted-foreground")} strokeWidth={1.75} />
       {!collapsed && <span className="truncate">{t(item.label)}</span>}
       {!collapsed && badge && (
+        // one look for every section, so a number always reads as "this many are waiting"
         <span
-          className={cn(
-            "ml-auto inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1.5 text-2xs font-semibold tabular",
-            badge.tone === "fail" && "bg-fail/10 text-fail",
-            badge.tone === "run" && "bg-run/10 text-run",
-            badge.tone === "ai" && "bg-ai-soft text-ai"
-          )}
+          title={badge.hint}
+          className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-fail/10 px-1.5 text-2xs font-semibold tabular text-fail"
         >
-          {badge.tone === "run" && <span className="size-1.5 animate-pulse-dot rounded-full bg-run" />}
-          {badge.text}
+          <span aria-hidden>{badge.text}</span>
+          <span className="sr-only">{badge.hint}</span>
         </span>
       )}
       {collapsed && badge && (
-        <span className={cn("absolute right-1.5 top-1.5 size-1.5 rounded-full", badge.tone === "fail" ? "bg-fail" : badge.tone === "run" ? "bg-run" : "bg-ai")} />
+        <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-fail" />
       )}
     </Link>
   );
   return collapsed ? (
-    <Tooltip content={t(item.label)} side="right">
+    <Tooltip content={badge ? `${t(item.label)} · ${badge.hint}` : t(item.label)} side="right">
       {link}
     </Tooltip>
   ) : (

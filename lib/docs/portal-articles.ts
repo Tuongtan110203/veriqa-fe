@@ -664,7 +664,7 @@ VERIQA_PROJECT_ID=<project id>`),
       list(
         ["You are notified of failed runs, tests or bugs assigned to you, comments, resolved bugs, finished AI jobs and role changes.", "Bạn được báo khi run lỗi, có test hoặc bug được giao, có bình luận, bug được giải quyết, tác vụ AI xong và khi đổi vai trò."],
         ["Email is off by default — turn it on per event.", "Email tắt mặc định — bật theo từng loại sự kiện."],
-        ["The sidebar shows running runs and new failures.", "Sidebar hiện số run đang chạy và lỗi mới."],
+        ["A red number in the sidebar is how many items of that section are still waiting, in the selected project. Point at it to see what it counts; it goes down as you handle them.", "Số màu đỏ ở sidebar là số mục còn chờ xử lý của phần đó, trong project đang chọn. Rê chuột vào để xem số đó đếm gì; xử lý xong thì số giảm."],
         ["Messages from the Veriqa team (planned maintenance, news) appear in a bar at the top of the app. Close one with × — it does not come back on that device.", "Thông báo từ đội Veriqa (lịch bảo trì, tin mới) hiện trong một dải ở đầu ứng dụng. Bấm × để đóng — thông báo đó không hiện lại trên thiết bị này."],
       ),
     ],

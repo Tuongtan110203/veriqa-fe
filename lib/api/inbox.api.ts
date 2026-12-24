@@ -13,9 +13,33 @@ export interface InboxItem {
   createdAt: string;
 }
 
+/** What is waiting in each sidebar section of the project (or of the whole workspace). */
+export interface SidebarCounts {
+  /** queued or running */
+  runningRuns: number;
+  newFailures: number;
+  /** uploaded and not analyzed, or the analysis failed */
+  requirementsToAnalyze: number;
+  /** draft or in review */
+  casesToReview: number;
+  /** written by the AI, neither accepted nor rejected */
+  generatedToReview: number;
+  /** not approved yet */
+  scriptsToReview: number;
+  /** open or in progress */
+  openBugs: number;
+  /** open pull requests with proposed tests nobody decided on */
+  pullRequestsToReview: number;
+  healsToReview: number;
+  /** neither reported as a bug nor dismissed */
+  openFindings: number;
+  /** new or changed screenshots */
+  visualToReview: number;
+}
+
 export interface Inbox {
   unread: number;
-  badges: { runningRuns: number; newFailures: number };
+  badges: SidebarCounts;
   items: InboxItem[];
 }
 
