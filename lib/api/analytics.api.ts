@@ -66,6 +66,9 @@ export interface AnalyticsOverview {
     totalCases: number;
     automatedCases: number;
     manualCases: number;
+    /** Cases whose last result is failed / flaky (as the Test Cases header). */
+    failingCases?: number;
+    flakyCases?: number;
     automationRate: number;
     totalRuns: number;
     passedRuns: number;
@@ -146,6 +149,7 @@ export interface AnalyticsOverview {
     failed: number;
     skipped: number;
     flaky: number;
+    blocked?: number;
     passRate: number | null;
     avgDurationMs: number;
   }>;

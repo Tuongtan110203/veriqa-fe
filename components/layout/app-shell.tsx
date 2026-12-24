@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAN_LABEL, useSession } from "@/lib/session";
+import type { Plan } from "@/lib/api/types";
 import { InboxProvider } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
 import { RealtimeProvider } from "@/lib/realtime";
@@ -143,36 +144,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <AnnouncementsBar />
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
-          {(() => {
-            if (workspace?.suspendedAt) return <SuspendedWorkspace />;
-            const neededPlan = requiredPlanForPath(pathname);
-            if (neededPlan && !isPlanAtLeast(workspace?.plan, neededPlan)) {
-              const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
-              return (
-                <div className="flex h-full items-center justify-center p-6">
-                  <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface px-8 py-10 text-center shadow-sm">
-                    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary-soft/80 to-transparent" />
-                    <div className="relative">
-                      <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm dark:text-ring">
-                        <Lock className="size-6" strokeWidth={1.75} />
-                      </div>
-                      <PlanBadge plan={neededPlan} size="md" className="mt-5" />
-                      <h1 className="mt-2 text-lg font-semibold tracking-tight">
-                        {t("Requires {plan} plan", { plan: planLabel })}
-                      </h1>
-                      <p className="mt-1.5 text-sm text-muted-foreground">
-                        {t("Upgrade your workspace plan to unlock this feature.")}
-                      </p>
-                      <Button asChild className="mt-6">
-                        <Link href="/settings?tab=billing">{t("See plans")}</Link>
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
-            return children;
-          })()}
+          <PlanGate pathname={pathname} plan={workspace?.plan} suspended={!!workspace?.suspendedAt}>
+            {children}
+          </PlanGate>
         </main>
         <CommandPalette />
         <AIAssistant />
@@ -212,7 +186,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Topbar onMenu={() => setMobileOpen(true)} />
         <AnnouncementsBar />
         <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
-          {workspace?.suspendedAt ? <SuspendedWorkspace /> : children}
+          <PlanGate pathname={pathname} plan={workspace?.plan} suspended={!!workspace?.suspendedAt}>
+            {children}
+          </PlanGate>
         </main>
       </div>
 
@@ -228,4 +204,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 export function PageContainer({ children, className, wide: _wide }: { children: React.ReactNode; className?: string; wide?: boolean }) {
   return <div className={cn("mx-auto w-full max-w-none px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10", className)}>{children}</div>;
+}
+
+/** A suspended workspace, or a page the workspace's plan does not include: say so instead of the page. */
+function PlanGate({
+  pathname,
+  plan,
+  suspended,
+  children,
+}: {
+  pathname: string;
+  plan: Plan | undefined;
+  suspended: boolean;
+  children: React.ReactNode;
+}) {
+  if (suspended) return <SuspendedWorkspace />;
+  const neededPlan = requiredPlanForPath(pathname);
+  if (!neededPlan || isPlanAtLeast(plan, neededPlan)) return <>{children}</>;
+  const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
+  return (
+    <div className="flex h-full items-center justify-center p-6">
+      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface px-8 py-10 text-center shadow-sm">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary-soft/80 to-transparent" />
+        <div className="relative">
+          <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm dark:text-ring">
+            <Lock className="size-6" strokeWidth={1.75} />
+          </div>
+          <PlanBadge plan={neededPlan} size="md" className="mt-5" />
+          <h1 className="mt-2 text-lg font-semibold tracking-tight">
+            {t("Requires {plan} plan", { plan: planLabel })}
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {t("Upgrade your workspace plan to unlock this feature.")}
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/settings?tab=billing">{t("See plans")}</Link>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 }

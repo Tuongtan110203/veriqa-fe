@@ -54,6 +54,7 @@ import { NotionImportDialog, NotionMark } from "./notion-import-dialog";
 import { NotionSyncDialog } from "./notion-sync-dialog";
 import { t, t as tr } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
   pending: "Pending",
@@ -66,6 +67,8 @@ const coverage = (r: Pick<ApiRequirement, "criteriaCount" | "coveredCount">) =>
   r.criteriaCount ? Math.round((r.coveredCount / r.criteriaCount) * 100) : 0;
 
 export function RequirementsView() {
+  // Notion import and sync are part of the Team plan
+  const notionAllowed = usePlanAllows("team");
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
@@ -237,9 +240,15 @@ export function RequirementsView() {
           <>
             {canEdit && (
               <>
-                <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>
-                  <NotionMark />{" "}{t("Import from Notion")}
-                </Button>
+                {notionAllowed ? (
+                  <Button variant="secondary" onClick={() => setNotionOpen(true)} disabled={!project}>
+                    <NotionMark />{" "}{t("Import from Notion")}
+                  </Button>
+                ) : (
+                  <PlanLockedButton plan="team" variant="secondary">
+                    <NotionMark />{" "}{t("Import from Notion")}
+                  </PlanLockedButton>
+                )}
                 <Button onClick={() => setUploadOpen(true)} disabled={!project}>
                   <Upload />{" "}{t("Upload document")}
                 </Button>
@@ -448,6 +457,8 @@ function RequirementDetail({
   onDelete: () => void;
   onChanged: (next: ApiRequirementDetail) => Promise<void>;
 }) {
+  // Notion import and sync are part of the Team plan
+  const notionAllowed = usePlanAllows("team");
   const router = useRouter();
   const [linkOpen, setLinkOpen] = React.useState(false);
   const [syncOpen, setSyncOpen] = React.useState(false);
@@ -543,12 +554,18 @@ function RequirementDetail({
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {r.source === "notion" && canEdit && (
-            <Button variant="secondary" size="sm" onClick={() => setSyncOpen(true)} disabled={r.status === "analyzing"}>
-              <RefreshCw className="size-3.5" />
-              {t("Sync Notion")}
-            </Button>
-          )}
+          {r.source === "notion" && canEdit &&
+            (notionAllowed ? (
+              <Button variant="secondary" size="sm" onClick={() => setSyncOpen(true)} disabled={r.status === "analyzing"}>
+                <RefreshCw className="size-3.5" />
+                {t("Sync Notion")}
+              </Button>
+            ) : (
+              <PlanLockedButton plan="team" variant="secondary" size="sm">
+                <RefreshCw className="size-3.5" />
+                {t("Sync Notion")}
+              </PlanLockedButton>
+            ))}
           {r.status === "analyzed" && canEdit && (
             <Button variant="ai" size="sm" onClick={generate} disabled={!aiReady}>
               <Sparkles />{" "}{t("Generate tests")}

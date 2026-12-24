@@ -74,6 +74,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { logoSrc } from "@/lib/api/workspaces.api";
 import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 type PlanGate = "team" | "business";
 const PLAN_ORDER: Record<string, number> = { free: 0, team: 1, business: 2, enterprise: 3 };
@@ -867,6 +868,8 @@ function Profile() {
 
 function Api() {
   const { workspace } = useAuthed();
+  // GitHub, Notion and Slack connections are part of the Team plan; disconnecting works on any plan
+  const integrationsAllowed = usePlanAllows("team");
   const canManage = workspace ? atLeast(workspace.role, "admin") : false;
   const [keys, setKeys] = React.useState<ApiTokenItem[]>([]);
   const [page, setPage] = React.useState(1);
@@ -1133,7 +1136,11 @@ function Api() {
                   : t("Trigger runs on PRs, auto-fill repos & workflows")}
               </div>
             </div>
-            {canManage && (
+            {canManage && !ghStatus?.connected && !integrationsAllowed ? (
+              <PlanLockedButton plan="team" size="xs" variant="secondary">
+                {t("Connect")}
+              </PlanLockedButton>
+            ) : canManage && (
               <Button
                 size="xs"
                 variant={ghStatus?.connected ? "ghost" : "secondary"}
@@ -1161,7 +1168,11 @@ function Api() {
                   : t("Import requirement pages & databases, keep them in sync")}
               </div>
             </div>
-            {canManage && (
+            {canManage && !notionStatus?.connected && !integrationsAllowed ? (
+              <PlanLockedButton plan="team" size="xs" variant="secondary">
+                {t("Connect")}
+              </PlanLockedButton>
+            ) : canManage && (
               <Button
                 size="xs"
                 variant={notionStatus?.connected ? "ghost" : "secondary"}

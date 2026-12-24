@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import type { ApiRun } from "@/lib/api/executions.api";
+import { passRateOf } from "@/lib/format";
 import { t } from "@/lib/i18n";
 
 type Slice = {
@@ -30,8 +31,7 @@ export function RunDonutChart({
 
   const activeSlices = raw.filter((s) => s.value > 0);
   const data = activeSlices.length > 0 ? activeSlices : [{ key: "empty", name: t("No tests"), value: 1, color: "var(--border)" }];
-  const executed = Math.max(0, run.total - run.untested - run.skipped);
-  const passPct = executed > 0 ? Math.round((run.passed / executed) * 100) : run.total > 0 ? Math.round((run.passed / run.total) * 100) : 0;
+  const passPct = passRateOf(run, 0) ?? 0;
 
   return (
     <div className="flex flex-col items-center gap-2">

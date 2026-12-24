@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { CheckCircle2, Clock, FolderKanban, Loader2, XCircle } from "lucide-react";
 import { api, errorMessage } from "@/lib/api/client";
 import { t, timeAgo } from "@/lib/i18n";
+import { passRateOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type PublicRunReport = {
@@ -86,7 +87,7 @@ export default function PublicRunSharePage() {
   }
 
   const { project, run, results } = data;
-  const passRate = run.total > 0 ? Math.round((run.passed / run.total) * 100) : 0;
+  const passRate = passRateOf(run, 0) ?? 0;
 
   return (
     <div className="h-dvh overflow-y-auto bg-background">

@@ -63,6 +63,13 @@ export function formatDate(iso: string | null | undefined) {
   return new Date(iso).toLocaleDateString(intlLocale(), { timeZone: current.timeZone, day: "numeric", month: "short", year: "numeric" });
 }
 
+/** A calendar day key "2026-12-18" → "18 Dec" / "18 thg 12" (no zone shift: the key is already a day). */
+export function formatDayShort(day: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return day;
+  return d.toLocaleDateString(intlLocale(), { timeZone: "UTC", day: "numeric", month: "short" });
+}
+
 /** "Just now", "5m ago" … then a date — in the interface language. */
 export function timeAgo(iso: string | null | undefined, now = Date.now()) {
   if (!iso) return "—";

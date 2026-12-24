@@ -9,9 +9,12 @@ import { Input, Label } from "@/components/ui/input";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { slackApi, type SlackStatus } from "@/lib/api/slack.api";
 import { t } from "@/lib/i18n";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 /** Slack Incoming Webhook: failed test runs are posted to the channel it belongs to. */
 export function SlackCard({ workspaceId, canManage }: { workspaceId: string; canManage: boolean }) {
+  // Slack alerts are part of the Team plan; a connected hook can still be removed on any plan
+  const allowed = usePlanAllows("team");
   const [status, setStatus] = React.useState<SlackStatus | null>(null);
   const [open, setOpen] = React.useState(false);
   const [url, setUrl] = React.useState("");
@@ -72,11 +75,16 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
       </div>
       {canManage && status && (
         <div className="flex shrink-0 gap-1">
-          {status.connected && (
+          {status.connected && allowed && (
             <Button size="xs" variant="ghost" disabled={busy} onClick={() => void act(() => slackApi.test(workspaceId), t("Test message sent"))}>
               <Send /> {t("Test")}
             </Button>
           )}
+          {!status.connected && !allowed ? (
+            <PlanLockedButton plan="team" size="xs" variant="secondary">
+              {t("Connect")}
+            </PlanLockedButton>
+          ) : (
           <Button
             size="xs"
             variant={status.connected ? "ghost" : "secondary"}
@@ -87,6 +95,7 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
           >
             {status.connected ? t("Disconnect") : t("Connect")}
           </Button>
+          )}
         </div>
       )}
 

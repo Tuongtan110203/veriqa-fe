@@ -43,6 +43,7 @@ import { AddFilesButton, EvidenceGrid, PendingFiles, uploadEvidence } from "./bu
 import { PersonSelect } from "./create-bug-dialog";
 import { ListTextarea } from "@/components/shared/list-textarea";
 import { BUG_RESOLUTIONS, BUG_SEVERITIES, BUG_STATUSES, DONE_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 type TextKey = "title" | "stepsToReproduce" | "expectedResult" | "actualResult" | "description" | "environment" | "foundInVersion" | "fixedInVersion";
 const TEXT_KEYS: TextKey[] = ["title", "stepsToReproduce", "expectedResult", "actualResult", "description", "environment", "foundInVersion", "fixedInVersion"];
@@ -73,6 +74,8 @@ const SEVERITY_TINT: Record<BugSeverity, string> = {
 };
 
 export function BugDetailView({ bugId }: { bugId: string }) {
+  // pushing to Jira / Linear is part of the Team plan
+  const issuesAllowed = usePlanAllows("team");
   const router = useRouter();
   const params = useSearchParams();
   const { project } = useTestProject(params.get("project"));
@@ -581,32 +584,45 @@ export function BugDetailView({ bugId }: { bugId: string }) {
               </h2>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Create a matching issue in your tracker.")}</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "jira");
-                      toast.success(`Jira: ${res.externalIssueKey}`);
-                    })
-                  }
-                >
-                  {t("Push to Jira")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "linear");
-                      toast.success(`Linear: ${res.externalIssueKey}`);
-                    })
-                  }
-                >
-                  {t("Push to Linear")}
-                </Button>
+                {issuesAllowed ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "jira");
+                          toast.success(`Jira: ${res.externalIssueKey}`);
+                        })
+                      }
+                    >
+                      {t("Push to Jira")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "linear");
+                          toast.success(`Linear: ${res.externalIssueKey}`);
+                        })
+                      }
+                    >
+                      {t("Push to Linear")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <PlanLockedButton plan="team" size="sm" variant="outline">
+                      {t("Push to Jira")}
+                    </PlanLockedButton>
+                    <PlanLockedButton plan="team" size="sm" variant="outline">
+                      {t("Push to Linear")}
+                    </PlanLockedButton>
+                  </>
+                )}
               </div>
             </section>
           )}

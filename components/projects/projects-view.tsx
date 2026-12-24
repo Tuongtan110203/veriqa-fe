@@ -84,7 +84,7 @@ function toProject(p: ApiProject): Project & { api: ApiProject; hasRuns: boolean
     owner: p.owner?.name ?? "Unassigned",
     stack: p.stack,
     starred: p.starred,
-    color: p.color,
+    color: p.color ?? "#6366f1",
   };
 }
 type Row = ReturnType<typeof toProject>;
@@ -539,7 +539,7 @@ export function ProjectsView() {
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases ? Math.round((p.automated / p.testCases) * 100) : 0}%</div>
                 </div>
                 <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs text-faint">{t("Pass rate")}</div>
+                  <div className="text-2xs text-faint">{t("Pass rate · 30 days")}</div>
                   <div className="mt-0.5 flex items-center gap-2">
                     <span className="tabular text-sm font-medium" style={{ color: p.passRate < 90 && p.passRate > 0 ? rateColor(p.passRate) : undefined }}>
                       {p.passRate ? `${p.passRate}%` : "—"}

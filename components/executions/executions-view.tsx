@@ -68,6 +68,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 import { RunGroupsTree } from "./run-groups-tree";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
@@ -1078,8 +1079,14 @@ export function ExecutionsView() {
     }
   };
 
+  // connecting and running GitHub CI is part of the Team plan (the CI reporter works on every plan)
+  const ciAllowed = usePlanAllows("team");
   const done = (runs ?? []).filter((r) => r.status === "passed" || r.status === "failed");
-  const executed = done.reduce((a, r) => ({ p: a.p + r.passed, t: a.t + r.total - r.untested }), { p: 0, t: 0 });
+  // pass rate as everywhere: passed over executed (passed, failed, flaky, blocked)
+  const executed = done.reduce(
+    (a, r) => ({ p: a.p + r.passed, t: a.t + r.passed + r.failed + r.flaky + r.blocked }),
+    { p: 0, t: 0 }
+  );
   const open = (runs ?? []).filter((r) => r.status === "running" || r.status === "queued");
   const flakyTotal = (runs ?? []).reduce((a, r) => a + r.flaky, 0);
 
@@ -1091,17 +1098,29 @@ export function ExecutionsView() {
         description={t("Manual test runs and automated Playwright runs from CI — progress, evidence and history.")}
         actions={
           <>
-            {canAdmin && (
-              <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
-                <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
-              </Button>
-            )}
-            {ciConn && (
-              <Button onClick={() => void triggerCi()} disabled={!canRun || triggering}>
-                {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
-                {t("Run on GitHub CI")}
-              </Button>
-            )}
+            {canAdmin &&
+              (ciAllowed ? (
+                <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
+                  <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
+                </Button>
+              ) : (
+                <PlanLockedButton plan="team" variant="secondary">
+                  <Plug /> {t("Connect CI")}
+                </PlanLockedButton>
+              ))}
+            {ciConn &&
+              (ciAllowed ? (
+                <Button onClick={() => void triggerCi()} disabled={!canRun || triggering}>
+                  {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
+                  {t("Run on GitHub CI")}
+                </Button>
+              ) : (
+                canRun && (
+                  <PlanLockedButton plan="team">
+                    <GitHubIcon /> {t("Run on GitHub CI")}
+                  </PlanLockedButton>
+                )
+              ))}
             <Button variant="secondary" onClick={() => openCreateGroup(null)} disabled={!canRun || !project}>
               <FolderPlus /> {t("New group")}
             </Button>

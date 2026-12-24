@@ -124,10 +124,10 @@ export const PLAN_LIMITS: { label: string; values: Record<PlanId, string> }[] = 
 ];
 
 export const PLAN_FEATURES: { label: string; plans: PlanId[] }[] = [
-  { label: "Test cases, suites, Archive, manual runs, bugs, CI reporter, import / export", plans: ["free", "team", "business", "enterprise"] },
+  { label: "Test cases, suites, Archive, manual runs, bugs, CI reporter, API tokens, import / export", plans: ["free", "team", "business", "enterprise"] },
   { label: "AI test generation, failure analysis, AI assistant", plans: ["free", "team", "business", "enterprise"] },
   { label: "Fast AI model (Qwen 3.8 Flash)", plans: ["free", "team", "business", "enterprise"] },
-  { label: "GitHub, Slack, Notion, Testomat.io, MCP Server, API tokens", plans: ["team", "business", "enterprise"] },
+  { label: "GitHub, Slack, Notion, Testomat.io, Jira & Linear, MCP Server", plans: ["team", "business", "enterprise"] },
   { label: "Automation Scripts, PR Impact Analysis", plans: ["team", "business", "enterprise"] },
   { label: "Balanced AI models (Qwen 3.7 Plus, DeepSeek V4.1 Flash, Qwen 4 35B)", plans: ["team", "business", "enterprise"] },
   { label: "Self-Healing locators", plans: ["business", "enterprise"] },

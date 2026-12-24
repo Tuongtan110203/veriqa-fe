@@ -27,6 +27,9 @@ import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { TestomatImportPanel } from "./testomat-import-panel";
+import { usePlanAllows } from "@/components/shared/plan-lock";
+import { PlanBadge } from "@/components/shared/plan-badge";
+import Link from "next/link";
 
 /* ───────── sources ───────── */
 
@@ -116,6 +119,8 @@ export function ImportTestsDialog({
 }) {
   const [step, setStep] = React.useState(0);
   const [sourceId, setSourceId] = React.useState("csv");
+  // the Testomat.io connection is part of the Team plan (file imports work on every plan)
+  const testomatAllowed = usePlanAllows("team");
   const [file, setFile] = React.useState<File | null>(null);
   const [table, setTable] = React.useState<string[][] | null>(null);
   const [fileErr, setFileErr] = React.useState("");
@@ -227,7 +232,7 @@ export function ImportTestsDialog({
   const current = [...MCP_SOURCES, CSV, MD].find((s) => s.id === sourceId)!;
   const canContinue =
     step === 0
-      ? sourceId === "csv" || sourceId === "markdown" || sourceId === "testomat"
+      ? sourceId === "csv" || sourceId === "markdown" || (sourceId === "testomat" && testomatAllowed)
       : step === 1
         ? !!table && mapping.includes("title")
         : true;
@@ -286,7 +291,10 @@ export function ImportTestsDialog({
                   >
                     <Mark s={s} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5 text-sm font-medium">{t(s.name)}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-medium">
+                        {t(s.name)}
+                        {s.id === "testomat" && !testomatAllowed && <PlanBadge plan="team" />}
+                      </span>
                       <span className="block text-xs text-muted-foreground">{t(s.desc)}</span>
                       {s.id !== "csv" && s.id !== "markdown" && (
                         <span className="mt-1 inline-block rounded-md bg-elevated px-1.5 py-px text-2xs text-muted-foreground">
@@ -315,6 +323,16 @@ export function ImportTestsDialog({
                     <p className="text-xs text-muted-foreground">{t("Up to")}{" "}{MAX_ROWS}{" "}{t("test cases per import.")}</p>
                     <Button size="sm" variant="secondary" onClick={downloadMarkdownTemplate}><Download />{" "}{t("Download .md template")}</Button>
                   </>
+                ) : sourceId === "testomat" && !testomatAllowed ? (
+                  <div className="space-y-2 text-xs text-muted-foreground">
+                    <p>{t("Importing straight from Testomat.io is part of the Team plan. On your plan, export the cases from Testomat.io to CSV and import the file.")}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" asChild>
+                        <Link href="/settings?tab=billing">{t("See plans")}</Link>
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => setSourceId("csv")}>{t("Use CSV / Excel import")}</Button>
+                    </div>
+                  </div>
                 ) : sourceId === "testomat" ? (
                   <div className="space-y-2 text-xs text-muted-foreground">
                     <p>

@@ -239,7 +239,7 @@ export function DashboardView() {
           deltaLabel={sum ? `${sum.automatedCases} / ${sum.totalCases}` : t("last 30 days")}
           icon={<Zap />}
         />
-        <StatTile loading={loading} href="/test-cases" label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{n}% automated", { n: sum.automationRate }) : t("in workspace")} icon={<ListChecks />} />
+        <StatTile loading={loading} href="/test-cases" label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{0} failing · {1} flaky", { 0: sum.failingCases ?? 0, 1: sum.flakyCases ?? 0 }) : t("in workspace")} icon={<ListChecks />} />
         <StatTile
           loading={loading}
           href="/analytics"

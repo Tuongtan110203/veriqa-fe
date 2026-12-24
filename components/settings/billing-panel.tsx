@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip } from "@/components/ui/tooltip";
 import { type CouponPreview, workspacesApi, type WorkspaceBillingOverview } from "@/lib/api/workspaces.api";
 import { errorMessage } from "@/lib/api/client";
 import { useRealtime } from "@/lib/realtime";
@@ -44,6 +45,7 @@ function UsageCard({
   pct,
   subtext,
   accent,
+  hint,
 }: {
   icon: typeof Users;
   label: string;
@@ -52,6 +54,8 @@ function UsageCard({
   pct: number | null;
   subtext?: string;
   accent?: boolean;
+  /** Explains how the number is counted (an info icon with a tooltip). */
+  hint?: string;
 }) {
   const tone =
     pct === null ? ("bg-primary") : pct >= 95 ? "bg-fail-solid" : pct >= 80 ? "bg-warn" : "bg-primary";
@@ -62,6 +66,13 @@ function UsageCard({
           <Icon className="size-3.5" />
         </span>
         <span className="truncate text-xs font-medium text-muted-foreground">{label}</span>
+        {hint && (
+          <Tooltip content={hint}>
+            <button type="button" className="ml-auto rounded-sm text-faint hover:text-foreground">
+              <Info className="size-3.5" />
+            </button>
+          </Tooltip>
+        )}
       </div>
       <div className="mt-3 flex flex-wrap items-baseline gap-x-1">
         <span className="tabular whitespace-nowrap text-xl font-semibold tracking-tight">{value}</span>
@@ -330,6 +341,7 @@ export function BillingPanel() {
                 limit={u.ai.turnsLimit !== null ? String(u.ai.turnsLimit) : null}
                 pct={u.ai.turnsLimit ? (u.ai.turnsUsed / u.ai.turnsLimit) * 100 : null}
                 subtext={t("{0} AI runs this month", { 0: String(u.ai.jobsThisMonth) })}
+                hint={t("Most AI actions count as 1 turn. An assistant message counts as 0.2, so the total can have a decimal; an AI Explorer run counts as 10.")}
               />
               <UsageCard
                 icon={Database}

@@ -6,11 +6,15 @@ import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/compon
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Panel } from "@/components/shared/primitives";
 import { formatNumber } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { passRateOf } from "@/lib/format";
+import { formatDayShort, t } from "@/lib/i18n";
 
+// same colours as the pass / fail distribution donut
 const series = [
   { key: "passed", label: "Passed", color: "var(--chart-pass)" },
+  { key: "flaky", label: "Flaky", color: "var(--flaky)" },
   { key: "failed", label: "Failed", color: "var(--chart-fail)" },
+  { key: "blocked", label: "Blocked", color: "var(--chart-3)" },
   { key: "skipped", label: "Skipped", color: "var(--skip)" },
 ];
 
@@ -24,16 +28,30 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
   }, [range]);
 
   const data = React.useMemo(
-    () => trends.filter((t) => t.date >= cutoff).map((d) => ({ ...d, total: d.passed + d.failed + d.skipped + d.flaky })),
+    () =>
+      trends
+        .filter((t) => t.date >= cutoff)
+        .map((d) => {
+          const blocked = d.blocked ?? 0;
+          return { ...d, blocked, total: d.passed + d.failed + d.skipped + d.flaky + blocked };
+        }),
     [trends, cutoff],
   );
-  const totals = data.reduce((a, d) => ({ total: a.total + d.total, passed: a.passed + d.passed }), { total: 0, passed: 0 });
-  const passPct = totals.total > 0 ? ((totals.passed / totals.total) * 100).toFixed(1) : "—";
+  // the top visible segment gets the rounded corners
+  const topKey = [...series].reverse().find((s) => !hidden.has(s.key))?.key;
+  // "executed" and the pass rate as everywhere: passed, failed, flaky and blocked (skipped was not executed)
+  const totals = data.reduce(
+    (a, d) => ({ passed: a.passed + d.passed, failed: a.failed + d.failed, flaky: a.flaky + d.flaky, blocked: a.blocked + (d.blocked ?? 0) }),
+    { passed: 0, failed: 0, flaky: 0, blocked: 0 },
+  );
+  const executed = totals.passed + totals.failed + totals.flaky + totals.blocked;
+  const rate = passRateOf(totals);
+  const passPct = rate === null ? "—" : rate.toFixed(1);
 
   return (
     <Panel
       title={t("Test execution trends")}
-      description={totals.total > 0 ? t("{0} tests executed · {1}% passed", { 0: String(formatNumber(totals.total)), 1: String(passPct) }) : t("No executions in this range")}
+      description={executed > 0 ? t("{0} tests executed · {1}% passed", { 0: String(formatNumber(executed)), 1: String(passPct) }) : t("No executions in this range")}
       actions={
         <Tabs value={range} onValueChange={setRange}>
           <TabsList variant="segmented">
@@ -61,7 +79,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
           })
         }
       />
-      {totals.total === 0 ? (
+      {!data.some((d) => d.total > 0) ? (
         <div className="flex h-[248px] items-center justify-center text-sm text-muted-foreground">
           {t("Run manual tests or connect Playwright CI to see daily trends.")}
         </div>
@@ -70,10 +88,16 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
           <ResponsiveContainer>
             <BarChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }} barCategoryGap={range === "7" ? "32%" : "22%"}>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="date" {...axisProps} interval={range === "30" ? 4 : range === "14" ? 1 : 0} tickMargin={8} />
+              <XAxis
+                dataKey="date"
+                {...axisProps}
+                interval={range === "30" ? 4 : range === "14" ? 1 : 0}
+                tickMargin={8}
+                tickFormatter={(v: string) => formatDayShort(v)}
+              />
               <YAxis {...axisProps} width={44} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v)} />
               <Tooltip cursor={{ fill: "var(--hover)" }} content={<ChartTooltip showTotal valueFormatter={(v) => formatNumber(Number(v))} />} />
-              {series.map((s, i) =>
+              {series.map((s) =>
                 hidden.has(s.key) ? null : (
                   <Bar
                     key={s.key}
@@ -83,7 +107,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
                     fill={s.color}
                     stroke="var(--surface)"
                     strokeWidth={1}
-                    radius={i === series.length - 1 || (hidden.has("skipped") && s.key === "failed") ? [3, 3, 0, 0] : 0}
+                    radius={s.key === topKey ? [3, 3, 0, 0] : 0}
                     maxBarSize={28}
                     isAnimationActive={false}
                   />

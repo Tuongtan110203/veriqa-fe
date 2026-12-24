@@ -56,6 +56,7 @@ import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
 import { RunDonutChart } from "./run-donut-chart";
+import { passRateOf } from "@/lib/format";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 type Filter = "all" | "failed" | "flaky" | "passed" | "skipped";
@@ -344,7 +345,7 @@ export function AutomatedRunDetail({
             label="Passed"
             value={run.passed}
             tone="text-pass"
-            sub={run.total ? `${((run.passed / run.total) * 100).toFixed(1)}%` : undefined}
+            sub={passRateOf(run) !== null ? `${passRateOf(run)!.toFixed(1)}%` : undefined}
           />
           <SummaryTile label="Failed" value={run.failed} tone={run.failed ? "text-fail" : undefined} />
           <SummaryTile label="Flaky" value={run.flaky} tone={run.flaky ? "text-flaky" : undefined} />

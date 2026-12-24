@@ -9,7 +9,7 @@ import { useRealtime } from "@/lib/realtime";
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileCode2, FolderClosed, FolderOpen, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EmptyState, SearchInput } from "@/components/shared/primitives";
+import { EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
 import { ScriptStatusBadge } from "@/components/shared/status";
 import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
@@ -309,24 +309,34 @@ export function AutomationView() {
   const canGenerate = canEdit && !!projectId && ai.ready && !jobId;
 
   return (
-    <div className="flex h-[calc(100dvh-64px)] flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold tracking-tight">{t("Automation Scripts")}</h1>
-          <p className="text-xs text-muted-foreground">{t("Playwright tests written from your test cases, reviewed here and sent to GitHub as pull requests.")}</p>
+    // same header, margins and AI notice as the other pages; the editor fills the rest of the screen
+    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-6 sm:px-6 sm:pt-8 lg:px-8 xl:px-10">
+      <PageHeader
+        className="pb-4"
+        title={t("Automation Scripts")}
+        description={t("Playwright tests written from your test cases, reviewed here and sent to GitHub as pull requests.")}
+        actions={
+          canEdit && (
+            <Button variant="ai" onClick={() => setGenerating(true)} disabled={!canGenerate}>
+              {jobId ? <Loader2 className="animate-spin" /> : <Sparkles />} {jobId ? t("AI is writing…") : t("Generate with AI")}
+            </Button>
+          )
+        }
+      />
+      {canEdit && !ai.loading && !ai.ready && (
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
+          <Sparkles className="size-4 shrink-0 text-ai" />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">{t("AI is coming soon.")}</span>{" "}
+            <span className="text-muted-foreground">{t("Script generation will be ready as soon as AI is switched on.")}</span>
+          </span>
         </div>
-        {canEdit && (
-          <Button variant="ai" onClick={() => setGenerating(true)} disabled={!canGenerate}>
-            {jobId ? <Loader2 className="animate-spin" /> : <Sparkles />} {jobId ? t("AI is writing…") : t("Generate with AI")}
-          </Button>
-        )}
-      </div>
-      {canEdit && !ai.loading && !ai.ready && <p className="border-b border-border bg-elevated/50 px-6 py-2 text-xs text-muted-foreground">{t("AI is coming soon for this workspace.")}</p>}
+      )}
 
       {!projectsLoading && !projects.length ? (
         <EmptyState icon={<FileCode2 />} title={t("Create a project first")} description={t("Scripts belong to a project.")} />
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] md:grid-cols-[280px_1fr] md:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[280px_1fr] md:grid-rows-1">
           <aside className="flex min-h-0 flex-col border-b border-border bg-surface/40 md:border-b-0 md:border-r">
             <div className="p-2">
               <SearchInput value={search} onChange={setSearch} placeholder={t("Filter by file or case")} className="[&_input]:h-8 [&_input]:text-xs" />
