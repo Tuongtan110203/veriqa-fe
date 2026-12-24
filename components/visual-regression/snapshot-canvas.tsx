@@ -12,6 +12,7 @@ const clamp = (n: number) => Math.min(100, Math.max(0, n));
 export function SnapshotCanvas({
   src,
   alt,
+  under,
   regions = [],
   masks = [],
   drawing,
@@ -20,6 +21,8 @@ export function SnapshotCanvas({
 }: {
   src: string;
   alt: string;
+  /** a faded screenshot under `src` (the diff mask: changed pixels on a transparent background) */
+  under?: string;
   regions?: SnapshotDetail["regions"];
   masks?: SnapshotDetail["masks"];
   drawing?: boolean;
@@ -60,8 +63,19 @@ export function SnapshotCanvas({
         if (r.w >= 0.5 && r.h >= 0.5) onDraw?.(r);
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
-      <img src={src} alt={alt} draggable={false} className="block w-full" />
+      {under ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
+          <img src={under} alt="" draggable={false} className="block w-full opacity-30 grayscale" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
+          <img src={src} alt={alt} draggable={false} className="absolute left-0 top-0 block w-full" />
+        </>
+      ) : (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
+          <img src={src} alt={alt} draggable={false} className="block w-full" />
+        </>
+      )}
       {regions.map((r) => (
         <div
           key={r.code}

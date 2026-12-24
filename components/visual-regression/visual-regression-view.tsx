@@ -261,7 +261,7 @@ export function VisualRegressionView() {
                 {shownView === "overlay" ? (
                   <OverlayCompare before={image("baseline")} after={image("current")} />
                 ) : shownView === "diff" ? (
-                  <SnapshotCanvas src={image("diff")} alt={t("Differences")} regions={shot.regions} />
+                  <SnapshotCanvas src={image("diff")} under={image("current")} alt={t("Differences")} regions={shot.regions} />
                 ) : (
                   <div className={cn("grid items-start gap-3", compare && shot.device === "desktop" ? "xl:grid-cols-2" : compare && "sm:grid-cols-2")}>
                     {compare && (
