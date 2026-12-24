@@ -42,6 +42,13 @@ export interface FailureClusterItem {
   resolvedBy: string | null;
   resolvedAt: string | null;
   updatedAt: string;
+  /** last time it failed again after being resolved (null = never), and how many times */
+  regressedAt: string | null;
+  regressions: number;
+  /** list only: bugs reported for it and not closed (a known issue) */
+  bugs?: { id: string; code: string; status: string }[];
+  /** list only: runs since it last failed in which its tests passed */
+  passedSince?: number;
 }
 
 export interface RelatedRunItem {
@@ -138,7 +145,20 @@ export interface FailureFacets {
   runs: { id: string; number: number; name: string; createdAt: string; clusters: number }[];
 }
 
+export interface FailureSettings {
+  /** explain new CI failures with AI by itself (grouping is always automatic) */
+  autoAnalyzeWithAi: boolean;
+  enabledBy: string | null;
+}
+
+/** 3 runs in a row passing since it last failed, while still open: probably fixed */
+export const LIKELY_FIXED_RUNS = 3;
+
 export const failureAnalysisApi = {
+  settings: (projectId: string) => api<FailureSettings>(`/projects/${projectId}/failures/settings`),
+  saveSettings: (projectId: string, autoAnalyzeWithAi: boolean) =>
+    api<FailureSettings>(`/projects/${projectId}/failures/settings`, { method: "PATCH", body: { autoAnalyzeWithAi } }),
+
   facets: (
     projectId: string,
     params: { q?: string; classification?: FailureClassApi | "unclassified"; status?: FailureStatusApi | "open"; runId?: string; assignee?: "me" },
@@ -185,6 +205,8 @@ export const failureAnalysisApi = {
     api<{
       clusteredCount: number;
       analyzedCount: number;
+      /** groups still without an AI explanation: analyze again for them */
+      pending: number;
       clusters: FailureClusterDetail[];
     }>(`/projects/${projectId}/runs/${runId}/analyze-failures`, {
       method: "POST",

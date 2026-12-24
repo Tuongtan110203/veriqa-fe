@@ -436,9 +436,16 @@ VERIQA_PROJECT_ID=<project id>`),
     blocks: [
       img("failure-analysis", ["AI Failure Analysis.", "AI Failure Analysis."], ["tabs", ["Flaky & Quarantine", "Flaky & Quarantine"]]),
       steps(
-        [["Analyse a run", "Phân tích một run"], ["On an automated run, **Analyze failures** groups failures with the same error and top stack frame.", "Ở run tự động, **Analyze failures** gom các lỗi có cùng thông báo và dòng stack trace đầu."]],
+        [["Failures are grouped by themselves", "Lỗi tự được gom nhóm"], ["When a CI run finishes with failures, Veriqa groups them by root cause: the same or a very similar error thrown in the same place. Only the last attempt of a retried test counts; one that passed on retry is flaky, not a failure.", "Khi run CI kết thúc có lỗi, Veriqa tự gom theo nguyên nhân gốc: cùng lỗi hoặc lỗi rất giống nhau, ném ra ở cùng chỗ. Test chạy lại chỉ tính lượt cuối; test pass khi chạy lại là flaky, không phải lỗi."]],
+        [["Ask the AI", "Nhờ AI giải thích"], ["On the run, **Analyze failures** (or **Explain N with AI**) explains up to 5 groups per press. The AI reads the error, the steps, the page snapshot and screenshot, and each test's recent history with branch and commit. An admin can turn on **Automation → Explain new groups with AI** to have this done when CI finishes (one AI turn per group).", "Trên run, **Analyze failures** (hoặc **Explain N with AI**) giải thích tối đa 5 nhóm mỗi lần bấm. AI đọc thông báo lỗi, các bước, snapshot trang và ảnh chụp, cùng lịch sử gần đây của từng test kèm nhánh và commit. Admin có thể bật **Automation → Explain new groups with AI** để việc này tự chạy khi CI xong (mỗi nhóm một lượt AI)."]],
         [["Classify a cluster", "Phân loại một cụm"], ["The AI says: product bug, test script issue, environment, flaky / timing, or test data — with evidence and hypotheses.", "AI cho biết: lỗi sản phẩm, lỗi script test, môi trường, chập chờn / thời gian, hoặc dữ liệu test — kèm bằng chứng và giả thuyết."]],
         [["Confirm or correct", "Xác nhận hoặc sửa"], ["**Yes** confirms; **Reclassify** corrects. Both are recorded as a person's decision.", "**Yes** để xác nhận; **Reclassify** để sửa. Cả hai được ghi là quyết định của người."]],
+      ),
+      list(
+        ["**Regression**: a group marked Resolved that fails again is reopened, and whoever resolved or owns it is told. An Ignored group stays ignored.", "**Regression**: nhóm đã Resolved mà lỗi lại thì tự mở lại, người đã xử lý hoặc đang phụ trách được báo. Nhóm đã Ignore thì giữ nguyên."],
+        ["**Known issue · BUG-n**: a bug reported from the group is still open, so nobody needs to investigate it again.", "**Known issue · BUG-n**: đã có bug báo từ nhóm này và chưa đóng, khỏi phải điều tra lại."],
+        ["**Likely fixed**: its tests passed in 3 runs since it last failed; check and mark it Resolved.", "**Likely fixed**: test của nhóm đã pass 3 run từ lần lỗi cuối; kiểm tra rồi đánh dấu Resolved."],
+        ["If you reclassify a group, the AI keeps your class when it analyzes it again.", "Nếu bạn phân loại lại một nhóm, AI giữ nguyên lựa chọn của bạn khi phân tích lại."],
       ),
       warn(["The percentage is not a probability", "Phần trăm không phải xác suất"], ["It is how sure the model says it is. Check the evidence before acting.", "Đó là mức tự tin model tự nói. Hãy xem bằng chứng trước khi hành động."]),
       h2("Flaky tests", "Test chập chờn"),

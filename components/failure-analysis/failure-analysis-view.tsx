@@ -31,6 +31,8 @@ import { GettingStarted } from "@/components/shared/getting-started";
 import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FailureAutoSettings } from "./failure-settings";
+import { FailureFlags } from "./run-failure-groups";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -141,6 +143,7 @@ export function FailureAnalysisView() {
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
   const canEdit = atLeast(role, "member");
+  const canAdmin = atLeast(role, "admin");
 
   const [tab, setTab] = React.useState<"clusters" | "flaky">("clusters");
   const [list, setList] = React.useState<FailureClusterItem[]>([]);
@@ -339,6 +342,7 @@ export function FailureAnalysisView() {
         description={t("Failures are clustered by root cause. Facts from logs, traces and history are kept separate from AI reasoning so you can verify before acting.")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {projectId && <FailureAutoSettings projectId={projectId} canEdit={canAdmin} />}
             <div className="inline-flex rounded-lg border border-border bg-surface p-0.5">
               <button
                 onClick={() => setTab("clusters")}
@@ -534,8 +538,9 @@ export function FailureAnalysisView() {
                     <div className={cn("text-sm font-medium leading-5", f.status === "resolved" && "text-muted-foreground")}>
                       {f.title}
                     </div>
-                    <div className="mt-1.5 flex items-center gap-2">
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                       {f.classification && <ClassificationBadge c={CLASS_LABELS[f.classification]} />}
+                      <FailureFlags c={f} />
                       <span className="text-2xs text-muted-foreground">
                         {f.occurrences}× · {timeAgo(f.lastSeenAt)}
                       </span>
@@ -559,7 +564,7 @@ export function FailureAnalysisView() {
               {!loadingList && list.length === 0 && (
                 <div className="px-4 py-10 text-center text-xs text-muted-foreground">
                   {nothingYet ? (
-                    t("No failure clusters yet. Run “Analyze failures” on a failed execution.")
+                    t("No failure clusters yet. They appear by themselves when a CI run finishes with failures.")
                   ) : (
                     <>
                       <p>{t("No failure clusters match these filters.")}</p>
@@ -598,8 +603,8 @@ export function FailureAnalysisView() {
                   ),
                 },
                 {
-                  title: t("Analyze a failed run"),
-                  text: t("Open a failed run and press Analyze failures. The AI explains each group from the logs, traces and history."),
+                  title: t("Failures are grouped"),
+                  text: t("When a run finishes with failures, they are grouped by root cause by themselves. Press Analyze failures on the run (or turn on Automation) to have the AI explain each group from the logs, screenshots and history."),
                 },
                 {
                   title: t("Act on each group"),
@@ -644,6 +649,12 @@ export function FailureAnalysisView() {
                       ))}
                     </div>
                     <h2 className="text-lg font-semibold tracking-tight">{detail.title}</h2>
+                    {detail.regressedAt && (detail.status === "new" || detail.status === "investigating") && (
+                      <p className="mt-2 rounded-md border border-fail/30 bg-fail/5 px-3 py-1.5 text-xs text-fail">
+                        {t("Failing again since {0}, after it was resolved", { 0: timeAgo(detail.regressedAt) })}
+                        {detail.regressions > 1 && ` · ${t("{0} times so far", { 0: String(detail.regressions) })}`}
+                      </p>
+                    )}
                     {detail.testTitle && <p className="mt-0.5 text-sm text-muted-foreground">{detail.testTitle}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

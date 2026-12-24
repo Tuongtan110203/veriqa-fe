@@ -95,6 +95,8 @@ export function AutomatedRunDetail({
   const [groupCount, setGroupCount] = React.useState(run.failureClusters ?? 0);
   const [groupsVersion, setGroupsVersion] = React.useState(0);
   const analyzed = groupCount > 0;
+  // groups the AI has not explained yet (grouping happens by itself when CI finishes)
+  const [unexplained, setUnexplained] = React.useState(0);
   const [filter, setFilter] = React.useState<Filter>("all");
   const [q, setQ] = React.useState("");
   const [query, setQuery] = React.useState("");
@@ -297,7 +299,7 @@ export function AutomatedRunDetail({
 
         <div className="flex flex-wrap gap-2">
           {run.failed > 0 && analyzed && (
-            <Button asChild variant="ai">
+            <Button asChild variant={unexplained > 0 ? "secondary" : "ai"}>
               <Link href={runAnalysisHref(projectId, run.id)}>
                 <Sparkles /> {t("View analysis")}
               </Link>
@@ -305,14 +307,18 @@ export function AutomatedRunDetail({
           )}
           {run.failed > 0 && (
             <Button
-              variant={analyzed ? "secondary" : "ai"}
+              variant={analyzed && unexplained === 0 ? "secondary" : "ai"}
               disabled={analyzingFailures}
               onClick={async () => {
                 setAnalyzingFailures(true);
                 try {
-                  // a second time also asks the AI again for the groups it already explained
-                  const res = await failureAnalysisApi.analyzeRun(projectId, run.id, analyzed);
-                  toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }));
+                  // with groups still unexplained, explain those; otherwise ask the AI again for all of them
+                  const res = await failureAnalysisApi.analyzeRun(projectId, run.id, analyzed && unexplained === 0);
+                  toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }), {
+                    description: res.pending
+                      ? t("{0} more wait for the AI: press the button again.", { 0: String(res.pending) })
+                      : undefined,
+                  });
                   setGroupCount(Math.max(res.clusteredCount, 1));
                   setGroupsVersion((v) => v + 1);
                   if (!analyzed) router.push(runAnalysisHref(projectId, run.id));
@@ -324,7 +330,13 @@ export function AutomatedRunDetail({
               }}
             >
               <Sparkles className={cn(analyzingFailures && "animate-pulse")} />
-              {analyzingFailures ? t("Analyzing…") : analyzed ? t("Re-analyze") : t("Analyze failures")}
+              {analyzingFailures
+                ? t("Analyzing…")
+                : !analyzed
+                  ? t("Analyze failures")
+                  : unexplained > 0
+                    ? t("Explain {0} with AI", { 0: String(unexplained) })
+                    : t("Re-analyze")}
             </Button>
           )}
           <DropdownMenu>
@@ -372,7 +384,14 @@ export function AutomatedRunDetail({
         </div>
       </div>
       <ResultMeter passed={run.passed} failed={run.failed} skipped={run.skipped} flaky={run.flaky} className="mb-6 h-2" />
-      {analyzed && <RunFailureGroups projectId={projectId} runId={run.id} version={groupsVersion} />}
+      {analyzed && (
+        <RunFailureGroups
+          projectId={projectId}
+          runId={run.id}
+          version={groupsVersion}
+          onLoaded={(g) => setUnexplained(g.filter((x) => !x.aiJobId).length)}
+        />
+      )}
 
       <Tabs
         defaultValue="results"
