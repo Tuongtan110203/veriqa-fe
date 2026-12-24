@@ -19,7 +19,7 @@ export interface Inbox {
   items: InboxItem[];
 }
 
-export type NotificationEvent = "run_failed" | "assigned" | "bug_activity" | "ai_finished" | "workspace";
+export type NotificationEvent = "run_failed" | "assigned" | "test_activity" | "bug_activity" | "ai_finished" | "workspace" | "billing";
 export interface Preference {
   event: NotificationEvent;
   app: boolean;

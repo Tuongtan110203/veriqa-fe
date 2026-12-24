@@ -27,7 +27,6 @@ import {
   Trash2,
   User,
   GitBranch as Github,
-  GitMerge as Gitlab,
   Sparkles,
   BookOpenText,
   GitBranch,
@@ -69,6 +68,7 @@ import { ProjectCiPanel } from "./project-ci-panel";
 import { CustomStatusesPanel } from "./custom-statuses-panel";
 import { ProjectEnvironmentsPanel } from "./project-environments-panel";
 import { IssueIntegrationsPanel } from "./issue-integrations-panel";
+import { IssueTrackerCards } from "./issue-tracker-cards";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { logoSrc } from "@/lib/api/workspaces.api";
@@ -1183,14 +1183,7 @@ function Api() {
             )}
           </div>
           {workspace && <SlackCard workspaceId={workspace.id} canManage={canManage} />}
-          <div className="flex items-center gap-3 rounded-md border border-border p-3">
-            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Gitlab className="size-4" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium">GitLab CI</div>
-              <div className="truncate text-xs text-muted-foreground">{t("Pipelines and merge request comments")}</div>
-            </div>
-            <span className="text-xs text-faint">{t("Coming soon")}</span>
-          </div>
+          <IssueTrackerCards canManage={canManage} />
         </div>
       </Section>
 
@@ -1326,12 +1319,14 @@ function Api() {
   );
 }
 
-const NOTIFY: Record<NotificationEvent, { label: string; hint: string }> = {
-  run_failed: { label: "A test run failed", hint: "Manual and CI runs" },
-  assigned: { label: "Something is assigned to you", hint: "Tests and bugs" },
-  bug_activity: { label: "News about your bugs", hint: "Comments and bugs ready to verify" },
-  ai_finished: { label: "The AI finished its work", hint: "Test generation, scripts, analysis and explorations" },
+const NOTIFY: Record<NotificationEvent, { label: string; hint: string; adminOnly?: boolean }> = {
+  run_failed: { label: "A test run failed", hint: "Manual and CI runs, website checks and visual changes to review" },
+  assigned: { label: "Something is assigned to you", hint: "Tests, bugs and failures" },
+  test_activity: { label: "News about your test runs", hint: "Comments on tests you run or runs you started" },
+  bug_activity: { label: "News about your bugs", hint: "Comments, bugs ready to verify, resolved and reopened" },
+  ai_finished: { label: "The AI finished its work", hint: "Test generation, scripts, analysis, pull requests and explorations" },
   workspace: { label: "Workspace changes", hint: "Projects, documents, members and your role" },
+  billing: { label: "Plan and AI usage", hint: "Your plan or trial ends soon or has ended, AI turns running out", adminOnly: true },
 };
 
 /** Saved as soon as a switch is pressed; per person and per workspace. */
@@ -1382,7 +1377,7 @@ function Notifications() {
               </tr>
             </thead>
             <tbody>
-              {prefs.events.map((e) => (
+              {prefs.events.filter((e) => NOTIFY[e.event] && (!NOTIFY[e.event].adminOnly || (workspace && atLeast(workspace.role, "admin")))).map((e) => (
                 <tr key={e.event} className="border-t border-border">
                   <td className="py-3">
                     <div className="font-medium">{t(NOTIFY[e.event].label)}</div>
