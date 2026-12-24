@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { GettingStarted } from "@/components/shared/getting-started";
 import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,6 +50,8 @@ import {
   type FailureClassApi,
   type FailureClusterDetail,
   type FailureClusterItem,
+  type FailureFacets,
+  type FailureSortApi,
   type FailureStatusApi,
   type FlakyTestItem,
 } from "@/lib/api/failure-analysis.api";
@@ -95,6 +98,12 @@ const ENV_LABELS: Record<string, Environment> = {
 };
 
 const CLASS_KEYS = Object.keys(CLASS_LABELS) as FailureClassApi[];
+const STATUS_TABS = [
+  ["open", "Open"],
+  ["resolved", "Resolved"],
+  ["ignored", "Ignored"],
+  ["all", "All"],
+] as const;
 const STATUS_KEYS = Object.keys(STATUS_LABELS) as FailureStatusApi[];
 
 function ConfidenceBar({ value, className }: { value: number; className?: string }) {
@@ -140,17 +149,35 @@ export function FailureAnalysisView() {
   const [loadingList, setLoadingList] = React.useState(false);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [q, setQ] = React.useState("");
-  const [cls, setCls] = React.useState<FailureClassApi | "all">("all");
+  const [cls, setCls] = React.useState<FailureClassApi | "unclassified" | "all">("all");
+  // what is still to do comes first; resolved and ignored groups are one tab away
+  const [statusTab, setStatusTab] = React.useState<"open" | "resolved" | "ignored" | "all">("open");
+  const [mine, setMine] = React.useState(false);
+  const [sort, setSort] = React.useState<FailureSortApi>("recent");
+  const [facets, setFacets] = React.useState<FailureFacets | null>(null);
+  const [total, setTotal] = React.useState(0);
   // opened from a run: only that run's failure groups (?run=), one of them opened (?cluster=)
   const router = useRouter();
   const [runId, setRunId] = React.useState<string | null>(searchParams.get("run"));
   const wantedCluster = React.useRef<string | null>(searchParams.get("cluster"));
-  const clearRun = () => {
-    setRunId(null);
+  /** Pick a run (null = all runs); kept in the URL so the view can be shared. */
+  const chooseRun = (id: string | null) => {
+    setRunId(id);
     const p = new URLSearchParams(searchParams.toString());
-    p.delete("run");
+    if (id) p.set("run", id);
+    else p.delete("run");
     p.delete("cluster");
     router.replace(`/failure-analysis?${p.toString()}`, { scroll: false });
+  };
+  /** No cluster in the project at all (not merely none matching the filters). */
+  const nothingYet =
+    !!facets && facets.status.all === 0 && !q.trim() && cls === "all" && !runId && !mine;
+  const clearFilters = () => {
+    setQ("");
+    setCls("all");
+    setStatusTab("all");
+    setMine(false);
+    if (runId) chooseRun(null);
   };
   const [reanalyzing, setReanalyzing] = React.useState(false);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
@@ -168,13 +195,20 @@ export function FailureAnalysisView() {
     if (!projectId) return;
     setLoadingList(true);
     try {
-      const res = await failureAnalysisApi.list(projectId, {
+      const filters = {
         q: q.trim() || undefined,
         classification: cls === "all" ? undefined : cls,
+        status: statusTab === "all" ? undefined : statusTab,
         runId: runId ?? undefined,
-        pageSize: 50,
-      });
+        assignee: mine ? ("me" as const) : undefined,
+      };
+      const [res, counts] = await Promise.all([
+        failureAnalysisApi.list(projectId, { ...filters, sort, pageSize: 100 }),
+        failureAnalysisApi.facets(projectId, filters).catch(() => null),
+      ]);
       setList(res.data);
+      setTotal((res.meta as { total?: number } | undefined)?.total ?? res.data.length);
+      setFacets(counts);
       const wanted = wantedCluster.current;
       wantedCluster.current = null;
       setActiveId((prev) =>
@@ -189,7 +223,7 @@ export function FailureAnalysisView() {
     } finally {
       setLoadingList(false);
     }
-  }, [projectId, q, cls, runId]);
+  }, [projectId, q, cls, runId, statusTab, mine, sort]);
 
   React.useEffect(() => {
     void loadClusters();
@@ -409,39 +443,64 @@ export function FailureAnalysisView() {
           {/* Cluster list */}
           <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
             <div className="space-y-2 border-b border-border p-3">
-              {runId && (
-                <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
-                  <span className="min-w-0 flex-1 truncate">
-                    {t("Only run {0}", { 0: runLabel(list, runId) })}
-                  </span>
-                  <button type="button" onClick={clearRun} className="shrink-0 font-medium text-primary hover:underline">
-                    {t("Show all runs")}
-                  </button>
-                </div>
-              )}
-              <SearchInput value={q} onChange={setQ} placeholder={t("Search failures…")} />
-              <div className="flex flex-wrap gap-1">
-                <button
-                  onClick={() => setCls("all")}
-                  className={cn(
-                    "rounded-sm px-1.5 py-0.5 text-2xs transition",
-                    cls === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
-                  )}
-                >
-                  {t("All")}
-                </button>
-                {CLASS_KEYS.map((c) => (
+              <div role="tablist" aria-label={t("Status")} className="grid grid-cols-4 gap-0.5 rounded-md bg-muted/60 p-0.5">
+                {STATUS_TABS.map(([key, label]) => (
                   <button
-                    key={c}
-                    onClick={() => setCls(c)}
+                    key={key}
+                    role="tab"
+                    aria-selected={statusTab === key}
+                    onClick={() => setStatusTab(key)}
                     className={cn(
-                      "rounded-sm px-1.5 py-0.5 text-2xs transition",
-                      cls === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+                      "flex flex-col items-center rounded px-1 py-1 text-2xs transition",
+                      statusTab === key ? "bg-surface font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {CLASS_LABELS[c]}
+                    {t(label)}
+                    <span className="tabular-nums text-faint">{facets ? facets.status[key] : "–"}</span>
                   </button>
                 ))}
+              </div>
+              <SearchInput value={q} onChange={setQ} placeholder={t("Search failures…")} />
+              <div className="grid grid-cols-2 gap-2">
+                <Select value={runId ?? "all"} onValueChange={(v) => chooseRun(v === "all" ? null : v)}>
+                  <SelectTrigger className="h-8 text-xs [&>span]:truncate" aria-label={t("Run")}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-72 max-w-[85vw]">
+                    <SelectItem value="all">{t("All runs")}</SelectItem>
+                    {runId && !facets?.runs.some((r) => r.id === runId) && (
+                      <SelectItem value={runId} className="[&>span:first-child]:min-w-0 [&>span:first-child]:truncate">{runLabel(list, runId)}</SelectItem>
+                    )}
+                    {facets?.runs.map((r) => (
+                      <SelectItem key={r.id} value={r.id} className="[&>span:first-child]:min-w-0 [&>span:first-child]:truncate">
+                        #{r.number} · {r.name} ({r.clusters})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={sort} onValueChange={(v) => setSort(v as FailureSortApi)}>
+                  <SelectTrigger className="h-8 text-xs [&>span]:truncate" aria-label={t("Sort")}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-56 max-w-[85vw]">
+                    <SelectItem value="recent">{t("Last seen")}</SelectItem>
+                    <SelectItem value="occurrences">{t("Most failures")}</SelectItem>
+                    <SelectItem value="tests">{t("Most tests affected")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={cls} onValueChange={(v) => setCls(v as typeof cls)}>
+                  <SelectTrigger className="h-8 min-w-0 flex-1 text-xs [&>span]:truncate" aria-label={t("Type")}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-60 max-w-[85vw]">
+                    <SelectItem value="all">{t("All types")}{facets ? ` (${facets.classification.all})` : ""}</SelectItem>
+                    {CLASS_KEYS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(CLASS_LABELS[c])}{facets ? ` (${facets.classification[c]})` : ""}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="unclassified">{t("Not classified yet")}{facets ? ` (${facets.classification.unclassified})` : ""}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button size="xs" variant={mine ? "secondary" : "ghost"} aria-pressed={mine} onClick={() => setMine((v) => !v)} className={cn("h-8 shrink-0", mine && "text-primary")}>
+                  {t("Assigned to me")}
+                </Button>
               </div>
             </div>
             <div className="max-h-[70vh] overflow-y-auto">
@@ -492,10 +551,24 @@ export function FailureAnalysisView() {
                   </button>
                 ))
               )}
-              {!loadingList && list.length === 0 && (
-                <p className="px-4 py-10 text-center text-xs text-muted-foreground">
-                  {t("No failure clusters yet. Run “Analyze failures” on a failed execution.")}
+              {!loadingList && total > list.length && (
+                <p className="border-t border-border px-3 py-2.5 text-center text-2xs text-muted-foreground">
+                  {t("Showing {0} of {1}. Narrow the filters to find the rest.", { 0: String(list.length), 1: String(total) })}
                 </p>
+              )}
+              {!loadingList && list.length === 0 && (
+                <div className="px-4 py-10 text-center text-xs text-muted-foreground">
+                  {nothingYet ? (
+                    t("No failure clusters yet. Run “Analyze failures” on a failed execution.")
+                  ) : (
+                    <>
+                      <p>{t("No failure clusters match these filters.")}</p>
+                      <Button size="xs" variant="secondary" className="mt-3" onClick={clearFilters}>
+                        {t("Clear filters")}
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
             </div>
           </aside>
@@ -509,7 +582,7 @@ export function FailureAnalysisView() {
                 <Skeleton className="h-72 rounded-lg" />
               </div>
             </div>
-          ) : !detail && !loadingList && list.length === 0 ? (
+          ) : !detail && !loadingList && list.length === 0 && nothingYet ? (
             <GettingStarted
               icon={<Sparkles />}
               title={t("How failure analysis works")}
@@ -536,7 +609,9 @@ export function FailureAnalysisView() {
             />
           ) : !detail ? (
             <div className="rounded-xl border border-border bg-surface p-12 text-center text-sm text-muted-foreground">
-              {t("Select a failure cluster on the left or analyze a failed test run from Executions.")}
+              {list.length === 0
+                ? t("No failure clusters match these filters.")
+                : t("Select a failure cluster on the left or analyze a failed test run from Executions.")}
             </div>
           ) : (
             <div className="min-w-0 space-y-4">

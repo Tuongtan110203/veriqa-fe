@@ -128,14 +128,37 @@ export interface AssistantChatResponse {
   support?: { status: SupportStatus } | null;
 }
 
+/** recent = last seen first; occurrences = most failures; tests = most tests affected */
+export type FailureSortApi = "recent" | "occurrences" | "tests";
+
+export interface FailureFacets {
+  status: Record<FailureStatusApi | "open" | "all", number>;
+  classification: Record<FailureClassApi | "unclassified" | "all", number>;
+  /** runs with failure clusters, newest first (at most 50) */
+  runs: { id: string; number: number; name: string; createdAt: string; clusters: number }[];
+}
+
 export const failureAnalysisApi = {
+  facets: (
+    projectId: string,
+    params: { q?: string; classification?: FailureClassApi | "unclassified"; status?: FailureStatusApi | "open"; runId?: string; assignee?: "me" },
+  ) => {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) if (v) sp.set(k, v);
+    const qs = sp.toString();
+    return api<FailureFacets>(`/projects/${projectId}/failures/facets${qs ? `?${qs}` : ""}`);
+  },
+
   list: (
     projectId: string,
     params?: {
       q?: string;
-      classification?: FailureClassApi;
-      status?: FailureStatusApi;
+      classification?: FailureClassApi | "unclassified";
+      /** open = new or investigating */
+      status?: FailureStatusApi | "open";
       runId?: string;
+      assignee?: "me";
+      sort?: FailureSortApi;
       page?: number;
       pageSize?: number;
     },
@@ -145,6 +168,8 @@ export const failureAnalysisApi = {
     if (params?.classification) sp.set("classification", params.classification);
     if (params?.status) sp.set("status", params.status);
     if (params?.runId) sp.set("runId", params.runId);
+    if (params?.assignee) sp.set("assignee", params.assignee);
+    if (params?.sort) sp.set("sort", params.sort);
     if (params?.page) sp.set("page", String(params.page));
     if (params?.pageSize) sp.set("pageSize", String(params.pageSize));
     const qs = sp.toString();
