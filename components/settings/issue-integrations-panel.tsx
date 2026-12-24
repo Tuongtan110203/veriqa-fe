@@ -155,6 +155,9 @@ export function IssueIntegrationsPanel() {
             />
           </div>
         </div>
+        <p className="mt-3 text-xs text-muted-foreground">
+          {t("Make sure your Jira project has the Bug issue type enabled (Project settings → Work types / Issue types → Add → Bug) before pushing bugs.")}
+        </p>
         <div className="mt-4 flex justify-end">
           <Button
             size="sm"

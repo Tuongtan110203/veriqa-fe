@@ -593,6 +593,18 @@ VERIQA_PROJECT_ID=<project id>`),
       p("A failed run (manual or CI) posts a message. Slack errors never fail the run.", "Mỗi run lỗi (thủ công hoặc CI) sẽ gửi tin nhắn. Lỗi Slack không làm run bị lỗi."),
       h2("Jira & Linear", "Jira & Linear"),
       p("Settings → Jira & Linear (admin): connect a project so bugs can be sent to your tracker with a link back to Veriqa.", "Settings → Jira & Linear (admin): kết nối một project để gửi bug sang công cụ theo dõi kèm link về Veriqa."),
+      list(
+        ["**Jira Site URL**: use only your site origin, e.g. `https://company.atlassian.net` (without `/jira/...`).", "**Jira Site URL**: chỉ nhập domain gốc, vd `https://company.atlassian.net` (không kèm `/jira/...`)."],
+        ["**Project Key**: the prefix in issue keys or project URL, e.g. `KAN` in `KAN-12` or `/projects/KAN/`.", "**Project Key**: phần tiền tố trong mã issue hoặc URL dự án, vd `KAN` trong `KAN-12` hoặc `/projects/KAN/`."],
+        ["**Atlassian Email & API Token**: create an API token in your Atlassian account (**Security → Create and manage API tokens**).", "**Atlassian Email & API Token**: tạo API token trong tài khoản Atlassian (**Security → Create and manage API tokens**)."],
+      ),
+      warn(
+        ["Jira requires the Bug issue type", "Jira cần có Issue Type tên Bug"],
+        [
+          "Veriqa pushes bugs to Jira using issue type `Bug`. Some Jira projects (especially new Kanban/List templates) only include `Task`, `Epic`, or `Subtask` by default. Before pushing, open **Project settings → Work types (or Issue types) → Add** and make sure an issue type named exactly `Bug` is added — otherwise Jira returns `Specify a valid issue type`.",
+          "Veriqa đẩy bug sang Jira với issue type là `Bug`. Một số project Jira (nhất là template Kanban/List mới tạo) mặc định chỉ có `Task`, `Epic`, `Subtask`. Trước khi push, hãy vào **Project settings → Work types (hoặc Issue types) → Add** và thêm issue type tên đúng là `Bug` — nếu thiếu, Jira sẽ báo lỗi `Specify a valid issue type`.",
+        ],
+      ),
     ],
   },
   {
