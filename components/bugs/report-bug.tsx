@@ -16,25 +16,27 @@ export function ReportBug({
   source,
   defaultTitle,
   size = "xs",
+  onCreated,
 }: {
   projectId: string;
   source: BugSource;
   defaultTitle?: string;
   /** the size of the buttons it stands next to */
   size?: "xs" | "sm";
+  onCreated?: () => void;
 }) {
   const role = useProjectRole(projectId);
   const canReport = atLeast(role, "member");
   const [bugs, setBugs] = React.useState<BugItem[]>([]);
   const [open, setOpen] = React.useState(false);
-  const { resultId, clusterId } = source;
+  const { resultId, clusterId, snapshotId } = source;
 
   const load = React.useCallback(() => {
     bugsApi
-      .list(projectId, { resultId, clusterId, pageSize: 20 })
+      .list(projectId, { resultId, clusterId, snapshotId, pageSize: 20 })
       .then((res) => setBugs(res.data))
       .catch(() => setBugs([]));
-  }, [projectId, resultId, clusterId]);
+  }, [projectId, resultId, clusterId, snapshotId]);
   React.useEffect(() => {
     setBugs([]);
     load();
@@ -57,7 +59,7 @@ export function ReportBug({
           <Bug /> {t("Report bug")}
         </Button>
       )}
-      <CreateBugDialog open={open} onOpenChange={setOpen} projectId={projectId} source={source} defaultTitle={defaultTitle} onCreated={load} />
+      <CreateBugDialog open={open} onOpenChange={setOpen} projectId={projectId} source={source} defaultTitle={defaultTitle} onCreated={() => { load(); onCreated?.(); }} />
     </div>
   );
 }

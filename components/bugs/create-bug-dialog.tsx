@@ -19,7 +19,7 @@ import { AddFilesButton, PendingFiles, uploadEvidence } from "./bug-evidence";
 import { ListTextarea } from "@/components/shared/list-textarea";
 import { BUG_SEVERITIES, SEVERITY_LABEL } from "./labels";
 
-export type BugSource = Pick<CreateBugBody, "resultId" | "clusterId">;
+export type BugSource = Pick<CreateBugBody, "resultId" | "clusterId" | "snapshotId">;
 
 const EMPTY = { title: "", steps: "", expected: "", actual: "", details: "", environment: "", version: "" };
 
@@ -34,7 +34,7 @@ export function CreateBugDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
-  /** a failed test or a failure cluster the bug comes from */
+  /** a failed test, a failure cluster or a screenshot the bug comes from */
   source?: BugSource;
   defaultTitle?: string;
   onCreated?: (bug: BugDetail) => void;
@@ -53,7 +53,7 @@ export function CreateBugDialog({
   const [files, setFiles] = React.useState<File[]>([]);
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const linked = !!(source?.resultId || source?.clusterId);
+  const linked = !!(source?.resultId || source?.clusterId || source?.snapshotId);
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -74,7 +74,7 @@ export function CreateBugDialog({
     let stale = false;
     setLoadingDraft(true);
     bugsApi
-      .draft(projectId, { resultId: source?.resultId, clusterId: source?.clusterId })
+      .draft(projectId, { resultId: source?.resultId, clusterId: source?.clusterId, snapshotId: source?.snapshotId })
       .then((d) => {
         if (stale) return;
         setDraft(d);
@@ -146,9 +146,11 @@ export function CreateBugDialog({
           <DialogTitle>{t("Report a bug")}</DialogTitle>
           <DialogDescription>
             {loadingDraft
-              ? t("Filling in from the failed test…")
+              ? source?.snapshotId ? t("Filling in from the screenshot…") : t("Filling in from the failed test…")
               : linked
-                ? t("Filled in from the failed test — check it before you send.")
+                ? source?.snapshotId
+                  ? t("Filled in from the screenshot — check it before you send. Creating the bug also rejects the screenshot.")
+                  : t("Filled in from the failed test — check it before you send.")
                 : t("Describe what went wrong and how to reproduce it.")}
           </DialogDescription>
         </DialogHeader>
@@ -225,7 +227,7 @@ export function CreateBugDialog({
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-md border border-border bg-elevated/40 px-3 py-2 text-xs">
                   <Checkbox checked={copyEvidence} onCheckedChange={(v) => setCopyEvidence(!!v)} className="mt-0.5" />
                   <span>
-                    {t("Attach files from the failed test ({n})", { n: evidence.length })}
+                    {source?.snapshotId ? t("Attach the screenshots ({n})", { n: evidence.length }) : t("Attach files from the failed test ({n})", { n: evidence.length })}
                     <span className="mt-0.5 block text-faint">
                       {evidence.slice(0, 3).map((f) => `${f.name} (${formatBytes(f.size)})`).join(" · ")}
                       {evidence.length > 3 && " …"}

@@ -23,6 +23,7 @@ import {
   Layers,
   Loader2,
   Monitor,
+  Move,
   ScanSearch,
   Smartphone,
   Sparkles,
@@ -33,11 +34,13 @@ import { ReportBug } from "@/components/bugs/report-bug";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
 import { PaginationBar } from "@/components/shared/pagination";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage } from "@/lib/api/client";
-import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotStatus } from "@/lib/api/visual.api";
+import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotRegion, type SnapshotStatus } from "@/lib/api/visual.api";
 import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
@@ -80,6 +83,15 @@ function StatusPill({ status }: { status: SnapshotStatus }) {
       <s.icon className="size-3" aria-hidden /> {t(s.label)}
     </Pill>
   );
+}
+
+/** "Moved down 16px" */
+function moveLabel({ x, y }: NonNullable<SnapshotRegion["move"]>) {
+  const parts = [
+    y && t(y > 0 ? "down {n}px" : "up {n}px", { n: Math.abs(y) }),
+    x && t(x > 0 ? "right {n}px" : "left {n}px", { n: Math.abs(x) }),
+  ].filter(Boolean);
+  return t("Moved {how}", { how: parts.join(", ") });
 }
 
 const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio < 0.001 ? 3 : 2)}%`;
@@ -182,7 +194,15 @@ export function VisualRegressionView() {
     if (filter === "review") setVersion((v) => v + 1);
   };
 
-  const image = (which: "current" | "baseline" | "diff") => visualApi.imageUrl(projectId!, shot!.id, which, which === "diff" ? `${shot!.diffRatio}-${shot!.masks.length}` : "");
+  /** Reporting a bug rejects the screenshot on the server: show that, and let the queue move on. */
+  const reported = async () => {
+    await run("report", () => visualApi.get(projectId!, shot!.id));
+    if (filter === "review") setVersion((v) => v + 1);
+  };
+
+  // the browser caches images: another comparison needs another address
+  const diffVersion = shot ? `${shot.diffRatio}-${shot.masks.length}-${shot.regions.some((r) => r.change) ? 2 : 1}` : "";
+  const image = (which: "current" | "baseline" | "diff") => visualApi.imageUrl(projectId!, shot!.id, which, which === "diff" ? diffVersion : "");
   const reviewable = !!shot && (shot.status === "new" || shot.status === "changed" || shot.status === "rejected");
   const compare = !!shot && shot.hasBaseline;
   const shownView: View = !compare ? "side" : view === "diff" && !shot!.hasDiff ? "side" : view;
@@ -200,45 +220,36 @@ export function VisualRegressionView() {
         description={t("Screenshots from your CI runs or taken by Veriqa on your website, compared with the approved ones.")}
       />
 
-      <div className="mb-4 inline-flex rounded-lg bg-elevated p-1 text-sm" role="group" aria-label={t("View")}>
-        {([["review", "Review"], ["site", "Monitored website"]] as const).map(([v, l]) => (
-          <button key={v} aria-pressed={tab === v} onClick={() => { setTab(v); if (v === "review") setVersion((n) => n + 1); }} className={cn("rounded-md px-3 py-1.5 font-medium", tab === v ? "bg-surface shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-            {t(l)}{v === "review" && meta.pending > 0 && <span className="ml-1.5 rounded-full bg-flaky/15 px-1.5 text-2xs text-flaky">{meta.pending}</span>}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onValueChange={(v) => { setTab(v as "review" | "site"); if (v === "review") setVersion((n) => n + 1); }} className="mb-4">
+        <TabsList>
+          <TabsTrigger value="review">
+            <ScanSearch /> {t("Review")}
+            {meta.pending > 0 && <span className="rounded-full bg-flaky/15 px-1.5 text-2xs tabular text-flaky">{meta.pending}</span>}
+          </TabsTrigger>
+          <TabsTrigger value="site"><Globe /> {t("Monitored website")}</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {tab === "site" && projectId ? (
         <SitePanel projectId={projectId} canEdit={canEdit} isAdmin={isAdmin} onReview={() => { setTab("review"); setFilter("review"); setVersion((n) => n + 1); }} />
       ) : !projectsLoading && !projects.length ? (
         <EmptyState icon={<ImageIcon />} title={t("Create a project first")} description={t("Screenshots belong to a project.")} />
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* screenshot queue */}
-          <aside className="flex max-h-[60vh] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
-            <div className="border-b border-border p-2">
-              <div role="tablist" aria-label={t("Status")} className="flex flex-wrap gap-1">
-                {FILTERS.map(([v, l]) => (
-                  <button
-                    key={v}
-                    role="tab"
-                    aria-selected={filter === v}
-                    onClick={() => { setFilter(v); setActiveId(null); }}
-                    className={cn(
-                      "inline-flex h-7 items-center rounded-full border px-2.5 text-xs transition",
-                      filter === v ? "border-primary/40 bg-primary-soft font-medium text-primary" : "border-border text-muted-foreground hover:bg-hover hover:text-foreground",
-                    )}
-                  >
-                    {t(l)}
-                    {v === "review" && meta.pending > 0 && <span className="ml-1 rounded-full bg-flaky/15 px-1 tabular-nums text-flaky">{meta.pending}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <MasterList
+            label={t("Screenshots")}
+            header={
+              <FilterChips
+                label={t("Status")}
+                value={filter}
+                onChange={(v) => { setFilter(v); setActiveId(null); }}
+                items={FILTERS.map(([value, l]) => ({ value, label: t(l), count: value === "review" && meta.pending > 0 ? meta.pending : undefined }))}
+              />
+            }
+          >
               {rows === null ? (
-                <div className="grid gap-2 p-1" aria-busy>
+                <div className="grid gap-2 p-3" aria-busy>
                   {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-lg bg-muted/60" />)}
                 </div>
               ) : !rows.length ? (
@@ -249,24 +260,16 @@ export function VisualRegressionView() {
                 </div>
               ) : (
                 groups.map((g) => (
-                  <div key={g.key} className="mb-2 last:mb-0">
-                    <div className="flex items-center gap-1.5 px-1.5 pb-1 pt-1.5 text-2xs text-faint">
+                  <div key={g.key} className="border-b border-border last:border-0">
+                    <div className="sticky top-0 z-[1] flex items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--elevated)_60%,var(--surface))] px-4 py-1.5 text-2xs text-faint">
                       {g.runId ? <CirclePlay className="size-3" aria-hidden /> : <Globe className="size-3" aria-hidden />}
                       <span className="font-medium text-muted-foreground">{g.runId ? t("Run #{n}", { n: g.runNumber ?? "" }) : t("Website check")}</span>
                       <span>·</span>
                       <span>{timeAgo(g.at)}</span>
                     </div>
                     {g.items.map((r) => (
-                      <button
-                        key={r.id}
-                        onClick={() => setActiveId(r.id)}
-                        aria-current={r.id === activeId}
-                        className={cn(
-                          "mb-1 flex w-full items-center gap-3 rounded-lg border p-1.5 text-left transition",
-                          r.id === activeId ? "border-primary/40 bg-primary-soft" : "border-transparent hover:bg-hover/60",
-                        )}
-                      >
-                        <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-elevated">
+                      <MasterRow key={r.id} active={r.id === activeId} onClick={() => setActiveId(r.id)} className="flex items-center gap-3">
+                        <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-elevated">
                           {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
                           <img src={visualApi.imageUrl(projectId!, r.id, "current")} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top" />
                         </span>
@@ -278,14 +281,13 @@ export function VisualRegressionView() {
                             {r.status !== "new" && r.diffRatio > 0 && <span className="text-2xs tabular-nums text-faint">{percent(r.diffRatio)}</span>}
                           </span>
                         </span>
-                      </button>
+                      </MasterRow>
                     ))}
                   </div>
                 ))
               )}
-            </div>
             {meta.total > PAGE_SIZE && <PaginationBar page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />}
-          </aside>
+          </MasterList>
 
           {/* the screenshot under review */}
           <section className="min-w-0">
@@ -308,10 +310,10 @@ export function VisualRegressionView() {
             ) : (
               <div className="grid gap-4">
                 <header className="rounded-xl border border-border bg-surface">
-                  <div className="flex flex-wrap items-start gap-3 p-4">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 py-4">
+                    <div className="min-w-60 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate text-base font-semibold">{shot.name}</h2>
+                        <h2 className="truncate text-lg font-semibold leading-6">{shot.name}</h2>
                         <StatusPill status={shot.status} />
                         {compare && shot.diffRatio > 0 && (
                           <span className="text-xs tabular-nums text-muted-foreground">{t("{p} of pixels changed", { p: percent(shot.diffRatio) })}</span>
@@ -333,20 +335,29 @@ export function VisualRegressionView() {
                       </p>
                       {shot.testTitle && <p className="mt-1 truncate text-xs text-faint">{shot.testTitle}</p>}
                     </div>
-                    {rows && rows.length > 1 && (
-                      <div className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                        <Tooltip content={t("Previous screenshot")}>
-                          <Button size="icon-xs" variant="ghost" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft /></Button>
-                        </Tooltip>
-                        <span>{index + 1} / {rows.length}</span>
-                        <Tooltip content={t("Next screenshot")}>
-                          <Button size="icon-xs" variant="ghost" disabled={index >= rows.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
-                        </Tooltip>
+                    {canEdit && reviewable && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ReportBug
+                          key={shot.id}
+                          projectId={shot.projectId}
+                          source={{ snapshotId: shot.id }}
+                          defaultTitle={`${t("Visual regression")}: ${shot.name}`}
+                          size="sm"
+                          onCreated={() => void reported()}
+                        />
+                        {shot.status !== "rejected" && shot.status !== "new" && (
+                          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void decide("reject")}>
+                            {busy === "reject" ? <Loader2 className="animate-spin" /> : <X />} {t("Reject")}
+                          </Button>
+                        )}
+                        <Button size="sm" disabled={!!busy} onClick={() => void decide("approve")}>
+                          {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {shot.status === "new" ? t("Approve as baseline") : t("Approve")}
+                        </Button>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2.5">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-2.5">
                     {compare ? (
                       <div className="flex rounded-lg bg-elevated p-1 text-xs" role="group" aria-label={t("Compare")}>
                         {VIEWS.map(([v, l, Icon]) => (
@@ -363,16 +374,15 @@ export function VisualRegressionView() {
                         <EyeOff /> {drawing ? t("Drag over the area") : t("Ignore an area")}
                       </Button>
                     )}
-                    {canEdit && reviewable && (
-                      <div className="ml-auto flex items-center gap-2">
-                        {shot.status !== "rejected" && shot.status !== "new" && (
-                          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void decide("reject")}>
-                            {busy === "reject" ? <Loader2 className="animate-spin" /> : <X />} {t("Reject")}
-                          </Button>
-                        )}
-                        <Button size="sm" disabled={!!busy} onClick={() => void decide("approve")}>
-                          {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {shot.status === "new" ? t("Approve as baseline") : t("Approve")}
-                        </Button>
+                    {rows && rows.length > 1 && (
+                      <div className="ml-auto flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                        <Tooltip content={t("Previous screenshot")}>
+                          <Button size="icon-xs" variant="ghost" aria-label={t("Previous screenshot")} disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft /></Button>
+                        </Tooltip>
+                        <span>{index + 1} / {rows.length}</span>
+                        <Tooltip content={t("Next screenshot")}>
+                          <Button size="icon-xs" variant="ghost" aria-label={t("Next screenshot")} disabled={index >= rows.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
+                        </Tooltip>
                       </div>
                     )}
                   </div>
@@ -389,7 +399,7 @@ export function VisualRegressionView() {
                     <OverlayCompare before={image("baseline")} after={image("current")} />
                   </Frame>
                 ) : shownView === "diff" ? (
-                  <Frame title={t("Differences")} hint={t("Changed pixels in red over the current screenshot.")}>
+                  <Frame title={t("Differences")} hint={shot.regions.some((r) => r.move) ? <DiffLegend /> : t("Changed pixels in red over the current screenshot.")}>
                     <SnapshotCanvas className="rounded-md" src={image("diff")} under={image("current")} alt={t("Differences")} regions={shot.regions} active={hot} />
                   </Frame>
                 ) : (
@@ -429,10 +439,6 @@ export function VisualRegressionView() {
                     ) : null}
                   />
                 )}
-
-                {shot.status === "rejected" && shot.resultId && (
-                  <ReportBug projectId={shot.projectId} source={{ resultId: shot.resultId }} defaultTitle={`${t("Visual regression")}: ${shot.name}`} />
-                )}
               </div>
             )}
           </section>
@@ -442,8 +448,18 @@ export function VisualRegressionView() {
   );
 }
 
+/** What the two colours of the diff image mean; the swatches are the colours the API paints with. */
+function DiffLegend() {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-red-500" aria-hidden /> {t("Red: content changed")}</span>
+      <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-amber-500" aria-hidden /> {t("Amber: same content, only moved")}</span>
+    </span>
+  );
+}
+
 /** A captioned panel around one screenshot. */
-function Frame({ title, hint, dot, children }: { title: string; hint?: string; dot?: string; children: React.ReactNode }) {
+function Frame({ title, hint, dot, children }: { title: string; hint?: React.ReactNode; dot?: string; children: React.ReactNode }) {
   return (
     <figure className="overflow-hidden rounded-xl border border-border bg-surface">
       <figcaption className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
@@ -460,9 +476,11 @@ function Frame({ title, hint, dot, children }: { title: string; hint?: string; d
 function Changes({ shot, hot, onHot, action }: { shot: SnapshotDetail; hot: string | null; onHot: (code: string | null) => void; action: React.ReactNode }) {
   const tally = (Object.keys(KIND) as RegionKind[]).map((k) => [k, shot.regions.filter((r) => r.kind === k).length] as const).filter(([, n]) => n > 0);
   const classified = tally.length > 0;
+  const moved = shot.regions.filter((r) => r.move).length;
+  const content = shot.regions.filter((r) => r.change === "content").length;
   return (
     <section className="rounded-xl border border-border bg-surface">
-      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
         <h3 className="text-sm font-semibold">{t("Changes")}</h3>
         <span className="rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground">{shot.regions.length}</span>
         {tally.map(([k, n]) => (
@@ -470,8 +488,23 @@ function Changes({ shot, hot, onHot, action }: { shot: SnapshotDetail; hot: stri
         ))}
         <div className="ml-auto">{action}</div>
       </header>
+      {moved > 0 && (
+        <p className="flex items-start gap-2 border-b border-border bg-flaky/5 px-5 py-2.5 text-xs">
+          <Move className="mt-0.5 size-3.5 shrink-0 text-flaky" aria-hidden />
+          <span>
+            {content > 0
+              ? moved === 1
+                ? t("Measured: the layout moved in 1 area and content changed in {content}.", { content })
+                : t("Measured: the layout moved in {moved} areas and content changed in {content}.", { moved, content })
+              : moved === 1
+                ? t("Measured: the layout moved in 1 area, its content is the same.")
+                : t("Measured: the layout moved in {moved} areas, their content is the same.", { moved })}{" "}
+            <span className="text-muted-foreground">{t("Check whether the move was meant.")}</span>
+          </span>
+        </p>
+      )}
       {!classified && (
-        <p className="border-b border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+        <p className="border-b border-border bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground">
           {t("Not classified yet. Explain with AI labels each area as Bug, Intentional or Noise and says why.")}
         </p>
       )}
@@ -484,11 +517,16 @@ function Changes({ shot, hot, onHot, action }: { shot: SnapshotDetail; hot: stri
             onMouseLeave={() => onHot(null)}
             onFocus={() => onHot(r.code)}
             onBlur={() => onHot(null)}
-            className={cn("flex items-start gap-3 px-4 py-3 text-sm outline-none transition", hot === r.code ? "bg-primary-soft/60" : "hover:bg-hover/40")}
+            className={cn("flex items-start gap-3 px-5 py-3 text-sm outline-none transition focus-visible:shadow-[inset_0_0_0_2px_var(--ring)]", hot === r.code ? "bg-primary-soft/60" : "hover:bg-hover/40")}
           >
             <span className={cn("mt-0.5 inline-flex h-5 min-w-8 items-center justify-center rounded font-mono text-2xs font-semibold", REGION_TONE[r.kind ?? "none"].tag)}>{r.code}</span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
+                {r.move ? (
+                  <Pill className="border-dashed border-flaky/50 text-flaky"><Move className="size-3" aria-hidden /> {moveLabel(r.move)}</Pill>
+                ) : r.change === "content" ? (
+                  <Pill className="border-border text-foreground">{t("Content changed")}</Pill>
+                ) : null}
                 {r.kind ? <Pill className={KIND[r.kind].cls}>{t(KIND[r.kind].label)}</Pill> : <Pill className="border-border text-muted-foreground">{t("Not classified")}</Pill>}
                 {r.title && <span className="font-medium">{r.title}</span>}
               </div>

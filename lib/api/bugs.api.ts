@@ -101,7 +101,9 @@ export type CreateBugBody = Partial<Omit<Editable, "fixedInVersion">> & {
   testCaseId?: string;
   resultId?: string;
   clusterId?: string;
-  /** copy the failed test's files (default true) */
+  /** a Visual Regression screenshot; reporting it also rejects it */
+  snapshotId?: string;
+  /** copy the failed test's files, or the screenshots (default true) */
   copyEvidence?: boolean;
 };
 
@@ -117,6 +119,7 @@ export type ListBugsQuery = {
   assignee?: string;
   resultId?: string;
   clusterId?: string;
+  snapshotId?: string;
   page?: number;
   pageSize?: number;
 };
@@ -157,7 +160,7 @@ export const jiraImportApi = {
 
 export const bugsApi = {
   list: (projectId: string, query: ListBugsQuery = {}) => apiWithMeta<BugItem[], PageMeta>(base(projectId), { query }),
-  draft: (projectId: string, source: { resultId?: string; clusterId?: string; testCaseId?: string }) =>
+  draft: (projectId: string, source: { resultId?: string; clusterId?: string; testCaseId?: string; snapshotId?: string }) =>
     api<BugDraft>(`${base(projectId)}/draft`, { query: source }),
   get: (projectId: string, bugId: string) => api<BugDetail>(`${base(projectId)}/${bugId}`),
   create: (projectId: string, body: CreateBugBody) => api<BugDetail>(base(projectId), { method: "POST", body }),

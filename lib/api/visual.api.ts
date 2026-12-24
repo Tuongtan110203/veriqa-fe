@@ -36,8 +36,22 @@ export interface Rect {
   h: number;
 }
 
+export interface SnapshotRegion extends Rect {
+  code: string;
+  pixels: number;
+  /** measured from the pixels; null when it was compared before moves were told apart */
+  change: "moved" | "content" | null;
+  /** how far moved content went, in pixels (positive = right / down) */
+  move: { x: number; y: number } | null;
+  /** what the AI makes of it */
+  kind: RegionKind | null;
+  title: string;
+  reasoning: string | null;
+  confidence: number | null;
+}
+
 export interface SnapshotDetail extends SnapshotItem {
-  regions: (Rect & { code: string; pixels: number; kind: RegionKind | null; title: string; reasoning: string | null; confidence: number | null })[];
+  regions: SnapshotRegion[];
   masks: (Rect & { id: string; reason: string | null })[];
 }
 

@@ -17,6 +17,10 @@ export const REGION_TONE: Record<RegionKind | "none", { box: string; tag: string
   none: { box: "border-flaky", tag: "bg-flaky text-surface" },
 };
 
+/** "↓ 16px" — the short form for a label on the screenshot. */
+const arrow = ({ x, y }: { x: number; y: number }) =>
+  [y && `${y > 0 ? "↓" : "↑"}${Math.abs(y)}px`, x && `${x > 0 ? "→" : "←"}${Math.abs(x)}px`].filter(Boolean).join(" ");
+
 export function SnapshotCanvas({
   src,
   alt,
@@ -96,11 +100,13 @@ export function SnapshotCanvas({
             className={cn(
               "pointer-events-none absolute rounded-sm border-2 transition-[background-color,box-shadow]",
               tone.box,
+              // dashed = the same content, only further along
+              r.move && "border-dashed",
               on ? "bg-primary/10 shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_25%,transparent)]" : active && "opacity-40",
             )}
             style={style(r)}
           >
-            <span className={cn("absolute left-0 top-0 -translate-y-full rounded-t px-1 text-2xs font-semibold leading-4", tone.tag)}>{r.code}</span>
+            <span className={cn("absolute left-0 top-0 -translate-y-full whitespace-nowrap rounded-t px-1 text-2xs font-semibold leading-4", tone.tag)}>{r.code}{r.move && ` ${arrow(r.move)}`}</span>
           </div>
         );
       })}
