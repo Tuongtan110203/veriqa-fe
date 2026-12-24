@@ -37,6 +37,11 @@ export interface BugItem {
   runNumber: number | null;
   resultId: string | null;
   failureClusterId: string | null;
+  /** the Jira / Linear issue it was pushed to or imported from */
+  externalProvider: "jira" | "linear" | null;
+  externalIssueKey: string | null;
+  externalIssueUrl: string | null;
+  externalStatus: string | null;
   resolvedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -59,7 +64,8 @@ export interface BugDetail extends BugItem {
   /** error log, stack trace and notes */
   description: string;
   attachments: BugAttachment[];
-  comments: { id: string; body: string; author: BugPerson | null; createdAt: string }[];
+  /** externalAuthor: the writer's name for a comment copied from Jira (author is then null) */
+  comments: { id: string; body: string; author: BugPerson | null; externalAuthor: string | null; createdAt: string }[];
 }
 
 /** What a report from a failed test, cluster or test case starts with. */
@@ -116,6 +122,38 @@ export type ListBugsQuery = {
 };
 
 const base = (projectId: string) => `/projects/${projectId}/bugs`;
+
+export interface JiraIssueItem {
+  key: string;
+  url: string;
+  title: string;
+  type: string;
+  status: string;
+  /** new | indeterminate | done */
+  statusCategory: string;
+  priority: string | null;
+  assignee: string | null;
+  updatedAt: string;
+  /** the Veriqa bug already made from it */
+  bug: { id: string; code: string } | null;
+}
+
+export interface JiraImportResult {
+  created: number;
+  updated: number;
+  imported: { key: string; bugId: string; code: string; created: boolean; comments: number; files: number; filesSkipped: number }[];
+  failed: { key: string; message: string }[];
+}
+
+/** Jira → bugs through the project's Jira connection (Settings → Jira & Linear). */
+export const jiraImportApi = {
+  issues: (projectId: string, query: { status?: "open" | "done" | "all"; type?: "bug" | "all"; q?: string; pageToken?: string }) =>
+    api<{ projectKey: string; items: JiraIssueItem[]; nextPageToken: string | null }>(`/projects/${projectId}/jira/issues`, { query }),
+  import: (projectId: string, keys: string[]) =>
+    api<JiraImportResult>(`/projects/${projectId}/jira/import`, { method: "POST", body: { keys } }),
+  sync: (projectId: string, bugId: string) =>
+    api<JiraImportResult["imported"][number] & { bug: BugDetail }>(`${base(projectId)}/${bugId}/jira-sync`, { method: "POST" }),
+};
 
 export const bugsApi = {
   list: (projectId: string, query: ListBugsQuery = {}) => apiWithMeta<BugItem[], PageMeta>(base(projectId), { query }),

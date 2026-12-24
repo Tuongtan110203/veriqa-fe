@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bug, Plus } from "lucide-react";
+import { Bug, Download, Plus } from "lucide-react";
 import { useRealtime } from "@/lib/realtime";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import { getCached, setCached } from "@/lib/cache/swr-cache";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CreateBugDialog } from "./create-bug-dialog";
+import { JiraImportDialog } from "./jira-import-dialog";
+import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { BUG_SEVERITIES, BUG_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
@@ -54,6 +56,8 @@ export function BugsView() {
   const [total, setTotal] = React.useState(0);
   const [error, setError] = React.useState("");
   const [creating, setCreating] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
+  const jiraAllowed = usePlanAllows("team");
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
   const [version, setVersion] = React.useState(0);
   const reload = () => setVersion((v) => v + 1);
@@ -134,6 +138,12 @@ export function BugsView() {
         description={t("Defects found while testing, from report to fix.")}
         actions={
           <>
+            {canReport &&
+              (jiraAllowed ? (
+                <Button variant="secondary" onClick={() => setImporting(true)} disabled={!projectId}><Download /> {t("Import from Jira")}</Button>
+              ) : (
+                <PlanLockedButton plan="team" variant="secondary"><Download /> {t("Import from Jira")}</PlanLockedButton>
+              ))}
             {canReport && <Button onClick={() => setCreating(true)} disabled={!projectId}><Plus /> {t("Report bug")}</Button>}
           </>
         }
@@ -198,6 +208,7 @@ export function BugsView() {
                   <button type="button" onClick={() => open(b.id)} className="block w-full px-4 py-3 text-left transition-colors hover:bg-hover/60">
                     <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                       <span className="font-mono">{b.code}</span>
+                      {b.externalIssueKey && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary" title={b.externalProvider === "linear" ? "Linear" : "Jira"}>{b.externalIssueKey}</span>}
                       <span className="ml-auto">{timeAgo(b.updatedAt)}</span>
                     </div>
                     <div className="mt-1 text-sm font-medium">{b.title}</div>
@@ -227,7 +238,7 @@ export function BugsView() {
                 <tbody className="divide-y divide-border">
                   {rows.map((b) => (
                     <tr key={b.id} onClick={() => open(b.id)} className="cursor-pointer hover:bg-hover/60">
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-muted-foreground">{b.code}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-muted-foreground">{b.code}{b.externalIssueKey && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary" title={b.externalProvider === "linear" ? "Linear" : "Jira"}>{b.externalIssueKey}</span>}</td>
                       <td className="min-w-64 px-4 py-2.5">
                         <button className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); open(b.id); }}>{b.title}</button>
                         {b.testCaseCode && <span className="ml-2 font-mono text-2xs text-faint">{b.testCaseCode}</span>}
@@ -254,6 +265,9 @@ export function BugsView() {
 
       {projectId && (
         <CreateBugDialog open={creating} onOpenChange={setCreating} projectId={projectId} onCreated={reload} />
+      )}
+      {projectId && jiraAllowed && (
+        <JiraImportDialog open={importing} onOpenChange={setImporting} projectId={projectId} onImported={reload} />
       )}
     </PageContainer>
   );

@@ -22,6 +22,7 @@ import {
   MessageSquare,
   Paperclip,
   Plus,
+  RefreshCw,
   Terminal,
   Trash2,
   XCircle,
@@ -31,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar } from "@/components/shared/primitives";
-import { bugsApi, type BugDetail, type BugResolution, type BugSeverity, type BugStatus, type UpdateBugBody } from "@/lib/api/bugs.api";
+import { bugsApi, jiraImportApi, type BugDetail, type BugResolution, type BugSeverity, type BugStatus, type UpdateBugBody } from "@/lib/api/bugs.api";
 import { projectMembersApi, projectQaApi } from "@/lib/api/projects.api";
 import { errorMessage } from "@/lib/api/client";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
@@ -477,11 +478,12 @@ export function BugDetailView({ bugId }: { bugId: string }) {
               <ul className="space-y-4">
                 {bug.comments.map((c) => (
                   <li key={c.id} className="flex items-start gap-3">
-                    <Avatar name={c.author?.name ?? "?"} size={28} />
+                    <Avatar name={c.author?.name ?? c.externalAuthor ?? "?"} size={28} />
                     <div className="min-w-0 flex-1 rounded-lg bg-elevated/60 px-3.5 py-2.5">
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0 truncate">
-                          <span className="font-medium text-foreground">{c.author?.name ?? "—"}</span>
+                          <span className="font-medium text-foreground">{c.author?.name ?? c.externalAuthor ?? "—"}</span>
+                          {c.externalAuthor && !c.author && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-2xs font-medium text-primary">Jira</span>}
                           <span className="ml-2 text-faint">{timeAgo(c.createdAt)}</span>
                         </div>
                         {canEdit && (c.author?.id === meId || isAdmin) && (
@@ -620,12 +622,54 @@ export function BugDetailView({ bugId }: { bugId: string }) {
             </div>
           </section>
 
-          {canEdit && (
+          {(canEdit || bug.externalIssueKey) && (
             <section className="rounded-xl border border-border bg-surface p-5">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Link2 className="size-4 text-muted-foreground" /> {t("External issue")}
               </h2>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Create a matching issue in your tracker.")}</p>
+              {bug.externalIssueKey ? (
+                <div className="mt-3 space-y-2">
+                  <a
+                    href={bug.externalIssueUrl ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm hover:border-primary/40"
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="text-xs text-muted-foreground">{bug.externalProvider === "linear" ? "Linear" : "Jira"} · </span>
+                      <span className="font-mono font-medium">{bug.externalIssueKey}</span>
+                      {bug.externalStatus && <span className="ml-2 text-xs text-muted-foreground">{bug.externalStatus}</span>}
+                    </span>
+                    <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                  </a>
+                  {canEdit && bug.externalProvider === "jira" && issuesAllowed && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          const res = await jiraImportApi.sync(projectId, bug.id);
+                          show(res.bug);
+                          toast.success(t("Synced from Jira"), {
+                            description: [
+                              res.comments ? t("{0} new comments", { 0: String(res.comments) }) : "",
+                              res.files ? t("{0} new files", { 0: String(res.files) }) : "",
+                            ].filter(Boolean).join(" · ") || undefined,
+                          });
+                        })
+                      }
+                    >
+                      <RefreshCw /> {t("Sync from Jira")}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                canEdit && <p className="mt-1 text-xs leading-5 text-muted-foreground">{t("Create a matching issue in your tracker.")}</p>
+              )}
+              {/* a bug holds one link: pushing again would make a second issue and lose this one */}
+              {canEdit && !bug.externalIssueKey && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {issuesAllowed ? (
                   <>
@@ -637,6 +681,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                         void run(async () => {
                           const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "jira");
                           toast.success(`Jira: ${res.externalIssueKey}`);
+                          show(await bugsApi.get(projectId, bug.id));
                         })
                       }
                     >
@@ -650,6 +695,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                         void run(async () => {
                           const res = await projectQaApi.pushBugToIssue(projectId, bug.id, "linear");
                           toast.success(`Linear: ${res.externalIssueKey}`);
+                          show(await bugsApi.get(projectId, bug.id));
                         })
                       }
                     >
@@ -667,6 +713,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                   </>
                 )}
               </div>
+              )}
             </section>
           )}
         </aside>
