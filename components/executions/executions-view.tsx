@@ -39,6 +39,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, EmptyState, PageHeader, ResultMeter, SearchInput, Th } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
+import { AiAnalyzedChip } from "@/components/failure-analysis/run-failure-groups";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { API_URL, errorMessage } from "@/lib/api/client";
 import {
@@ -1273,7 +1274,7 @@ export function ExecutionsView() {
                       {openRun && r.kind === "manual" ? (
                         <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
                       ) : (
-                        <RunStatusBadge status={RUN_STATUS_LABEL[r.status]} />
+                        <><AiAnalyzedChip count={r.failureClusters} /><RunStatusBadge status={RUN_STATUS_LABEL[r.status]} /></>
                       )}
                     </div>
                     <div className="mt-2">
@@ -1340,7 +1341,7 @@ export function ExecutionsView() {
                           {openRun && r.kind === "manual" ? (
                             <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
                           ) : (
-                            <RunStatusBadge status={RUN_STATUS_LABEL[r.status]} />
+                            <><AiAnalyzedChip count={r.failureClusters} /><RunStatusBadge status={RUN_STATUS_LABEL[r.status]} /></>
                           )}
                         </td>
                         <td className="px-3 py-3">

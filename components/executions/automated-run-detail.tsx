@@ -49,6 +49,7 @@ import {
   runsApi,
 } from "@/lib/api/executions.api";
 import { failureAnalysisApi } from "@/lib/api/failure-analysis.api";
+import { RunFailureGroups, runAnalysisHref } from "@/components/failure-analysis/run-failure-groups";
 import type { ApiTestResult } from "@/lib/api/test-management.api";
 import { formatCiSource, formatMs, formatRunTitle, resultLabel, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { formatDateTime, t } from "@/lib/i18n";
@@ -90,6 +91,10 @@ export function AutomatedRunDetail({
   const role = useProjectRole(projectId);
   const isAdmin = atLeast(role, "admin");
   const [analyzingFailures, setAnalyzingFailures] = React.useState(false);
+  // root causes found in this run so far; 0 = never analyzed
+  const [groupCount, setGroupCount] = React.useState(run.failureClusters ?? 0);
+  const [groupsVersion, setGroupsVersion] = React.useState(0);
+  const analyzed = groupCount > 0;
   const [filter, setFilter] = React.useState<Filter>("all");
   const [q, setQ] = React.useState("");
   const [query, setQuery] = React.useState("");
@@ -291,16 +296,26 @@ export function AutomatedRunDetail({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {run.failed > 0 && analyzed && (
+            <Button asChild variant="ai">
+              <Link href={runAnalysisHref(projectId, run.id)}>
+                <Sparkles /> {t("View analysis")}
+              </Link>
+            </Button>
+          )}
           {run.failed > 0 && (
             <Button
-              variant="ai"
+              variant={analyzed ? "secondary" : "ai"}
               disabled={analyzingFailures}
               onClick={async () => {
                 setAnalyzingFailures(true);
                 try {
-                  const res = await failureAnalysisApi.analyzeRun(projectId, run.id);
+                  // a second time also asks the AI again for the groups it already explained
+                  const res = await failureAnalysisApi.analyzeRun(projectId, run.id, analyzed);
                   toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }));
-                  router.push(`/failure-analysis?project=${projectId}`);
+                  setGroupCount(Math.max(res.clusteredCount, 1));
+                  setGroupsVersion((v) => v + 1);
+                  if (!analyzed) router.push(runAnalysisHref(projectId, run.id));
                 } catch (e) {
                   toast.error(errorMessage(e));
                 } finally {
@@ -309,7 +324,7 @@ export function AutomatedRunDetail({
               }}
             >
               <Sparkles className={cn(analyzingFailures && "animate-pulse")} />
-              {analyzingFailures ? "Analyzing…" : t("Analyze failures")}
+              {analyzingFailures ? t("Analyzing…") : analyzed ? t("Re-analyze") : t("Analyze failures")}
             </Button>
           )}
           <DropdownMenu>
@@ -357,6 +372,7 @@ export function AutomatedRunDetail({
         </div>
       </div>
       <ResultMeter passed={run.passed} failed={run.failed} skipped={run.skipped} flaky={run.flaky} className="mb-6 h-2" />
+      {analyzed && <RunFailureGroups projectId={projectId} runId={run.id} version={groupsVersion} />}
 
       <Tabs
         defaultValue="results"

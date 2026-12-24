@@ -29,6 +29,7 @@ import {
 import { ResultMeter } from "@/components/shared/primitives";
 import { Progress } from "@/components/ui/controls";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
+import { AiAnalyzedChip } from "@/components/failure-analysis/run-failure-groups";
 import type { ApiRun, ApiRunGroup } from "@/lib/api/executions.api";
 import { formatMs, formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { RelativeTime } from "@/components/shared/relative-time";
@@ -186,7 +187,8 @@ export function RunGroupsTree({
           )}
         </div>
 
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <AiAnalyzedChip count={r.failureClusters} />
           {openRun && r.kind === "manual" ? (
             <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run">
               <Clock className="size-3" /> {t("In progress")}

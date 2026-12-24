@@ -33,6 +33,9 @@ export interface FailureClusterItem {
   testCaseId: string | null;
   caseCode: string | null;
   testTitle: string | null;
+  /** runs it was seen in, newest first (at most 5); runCount = all of them */
+  runs: { id: string; number: number; name: string }[];
+  runCount: number;
   firstSeenAt: string;
   lastSeenAt: string;
   assignee: { id: string; name: string; email: string } | null;
@@ -132,6 +135,7 @@ export const failureAnalysisApi = {
       q?: string;
       classification?: FailureClassApi;
       status?: FailureStatusApi;
+      runId?: string;
       page?: number;
       pageSize?: number;
     },
@@ -140,6 +144,7 @@ export const failureAnalysisApi = {
     if (params?.q) sp.set("q", params.q);
     if (params?.classification) sp.set("classification", params.classification);
     if (params?.status) sp.set("status", params.status);
+    if (params?.runId) sp.set("runId", params.runId);
     if (params?.page) sp.set("page", String(params.page));
     if (params?.pageSize) sp.set("pageSize", String(params.pageSize));
     const qs = sp.toString();

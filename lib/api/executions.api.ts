@@ -50,6 +50,8 @@ export interface ApiRun {
   /** % of tests with a status other than Untested */
   progress: number | null;
   durationMs: number | null;
+  /** failure clusters with a failure in this run (AI Failure Analysis); 0 = not analyzed yet */
+  failureClusters?: number;
   startedAt: string | null;
   finishedAt: string | null;
   createdAt: string;

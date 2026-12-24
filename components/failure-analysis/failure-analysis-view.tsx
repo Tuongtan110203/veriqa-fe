@@ -119,6 +119,12 @@ function SectionLabel({ kind, children }: { kind: "evidence" | "ai"; children: R
   );
 }
 
+/** "#14 · Playwright Run #14" for the run being filtered on, from the runs the listed groups name. */
+function runLabel(list: FailureClusterItem[], runId: string) {
+  const run = list.flatMap((c) => c.runs).find((r) => r.id === runId);
+  return run ? `#${run.number} · ${run.name}` : t("this run");
+}
+
 export function FailureAnalysisView() {
   const searchParams = useSearchParams();
   const { workspace } = useSession();
@@ -135,6 +141,17 @@ export function FailureAnalysisView() {
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [q, setQ] = React.useState("");
   const [cls, setCls] = React.useState<FailureClassApi | "all">("all");
+  // opened from a run: only that run's failure groups (?run=), one of them opened (?cluster=)
+  const router = useRouter();
+  const [runId, setRunId] = React.useState<string | null>(searchParams.get("run"));
+  const wantedCluster = React.useRef<string | null>(searchParams.get("cluster"));
+  const clearRun = () => {
+    setRunId(null);
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete("run");
+    p.delete("cluster");
+    router.replace(`/failure-analysis?${p.toString()}`, { scroll: false });
+  };
   const [reanalyzing, setReanalyzing] = React.useState(false);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
 
@@ -154,18 +171,25 @@ export function FailureAnalysisView() {
       const res = await failureAnalysisApi.list(projectId, {
         q: q.trim() || undefined,
         classification: cls === "all" ? undefined : cls,
+        runId: runId ?? undefined,
         pageSize: 50,
       });
       setList(res.data);
+      const wanted = wantedCluster.current;
+      wantedCluster.current = null;
       setActiveId((prev) =>
-        prev && res.data.some((x) => x.id === prev) ? prev : res.data[0]?.id ?? null,
+        wanted && res.data.some((x) => x.id === wanted)
+          ? wanted
+          : prev && res.data.some((x) => x.id === prev)
+            ? prev
+            : res.data[0]?.id ?? null,
       );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("Failed to load failures"));
     } finally {
       setLoadingList(false);
     }
-  }, [projectId, q, cls]);
+  }, [projectId, q, cls, runId]);
 
   React.useEffect(() => {
     void loadClusters();
@@ -385,6 +409,16 @@ export function FailureAnalysisView() {
           {/* Cluster list */}
           <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
             <div className="space-y-2 border-b border-border p-3">
+              {runId && (
+                <div className="flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
+                  <span className="min-w-0 flex-1 truncate">
+                    {t("Only run {0}", { 0: runLabel(list, runId) })}
+                  </span>
+                  <button type="button" onClick={clearRun} className="shrink-0 font-medium text-primary hover:underline">
+                    {t("Show all runs")}
+                  </button>
+                </div>
+              )}
               <SearchInput value={q} onChange={setQ} placeholder={t("Search failures…")} />
               <div className="flex flex-wrap gap-1">
                 <button
@@ -446,6 +480,14 @@ export function FailureAnalysisView() {
                       <span className="text-2xs text-muted-foreground">
                         {f.occurrences}× · {timeAgo(f.lastSeenAt)}
                       </span>
+                    </div>
+                    <div className="mt-1 truncate text-2xs text-faint">
+                      {f.runs[0] ? (
+                        <>
+                          {t("Run #{0}", { 0: String(f.runs[0].number) })} · {f.runs[0].name}
+                          {f.runCount > 1 && ` ${t("+{0} more runs", { 0: String(f.runCount - 1) })}`}
+                        </>
+                      ) : null}
                     </div>
                   </button>
                 ))
@@ -516,6 +558,15 @@ export function FailureAnalysisView() {
                           <span className="font-mono">{detail.caseCode}</span>
                         </>
                       )}
+                      {(list.find((x) => x.id === detail.id)?.runs ?? []).slice(0, 3).map((r, i) => (
+                        <React.Fragment key={r.id}>
+                          <span className="text-faint">·</span>
+                          {i === 0 && <span>{t("Seen in")}</span>}
+                          <Link href={`/executions/${r.id}?project=${projectId}`} className="font-medium text-primary hover:underline">
+                            {t("Run #{0}", { 0: String(r.number) })}
+                          </Link>
+                        </React.Fragment>
+                      ))}
                     </div>
                     <h2 className="text-lg font-semibold tracking-tight">{detail.title}</h2>
                     {detail.testTitle && <p className="mt-0.5 text-sm text-muted-foreground">{detail.testTitle}</p>}
