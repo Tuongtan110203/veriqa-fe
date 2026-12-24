@@ -23,6 +23,7 @@ export function ResizableSplit({
   children,
   breakpoint = "lg",
   gap = 0,
+  quietDivider = false,
   className,
 }: {
   storageKey: string;
@@ -30,6 +31,8 @@ export function ResizableSplit({
   children: React.ReactNode[];
   breakpoint?: "md" | "lg" | "xl";
   gap?: number;
+  /** Show the divider line only while it is hovered or dragged (panes that are cards already have borders). */
+  quietDivider?: boolean;
   className?: string;
 }) {
   const flexIndex = panes.findIndex((p) => p.defaultWidth === undefined);
@@ -162,7 +165,12 @@ export function ResizableSplit({
                   "group relative shrink-0 cursor-col-resize items-center justify-center select-none",
                 )}
               >
-                <span className="h-full w-px bg-border transition-colors group-hover:w-[3px] group-hover:bg-primary/60 group-active:w-[3px] group-active:bg-primary" />
+                <span
+                  className={cn(
+                    "h-full w-px transition-colors group-hover:w-[3px] group-hover:bg-primary/60 group-active:w-[3px] group-active:bg-primary",
+                    !quietDivider && "bg-border",
+                  )}
+                />
               </div>
             )}
           </React.Fragment>

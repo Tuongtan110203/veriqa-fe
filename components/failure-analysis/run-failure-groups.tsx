@@ -3,18 +3,10 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { ClassificationBadge } from "@/components/shared/status";
-import { type FailureClassApi, type FailureClusterItem, failureAnalysisApi, LIKELY_FIXED_RUNS } from "@/lib/api/failure-analysis.api";
+import { type FailureClusterItem, failureAnalysisApi, LIKELY_FIXED_RUNS } from "@/lib/api/failure-analysis.api";
 import { cn } from "@/lib/utils";
-import type { FailureClass } from "@/lib/types";
 import { t } from "@/lib/i18n";
-
-const CLASS_LABELS: Record<FailureClassApi, FailureClass> = {
-  product_bug: "Product Bug",
-  test_script_issue: "Test Script Issue",
-  environment: "Environment",
-  flaky_timing: "Flaky / Timing",
-  test_data: "Test Data",
-};
+import { CLASS_LABELS } from "./labels";
 
 /** The URL of AI Failure Analysis showing only this run's failure groups (and one of them opened). */
 export const runAnalysisHref = (projectId: string, runId: string, clusterId?: string) =>
@@ -123,7 +115,7 @@ export function FailureFlags({ c, className }: { c: FailureClusterItem; classNam
     <span className={cn("inline-flex flex-wrap items-center gap-1", className)}>
       {open && c.regressedAt && (
         <span className={cn(FLAG, "bg-fail/10 text-fail")} title={t("It was resolved and is failing again")}>
-          {t("Regression")}
+          {t("Regressed")}
         </span>
       )}
       {bug && (

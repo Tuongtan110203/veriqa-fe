@@ -38,13 +38,13 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "test-generator": {
     "kinds": [
       21.46,
-      66.2,
+      52.18,
       10.36,
       4
     ],
     "depth": [
       28.26,
-      81.62,
+      67.6,
       6.81,
       8.44
     ]
@@ -157,10 +157,10 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "failure-analysis": {
     "tabs": [
-      68.78,
-      14.15,
-      12.13,
-      4.44
+      84.89,
+      9.22,
+      11.85,
+      4
     ]
   },
   "analytics": {
@@ -189,8 +189,8 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   },
   "self-healing": {
     "scan": [
-      68.31,
-      18.82,
+      85.37,
+      9.11,
       11.57,
       4.89
     ]
@@ -206,7 +206,7 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "ai-explorer": {
     "start": [
       43.4,
-      81.11,
+      75.84,
       11.37,
       4.89
     ]

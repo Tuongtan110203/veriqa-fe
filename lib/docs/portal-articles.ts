@@ -442,7 +442,7 @@ VERIQA_PROJECT_ID=<project id>`),
         [["Confirm or correct", "Xác nhận hoặc sửa"], ["**Yes** confirms; **Reclassify** corrects. Both are recorded as a person's decision.", "**Yes** để xác nhận; **Reclassify** để sửa. Cả hai được ghi là quyết định của người."]],
       ),
       list(
-        ["**Regression**: a group marked Resolved that fails again is reopened, and whoever resolved or owns it is told. An Ignored group stays ignored.", "**Regression**: nhóm đã Resolved mà lỗi lại thì tự mở lại, người đã xử lý hoặc đang phụ trách được báo. Nhóm đã Ignore thì giữ nguyên."],
+        ["**Regressed**: a group marked Resolved that fails again is reopened, and whoever resolved or owns it is told. An Ignored group stays ignored.", "**Regressed**: nhóm đã Resolved mà lỗi lại thì tự mở lại, người đã xử lý hoặc đang phụ trách được báo. Nhóm đã Ignore thì giữ nguyên."],
         ["**Known issue · BUG-n**: a bug reported from the group is still open, so nobody needs to investigate it again.", "**Known issue · BUG-n**: đã có bug báo từ nhóm này và chưa đóng, khỏi phải điều tra lại."],
         ["**Likely fixed**: its tests passed in 3 runs since it last failed; check and mark it Resolved.", "**Likely fixed**: test của nhóm đã pass 3 run từ lần lỗi cuối; kiểm tra rồi đánh dấu Resolved."],
         ["If you reclassify a group, the AI keeps your class when it analyzes it again.", "Nếu bạn phân loại lại một nhóm, AI giữ nguyên lựa chọn của bạn khi phân tích lại."],

@@ -226,7 +226,7 @@ export function ClassificationBadge({ c }: { c: FailureClass }) {
   return (
     <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full border px-2 text-2xs font-medium", cls)}>
       <I className="size-3" />
-      {c}
+      {t(c)}
     </span>
   );
 }

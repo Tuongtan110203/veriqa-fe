@@ -11,7 +11,18 @@ import { STATUS_LABEL } from "./labels";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 /** The bugs already raised for a failure, plus a button to raise one (member+). */
-export function ReportBug({ projectId, source, defaultTitle }: { projectId: string; source: BugSource; defaultTitle?: string }) {
+export function ReportBug({
+  projectId,
+  source,
+  defaultTitle,
+  size = "xs",
+}: {
+  projectId: string;
+  source: BugSource;
+  defaultTitle?: string;
+  /** the size of the buttons it stands next to */
+  size?: "xs" | "sm";
+}) {
   const role = useProjectRole(projectId);
   const canReport = atLeast(role, "member");
   const [bugs, setBugs] = React.useState<BugItem[]>([]);
@@ -42,7 +53,7 @@ export function ReportBug({ projectId, source, defaultTitle }: { projectId: stri
         </Link>
       ))}
       {canReport && (
-        <Button size="xs" variant="secondary" onClick={() => setOpen(true)}>
+        <Button size={size} variant="secondary" onClick={() => setOpen(true)}>
           <Bug /> {t("Report bug")}
         </Button>
       )}

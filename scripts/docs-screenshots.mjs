@@ -99,7 +99,7 @@ await shot("run-activity", {
   marks: { reopen: text("reopened the run") },
 });
 await shot("bugs", { url: "/bugs", marks: { create: btn("Report bug") } });
-await shot("failure-analysis", { url: "/failure-analysis", marks: { tabs: btn("Flaky & Quarantine") } });
+await shot("failure-analysis", { url: "/failure-analysis", marks: { tabs: (pg) => pg.getByRole("tab", { name: "Flaky & Quarantine" }) } });
 await shot("analytics", { url: "/analytics", marks: { range: btn("30D"), export: btn("Export CSV") } });
 await shot("automation", { url: "/automation", marks: { generate: btn("Generate with AI") } });
 await shot("pull-requests", { url: "/pull-requests", marks: { connect: btn("Connect GitHub") } });

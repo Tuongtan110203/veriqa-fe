@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { Accessibility, Bug, Check, Compass, ExternalLink, Gauge, Loader2, MousePointer2, Play, Plus, ShieldAlert, Sparkles, Square, Terminal, Trash2, Undo2, X } from "lucide-react";
+import { Accessibility, Bug, Check, Compass, ExternalLink, Gauge, Loader2, MousePointer2, Play, Plus, ShieldAlert, Square, Terminal, Trash2, Undo2, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -162,11 +162,6 @@ export function AiExplorerView() {
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={
-          <span className="inline-flex items-center gap-1.5 rounded-sm bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai">
-            <Sparkles className="size-3" /> {t("AI agent")}
-          </span>
-        }
         title={t("AI Explorer")}
         description={t("The AI opens your website, tries its forms and flows like a tester, and brings back the problems it saw, with screenshots and proposed test cases.")}
         actions={

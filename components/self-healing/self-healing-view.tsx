@@ -206,11 +206,6 @@ export function SelfHealingView() {
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={
-          <span className="inline-flex items-center gap-1.5 rounded-sm bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai">
-            <Sparkles className="size-3" /> {t("AI agent")}
-          </span>
-        }
         title={t("Self-Healing Tests")}
         description={t("When a locator breaks because the UI changed, AI reads the page snapshot of the failed test, proposes a new locator, and opens a pull request you review. Real bugs are never “healed away”.")}
         actions={

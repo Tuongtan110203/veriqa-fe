@@ -310,7 +310,7 @@ export function AutomationView() {
 
   return (
     // same header, margins and AI notice as the other pages; the editor fills the rest of the screen
-    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-6 sm:px-6 sm:pt-8 lg:px-8 xl:px-10">
+    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-4 sm:px-6 sm:pt-5 lg:px-8 xl:px-10">
       <PageHeader
         className="pb-4"
         title={t("Automation Scripts")}

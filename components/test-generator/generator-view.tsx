@@ -248,7 +248,6 @@ export function GeneratorView() {
   return (
     <PageContainer wide>
       <PageHeader
-        eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-ai-soft px-2 py-0.5 text-2xs font-medium text-ai"><Sparkles className="size-3" />{" "}{t("AI workspace")}</span>}
         title={t("AI Test Generator")}
         description={t("Turn requirements into structured scenarios and review-ready test cases. You stay in control: nothing reaches Test Cases until you accept it.")}
       />
