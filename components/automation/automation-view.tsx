@@ -6,9 +6,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileCode2, FolderClosed, FolderOpen, GitPullRequest, Loader2, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, Copy, Download, FileCode2, FolderClosed, FolderOpen, GitPullRequest, Loader2, MoreHorizontal, Pencil, Play, Save, ShieldCheck, Sparkles, Trash2, TriangleAlert, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tooltip } from "@/components/ui/tooltip";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
 import { ScriptStatusBadge } from "@/components/shared/status";
 import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
@@ -336,12 +338,12 @@ export function AutomationView() {
       {!projectsLoading && !projects.length ? (
         <EmptyState icon={<FileCode2 />} title={t("Create a project first")} description={t("Scripts belong to a project.")} />
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[280px_1fr] md:grid-rows-1">
-          <aside className="flex min-h-0 flex-col border-b border-border bg-surface/40 md:border-b-0 md:border-r">
-            <div className="p-2">
-              <SearchInput value={search} onChange={setSearch} placeholder={t("Filter by file or case")} className="[&_input]:h-8 [&_input]:text-xs" />
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[300px_1fr] md:grid-rows-1">
+          <aside className="flex min-h-0 flex-col border-b border-border md:border-b-0 md:border-r">
+            <div className="flex h-14 shrink-0 items-center border-b border-border px-3">
+              <SearchInput value={search} onChange={setSearch} placeholder={t("Filter by file or case")} className="w-full [&_input]:h-9" />
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-3">
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {!shown ? (
                 <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
               ) : !shown.length ? (
@@ -359,7 +361,7 @@ export function AutomationView() {
                               type="button"
                               onClick={() => toggleDir(node.fullPath)}
                               style={{ paddingLeft: `${8 + depth * 12}px` }}
-                              className="flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-xs font-medium text-muted-foreground transition hover:bg-hover/60 hover:text-foreground"
+                              className="flex h-8 w-full items-center gap-1.5 rounded-md pr-2 text-left text-xs font-medium text-muted-foreground transition hover:bg-hover/60 hover:text-foreground"
                             >
                               {closed ? (
                                 <ChevronRight className="size-3.5 shrink-0" />
@@ -386,19 +388,22 @@ export function AutomationView() {
                           aria-current={s.id === activeId}
                           style={{ paddingLeft: `${8 + depth * 12}px` }}
                           className={cn(
-                            "mb-0.5 flex w-full flex-col rounded-md py-2 pr-2 text-left transition",
+                            "mb-0.5 flex w-full flex-col rounded-md py-2 pr-2 text-left transition focus-visible:-outline-offset-2",
                             s.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60",
                           )}
                         >
                           <div className="flex items-center gap-1.5">
-                            <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
-                            <span className="truncate font-mono text-xs">{node.name}</span>
+                            <FileCode2 className={cn("size-3.5 shrink-0", s.id === activeId ? "text-primary" : "text-muted-foreground")} />
+                            <span className="truncate font-mono text-xs font-medium" title={s.path}>{node.name}</span>
                           </div>
-                          <div className="mt-1 flex items-center gap-1.5 pl-5">
+                          <div className="mt-1.5 flex items-center gap-2 pl-5">
                             <ScriptStatusBadge status={STATUS[s.status]} />
-                            <span className="ml-auto truncate font-mono text-2xs text-faint">
-                              {s.testCases.map((c) => c.code).join(", ")}
-                            </span>
+                            {/* the first case and how many more: a cut-off list of codes says less */}
+                            {s.testCases.length > 0 && (
+                              <span className="ml-auto shrink-0 font-mono text-2xs text-faint" title={s.testCases.map((c) => c.code).join(", ")}>
+                                {s.testCases[0].code}{s.testCases.length > 1 && ` +${s.testCases.length - 1}`}
+                              </span>
+                            )}
                           </div>
                         </button>
                       );
@@ -416,31 +421,33 @@ export function AutomationView() {
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface/60 px-3 py-2">
+                <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-border bg-surface px-4 py-2">
                   {draft ? (
                     <Input value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} aria-label={t("File path")} className="h-8 min-w-0 flex-1 font-mono text-xs" />
                   ) : (
-                    <span className="min-w-0 flex-1 truncate font-mono text-xs">{script.path}</span>
+                    <div className="flex min-w-0 flex-1 items-center gap-1 max-sm:min-w-full">
+                      <span className="truncate font-mono text-[13px] font-medium" title={script.path}>{script.path}</span>
+                      <Tooltip content={t("Copy code")}>
+                        <Button size="icon-xs" variant="ghost" className="shrink-0" aria-label={t("Copy code")} onClick={() => void navigator.clipboard?.writeText(code).then(() => toast.success(t("Code copied")))}>
+                          <Copy />
+                        </Button>
+                      </Tooltip>
+                    </div>
                   )}
                   {draft ? (
                     <>
-                      <Button size="xs" variant="ghost" onClick={() => setDraft(null)}>{t("Discard")}</Button>
-                      <Button size="xs" onClick={() => void save()} disabled={!draft.content.trim() || !!busy}>
+                      <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>{t("Discard")}</Button>
+                      <Button size="sm" onClick={() => void save()} disabled={!draft.content.trim() || !!busy}>
                         {busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} {t("Save")}
                       </Button>
                     </>
                   ) : (
                     <>
-                      <Button size="xs" variant="ghost" onClick={() => void navigator.clipboard?.writeText(code).then(() => toast.success(t("Code copied")))}>
-                        <Copy /> {t("Copy")}
-                      </Button>
-                      <Button size="xs" variant="ghost" onClick={download}><Download /> {t("Download")}</Button>
                       {canEdit && (
                         <>
-                          <Button size="xs" variant="ghost" onClick={() => setDraft({ path: script.path, content: script.content, files: script.files })}><Pencil /> {t("Edit")}</Button>
-                          <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={remove} disabled={!!busy} aria-label={t("Delete script")}><Trash2 /></Button>
+                          <Button size="sm" variant="ghost" onClick={() => setDraft({ path: script.path, content: script.content, files: script.files })}><Pencil /> {t("Edit")}</Button>
                           <Button
-                            size="xs"
+                            size="sm"
                             variant="secondary"
                             onClick={runOnCi}
                             disabled={!!busy || waiting}
@@ -449,22 +456,36 @@ export function AutomationView() {
                             {busy === "run" || waiting ? <Loader2 className="animate-spin" /> : <Play />} {t("Run")}
                           </Button>
                           {script.status !== "approved" ? (
-                            <Button size="xs" onClick={() => void approve()} disabled={!!busy}>
+                            <Button size="sm" onClick={() => void approve()} disabled={!!busy}>
                               {busy === "approve" ? <Loader2 className="animate-spin" /> : <ShieldCheck />} {t("Approve")}
                             </Button>
                           ) : (
-                            <Button size="xs" onClick={() => void pullRequest()} disabled={!!busy}>
+                            <Button size="sm" onClick={() => void pullRequest()} disabled={!!busy}>
                               {busy === "pr" ? <Loader2 className="animate-spin" /> : <GitPullRequest />}
                               {script.pullRequest?.state === "open" ? t("Update pull request") : t("Open pull request")}
                             </Button>
                           )}
                         </>
                       )}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="icon-sm" variant="ghost" aria-label={t("More actions")}><MoreHorizontal /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={download}><Download /> {t("Download")}</DropdownMenuItem>
+                          {canEdit && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem variant="destructive" disabled={!!busy} onSelect={() => void remove()}><Trash2 /> {t("Delete script")}</DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface/40 px-3 py-1.5 text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
                   <ScriptStatusBadge status={STATUS[script.status]} />
                   {script.testCases.map((c) => (
                     <Link key={c.id} href={`/test-cases?project=${script.projectId}&open=${c.id}`} title={c.title} className="font-mono text-primary hover:underline">
@@ -514,8 +535,9 @@ export function AutomationView() {
                 </div>
 
                 {script.notes.length > 0 && !draft && (
-                  <details className="border-b border-border bg-ai-soft px-3 py-2 text-xs" open={script.status === "ai_generated"}>
-                    <summary className="flex cursor-pointer items-center gap-1.5 font-medium">
+                  <details className="group border-b border-border bg-ai-soft px-4 py-2 text-xs" open={script.status === "ai_generated"}>
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium [&::-webkit-details-marker]:hidden">
+                      <ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open:rotate-90" />
                       <TriangleAlert className="size-3.5 text-warn" /> {t("Check before approving ({n})", { n: script.notes.length })}
                     </summary>
                     <ul className="mt-1.5 max-h-32 list-disc space-y-0.5 overflow-y-auto pl-5 text-muted-foreground">
@@ -525,9 +547,9 @@ export function AutomationView() {
                 )}
 
                 {script.contextFiles.length > 0 && !draft && (
-                  <details className="border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
-                    <summary className="cursor-pointer">{t("Written after reading {n} files of your repository", { n: script.contextFiles.length })}</summary>
-                    <ul className="mt-1 max-h-28 overflow-y-auto pl-4 font-mono text-2xs">
+                  <details className="group border-b border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
+                    <summary className="flex cursor-pointer list-none items-center gap-1.5 hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open:rotate-90" />{t("Written after reading {n} files of your repository", { n: script.contextFiles.length })}</summary>
+                    <ul className="mt-1.5 max-h-28 overflow-y-auto pl-5 font-mono text-2xs">
                       {script.contextFiles.map((p) => <li key={p}>{p}</li>)}
                     </ul>
                   </details>

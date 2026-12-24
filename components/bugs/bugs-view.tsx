@@ -7,7 +7,8 @@ import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PaginationBar } from "@/components/shared/pagination";
-import { Avatar, EmptyState, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
+import { Avatar, EmptyState, ListSkeleton, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
+import { PriorityIndicator } from "@/components/shared/status";
 import { bugsApi, type BugItem, type BugPerson, type BugSeverity } from "@/lib/api/bugs.api";
 import { errorMessage } from "@/lib/api/client";
 import type { WorkspaceMember } from "@/lib/api/workspaces.api";
@@ -16,24 +17,26 @@ import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { getCached, setCached } from "@/lib/cache/swr-cache";
 import { t, timeAgo } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import { CreateBugDialog } from "./create-bug-dialog";
 import { JiraImportDialog } from "./jira-import-dialog";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
-import { BUG_SEVERITIES, BUG_STATUSES, RESOLUTION_LABEL, SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
+import { BugStatusBadge, SeverityBadge } from "./badges";
+import { BUG_SEVERITIES, BUG_STATUSES, RESOLUTION_LABEL, SEVERITY_LABEL, STATUS_LABEL } from "./labels";
+import type { Priority } from "@/lib/types";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const PAGE_SIZE = 20;
 /** what a tester means by "still to do" */
 const ACTIVE = "open,in_progress";
 
-const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", className)}>{children}</span>
-);
+const IssueKey = ({ b }: { b: BugItem }) =>
+  b.externalIssueKey ? (
+    <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary" title={b.externalProvider === "linear" ? "Linear" : "Jira"}>{b.externalIssueKey}</span>
+  ) : null;
 
 const Person = ({ p }: { p: BugPerson | null }) =>
   p ? (
-    <span className="inline-flex items-center gap-1.5"><Avatar name={p.name} size={20} /> {p.name}</span>
+    <span className="flex min-w-0 items-center gap-1.5"><Avatar name={p.name} size={20} /> <span className="truncate">{p.name}</span></span>
   ) : (
     <span className="text-faint">—</span>
   );
@@ -152,7 +155,7 @@ export function BugsView() {
       {!projectsLoading && !projects.length ? (
         <EmptyState icon={<Bug />} title={t("Create a project first")} description={t("Bugs belong to a project.")} />
       ) : (
-        <section className="rounded-xl border border-border bg-surface">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
             <SearchInput value={search} onChange={setSearch} placeholder={t("Search title or BUG-12")} className="w-full sm:w-72" />
             <Select value={status} onValueChange={setStatus}>
@@ -186,7 +189,7 @@ export function BugsView() {
               <Button className="mt-3" size="sm" variant="secondary" onClick={reload}>{t("Try again")}</Button>
             </div>
           ) : rows === null ? (
-            <p className="px-5 py-10 text-center text-sm text-muted-foreground">{t("Loading…")}</p>
+            <ListSkeleton />
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<Bug />}
@@ -208,50 +211,52 @@ export function BugsView() {
                   <button type="button" onClick={() => open(b.id)} className="block w-full px-4 py-3 text-left transition-colors hover:bg-hover/60">
                     <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                       <span className="font-mono">{b.code}</span>
-                      {b.externalIssueKey && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary" title={b.externalProvider === "linear" ? "Linear" : "Jira"}>{b.externalIssueKey}</span>}
+                      <IssueKey b={b} />
                       <span className="ml-auto">{timeAgo(b.updatedAt)}</span>
                     </div>
                     <div className="mt-1 text-sm font-medium">{b.title}</div>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      <Pill className={STATUS_CLASS[b.status]}>{t(STATUS_LABEL[b.status])}</Pill>
-                      <Pill className={SEVERITY_CLASS[b.severity]}>{t(SEVERITY_LABEL[b.severity])}</Pill>
-                      {b.assignee && <span className="ml-auto"><Person p={b.assignee} /></span>}
+                      <BugStatusBadge status={b.status} />
+                      <SeverityBadge severity={b.severity} />
+                      {b.assignee && <span className="ml-auto text-xs"><Person p={b.assignee} /></span>}
                     </div>
                   </button>
                 </li>
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left">
-                    <Th>{t("ID")}</Th>
-                    <Th>{t("Title")}</Th>
-                    <Th>{t("Severity")}</Th>
-                    <Th>{t("Priority")}</Th>
-                    <Th>{t("Status")}</Th>
-                    <Th>{t("Developer")}</Th>
-                    <Th>{t("QA")}</Th>
-                    <Th>{t("Updated")}</Th>
+              <table className="w-full min-w-[960px] table-fixed text-sm">
+                <thead className="border-b border-border bg-elevated/40">
+                  <tr>
+                    <Th className="pl-5">{t("Bug")}</Th>
+                    <Th className="w-33">{t("Severity")}</Th>
+                    <Th className="w-33">{t("Priority")}</Th>
+                    <Th className="w-34">{t("Status")}</Th>
+                    <Th className="w-38">{t("Developer")}</Th>
+                    <Th className="w-38">{t("QA")}</Th>
+                    <Th className="w-28 pr-5 text-right">{t("Updated")}</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {rows.map((b) => (
-                    <tr key={b.id} onClick={() => open(b.id)} className="cursor-pointer hover:bg-hover/60">
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-muted-foreground">{b.code}{b.externalIssueKey && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-2xs text-primary" title={b.externalProvider === "linear" ? "Linear" : "Jira"}>{b.externalIssueKey}</span>}</td>
-                      <td className="min-w-64 px-4 py-2.5">
-                        <button className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); open(b.id); }}>{b.title}</button>
-                        {b.testCaseCode && <span className="ml-2 font-mono text-2xs text-faint">{b.testCaseCode}</span>}
+                    <tr key={b.id} onClick={() => open(b.id)} className="cursor-pointer transition-colors hover:bg-hover/60">
+                      <td className="py-3 pl-5 pr-3">
+                        <button className="block max-w-full truncate text-left font-medium hover:underline" title={b.title} onClick={(e) => { e.stopPropagation(); open(b.id); }}>{b.title}</button>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-faint">
+                          <span className="font-mono">{b.code}</span>
+                          <IssueKey b={b} />
+                          {b.testCaseCode && <><span>·</span><span className="truncate font-mono">{b.testCaseCode}</span></>}
+                        </div>
                       </td>
-                      <td className="px-4 py-2.5"><Pill className={SEVERITY_CLASS[b.severity]}>{t(SEVERITY_LABEL[b.severity])}</Pill></td>
-                      <td className="px-4 py-2.5"><Pill className={SEVERITY_CLASS[b.priority]}>{t(SEVERITY_LABEL[b.priority])}</Pill></td>
-                      <td className="px-4 py-2.5">
-                        <Pill className={STATUS_CLASS[b.status]}>{t(STATUS_LABEL[b.status])}</Pill>
-                        {b.resolution && <span className="ml-1.5 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</span>}
+                      <td className="px-3 py-3"><SeverityBadge severity={b.severity} /></td>
+                      <td className="px-3 py-3"><PriorityIndicator priority={SEVERITY_LABEL[b.priority] as Priority} /></td>
+                      <td className="px-3 py-3">
+                        <BugStatusBadge status={b.status} />
+                        {b.resolution && <div className="mt-1 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</div>}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-2.5"><Person p={b.assignee} /></td>
-                      <td className="whitespace-nowrap px-4 py-2.5"><Person p={b.qaAssignee} /></td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-xs text-muted-foreground">{timeAgo(b.updatedAt)}</td>
+                      <td className="px-3 py-3 text-[13px]"><Person p={b.assignee} /></td>
+                      <td className="px-3 py-3 text-[13px]"><Person p={b.qaAssignee} /></td>
+                      <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right text-xs text-muted-foreground">{timeAgo(b.updatedAt)}</td>
                     </tr>
                   ))}
                 </tbody>

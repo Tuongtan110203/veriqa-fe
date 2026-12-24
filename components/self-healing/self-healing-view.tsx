@@ -4,13 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { BadgeCheck, Bandage, Check, CheckCircle2, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
+import { BadgeCheck, Bandage, Check, CheckCircle2, ChevronRight, Clock, Copy, ExternalLink, GitPullRequest, Loader2, Play, ScanSearch, Sparkles, X } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { GettingStarted } from "@/components/shared/getting-started";
 import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
+import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
 import { healingApi, type HealDetail, type HealList, type HealMode, type HealPolicy, type HealStatus } from "@/lib/api/healing.api";
@@ -20,17 +23,24 @@ import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
-const STATUS: Record<HealStatus, { label: string; cls: string }> = {
-  pending_review: { label: "Pending review", cls: "border-flaky/40 text-flaky" },
-  auto_applied: { label: "Auto-applied", cls: "border-ai-border text-ai" },
-  approved: { label: "Approved", cls: "border-pass/30 text-pass" },
-  rejected: { label: "Rejected", cls: "border-fail/40 text-fail" },
+const STATUS: Record<HealStatus, { label: string; v: "flaky" | "ai" | "pass" | "skip"; icon: typeof Check }> = {
+  pending_review: { label: "Pending review", v: "flaky", icon: Clock },
+  auto_applied: { label: "Auto-applied", v: "ai", icon: Sparkles },
+  approved: { label: "Approved", v: "pass", icon: CheckCircle2 },
+  rejected: { label: "Rejected", v: "skip", icon: X },
 };
 const FILTERS: (HealStatus | "all")[] = ["pending_review", "auto_applied", "approved", "rejected", "all"];
+const PANES = [{ defaultWidth: 360, minWidth: 260, maxWidth: 560 }, { minWidth: 360 }];
 
-const StatusLabel = ({ s }: { s: HealStatus }) => (
-  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", STATUS[s].cls)}>{t(STATUS[s].label)}</span>
-);
+const StatusLabel = ({ s }: { s: HealStatus }) => {
+  const { label, v, icon: Icon } = STATUS[s];
+  return (
+    <Badge variant={v}>
+      <Icon />
+      {t(label)}
+    </Badge>
+  );
+};
 
 const ALL_BROWSERS = "default";
 
@@ -46,7 +56,7 @@ function PageSnapshot({ text, lines }: { text: string; lines: number[] }) {
   }, [text, first]);
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface">
-      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
         <h3 className="text-sm font-semibold">{t("Page snapshot")}</h3>
         <span className="text-xs text-muted-foreground" role="status">
           {lines.length ? t("{0} matching lines marked", { 0: lines.length }) : t("The chosen locator is not visible in this snapshot")}
@@ -210,20 +220,6 @@ export function SelfHealingView() {
         description={t("When a locator breaks because the UI changed, AI reads the page snapshot of the failed test, proposes a new locator, and opens a pull request you review. Real bugs are never “healed away”.")}
         actions={
           <>
-            {policy && (
-              <Select value={policy.mode} onValueChange={(v) => void changePolicy(v as HealMode)} disabled={!isAdmin}>
-                <SelectTrigger className="w-full sm:w-[300px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(POLICY_LABEL) as HealMode[]).map((m) => <SelectItem key={m} value={m}>{t(POLICY_LABEL[m])}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            )}
-            {policy && (
-              <label className="flex items-center gap-2 text-sm" title={t("Uses the AI budget each time a CI run fails.")}>
-                <Switch checked={policy.autoScan} disabled={!isAdmin || policy.mode === "off"} onCheckedChange={(v) => void changeAutoScan(v)} />
-                {t("Scan when CI fails")}
-              </label>
-            )}
             {canEdit && (
               <Button onClick={() => void scan()} disabled={busy === "scan" || policy?.mode === "off" || !projectId}>
                 {busy === "scan" ? <Loader2 className="animate-spin" /> : <ScanSearch />} {t("Scan CI failures")}
@@ -237,61 +233,72 @@ export function SelfHealingView() {
         <EmptyState icon={<Bandage />} title={t("Create a project first")} description={t("Healing works on the CI results of a project.")} />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {(["pending_review", "auto_applied", "approved", "rejected"] as const).map((s) => {
-              const active = filter === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setFilter(active ? "all" : s)}
-                  aria-pressed={active}
-                  className={cn(
-                    "rounded-xl border p-4 text-left transition",
-                    active ? "border-primary bg-primary-soft/30 shadow-sm" : "border-border bg-surface hover:border-border-strong hover:bg-hover/40",
-                  )}
-                >
-                  <div className="text-xs text-muted-foreground">{t(STATUS[s].label)}</div>
-                  <div className={cn("tabular mt-2 text-2xl font-semibold tracking-tight", s === "pending_review" && !!counts?.[s] && "text-flaky")}>{counts?.[s] ?? "–"}</div>
-                </button>
-              );
-            })}
-          </div>
+          {policy && (
+            <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3">
+              <Select value={policy.mode} onValueChange={(v) => void changePolicy(v as HealMode)} disabled={!isAdmin}>
+                <SelectTrigger className="w-full sm:w-[330px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(POLICY_LABEL) as HealMode[]).map((m) => <SelectItem key={m} value={m}>{t(POLICY_LABEL[m])}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <label className="flex items-center gap-3">
+                <Switch checked={policy.autoScan} disabled={!isAdmin || policy.mode === "off"} onCheckedChange={(v) => void changeAutoScan(v)} />
+                <span>
+                  <span className="block text-sm font-medium leading-5">{t("Scan when CI fails")}</span>
+                  <span className="block text-2xs text-muted-foreground">{t("Uses the AI budget each time a CI run fails.")}</span>
+                </span>
+              </label>
+            </div>
+          )}
 
-          <ResizableSplit storageKey="self-healing" breakpoint="lg" gap={12} panes={[{ defaultWidth: 340, minWidth: 240, maxWidth: 560 }, { minWidth: 360 }]}>
-            <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
-              <div className="border-b border-border p-3">
-                <div className="flex flex-wrap gap-1" role="tablist" aria-label={t("Filter suggestions")}>
-                  {FILTERS.map((f) => (
-                    <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={cn("rounded-md px-2 py-1 text-xs transition-colors", filter === f ? "bg-primary text-white" : "text-muted-foreground hover:bg-hover hover:text-foreground")}>
-                      {f === "all" ? t("All") : t(STATUS[f].label)} <span className="opacity-70">{f === "all" ? total : (counts?.[f] ?? 0)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="max-h-[64vh] overflow-y-auto">
-                {!list ? (
-                  <p className="px-4 py-8 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
-                ) : !list.items.length ? (
-                  <EmptyState icon={<CheckCircle2 />} title={t("Nothing here")} description={total ? t("No suggestions match this filter.") : t("Press Scan CI failures to look for locators that no longer find their element.")} className="py-10" />
-                ) : (
-                  list.items.map((x) => (
-                    <button key={x.id} onClick={() => setActiveId(x.id)} className={cn("block w-full border-b border-border px-4 py-3 text-left transition-colors last:border-0", activeId === x.id ? "bg-primary/8 shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover")}>
-                      <div className="flex items-center gap-2">
-                        {x.caseCode && <span className="font-mono text-2xs text-faint">{x.caseCode}</span>}
-                        <span className="ml-auto"><StatusLabel s={x.status} /></span>
-                      </div>
-                      <div className="mt-1 text-sm font-medium leading-5">{x.testTitle}</div>
-                      <div className="mt-1 truncate font-mono text-2xs text-muted-foreground">{x.filePath}{x.line ? `:${x.line}` : ""}</div>
-                      <div className="mt-2 flex items-center justify-between">
-                        <span className="text-2xs text-faint">{timeAgo(x.createdAt)}</span>
-                        {x.topConfidence !== null && <Confidence v={x.topConfidence} />}
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </aside>
+          <StatStrip
+            className="mb-4"
+            items={(["pending_review", "auto_applied", "approved", "rejected"] as const).map((k) => {
+              const Icon = STATUS[k].icon;
+              return {
+                label: t(STATUS[k].label),
+                icon: <Icon />,
+                value: counts?.[k] ?? "–",
+                tone: k === "pending_review" && counts?.[k] ? "text-flaky" : undefined,
+                active: filter === k,
+                onClick: () => setFilter(filter === k ? "all" : k),
+              };
+            })}
+          />
+
+          <ResizableSplit storageKey="self-healing" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
+            <MasterList
+              label={t("Healing suggestions")}
+              header={
+                <FilterChips
+                  label={t("Filter suggestions")}
+                  value={filter}
+                  onChange={setFilter}
+                  items={FILTERS.map((x) => ({ value: x, label: x === "all" ? t("All") : t(STATUS[x].label), count: x === "all" ? total : (counts?.[x] ?? 0) }))}
+                />
+              }
+            >
+              {!list ? (
+                <ListSkeleton rows={4} />
+              ) : !list.items.length ? (
+                <EmptyState icon={<CheckCircle2 />} title={t("Nothing here")} description={total ? t("No suggestions match this filter.") : t("Press Scan CI failures to look for locators that no longer find their element.")} className="py-10" />
+              ) : (
+                list.items.map((x) => (
+                  <MasterRow key={x.id} active={activeId === x.id} onClick={() => setActiveId(x.id)}>
+                    <span className="flex items-start gap-2">
+                      <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-5">{x.testTitle}</span>
+                      <StatusLabel s={x.status} />
+                    </span>
+                    <span className="mt-1 block truncate font-mono text-2xs text-muted-foreground" title={x.filePath}>{x.filePath}{x.line ? `:${x.line}` : ""}</span>
+                    <span className="mt-1.5 flex items-center gap-1.5 text-2xs text-faint">
+                      {x.caseCode && <><span className="font-mono">{x.caseCode}</span><span>·</span></>}
+                      {timeAgo(x.createdAt)}
+                      {x.topConfidence !== null && <span className="ml-auto"><Confidence v={x.topConfidence} /></span>}
+                    </span>
+                  </MasterRow>
+                ))
+              )}
+            </MasterList>
 
             <div className="min-w-0 space-y-4">
               {!heal && !total && counts ? (
@@ -325,22 +332,24 @@ export function SelfHealingView() {
                   ]}
                 />
               ) : !heal ? (
-                <EmptyState icon={<Bandage />} title={t("Pick a suggestion")} description={t("Each one is a test that failed because its locator no longer finds the element.")} />
+                <div className="flex min-h-[28rem] flex-col justify-center rounded-xl border border-border bg-surface">
+                  <EmptyState icon={<Bandage />} title={t("Pick a suggestion")} description={t("Each one is a test that failed because its locator no longer finds the element.")} />
+                </div>
               ) : (
                 <>
-                  <section className="rounded-xl border border-border bg-surface p-5">
-                    <div className="flex flex-col gap-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <section className="overflow-hidden rounded-xl border border-border bg-surface">
+                      <div className="p-5">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                          <StatusLabel s={heal.status} />
                           {heal.caseCode && <span className="font-mono">{heal.caseCode}</span>}
                           <Link href={`/executions/${heal.runId}?project=${projectId}`} className="inline-flex items-center gap-1 hover:text-foreground">{t("Failed run")} <ExternalLink className="size-3" /></Link>
                           {heal.browser && <span>{heal.browser}</span>}
                         </div>
-                        <h2 className="mt-1 text-lg font-semibold">{heal.testTitle}</h2>
-                        <p className="mt-0.5 text-sm text-muted-foreground">{heal.cause && heal.cause !== "unknown" ? heal.cause : t("The cause is not visible in the data we have.")}</p>
+                        <h2 className="mt-1 text-lg font-semibold tracking-tight">{heal.testTitle}</h2>
+                        <p className="mt-1 max-w-[75ch] text-sm text-muted-foreground">{heal.cause && heal.cause !== "unknown" ? heal.cause : t("The cause is not visible in the data we have.")}</p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <StatusLabel s={heal.status} />
+                      {((pending && canEdit) || heal.verification || heal.pull) && (
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-elevated/40 px-5 py-3 sm:justify-end">
                         {pending && canEdit && (
                           <>
                             <Button variant="secondary" disabled={!!busy} onClick={() => void act("reject", () => healingApi.reject(projectId!, heal.id), t("Dismissed. The failure stays a failure."))}>
@@ -382,13 +391,14 @@ export function SelfHealingView() {
                           </>
                         )}
                       </div>
-                    </div>
+                      )}
                   </section>
 
                   <div className="grid gap-4 2xl:grid-cols-2">
-                    <section className="rounded-lg border border-border-strong bg-surface p-4">
-                      <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold"><BadgeCheck className="size-4" /> {t("What broke · measured")}</h3>
-                      <div className="mb-3 rounded-md border border-fail/30 bg-fail/5 p-3">
+                    <section className="rounded-xl border border-border bg-surface">
+                      <h3 className="flex items-center gap-2 border-b border-border px-5 py-3 text-sm font-semibold"><BadgeCheck className="size-4 text-muted-foreground" /> {t("What broke · measured")}</h3>
+                      <div className="p-5">
+                      <div className="mb-4 rounded-lg bg-fail/[0.07] p-3">
                         <div className="text-2xs font-medium text-fail">{t("Broken locator")}</div>
                         <code className="mt-1 block break-all font-mono text-[13px]">{heal.brokenLocator}</code>
                         <div className="mt-1 font-mono text-2xs text-muted-foreground">{heal.filePath}{heal.line ? `:${heal.line}` : ""}</div>
@@ -398,23 +408,25 @@ export function SelfHealingView() {
                           <li key={i} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-pass" /> <span>{e}</span></li>
                         ))}
                       </ul>
-                      {!heal.hasSnapshot && <p className="mt-3 rounded-md border border-flaky/30 bg-flaky/5 p-2.5 text-xs text-muted-foreground">{t("This failure came without a page snapshot, so suggestions are less certain. Playwright 1.51+ attaches one (error-context.md) when the reporter uploads attachments.")}</p>}
+                      {!heal.hasSnapshot && <p className="mt-4 rounded-lg bg-flaky/8 px-3 py-2.5 text-xs leading-5 text-muted-foreground">{t("This failure came without a page snapshot, so suggestions are less certain. Playwright 1.51+ attaches one (error-context.md) when the reporter uploads attachments.")}</p>}
                       {heal.error && (
-                        <details className="mt-3">
-                          <summary className="cursor-pointer text-xs text-muted-foreground">{t("Error message")}</summary>
-                          <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-code p-3 font-mono text-2xs">{heal.error.replace(/\u001b\[[0-9;]*m/g, "")}</pre>
+                        <details className="group/d mt-3">
+                          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open/d:rotate-90" />{t("Error message")}</summary>
+                          <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-code p-3 font-mono text-2xs">{heal.error.replace(/\u001b\[[0-9;]*m/g, "")}</pre>
                         </details>
                       )}
+                      </div>
                     </section>
 
-                    <section className="ai-dashed rounded-lg p-4">
-                      <h3 className="mb-3 flex items-center gap-1.5 text-2xs font-semibold text-ai"><Sparkles className="size-4" /> {t("AI healing candidates · hypotheses")}</h3>
+                    <section className="rounded-xl border border-border bg-surface">
+                      <h3 className="flex items-center gap-2 border-b border-border px-5 py-3 text-sm font-semibold"><Sparkles className="size-4 text-ai" /> {t("AI healing candidates · hypotheses")}</h3>
+                      <div className="p-5">
                       {!heal.candidates.length ? (
                         <p className="text-sm text-muted-foreground">{t("No safe locator was suggested. Press Ask AI again, or fix the test by hand.")}</p>
                       ) : (
                         <div className="space-y-2" role="radiogroup" aria-label={t("Locator candidates")}>
                           {heal.candidates.map((c) => (
-                            <button key={c.id} role="radio" aria-checked={chosen === c.id} disabled={!pending} onClick={() => setChosen(c.id)} className={cn("block w-full rounded-md border bg-surface/80 p-3 text-left transition-colors disabled:cursor-default", chosen === c.id ? "border-ai ring-1 ring-ai/40" : "border-transparent hover:border-ai-border")}>
+                            <button key={c.id} role="radio" aria-checked={chosen === c.id} disabled={!pending} onClick={() => setChosen(c.id)} className={cn("block w-full rounded-lg border p-3 text-left transition-colors disabled:cursor-default", chosen === c.id ? "border-primary/50 bg-primary-soft" : "border-border hover:border-border-strong hover:bg-hover/40")}>
                               <div className="flex items-start gap-2">
                                 <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", chosen === c.id ? "border-ai" : "border-border-strong")}>
                                   {chosen === c.id && <span className="size-2 rounded-full bg-ai" />}
@@ -427,6 +439,7 @@ export function SelfHealingView() {
                           ))}
                         </div>
                       )}
+                      </div>
                     </section>
                   </div>
 
@@ -434,16 +447,17 @@ export function SelfHealingView() {
 
                   {chosenCandidate && (
                     <section className="overflow-hidden rounded-xl border border-border bg-surface">
-                      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+                      <header className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
+                        <GitPullRequest className="size-4 text-muted-foreground" />
                         <h3 className="text-sm font-semibold">{t("Proposed change")}</h3>
                         <span className="font-mono text-xs text-muted-foreground">{heal.filePath}</span>
-                        <Button size="xs" variant="ghost" className="ml-auto" onClick={() => { void navigator.clipboard?.writeText(`- ${heal.brokenLocator}\n+ ${chosenCandidate.locator}`); toast.success(t("Patch copied")); }}>{t("Copy patch")}</Button>
+                        <Button size="xs" variant="ghost" className="ml-auto" onClick={() => { void navigator.clipboard?.writeText(`- ${heal.brokenLocator}\n+ ${chosenCandidate.locator}`); toast.success(t("Patch copied")); }}><Copy /> {t("Copy patch")}</Button>
                       </header>
                       <pre className="overflow-x-auto bg-code py-2 font-mono text-[12.5px] leading-[22px]">
-                        <div className="bg-fail/10 px-4"><span className="mr-3 select-none text-fail">−</span><span className="text-fail">{heal.brokenLocator}</span></div>
-                        <div className="bg-pass/10 px-4"><span className="mr-3 select-none text-pass">+</span>{chosenCandidate.locator}</div>
+                        <div className="bg-fail/10 px-5"><span className="mr-3 select-none text-fail">−</span><span className="text-fail">{heal.brokenLocator}</span></div>
+                        <div className="bg-pass/10 px-5"><span className="mr-3 select-none text-pass">+</span>{chosenCandidate.locator}</div>
                       </pre>
-                      <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">{t("Veriqa only changes this one locator, on a new branch, and never merges. Review the pull request and run the test before merging.")}</p>
+                      <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">{t("Veriqa only changes this one locator, on a new branch, and never merges. Review the pull request and run the test before merging.")}</p>
                     </section>
                   )}
                 </>

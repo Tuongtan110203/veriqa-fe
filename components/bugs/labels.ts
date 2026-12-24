@@ -16,15 +16,15 @@ export const SEVERITY_LABEL: Record<BugSeverity, string> = {
 };
 
 export const STATUS_CLASS: Record<BugStatus, string> = {
-  open: "border-fail/30 text-fail",
-  in_progress: "border-flaky/30 text-flaky",
-  resolved: "border-pass/30 text-pass",
-  closed: "border-border text-muted-foreground",
-  rejected: "border-border text-muted-foreground",
+  open: "border-transparent bg-run/10 text-run",
+  in_progress: "border-transparent bg-flaky/10 text-flaky",
+  resolved: "border-transparent bg-pass/10 text-pass",
+  closed: "border-transparent bg-elevated text-muted-foreground",
+  rejected: "border-transparent bg-elevated text-muted-foreground",
 };
 
 export const SEVERITY_CLASS: Record<BugSeverity, string> = {
-  critical: "border-fail/40 bg-fail/10 text-fail",
+  critical: "border-transparent bg-fail/12 text-fail",
   high: "border-fail/30 text-fail",
   medium: "border-flaky/30 text-flaky",
   low: "border-border text-muted-foreground",

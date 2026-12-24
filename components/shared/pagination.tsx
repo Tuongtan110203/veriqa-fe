@@ -62,7 +62,7 @@ export function PaginationBar({
           {summaryExtra}
         </span>
 
-        {onPageSizeChange && (
+        {onPageSizeChange && total > Math.min(...pageSizeOptions) && (
           <>
             <span className="hidden h-3.5 w-px bg-border sm:inline-block" />
             <div className="flex items-center gap-2">
@@ -84,6 +84,8 @@ export function PaginationBar({
         )}
       </div>
 
+      {/* one page: nothing to turn to */}
+      {(pages > 1 || page > 1) && (
       <div className="flex items-center gap-2">
         <span className="hidden tabular text-faint sm:inline">
           {t("Page")} {page} / {pages}
@@ -158,6 +160,7 @@ export function PaginationBar({
           )}
         </nav>
       </div>
+      )}
     </div>
   );
 }

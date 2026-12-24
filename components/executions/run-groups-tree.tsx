@@ -17,6 +17,7 @@ import {
   Play,
   Trash2,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -141,7 +142,7 @@ export function RunGroupsTree({
       <div
         key={r.id}
         onClick={() => router.push(runHref(r))}
-        className="group flex cursor-pointer items-center gap-3 border-b border-border/70 py-2.5 pr-3 text-sm transition-colors last:border-b-0 hover:bg-hover"
+        className="group flex cursor-pointer items-center gap-3 border-b border-border/70 py-3 pr-3 text-sm transition-colors last:border-b-0 hover:bg-hover/60"
         style={{ paddingLeft: 16 + depth * 22 }}
       >
         <span
@@ -157,42 +158,47 @@ export function RunGroupsTree({
           )}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
-            <Link href={runHref(r)} onClick={(e) => e.stopPropagation()} className="truncate font-medium hover:underline">
+          <div className="flex min-w-0 items-center gap-2">
+            <Link href={runHref(r)} onClick={(e) => e.stopPropagation()} title={formatRunTitle(r)} className="truncate font-medium hover:underline">
               {formatRunTitle(r)}
             </Link>
-            <span className="inline-flex items-center gap-1 text-2xs text-faint">
+            <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
+          </div>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
               {r.kind === "manual" ? <Hand className="size-3" /> : <GitBranch className="size-3" />}
               {r.kind === "manual" ? t("Manual") : t("Automated")}
             </span>
-            <EnvBadge env={ENV_LABEL[r.environment]} />
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-faint">
-            <span>{r.passed}/{r.total} {t("tests")}</span>
-            {r.build && <><span>·</span><span className="font-mono">{r.build}</span></>}
-            {r.branch && <><span>·</span><span className="font-mono">{r.branch}</span></>}
-            <span>·</span>
-            <span>{formatMs(r.durationMs)}</span>
-            <span>·</span>
+            {r.build && <><span className="text-faint">·</span><span className="max-w-40 truncate font-mono text-2xs">{r.build}</span></>}
+            {r.branch && <><span className="text-faint">·</span><span className="max-w-40 truncate font-mono text-2xs" title={r.branch}>{r.branch}</span></>}
+            {r.durationMs != null && <><span className="text-faint">·</span><span>{formatMs(r.durationMs)}</span></>}
+            <span className="text-faint">·</span>
             <RelativeTime value={r.startedAt ?? r.createdAt} />
+            <span className="lg:hidden"><EnvBadge env={ENV_LABEL[r.environment]} /></span>
           </div>
         </div>
 
-        <div className="hidden w-36 shrink-0 sm:block">
+        {/* the same columns in every row, so results and statuses line up down the list */}
+        <div className="hidden w-28 shrink-0 lg:block"><EnvBadge env={ENV_LABEL[r.environment]} /></div>
+
+        <div className="hidden w-44 shrink-0 sm:block">
           {openRun ? (
             <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
           ) : (
-            <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+            <ResultMeter className="h-1.5" passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
           )}
+          <div className="tabular mt-1.5 flex justify-between text-2xs text-muted-foreground">
+            <span>{t("{0} of {1} passed", { 0: r.passed, 1: r.total })}</span>
+            {r.failed > 0 && <span className="text-fail">{t("{n} failed", { n: r.failed })}</span>}
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1 lg:w-60 lg:flex-row lg:items-center lg:justify-end lg:gap-1.5">
           <AiAnalyzedChip count={r.failureClusters} />
           {openRun && r.kind === "manual" ? (
-            <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run">
-              <Clock className="size-3" /> {t("In progress")}
-            </span>
+            <Badge variant="run">
+              <Clock /> {t("In progress")}
+            </Badge>
           ) : (
             <RunStatusBadge status={RUN_STATUS_LABEL[r.status]} />
           )}
@@ -205,7 +211,7 @@ export function RunGroupsTree({
                 size="icon-xs"
                 variant="ghost"
                 onClick={(e) => e.stopPropagation()}
-                className="opacity-0 transition-opacity group-hover:opacity-100"
+                className="reveal-on-hover"
                 aria-label={t("Move to group")}
               >
                 <MoreHorizontal className="size-3.5" />
@@ -229,7 +235,7 @@ export function RunGroupsTree({
           </DropdownMenu>
         )}
 
-        <Button size="xs" variant="ghost" asChild onClick={(e) => e.stopPropagation()}>
+        <Button size="xs" variant="ghost" className="hidden w-24 justify-end sm:inline-flex" asChild onClick={(e) => e.stopPropagation()}>
           <Link href={runHref(r)}>
             {openRun && r.kind === "manual" ? t("Continue") : t("View")} <ArrowRight className="size-3.5" />
           </Link>

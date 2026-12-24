@@ -18,7 +18,7 @@ const series = [
   { key: "skipped", label: "Skipped", color: "var(--skip)" },
 ];
 
-export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOverview["trends"] }) {
+export function ExecutionTrendChart({ trends = [], className }: { trends?: AnalyticsOverview["trends"]; className?: string }) {
   const [range, setRange] = React.useState("30");
   const [hidden, setHidden] = React.useState<Set<string>>(new Set());
   const cutoff = React.useMemo(() => {
@@ -50,6 +50,7 @@ export function ExecutionTrendChart({ trends = [] }: { trends?: AnalyticsOvervie
 
   return (
     <Panel
+      className={className}
       title={t("Test execution trends")}
       description={executed > 0 ? t("{0} tests executed · {1}% passed", { 0: String(formatNumber(executed)), 1: String(passPct) }) : t("No executions in this range")}
       actions={
@@ -151,23 +152,23 @@ export function DistributionChart({
     <Panel
       title={t("Pass / fail distribution")}
       description={projectName ? `${t("last 30 days")} · ${projectName}` : t("Last 30 days · all projects")}
-      bodyClassName="p-4"
+      bodyClassName="flex flex-col justify-center p-4"
     >
       {total === 0 ? (
         <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
           {t("No test results recorded yet.")}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col 2xl:flex-row">
-          <div className="relative size-[176px] shrink-0">
-            <ChartFrame height={176}>
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5 lg:flex-col lg:gap-3 2xl:flex-row 2xl:gap-5">
+          <div className="relative size-[156px] shrink-0">
+            <ChartFrame height={156}>
               <ResponsiveContainer>
                 <PieChart>
                   <Pie
                     data={dist}
                     dataKey="value"
-                    innerRadius={60}
-                    outerRadius={84}
+                    innerRadius={54}
+                    outerRadius={75}
                     paddingAngle={1.5}
                     stroke="var(--surface)"
                     strokeWidth={2}
@@ -189,13 +190,13 @@ export function DistributionChart({
               <span className="text-2xs text-muted-foreground">{centre.name}</span>
             </div>
           </div>
-          <div className="w-full space-y-1">
+          <div className="w-full">
             {dist.map((d, i) => (
               <button
                 key={d.name}
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive(null)}
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm transition hover:bg-hover"
+                className="flex w-full items-center justify-between rounded-md px-2 py-0.5 text-sm transition hover:bg-hover"
               >
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <span className="size-2 rounded-[2px]" style={{ background: d.color }} />

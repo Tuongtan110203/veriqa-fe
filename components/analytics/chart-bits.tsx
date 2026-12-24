@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { ChartFrame } from "@/components/shared/chart";
+import { formatDayShort } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** One meaning per colour across the whole analytics page. */
@@ -22,15 +23,15 @@ export const PLOT_MARGIN = { top: 8, right: 12, left: 4, bottom: 0 };
 
 export const pctText = (v: number | null | undefined) => (v == null ? "—" : `${v}%`);
 
-/** "2026-12-18" → "12-18" for axis ticks. */
-export const shortDate = (d: string) => d.slice(5);
+/** "2026-12-18" → "18 Dec" for axis ticks, as on the Overview. */
+export const shortDate = (d: string) => formatDayShort(d);
 
 export function ChartSkeleton({ height }: { height: number }) {
   return <div className="skeleton w-full rounded-lg" style={{ height }} aria-hidden />;
 }
 
 /** Empty chart area that says what is missing and how to get data. */
-export function EmptyChart({ title, hint, height = 200 }: { title: string; hint?: string; height?: number }) {
+export function EmptyChart({ title, hint, height = 200 }: { title: string; hint?: string; height?: number | string }) {
   return (
     <div
       className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border px-6 text-center"
@@ -73,8 +74,8 @@ export function Sparkline({ data, color, label }: { data: number[]; color: strin
   if (data.length < 2) return null;
   const points = data.map((v, i) => ({ i, v }));
   return (
-    <div className="h-11 w-28 shrink-0" role="img" aria-label={label}>
-      <ChartFrame height={44}>
+    <div className="h-9 w-24 shrink-0" role="img" aria-label={label}>
+      <ChartFrame height={36}>
         <ResponsiveContainer>
           <AreaChart data={points} margin={{ top: 4, right: 2, left: 2, bottom: 4 }}>
             <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.75} fill={color} fillOpacity={0.12} dot={false} isAnimationActive={false} />

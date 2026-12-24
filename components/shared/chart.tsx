@@ -94,7 +94,7 @@ export function Legend({
 }
 
 /** Avoid Recharts SSR size warnings: render children only after mount */
-export function ChartFrame({ height, children, className }: { height: number; children: React.ReactNode; className?: string }) {
+export function ChartFrame({ height, children, className }: { height: number | string; children: React.ReactNode; className?: string }) {
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
   return (

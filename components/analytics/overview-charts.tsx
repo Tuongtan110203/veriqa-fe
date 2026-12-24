@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BarChart3, Table2 } from "lucide-react";
+import { AlertTriangle, BarChart3, CheckCircle2, Table2, Timer, Zap } from "lucide-react";
 import { ChartFrame, ChartTooltip, Legend, axisProps, gridProps } from "@/components/shared/chart";
 import { Panel, Th } from "@/components/shared/primitives";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { ChartSkeleton, EmptyChart, KIND_COLORS, PLOT_MARGIN, RESULT_COLORS, Seg
 type Data = AnalyticsOverview | null;
 
 function KpiTile({
+  icon,
   label,
   value,
   detail,
@@ -22,6 +23,7 @@ function KpiTile({
   progress,
   loading,
 }: {
+  icon: React.ReactNode;
   label: string;
   value: string;
   detail: string;
@@ -31,24 +33,25 @@ function KpiTile({
   loading: boolean;
 }) {
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface p-5">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-2 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          {loading ? (
-            <div className="skeleton h-9 w-24 rounded-md" aria-hidden />
-          ) : (
-            <div className="tabular text-3xl font-semibold tracking-tight">{value}</div>
-          )}
-          <div className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{loading ? " " : detail}</div>
-        </div>
-        {!loading && spark && color && <Sparkline data={spark} color={color} label={t("{label} trend", { label })} />}
+    <div className="flex min-w-0 flex-col bg-surface px-5 py-4">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">
+        {icon}
+        {label}
       </div>
-      {progress != null && !loading && (
-        <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-elevated" role="img" aria-label={`${label}: ${progress}%`}>
-          <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, progress)}%` }} />
-        </div>
-      )}
+      <div className="mt-2 flex h-9 items-center justify-between gap-3">
+        {loading ? (
+          <div className="skeleton h-8 w-24 rounded-md" aria-hidden />
+        ) : (
+          <div className="tabular whitespace-nowrap text-[26px] font-semibold leading-none tracking-[-0.02em]">{value}</div>
+        )}
+        {!loading && spark && color && <Sparkline data={spark} color={color} label={t("{label} trend", { label })} />}
+        {progress != null && !loading && (
+          <div className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-elevated" role="img" aria-label={`${label}: ${progress}%`}>
+            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, progress)}%` }} />
+          </div>
+        )}
+      </div>
+      <div className="mt-1.5 text-xs text-faint">{loading ? " " : detail}</div>
     </div>
   );
 }
@@ -60,9 +63,10 @@ export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
   // sparklines follow the days that had runs; an empty day is not a zero pass rate
   const trends = (data?.trends ?? []).filter((d) => d.runs > 0);
   return (
-    <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="mb-4 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
       <KpiTile
         loading={loading}
+        icon={<CheckCircle2 />}
         label={t("Pass rate")}
         value={pctText(sum?.passRate)}
         detail={sum ? t("{n} results · {r} runs", { n: (dist?.executedTotal ?? 0).toLocaleString(), r: sum.totalRuns.toLocaleString() }) : ""}
@@ -71,6 +75,7 @@ export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
       />
       <KpiTile
         loading={loading}
+        icon={<Zap />}
         label={t("Automation coverage")}
         value={sum ? `${sum.automationRate}%` : "—"}
         detail={sum ? t("{a} of {n} test cases automated", { a: sum.automatedCases.toLocaleString(), n: sum.totalCases.toLocaleString() }) : ""}
@@ -78,6 +83,7 @@ export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
       />
       <KpiTile
         loading={loading}
+        icon={<AlertTriangle />}
         label={t("Flaky rate")}
         value={sum ? `${sum.flakyRate}%` : "—"}
         detail={t("{n} flaky results", { n: (dist?.flaky ?? 0).toLocaleString() })}
@@ -86,6 +92,7 @@ export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
       />
       <KpiTile
         loading={loading}
+        icon={<Timer />}
         label={t("Avg. run duration")}
         value={sum?.avgDurationMs ? formatDuration(Math.round(sum.avgDurationMs / 1000)) : "—"}
         detail={sum ? t("{n} runs in this period", { n: sum.totalRuns.toLocaleString() }) : ""}

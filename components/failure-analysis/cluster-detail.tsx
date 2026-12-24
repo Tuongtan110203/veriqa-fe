@@ -50,8 +50,12 @@ import { PersonAvatar } from "./person-avatar";
 
 type Patch = { status?: FailureStatusApi; classification?: FailureClassApi; assigneeId?: string | null };
 
-/** The panes sit side by side by the width of the detail itself, which the divider changes, not of the window. */
-const TWO_COLUMNS = "grid items-start gap-4 @4xl:grid-cols-2";
+/**
+ * Every section takes the whole width and splits inside, where cells stretch to the same height: sections of different
+ * length never leave a hole beside each other. The split follows the width of the detail itself, which the divider
+ * changes, not of the window.
+ */
+const SPLIT = "grid @4xl:grid-cols-2";
 
 const copy = (text: string, done: string) => {
   void navigator.clipboard?.writeText(text);
@@ -60,21 +64,20 @@ const copy = (text: string, done: string) => {
 
 export function ClusterDetailSkeleton() {
   return (
-    <div className="@container">
-      <div className="space-y-4">
-        <Skeleton className="h-52 rounded-xl" />
-        <AnalysisSkeleton />
-      </div>
+    <div className="space-y-4">
+      <Skeleton className="h-48 rounded-xl" />
+      <AnalysisSkeleton />
     </div>
   );
 }
 
 function AnalysisSkeleton() {
   return (
-    <div className={TWO_COLUMNS}>
+    <>
       <Skeleton className="h-72 rounded-xl" />
-      <Skeleton className="h-72 rounded-xl" />
-    </div>
+      <Skeleton className="h-80 rounded-xl" />
+      <Skeleton className="h-44 rounded-xl" />
+    </>
   );
 }
 
@@ -115,23 +118,19 @@ export function ClusterDetail({
         {reanalyzing ? (
           <AnalysisSkeleton />
         ) : (
-          <div className={TWO_COLUMNS}>
-            <div className="grid gap-4">
-              <RootCause cluster={cluster} canEdit={canEdit} onUpdate={onUpdate} />
-              <InvestigationSteps
-                // a new analysis brings new steps: start from what the server says
-                key={`${cluster.id}:${cluster.investigationSteps.join("|")}`}
-                cluster={cluster}
-                canEdit={canEdit}
-              />
-            </div>
+          <>
+            <RootCause cluster={cluster} canEdit={canEdit} onUpdate={onUpdate} />
             <Evidence cluster={cluster} />
-          </div>
+            <InvestigationSteps
+              // a new analysis brings new steps: start from what the server says
+              key={`${cluster.id}:${cluster.investigationSteps.join("|")}`}
+              cluster={cluster}
+              canEdit={canEdit}
+            />
+          </>
         )}
-        <div className={TWO_COLUMNS}>
-          <Fixes fixes={cluster.fixes} />
-          <RelatedRuns projectId={cluster.projectId} runs={cluster.relatedRuns} />
-        </div>
+        <Fixes fixes={cluster.fixes} />
+        <RelatedRuns projectId={cluster.projectId} runs={cluster.relatedRuns} />
       </div>
     </div>
   );
@@ -295,6 +294,8 @@ const percent = (n: number) => Math.round(n <= 1 ? n * 100 : n);
 /** Everything the AI inferred is tinted; the observed facts are in the Evidence panel. */
 function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterDetail; canEdit: boolean; onUpdate: (patch: Patch) => void }) {
   const [lead, ...others] = c.hypotheses;
+  // one or two other causes fill the space beside the likely one; more go below it
+  const beside = others.length === 1 || others.length === 2;
   return (
     <Panel
       icon={<Sparkles className="size-4 shrink-0 text-ai" />}
@@ -307,9 +308,9 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
           {t("Not analyzed by AI yet. Press “Analyze with AI” to get likely causes and fix suggestions.")}
         </p>
       ) : (
-        <>
-          <div className="bg-ai-soft/60 px-5 py-4">
-            <div className="flex items-center justify-between gap-3">
+        <div className={SPLIT}>
+          <div className={cn("bg-ai-soft/60 px-5 py-4", !beside && "@4xl:col-span-2")}>
+            <div className="flex h-5 items-center justify-between gap-3">
               <span className="text-2xs font-semibold text-ai">{t("Most likely cause")}</span>
               <Confidence value={percent(lead.confidence)} />
             </div>
@@ -317,9 +318,9 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
             <p className="mt-1 max-w-[75ch] text-sm leading-6 text-muted-foreground">{lead.detail}</p>
           </div>
           {others.length > 0 && (
-            <div className="border-t border-ai-border/60 px-5 py-4">
-              <span className="text-2xs font-semibold text-muted-foreground">{t("Other possibilities")}</span>
-              <ul className="mt-2 space-y-3">
+            <div className={cn("border-t border-ai-border/60 px-5 py-4", beside ? "@4xl:border-l @4xl:border-t-0" : "@4xl:col-span-2")}>
+              <p className="text-2xs font-semibold leading-5 text-muted-foreground">{t("Other possibilities")}</p>
+              <ul className={cn("mt-1.5 grid gap-x-10 gap-y-3", !beside && "@4xl:grid-cols-2")}>
                 {others.map((h, i) => (
                   <li key={`${h.title}-${i}`}>
                     <div className="flex items-start justify-between gap-3">
@@ -332,7 +333,7 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
               </ul>
             </div>
           )}
-        </>
+        </div>
       )}
       {canEdit && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
@@ -366,6 +367,9 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
 }
 
 function Evidence({ cluster: c }: { cluster: FailureClusterDetail }) {
+  const facts = c.evidence;
+  // a few facts fill the space beside the error; a long list of them also has the trace on its left
+  const long = facts.length > 4;
   return (
     <Panel
       icon={<BadgeCheck className="size-4 shrink-0 text-muted-foreground" />}
@@ -373,8 +377,10 @@ function Evidence({ cluster: c }: { cluster: FailureClusterDetail }) {
       description={t("Observed facts from logs, traces and history")}
       className="overflow-hidden shadow-card"
     >
-      <div className="space-y-3 p-5">
+      {/* gap-px over a border-coloured background draws the lines between the cells */}
+      <div className={cn(SPLIT, "gap-px bg-border", long && c.stackTrace && "@4xl:grid-rows-[1fr_auto]")}>
         <CodeBlock
+          flush
           title={t("Error message")}
           tone="fail"
           action={
@@ -382,58 +388,82 @@ function Evidence({ cluster: c }: { cluster: FailureClusterDetail }) {
               <Copy />
             </Button>
           }
+          className={cn(!facts.length && "@4xl:col-span-2")}
         >
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap px-3.5 py-3 font-mono text-xs leading-5 [overflow-wrap:anywhere]">{c.errorMessage}</pre>
+          {/* min-h-full: a long message uses the height of its cell before it scrolls */}
+          <pre className="max-h-80 min-h-full overflow-auto whitespace-pre-wrap px-5 py-3 font-mono text-xs leading-5 [overflow-wrap:anywhere]">{c.errorMessage}</pre>
         </CodeBlock>
-        {c.stackTrace && <StackTrace trace={c.stackTrace} />}
+        {facts.length > 0 && (
+          <ul className={cn("flex min-w-0 flex-col divide-y divide-border bg-surface", long && c.stackTrace && "@4xl:row-span-2")}>
+            {facts.map((e, i) => (
+              <li key={`${e.label}-${i}`} className="flex grow flex-col justify-center px-5 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 text-sm font-medium">{e.label}</span>
+                  <span className="mt-0.5 max-w-[45%] shrink-0 truncate rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground" title={e.source}>
+                    {e.source}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{e.detail}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {c.stackTrace && <StackTrace trace={c.stackTrace} className={cn(!long && "@4xl:col-span-2")} />}
       </div>
-      {c.evidence.length > 0 && (
-        <ul className="divide-y divide-border border-t border-border">
-          {c.evidence.map((e, i) => (
-            <li key={`${e.label}-${i}`} className="px-5 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <span className="min-w-0 text-sm font-medium">{e.label}</span>
-                <span className="mt-0.5 max-w-[45%] shrink-0 truncate rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground" title={e.source}>
-                  {e.source}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">{e.detail}</p>
-            </li>
-          ))}
-        </ul>
-      )}
     </Panel>
   );
 }
 
-function CodeBlock({ title, tone, action, children }: { title: string; tone?: "fail"; action?: React.ReactNode; children: React.ReactNode }) {
+function CodeBlock({
+  title,
+  tone,
+  action,
+  flush,
+  className,
+  children,
+}: {
+  title: string;
+  tone?: "fail";
+  action?: React.ReactNode;
+  /** fills a cell of its section from edge to edge instead of being a box of its own */
+  flush?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className={cn("overflow-hidden rounded-lg border", tone === "fail" ? "border-fail/25" : "border-border")}>
+    <div className={cn("flex min-w-0 flex-col overflow-hidden", flush ? "bg-surface" : "rounded-lg border border-border", className)}>
       <div
         className={cn(
-          "flex min-h-9 items-center justify-between gap-2 border-b py-1 pl-3.5 pr-1.5 text-2xs font-medium",
+          "flex min-h-9 items-center justify-between gap-2 border-b py-1 text-2xs font-medium",
+          flush ? "pl-5 pr-3" : "pl-3.5 pr-1.5",
           tone === "fail" ? "border-fail/20 bg-fail/[0.04] text-fail" : "border-border bg-elevated/50 text-muted-foreground",
         )}
       >
         {title}
         {action}
       </div>
-      <div className="bg-code">{children}</div>
+      <div className="min-w-0 flex-1 bg-code">{children}</div>
     </div>
   );
 }
 
 const TRACE_PREVIEW = 4;
+const isFrame = (line: string) => /^\s*at /.test(line);
 
-function StackTrace({ trace }: { trace: string }) {
+function StackTrace({ trace, className }: { trace: string; className?: string }) {
   const [open, setOpen] = React.useState(false);
   const lines = trace.split("\n");
-  const shown = open ? lines : lines.slice(0, TRACE_PREVIEW);
+  // a trace starts with the whole error message again: the preview goes straight to where it happened
+  const frames = lines.filter(isFrame).map((line) => line.trim());
+  const preview = (frames.length ? frames : lines).slice(0, TRACE_PREVIEW);
+  const shown = open ? lines : preview;
   return (
     <CodeBlock
+      flush
       title={t("Stack trace")}
+      className={className}
       action={
-        lines.length > TRACE_PREVIEW && (
+        lines.length > preview.length && (
           <Button size="xs" variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             {open ? t("Collapse") : t("Show all {0} lines", { 0: String(lines.length) })}
             <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
@@ -441,13 +471,13 @@ function StackTrace({ trace }: { trace: string }) {
         )
       }
     >
-      <pre className="overflow-x-auto px-3.5 py-3 font-mono text-xs leading-5">
+      <pre className="overflow-x-auto px-5 py-3 font-mono text-xs leading-5">
         {shown.map((line, i) => (
           <div
             key={i}
             className={cn(
               // the frames of the team's own tests stand out from the ones inside Playwright and Node
-              !/^\s*at /.test(line) ? "text-fail" : /node_modules|node:/.test(line) ? "text-faint" : "text-foreground",
+              !isFrame(line) ? "text-fail" : /node_modules|node:/.test(line) ? "text-faint" : "text-foreground",
             )}
           >
             {line || " "}
@@ -485,10 +515,10 @@ function InvestigationSteps({ cluster, canEdit }: { cluster: FailureClusterDetai
       {steps.length === 0 ? (
         <p className="px-5 py-4 text-xs text-muted-foreground">{t("No investigation steps yet.")}</p>
       ) : (
-        <ul className="p-2">
+        <ul className={cn(SPLIT, "gap-x-4 p-2")}>
           {steps.map((s, i) => (
-            <li key={i}>
-              <label className={cn("flex items-start gap-3 rounded-lg px-3 py-2 transition-colors", canEdit && "cursor-pointer hover:bg-hover/60")}>
+            <li key={i} className="@4xl:last:odd:col-span-2">
+              <label className={cn("flex h-full items-start gap-3 rounded-lg px-3 py-2 transition-colors", canEdit && "cursor-pointer hover:bg-hover/60")}>
                 <Checkbox
                   className="mt-[3px] rounded-[4px]"
                   checked={done.includes(i)}
@@ -531,24 +561,25 @@ function Fixes({ fixes }: { fixes: FailureClusterDetail["fixes"] }) {
               <span aria-hidden className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-elevated text-2xs font-semibold text-muted-foreground">
                 {i + 1}
               </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-medium leading-5">{f.title}</h3>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">{f.detail}</p>
+              <div className={cn("min-w-0 flex-1", !f.code && "@4xl:flex @4xl:gap-8")}>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-medium leading-5">{f.title}</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{f.detail}</p>
+                </div>
                 {f.code ? (
-                  <div className="mt-3">
-                    <CodeBlock
-                      title={f.target}
-                      action={
-                        <Button size="xs" variant="ghost" onClick={() => copy(f.code!, t("Patch copied"))}>
-                          <Copy /> {t("Copy")}
-                        </Button>
-                      }
-                    >
-                      <CodeView code={f.code} compact className="py-2.5" />
-                    </CodeBlock>
-                  </div>
+                  <CodeBlock
+                    title={f.target}
+                    className="mt-3"
+                    action={
+                      <Button size="xs" variant="ghost" onClick={() => copy(f.code!, t("Patch copied"))}>
+                        <Copy /> {t("Copy")}
+                      </Button>
+                    }
+                  >
+                    <CodeView code={f.code} compact className="py-2.5" />
+                  </CodeBlock>
                 ) : (
-                  <p className="mt-1.5 flex items-start gap-1.5 font-mono text-2xs text-muted-foreground [overflow-wrap:anywhere]">
+                  <p className="mt-1.5 flex items-start gap-1.5 font-mono text-2xs text-muted-foreground [overflow-wrap:anywhere] @4xl:mt-0.5 @4xl:w-80 @4xl:shrink-0">
                     <FileCode2 className="mt-0.5 size-3 shrink-0" /> {f.target}
                   </p>
                 )}
@@ -591,28 +622,35 @@ function RelatedRuns({ projectId, runs }: { projectId: string; runs: FailureClus
               <Link
                 href={`/executions/${r.runId}?project=${projectId}`}
                 title={t("Open execution")}
-                className="group flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-hover/60 focus-visible:-outline-offset-2"
+                className={cn(
+                  "group flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-hover/60 focus-visible:-outline-offset-2",
+                  // wide enough: one line per run, in columns that line up
+                  "@4xl:grid @4xl:grid-cols-[6rem_minmax(0,1fr)_9rem_minmax(0,16rem)_7.5rem_0.875rem] @4xl:gap-4",
+                )}
               >
                 <span className="min-w-[76px] shrink-0 @md:min-w-24">
                   <ResultBadge result={RESULT_LABELS[r.status] ?? "Failed"} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{r.name}</span>
+                <span className="min-w-0 flex-1 @4xl:contents">
+                  <span title={r.name} className="block truncate text-sm font-medium">{r.name}</span>
                   {/* on a phone the branch takes a line of its own instead of being cut to nothing */}
-                  <span className="flex flex-wrap items-center gap-x-2.5 text-2xs text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-x-2.5 text-2xs text-muted-foreground @4xl:contents">
                     <span className="whitespace-nowrap">
                       <span className="font-mono">{r.code}</span> · {timeAgo(r.createdAt)}
                     </span>
-                    {r.branch && (
-                      <span title={r.branch} className="inline-flex min-w-0 items-center gap-1">
-                        <GitBranch aria-hidden className="size-3 shrink-0" />
-                        <span className="sr-only">{t("Branch")}</span>
-                        <span className="truncate font-mono">{r.branch}</span>
-                      </span>
-                    )}
+                    {/* a manual run has no branch, its column stays */}
+                    <span title={r.branch ?? undefined} className={cn("inline-flex min-w-0 items-center gap-1", !r.branch && "hidden @4xl:inline-flex")}>
+                      {r.branch && (
+                        <>
+                          <GitBranch aria-hidden className="size-3 shrink-0" />
+                          <span className="sr-only">{t("Branch")}</span>
+                          <span className="truncate font-mono">{r.branch}</span>
+                        </>
+                      )}
+                    </span>
                   </span>
                 </span>
-                <EnvBadge env={ENV_LABELS[r.environment] ?? "Staging"} />
+                <EnvBadge env={ENV_LABELS[r.environment] ?? "Staging"} className="justify-self-start" />
                 <ExternalLink aria-hidden className="size-3.5 shrink-0 text-faint transition-colors group-hover:text-foreground" />
               </Link>
             </li>

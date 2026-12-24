@@ -30,7 +30,9 @@ import {
   Zap,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { Progress, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
@@ -1111,13 +1113,13 @@ export function ExecutionsView() {
               ))}
             {ciConn &&
               (ciAllowed ? (
-                <Button onClick={() => void triggerCi()} disabled={!canRun || triggering}>
+                <Button variant={kind === "automated" ? "default" : "secondary"} onClick={() => void triggerCi()} disabled={!canRun || triggering}>
                   {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
                   {t("Run on GitHub CI")}
                 </Button>
               ) : (
                 canRun && (
-                  <PlanLockedButton plan="team">
+                  <PlanLockedButton plan="team" variant="secondary">
                     <GitHubIcon /> {t("Run on GitHub CI")}
                   </PlanLockedButton>
                 )
@@ -1135,9 +1137,9 @@ export function ExecutionsView() {
       />
 
       {/* Primary Manual vs CI (Automated) switcher */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 border-b border-border">
         <Tabs value={kind} onValueChange={(v) => changeKind(v as KindTab)}>
-          <TabsList>
+          <TabsList className="border-b-0">
             {KIND_TABS.map((k) => (
               <TabsTrigger key={k.v} value={k.v}>
                 <k.I className="size-3.5" /> {t(k.l)}
@@ -1147,7 +1149,7 @@ export function ExecutionsView() {
         </Tabs>
 
         {ciConn && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 text-xs">
             <GitHubIcon className="size-3.5 text-muted-foreground" />
             <span className="font-mono font-medium">
               {ciConn.repoOwner}/{ciConn.repoName}
@@ -1180,65 +1182,50 @@ export function ExecutionsView() {
         )}
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
-        {[
+      <StatStrip
+        className="mb-4"
+        items={[
           {
-            l: kind === "automated" ? t("CI Runs") : kind === "manual" ? t("Manual Runs") : t("Runs"),
-            v: meta ? String(meta.total) : "—",
-            s: tab === "all" ? t("in this project") : t("matching the filter"),
-            I: PlayCircle,
+            label: kind === "automated" ? t("CI Runs") : kind === "manual" ? t("Manual Runs") : t("Runs"),
+            value: meta ? String(meta.total) : "—",
+            hint: tab === "all" ? t("in this project") : t("matching the filter"),
+            icon: <PlayCircle />,
           },
-          { l: t("In progress"), v: runs ? String(open.length) : "—", s: t("on this page"), I: Loader2 },
+          { label: t("In progress"), value: runs ? String(open.length) : "—", hint: t("on this page"), icon: <Loader2 /> },
           {
-            l: t("Pass rate"),
-            v: executed.t ? `${((executed.p / executed.t) * 100).toFixed(1)}%` : "—",
-            s: t("executed tests of completed runs"),
-            I: CheckCircle2,
+            label: t("Pass rate"),
+            value: executed.t ? `${((executed.p / executed.t) * 100).toFixed(1)}%` : "—",
+            hint: t("executed tests of completed runs"),
+            icon: <CheckCircle2 />,
           },
           kind === "automated"
-            ? { l: t("Flaky tests"), v: runs ? String(flakyTotal) : "—", s: t("passed on retry"), I: AlertTriangle }
-            : { l: t("Left to test"), v: runs ? String(open.reduce((a, r) => a + r.untested, 0)) : "—", s: t("untested in open runs"), I: ClipboardCheck },
-        ].map((k) => (
-          <div key={k.l} className="bg-surface px-4 py-3">
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><k.I className="size-3.5" /> {k.l}</div>
-            <div className="tabular mt-1 text-xl font-semibold">{k.v}</div>
-            <div className="text-2xs text-faint">{k.s}</div>
-          </div>
-        ))}
-      </div>
+            ? { label: t("Flaky tests"), value: runs ? String(flakyTotal) : "—", hint: t("passed on retry"), icon: <AlertTriangle /> }
+            : { label: t("Left to test"), value: runs ? String(open.reduce((a, r) => a + r.untested, 0)) : "—", hint: t("untested in open runs"), icon: <ClipboardCheck /> },
+        ]}
+      />
 
-      <div className="rounded-xl border border-border bg-surface">
+      <div className="overflow-hidden rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
           <Tabs value={tab} onValueChange={(v) => setTab(v as StatusTab)}>
-            <TabsList variant="segmented">
+            <TabsList variant="segmented" aria-label={t("Status")} className="h-10 p-1">
               {STATUS_TABS.map((x) => <TabsTrigger key={x.v} value={x.v}>{t(x.l)}</TabsTrigger>)}
             </TabsList>
           </Tabs>
           <div className="ml-auto flex flex-wrap gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-72" />
+            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-full sm:w-72" />
             <Select value={env} onValueChange={setEnv}>
-              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-44" aria-label={t("Environment")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All environments")}</SelectItem>
                 {(Object.keys(ENV_LABEL) as ApiEnvironment[]).map((e) => <SelectItem key={e} value={e}>{t(ENV_LABEL[e])}</SelectItem>)}
               </SelectContent>
             </Select>
-            <div className="inline-flex rounded-lg border border-border bg-elevated/40 p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode("tree")}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${viewMode === "tree" ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                <FolderTree className="size-3.5" /> {t("Groups")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition ${viewMode === "table" ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                <List className="size-3.5" /> {t("Table")}
-              </button>
-            </div>
+            <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as typeof viewMode)}>
+              <TabsList variant="segmented" aria-label={t("View")} className="h-10 p-1">
+                <TabsTrigger value="tree"><FolderTree /> {t("Groups")}</TabsTrigger>
+                <TabsTrigger value="table"><List /> {t("Table")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
 
@@ -1272,7 +1259,7 @@ export function ExecutionsView() {
                       <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{formatRunTitle(r)}</span>
                       {openRun && r.kind === "manual" ? (
-                        <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
+                        <Badge variant="run"><Clock /> {t("In progress")}</Badge>
                       ) : (
                         <><AiAnalyzedChip count={r.failureClusters} /><RunStatusBadge status={RUN_STATUS_LABEL[r.status]} /></>
                       )}
@@ -1339,7 +1326,7 @@ export function ExecutionsView() {
                         </td>
                         <td className="px-3 py-3">
                           {openRun && r.kind === "manual" ? (
-                            <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run"><Clock className="size-3" /> {t("In progress")}</span>
+                            <Badge variant="run"><Clock /> {t("In progress")}</Badge>
                           ) : (
                             <><AiAnalyzedChip count={r.failureClusters} /><RunStatusBadge status={RUN_STATUS_LABEL[r.status]} /></>
                           )}

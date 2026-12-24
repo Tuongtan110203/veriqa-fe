@@ -176,7 +176,7 @@ export function AnalyticsView() {
                       <tr key={r.id} className="border-b border-border transition last:border-0 hover:bg-hover/40">
                         <td className="px-3 py-3">
                           <span className="inline-flex items-center gap-2.5 font-medium">
-                            <span className="flex size-6 items-center justify-center rounded-md font-mono text-[9px] font-bold text-white" style={{ background: r.color }}>{r.key}</span>
+                            <span className="flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-[9px] font-bold text-white" style={{ background: r.color }}>{r.key}</span>
                             {r.name}
                           </span>
                         </td>

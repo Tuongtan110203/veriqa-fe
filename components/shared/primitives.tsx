@@ -57,7 +57,7 @@ export function Panel({
   return (
     <section className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5 py-3">
+        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5 py-3 max-sm:flex-wrap">
           <div className="flex min-w-0 items-center gap-2">
             {icon}
             <div className="min-w-0">
@@ -201,6 +201,21 @@ export function EmptyState({
       <h3 className="text-[15px] font-semibold">{title}</h3>
       {description && <p className="mt-1.5 max-w-sm text-[13px] leading-5 text-muted-foreground">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
+    </div>
+  );
+}
+
+/* ───────── Rows while a list loads ───────── */
+export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
+  return (
+    <div role="status" aria-label={t("Loading…")} className={cn("divide-y divide-border", className)}>
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-4">
+          <span className="skeleton h-4 rounded-md" style={{ width: `${46 - (i % 3) * 8}%` }} />
+          <span className="skeleton ml-auto h-4 w-20 rounded-md" />
+          <span className="skeleton hidden h-4 w-28 rounded-md sm:block" />
+        </div>
+      ))}
     </div>
   );
 }

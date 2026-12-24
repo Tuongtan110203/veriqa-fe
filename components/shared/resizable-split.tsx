@@ -159,15 +159,17 @@ export function ResizableSplit({
                 title={t("Drag to resize · Double-click to reset")}
                 onPointerDown={(e) => startDrag(i, e)}
                 onDoubleClick={resetAll}
-                style={{ width: Math.max(8, gap) }}
+                style={{ width: gap ? Math.max(8, gap) : 1 }}
                 className={cn(
                   handleVis,
                   "group relative shrink-0 cursor-col-resize items-center justify-center select-none",
+                  // panes that touch: a one-pixel line with a wider area to grab
+                  !gap && "z-10 before:absolute before:inset-y-0 before:-inset-x-1 before:content-['']",
                 )}
               >
                 <span
                   className={cn(
-                    "h-full w-px transition-colors group-hover:w-[3px] group-hover:bg-primary/60 group-active:w-[3px] group-active:bg-primary",
+                    "relative h-full w-px shrink-0 transition-colors group-hover:w-[3px] group-hover:bg-primary/60 group-active:w-[3px] group-active:bg-primary",
                     !quietDivider && "bg-border",
                   )}
                 />

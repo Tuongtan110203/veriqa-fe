@@ -5,14 +5,17 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useRealtime } from "@/lib/realtime";
-import { Accessibility, Bug, Check, Compass, ExternalLink, Gauge, Loader2, MousePointer2, Play, Plus, ShieldAlert, Square, Terminal, Trash2, Undo2, X } from "lucide-react";
+import { Accessibility, Bug, Check, CheckCircle2, Compass, ExternalLink, Gauge, ImageIcon, Loader2, MousePointer2, Play, Plus, ShieldAlert, Square, Terminal, Trash2, Undo2, X, XCircle } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { Badge } from "@/components/ui/badge";
+import { SeverityBadge } from "@/components/bugs/badges";
+import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
+import { MasterList, MasterRow } from "@/components/shared/master-list";
 import { ImageViewer } from "@/components/shared/image-viewer";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
@@ -22,7 +25,6 @@ import {
   type ExplorationDetail,
   type ExplorationStatus,
   type FindingKind,
-  type FindingSeverity,
 } from "@/lib/api/explorer.api";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
@@ -31,25 +33,20 @@ import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const POLL_MS = 3000;
+const PANES = [{ defaultWidth: 340, minWidth: 240, maxWidth: 520 }, { minWidth: 360 }];
 
-const STATUS: Record<ExplorationStatus, { label: string; cls: string }> = {
-  queued: { label: "Running", cls: "border-run/40 text-run" },
-  running: { label: "Running", cls: "border-run/40 text-run" },
-  succeeded: { label: "Done", cls: "border-pass/30 text-pass" },
-  failed: { label: "Failed", cls: "border-fail/40 text-fail" },
-  cancelled: { label: "Stopped", cls: "border-border-strong text-muted-foreground" },
+const STATUS: Record<ExplorationStatus, { label: string; v: "run" | "pass" | "fail" | "skip"; icon: typeof Bug }> = {
+  queued: { label: "Running", v: "run", icon: Loader2 },
+  running: { label: "Running", v: "run", icon: Loader2 },
+  succeeded: { label: "Done", v: "pass", icon: CheckCircle2 },
+  failed: { label: "Failed", v: "fail", icon: XCircle },
+  cancelled: { label: "Stopped", v: "skip", icon: Square },
 };
 const STOP_REASON = {
   done: "The AI found nothing new to try.",
   max_steps: "It reached the step limit.",
   time: "It reached the time limit.",
   stopped: "Stopped by a person.",
-};
-const SEVERITY: Record<FindingSeverity, { label: string; cls: string }> = {
-  critical: { label: "Critical", cls: "border-fail/40 bg-fail/15 text-fail" },
-  high: { label: "High", cls: "border-fail/30 bg-fail/10 text-fail" },
-  medium: { label: "Medium", cls: "border-flaky/30 bg-flaky/10 text-flaky" },
-  low: { label: "Low", cls: "border-border-strong bg-elevated text-muted-foreground" },
 };
 const KIND: Record<FindingKind, { label: string; icon: typeof Bug }> = {
   bug: { label: "Bug", icon: Bug },
@@ -59,15 +56,15 @@ const KIND: Record<FindingKind, { label: string; icon: typeof Bug }> = {
   performance: { label: "Performance", icon: Gauge },
 };
 
-const StatusLabel = ({ s }: { s: ExplorationStatus }) => (
-  <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-2xs", STATUS[s].cls)}>
-    {(s === "running" || s === "queued") && <Loader2 className="size-3 animate-spin" />}
-    {t(STATUS[s].label)}
-  </span>
-);
-const SeverityLabel = ({ s }: { s: FindingSeverity }) => (
-  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", SEVERITY[s].cls)}>{t(SEVERITY[s].label)}</span>
-);
+const StatusLabel = ({ s }: { s: ExplorationStatus }) => {
+  const { label, v, icon: Icon } = STATUS[s];
+  return (
+    <Badge variant={v}>
+      <Icon className={isRunning(s) ? "animate-spin" : undefined} />
+      {t(label)}
+    </Badge>
+  );
+};
 
 const isRunning = (s?: ExplorationStatus) => s === "running" || s === "queued";
 
@@ -178,35 +175,37 @@ export function AiExplorerView() {
       {!projectsLoading && !projects.length ? (
         <EmptyState icon={<Compass />} title={t("Create a project first")} description={t("Explorations belong to a project.")} />
       ) : (
-        <ResizableSplit storageKey="ai-explorer" breakpoint="lg" gap={12} panes={[{ defaultWidth: 300, minWidth: 220, maxWidth: 480 }, { minWidth: 360 }]}>
-          <aside className="h-fit overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
-            <div className="border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground">{t("Explorations")}</div>
-            <div className="max-h-[70vh] overflow-y-auto">
-              {!list ? (
-                <p className="px-4 py-8 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
-              ) : !list.length ? (
-                <p className="px-4 py-8 text-center text-xs text-muted-foreground">{t("No explorations yet.")}</p>
-              ) : (
-                list.map((x) => (
-                  <button
-                    key={x.id}
-                    onClick={() => { setActiveId(x.id); setCreating(false); }}
-                    className={cn("block w-full border-b border-border px-4 py-3 text-left transition-colors last:border-0", activeId === x.id && !showForm ? "bg-primary/8 shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover")}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-2xs text-faint">{timeAgo(x.createdAt)}</span>
-                      <StatusLabel s={x.status} />
-                    </div>
-                    <div className="mt-1 line-clamp-2 text-sm font-medium leading-5">{x.goal || t("Free exploration")}</div>
-                    <div className="mt-1 truncate font-mono text-2xs text-muted-foreground">{x.targetUrl}</div>
-                    <div className="mt-1 text-2xs text-faint">{t("{steps} steps · {findings} findings", { steps: x.steps, findings: x.findings })}</div>
-                  </button>
-                ))
-              )}
-            </div>
-          </aside>
+        <ResizableSplit storageKey="ai-explorer" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
+          <MasterList
+            label={t("Explorations")}
+            header={
+              <div className="flex items-center gap-2 px-1 py-0.5 text-sm font-semibold">
+                {t("Explorations")} {!!list?.length && <span className="tabular font-normal text-faint">{list.length}</span>}
+              </div>
+            }
+          >
+            {!list ? (
+              <ListSkeleton rows={4} />
+            ) : !list.length ? (
+              <p className="px-4 py-10 text-center text-xs text-muted-foreground">{t("No explorations yet.")}</p>
+            ) : (
+              list.map((x) => (
+                <MasterRow key={x.id} active={activeId === x.id && !showForm} onClick={() => { setActiveId(x.id); setCreating(false); }}>
+                  <span className="flex items-start gap-2">
+                    <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-5">{x.goal || t("Free exploration")}</span>
+                    <StatusLabel s={x.status} />
+                  </span>
+                  <span className="mt-1 block truncate font-mono text-2xs text-muted-foreground">{x.targetUrl.replace(/^https?:\/\//, "")}</span>
+                  <span className="mt-1 flex items-center justify-between gap-2 text-2xs text-faint">
+                    <span>{t("{steps} steps · {findings} findings", { steps: x.steps, findings: x.findings })}</span>
+                    <span className="shrink-0">{timeAgo(x.createdAt)}</span>
+                  </span>
+                </MasterRow>
+              ))
+            )}
+          </MasterList>
 
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0">
             {showForm && projectId ? (
               <NewExploration
                 projectId={projectId}
@@ -220,52 +219,51 @@ export function AiExplorerView() {
                 }}
               />
             ) : !detail || !projectId ? (
-              <EmptyState
-                icon={<Compass />}
-                title={list && !list.length ? t("No explorations yet.") : activeId ? t("Loading…") : t("Pick an exploration")}
-                description={t("Each one shows the screens it went through and what it found.")}
-              />
+              <div className="flex min-h-[28rem] flex-col justify-center rounded-xl border border-border bg-surface">
+                <EmptyState
+                  icon={<Compass />}
+                  title={list && !list.length ? t("No explorations yet.") : activeId ? t("Loading…") : t("Pick an exploration")}
+                  description={t("Each one shows the screens it went through and what it found.")}
+                />
+              </div>
             ) : (
               <>
-                <section className="rounded-xl border border-border bg-surface p-5">
-                  <div className="flex flex-col gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <StatusLabel s={detail.status} />
-                        <span>{timeAgo(detail.createdAt)}</span>
-                        {detail.startedBy && <span>{detail.startedBy}</span>}
-                        {detail.signedIn && <span>{t("Signed in")}</span>}
-                      </div>
-                      <h2 className="mt-2 text-lg font-semibold">{detail.goal || t("Free exploration")}</h2>
-                      <a href={detail.targetUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-                        <span className="truncate font-mono">{detail.targetUrl}</span> <ExternalLink className="size-3 shrink-0" />
-                      </a>
-                      {detail.summary && <p className="mt-2 text-sm text-muted-foreground">{detail.summary}</p>}
-                      {detail.stopReason && <p className="mt-1 text-xs text-faint">{t(STOP_REASON[detail.stopReason])}</p>}
-                      {detail.error && <p role="alert" className="mt-2 rounded-md border border-fail/30 bg-fail/10 px-3 py-2 text-sm text-fail">{detail.error}</p>}
+                <section className="overflow-hidden rounded-xl border border-border bg-surface">
+                <header className="flex flex-col gap-3 p-5 pb-4 sm:flex-row sm:items-start">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <StatusLabel s={detail.status} />
+                      <span>{timeAgo(detail.createdAt)}</span>
+                      {detail.startedBy && <><span className="text-faint">·</span><span>{detail.startedBy}</span></>}
+                      {detail.signedIn && <><span className="text-faint">·</span><span>{t("Signed in")}</span></>}
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {isRunning(detail.status) && canEdit && (
-                        <Button variant="secondary" disabled={busy === "stop"} onClick={() => void act("stop", () => explorerApi.stop(projectId, detail.id), t("Stopping after the current action."))}>
-                          <Square /> {t("Stop")}
-                        </Button>
-                      )}
-                      {!isRunning(detail.status) && canEdit && (isAdmin || detail.startedById === user?.id) && (
-                        <Button variant="ghost" onClick={() => void remove()}>
-                          <Trash2 /> {t("Delete")}
-                        </Button>
-                      )}
-                    </div>
+                    <h2 className="mt-2 text-lg font-semibold tracking-tight">{detail.goal || t("Free exploration")}</h2>
+                    <a href={detail.targetUrl} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+                      <span className="truncate font-mono">{detail.targetUrl}</span> <ExternalLink className="size-3 shrink-0" />
+                    </a>
+                    {detail.summary && <p className="mt-2 max-w-[75ch] text-sm text-muted-foreground">{detail.summary}</p>}
+                    {detail.stopReason && <p className="mt-1 text-xs text-faint">{t(STOP_REASON[detail.stopReason])}</p>}
+                    {detail.error && <p role="alert" className="mt-2 rounded-lg bg-fail/10 px-3 py-2 text-sm text-fail">{detail.error}</p>}
                   </div>
-                </section>
+                  {isRunning(detail.status) && canEdit && (
+                    <Button variant="secondary" disabled={busy === "stop"} onClick={() => void act("stop", () => explorerApi.stop(projectId, detail.id), t("Stopping after the current action."))}>
+                      <Square /> {t("Stop")}
+                    </Button>
+                  )}
+                  {!isRunning(detail.status) && canEdit && (isAdmin || detail.startedById === user?.id) && (
+                    <Button variant="ghost" size="sm" className="self-start hover:text-fail" onClick={() => void remove()}>
+                      <Trash2 /> {t("Delete")}
+                    </Button>
+                  )}
+                </header>
 
                 <Tabs defaultValue="findings" key={detail.id}>
-                  <TabsList>
-                    <TabsTrigger value="findings">{t("Findings")} ({detail.findings.filter((f) => !f.dismissedAt).length})</TabsTrigger>
-                    <TabsTrigger value="steps">{t("Steps")} ({detail.steps.length})</TabsTrigger>
-                    <TabsTrigger value="cases">{t("Proposed test cases")} ({detail.cases.length})</TabsTrigger>
+                  <TabsList className="overflow-x-auto overflow-y-hidden px-5 [scrollbar-width:none] max-sm:gap-4 [&>button]:mb-0">
+                    <TabsTrigger value="findings">{t("Findings")} <Count n={detail.findings.filter((f) => !f.dismissedAt).length} /></TabsTrigger>
+                    <TabsTrigger value="steps">{t("Steps")} <Count n={detail.steps.length} /></TabsTrigger>
+                    <TabsTrigger value="cases">{t("Proposed test cases")} <Count n={detail.cases.length} /></TabsTrigger>
                   </TabsList>
-
+                  <div>
                   <TabsContent value="findings">
                     <Findings detail={detail} projectId={projectId} canEdit={canEdit} busy={busy} act={act} />
                   </TabsContent>
@@ -276,11 +274,11 @@ export function AiExplorerView() {
                     {!detail.cases.length ? (
                       <EmptyState icon={<Check />} title={t("No test cases proposed")} description={t("The AI proposes one when it has walked through a whole flow.")} />
                     ) : (
-                      <div className="space-y-3">
+                      <div className="divide-y divide-border">
                         {detail.cases.map((c) => (
-                          <div key={c.id} className="rounded-xl border border-border bg-surface p-4">
+                          <div key={c.id} className="px-5 py-4">
                             <div className="flex flex-wrap items-center gap-2">
-                              <SeverityLabel s={c.priority} />
+                              <SeverityBadge severity={c.priority} />
                               <h3 className="min-w-0 flex-1 text-sm font-semibold">{c.title}</h3>
                               {c.testCaseId ? (
                                 <Link href={`/test-cases?project=${projectId}&open=${c.testCaseId}`} className="inline-flex items-center gap-1 text-xs text-pass hover:underline">
@@ -308,7 +306,9 @@ export function AiExplorerView() {
                       </div>
                     )}
                   </TabsContent>
+                  </div>
                 </Tabs>
+                </section>
               </>
             )}
           </div>
@@ -317,6 +317,8 @@ export function AiExplorerView() {
     </PageContainer>
   );
 }
+
+const Count = ({ n }: { n: number }) => <span className="tabular rounded-full bg-elevated px-1.5 text-2xs text-muted-foreground">{n}</span>;
 
 function Findings({
   detail,
@@ -341,39 +343,43 @@ function Findings({
       />
     );
   return (
-    <div className="space-y-3">
+    <div className="divide-y divide-border">
       {detail.findings.map((f) => {
         const Icon = KIND[f.kind].icon;
         return (
-          <div key={f.id} className={cn("rounded-xl border border-border bg-surface p-4", f.dismissedAt && "opacity-55")}>
-            <div className="flex flex-wrap items-center gap-2">
-              <SeverityLabel s={f.severity} />
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Icon className="size-3.5" /> {t(KIND[f.kind].label)}</span>
-              <span className={cn("text-2xs", f.fromAi ? "text-ai" : "text-faint")}>{f.fromAi ? t("Seen by AI — check it") : t("Measured by the browser")}</span>
-            </div>
-            <h3 className="mt-2 text-sm font-semibold">{f.title}</h3>
-            <p className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">{f.page}</p>
-            <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-elevated p-3 font-mono text-2xs">{f.evidence}</pre>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {f.stepId && <Button size="sm" variant="ghost" onClick={() => setZoom(f.stepId)}>{t("Screenshot")}</Button>}
-              {f.bugId ? (
-                <Link href={`/bugs?project=${projectId}&bug=${f.bugId}`} className="inline-flex items-center gap-1 text-xs text-pass hover:underline">
-                  <Check className="size-3.5" /> {t("Bug reported")}
-                </Link>
-              ) : (
-                canEdit && !f.dismissedAt && (
-                  <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void act(f.id, () => explorerApi.reportBug(projectId, detail.id, f.id), t("Bug reported"))}>
-                    <Bug /> {t("Report bug")}
+          <article key={f.id} className={cn("px-5 py-4", f.dismissedAt && "opacity-55")}>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-sm font-semibold leading-[22px]">{f.title}</h3>
+                  <SeverityBadge severity={f.severity} className="shrink-0" />
+                </div>
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1"><Icon className="size-3.5" /> {t(KIND[f.kind].label)}</span>
+                  <span className="text-faint">·</span>
+                  <span className="min-w-0 truncate font-mono">{f.page}</span>
+                  <span className="text-faint">·</span>
+                  <span className={cn(f.fromAi && "text-ai")}>{f.fromAi ? t("Seen by AI — check it") : t("Measured by the browser")}</span>
+                </p>
+            <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-code p-3 font-mono text-2xs">{f.evidence}</pre>
+              <div className="mt-2 flex flex-wrap items-center gap-1 sm:justify-end">
+                {f.stepId && <Button size="sm" variant="ghost" onClick={() => setZoom(f.stepId)}><ImageIcon /> {t("Screenshot")}</Button>}
+                {canEdit && !f.bugId && (
+                  <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(f.id, () => explorerApi.dismiss(projectId, detail.id, f.id, !f.dismissedAt))}>
+                    {f.dismissedAt ? <><Undo2 /> {t("Restore")}</> : <><X /> {t("Not a problem")}</>}
                   </Button>
-                )
-              )}
-              {canEdit && !f.bugId && (
-                <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => void act(f.id, () => explorerApi.dismiss(projectId, detail.id, f.id, !f.dismissedAt))}>
-                  {f.dismissedAt ? <><Undo2 /> {t("Restore")}</> : <><X /> {t("Not a problem")}</>}
-                </Button>
-              )}
-            </div>
-          </div>
+                )}
+                {f.bugId ? (
+                  <Link href={`/bugs?project=${projectId}&bug=${f.bugId}`} className="inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-pass hover:underline">
+                    <Check className="size-3.5" /> {t("Bug reported")}
+                  </Link>
+                ) : (
+                  canEdit && !f.dismissedAt && (
+                    <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void act(f.id, () => explorerApi.reportBug(projectId, detail.id, f.id), t("Bug reported"))}>
+                      <Bug /> {t("Report bug")}
+                    </Button>
+                  )
+                )}
+              </div>
+          </article>
         );
       })}
       {zoom && <ImageViewer open onOpenChange={(o) => !o && setZoom(null)} src={explorerApi.imageUrl(projectId, detail.id, zoom)} alt={t("Screenshot")} />}
@@ -389,11 +395,11 @@ function Steps({ detail, projectId }: { detail: ExplorationDetail; projectId: st
   if (!step) return <EmptyState icon={<MousePointer2 />} title={t("No steps yet")} description={t("The screens appear here as the AI goes through them.")} />;
   const src = explorerApi.imageUrl(projectId, detail.id, step.id);
   return (
-    <div className="grid gap-3 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-      <ol className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-surface">
+    <div className="grid xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+      <ol className="max-h-[60vh] overflow-y-auto border-b border-border xl:max-h-none xl:border-b-0 xl:border-r">
         {detail.steps.map((s) => (
           <li key={s.id}>
-            <button onClick={() => setPicked(s.id)} className={cn("flex w-full gap-2 border-b border-border px-3 py-2 text-left text-xs transition-colors last:border-0", step.id === s.id ? "bg-primary/8" : "hover:bg-hover")}>
+            <button onClick={() => setPicked(s.id)} className={cn("flex w-full gap-2 border-b border-border px-5 py-2.5 text-left text-xs transition-colors", step.id === s.id ? "bg-primary-soft font-medium shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover/60")}>
               <span className="tabular w-5 shrink-0 text-faint">{s.seq}</span>
               <span className="min-w-0 break-words">
                 {s.action}
@@ -405,9 +411,9 @@ function Steps({ detail, projectId }: { detail: ExplorationDetail; projectId: st
           </li>
         ))}
       </ol>
-      <div className="min-w-0">
+      <div className="min-w-0 p-5">
         <p className="mb-2 truncate font-mono text-2xs text-muted-foreground">{step.url}</p>
-        <button className="relative block w-full overflow-hidden rounded-xl border border-border bg-elevated" onClick={() => setZoom(true)} aria-label={t("Enlarge the screenshot")}>
+        <button className="relative block w-full overflow-hidden rounded-lg border border-border bg-elevated" onClick={() => setZoom(true)} aria-label={t("Enlarge the screenshot")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={src} alt={step.action} className="block w-full" />
           {step.x !== null && step.y !== null && (

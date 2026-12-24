@@ -4,7 +4,7 @@ import { confirmAction, confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import {
-  ChevronDown,
+  CheckCircle2,
   ChevronRight,
   Flag,
   FolderClosed,
@@ -14,11 +14,12 @@ import {
   Plus,
   Trash2,
   Unlink,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "@/components/layout/app-shell";
-import { EmptyState, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
+import { EmptyState, ListSkeleton, PageHeader, ResultMeter, SearchInput, Th } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -31,6 +32,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
 import { formatDate, t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { readinessBadge } from "./readiness";
 
 type PlanStatusFilter = "all" | "active" | "completed" | "archived";
@@ -50,7 +52,7 @@ export function TestPlansView() {
   const [attachSearch, setAttachSearch] = React.useState("");
   const [debouncedAttachSearch, setDebouncedAttachSearch] = React.useState("");
   const [attachLoading, setAttachLoading] = React.useState(false);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
 
   const [query, setQuery] = React.useState("");
   const [debouncedQuery, setDebouncedQuery] = React.useState("");
@@ -241,10 +243,17 @@ export function TestPlansView() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer wide>
       <PageHeader
         title={t("Test Plans & Milestones")}
         description={t("Group multiple test runs under a release milestone and track Go / No-Go readiness.")}
+        actions={
+          project && canEdit ? (
+            <Button onClick={openCreate}>
+              <Plus /> {t("New Test Plan")}
+            </Button>
+          ) : undefined
+        }
       />
 
       {!project ? (
@@ -254,8 +263,8 @@ export function TestPlansView() {
           description={t("Select a project to manage test plans and release milestones.")}
         />
       ) : (
-        <>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
             <SearchInput
               value={query}
               onChange={setQuery}
@@ -263,7 +272,7 @@ export function TestPlansView() {
               className="w-full sm:w-72"
             />
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as PlanStatusFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[140px]">
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[160px]" aria-label={t("Status")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -274,7 +283,7 @@ export function TestPlansView() {
               </SelectContent>
             </Select>
             <Select value={readinessFilter} onValueChange={(v) => setReadinessFilter(v as ReadinessFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[190px]">
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[190px]" aria-label={t("Readiness")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="min-w-[190px]">
@@ -285,7 +294,7 @@ export function TestPlansView() {
               </SelectContent>
             </Select>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as PlanSort)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[160px]">
+              <SelectTrigger className="w-full sm:ml-auto sm:w-[190px]" aria-label={t("Sort")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -294,19 +303,11 @@ export function TestPlansView() {
                 <SelectItem value="due_date">{t("Sort: Due date")}</SelectItem>
               </SelectContent>
             </Select>
-            {canEdit && (
-              <Button size="sm" className="ml-auto" onClick={openCreate}>
-                <Plus /> {t("New Test Plan")}
-              </Button>
-            )}
           </div>
 
-          {loading ? (
-            <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-              {t("Loading test plans...")}
-            </div>
+          {loading && plans.length === 0 ? (
+            <ListSkeleton rows={4} />
           ) : plans.length === 0 && !debouncedQuery && statusFilter === "all" && readinessFilter === "all" ? (
-            <div className="rounded-xl border border-dashed border-border-strong">
               <EmptyState
                 icon={<Flag />}
                 title={t("No test plans yet")}
@@ -319,9 +320,8 @@ export function TestPlansView() {
                   ) : undefined
                 }
               />
-            </div>
+
           ) : plans.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-strong">
               <EmptyState
                 icon={<Flag />}
                 title={t("No test plans match your filters")}
@@ -339,9 +339,9 @@ export function TestPlansView() {
                   </Button>
                 }
               />
-            </div>
+
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface">
+            <div className={cn("transition-opacity", loading && "opacity-60")} aria-busy={loading}>
               {/* phones: one card per plan instead of a 760 px wide table */}
               <ul className="divide-y divide-border md:hidden">
                 {plans.map((plan) => {
@@ -393,16 +393,15 @@ export function TestPlansView() {
                 })}
               </ul>
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[760px] text-sm">
+                <table className="w-full min-w-[900px] table-fixed text-sm">
                   <thead className="border-b border-border bg-elevated/40">
                     <tr>
-                      <Th>{t("Test Plan / Release")}</Th>
-                      <Th className="w-44">{t("Pass rate")}</Th>
-                      <Th className="w-32">{t("Runs / Bugs")}</Th>
-                      <Th className="w-28">{t("Due date")}</Th>
-                      <Th className="w-44">{t("Readiness")}</Th>
+                      <Th className="pl-5">{t("Test Plan / Release")}</Th>
+                      <Th className="w-50">{t("Readiness")}</Th>
+                      <Th className="w-56">{t("Results")}</Th>
+                      <Th className="w-32">{t("Due date")}</Th>
                       <Th className="w-28">{t("Status")}</Th>
-                      {canEdit && <Th className="w-28 text-right">{t("Actions")}</Th>}
+                      {canEdit && <Th className="w-28 pr-5"><span className="sr-only">{t("Actions")}</span></Th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -416,62 +415,64 @@ export function TestPlansView() {
                             onClick={() => toggleExpand(plan.id)}
                             className="cursor-pointer transition-colors hover:bg-hover/60"
                           >
-                            <td className="px-3 py-3">
+                            <td className="py-3.5 pl-4 pr-3">
                               <div className="flex items-center gap-2">
-                                {isOpen ? (
-                                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-                                ) : (
-                                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                                )}
+                                <button
+                                  type="button"
+                                  aria-expanded={isOpen}
+                                  aria-label={isOpen ? t("Hide runs") : t("Show runs")}
+                                  onClick={(e) => { e.stopPropagation(); toggleExpand(plan.id); }}
+                                  className="grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground"
+                                >
+                                  <ChevronRight className={cn("size-4 transition-transform", isOpen && "rotate-90")} />
+                                </button>
                                 <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-medium text-foreground">{plan.name}</span>
+                                  <div className="flex items-center gap-2">
+                                    <span className="truncate font-medium text-foreground" title={plan.name}>{plan.name}</span>
                                     {plan.targetVersion && (
-                                      <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
+                                      <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
                                         {plan.targetVersion}
                                       </span>
                                     )}
                                   </div>
                                   {plan.description && (
-                                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{plan.description}</p>
+                                    <p className="mt-0.5 truncate text-xs text-muted-foreground" title={plan.description}>{plan.description}</p>
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-3 py-3">
-                              {plan.stats.total > 0 ? (
-                                <div className="space-y-1">
-                                  <div className="flex justify-between text-xs">
-                                    <span className="tabular font-medium">{plan.stats.passRate ?? 0}%</span>
-                                    <span className="text-muted-foreground">
-                                      {plan.stats.passed}/{plan.stats.total}
-                                    </span>
-                                  </div>
-                                  <Progress value={plan.stats.passRate ?? 0} className="h-1.5" />
-                                </div>
-                              ) : (
-                                <span className="text-xs text-faint">—</span>
-                              )}
-                            </td>
-                            <td className="px-3 py-3 text-xs text-muted-foreground">
-                              <div>{plan.stats.runCount} {t("runs")}</div>
-                              <div className={plan.stats.blockerBugs > 0 ? "text-fail" : ""}>
-                                {plan.stats.blockerBugs} {t("blocker bugs")}
-                              </div>
-                            </td>
-                            <td className="px-3 py-3 text-xs text-muted-foreground">
-                              {plan.dueDate ? formatDate(plan.dueDate) : "—"}
-                            </td>
-                            <td className="px-3 py-3">
+                            <td className="px-3 py-3.5">
                               <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.cls}`}>
                                 <badge.Icon className="size-3.5 shrink-0" />
                                 {badge.label}
                               </span>
                               {badge.reason && <div className="mt-1 text-2xs text-muted-foreground">{badge.reason}</div>}
                             </td>
+                            <td className="px-3 py-3.5">
+                              <div className="flex items-baseline justify-between gap-2 text-2xs text-muted-foreground">
+                                <span className="tabular text-sm font-semibold text-foreground">{plan.stats.passRate === null ? "—" : `${plan.stats.passRate}%`}</span>
+                                <span className="tabular">{t("{0} of {1} passed", { 0: plan.stats.passed, 1: plan.stats.total })}</span>
+                              </div>
+                              <ResultMeter
+                                className="mt-1 h-1.5"
+                                passed={plan.stats.passed}
+                                failed={plan.stats.failed}
+                                skipped={Math.max(0, plan.stats.total - plan.stats.passed - plan.stats.failed)}
+                              />
+                              <div className="mt-1 text-2xs text-muted-foreground">
+                                {plan.stats.runCount === 1 ? t("1 run") : t("{0} runs", { 0: plan.stats.runCount })}
+                                {" · "}
+                                <span className={plan.stats.blockerBugs > 0 ? "font-medium text-fail" : ""}>
+                                  {plan.stats.blockerBugs === 1 ? t("1 blocker bug") : t("{0} blocker bugs", { 0: plan.stats.blockerBugs })}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap px-3 py-3.5 text-[13px]">
+                              {plan.dueDate ? formatDate(plan.dueDate) : <span className="text-faint">—</span>}
+                            </td>
                             <td className="px-3 py-3">
                               <span
-                                className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
+                                className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-2xs font-medium ${
                                   plan.status === "completed"
                                     ? "bg-pass/15 text-pass"
                                     : plan.status === "archived"
@@ -483,7 +484,7 @@ export function TestPlansView() {
                               </span>
                             </td>
                             {canEdit && (
-                              <td className="px-3 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                              <td className="py-3.5 pl-3 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
                                 <div className="inline-flex items-center gap-1">
                                   <Button
                                     size="icon-xs"
@@ -514,7 +515,7 @@ export function TestPlansView() {
                           </tr>
                           {isOpen && (
                             <tr className="bg-elevated/30">
-                              <td colSpan={canEdit ? 7 : 6} className="p-0">
+                              <td colSpan={canEdit ? 6 : 5} className="p-0">
                                 {plan.runs.length === 0 ? (
                                   <div className="flex items-center justify-between px-9 py-2.5 text-xs text-muted-foreground">
                                     <span>{t("No runs attached to this test plan yet.")}</span>
@@ -556,9 +557,10 @@ export function TestPlansView() {
                                             {run.environment}
                                           </td>
                                           <td className="px-3 py-2">
-                                            <span className="text-pass">{run.passed} pass</span>
-                                            <span className="mx-1.5 text-faint">·</span>
-                                            <span className="text-fail">{run.failed} fail</span>
+                                            <span className="flex items-center gap-2 whitespace-nowrap">
+                                              <span className="inline-flex items-center gap-1 text-pass"><CheckCircle2 className="size-3.5" /> {t("{0} passed", { 0: run.passed })}</span>
+                                              <span className={cn("inline-flex items-center gap-1", run.failed ? "text-fail" : "text-faint")}><XCircle className="size-3.5" /> {t("{0} failed", { 0: run.failed })}</span>
+                                            </span>
                                           </td>
                                           {canEdit && (
                                             <td className="px-3 py-2 text-right">
@@ -587,17 +589,10 @@ export function TestPlansView() {
                 </table>
               </div>
 
-              <PaginationBar
-                page={page}
-                pageSize={pageSize}
-                total={total}
-                onPageChange={setPage}
-                onPageSizeChange={setPageSize}
-                className="border-t border-border px-4 py-3"
-              />
             </div>
           )}
-        </>
+          <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />
+        </section>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

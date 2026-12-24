@@ -12,7 +12,6 @@ import {
   Loader2,
   Play,
   PlayCircle,
-  Plus,
   Sparkles,
   Upload,
   XCircle,
@@ -35,7 +34,7 @@ import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useSession } from "@/lib/session";
-import { formatDate, getLocale, t } from "@/lib/i18n";
+import { getLocale, t, timeAgo } from "@/lib/i18n";
 import { cn, formatDuration } from "@/lib/utils";
 import { StatTile } from "./stat-tile";
 import { DistributionChart, ExecutionTrendChart } from "./charts";
@@ -72,7 +71,7 @@ function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
               </>
             )}
             <span className="text-faint">·</span>
-            <span>{formatDate(run.startedAt ?? run.createdAt)}</span>
+            <span>{timeAgo(run.startedAt ?? run.createdAt)}</span>
           </div>
         </div>
       </div>
@@ -216,7 +215,7 @@ export function DashboardView() {
                 : t("Create a project, upload requirements, or connect Playwright CI to start tracking quality.")}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => openAssistant("Summarize this week's quality")}>
               <Sparkles className="text-ai" />{" "}{t("Weekly summary")}
             </Button>
@@ -284,34 +283,33 @@ export function DashboardView() {
 
       {/* Charts */}
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <ExecutionTrendChart trends={overview?.trends} />
-        </div>
+        <ExecutionTrendChart trends={overview?.trends} className="lg:col-span-2" />
         <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
       </div>
 
-      {/* Executions + Insights */}
-      <div className="mb-4 grid gap-4 lg:grid-cols-3">
+      {/* Executions beside highlights and quick actions, which together are as tall as the table */}
+      <div className="grid gap-4 lg:grid-cols-3">
         <Panel
           className="lg:col-span-2"
           title={t("Recent test executions")}
           actions={
-            <Button variant="ghost" size="xs" asChild>
+            <Button variant="ghost" size="xs" className="-mr-2" asChild>
               <Link href="/executions">
                 {t("View all")}{" "}<ArrowRight />
               </Link>
             </Button>
           }
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="h-full overflow-x-auto">
+            {/* enough rows to fill the row's height; with fewer they keep their own */}
+            <table className={cn("w-full text-sm", (overview?.recentRuns.length ?? 0) >= 6 && "h-full")}>
               <thead className="border-b border-border">
                 <tr>
-                  <Th>{t("Run")}</Th>
+                  <Th className="pl-5">{t("Run")}</Th>
                   <Th>{t("Status")}</Th>
-                  <Th className="hidden md:table-cell">{t("Results")}</Th>
+                  <Th className="hidden w-[32%] md:table-cell">{t("Results")}</Th>
                   <Th className="hidden 2xl:table-cell">{t("Env")}</Th>
-                  <Th className="text-right">{t("Duration")}</Th>
+                  <Th className="pr-5 text-right">{t("Duration")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -330,7 +328,7 @@ export function DashboardView() {
                     </td>
                   </tr>
                 ) : (
-                  overview.recentRuns.slice(0, 6).map((e) => {
+                  overview.recentRuns.slice(0, insights.length > 2 ? 8 : 6).map((e) => {
                     const pColor = projStats.get(e.projectId)?.color ?? "var(--primary)";
                     return (
                       <tr
@@ -338,20 +336,20 @@ export function DashboardView() {
                         onClick={() => router.push(`/executions/${e.id}?project=${e.projectId}`)}
                         className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover/60"
                       >
-                        <td className="px-3 py-2.5">
+                        <td className="py-2.5 pl-5 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="size-1.5 shrink-0 rounded-full" style={{ background: pColor }} />
                             <span className="truncate font-medium">{e.name}</span>
                           </div>
                           <div className="mt-0.5 pl-3.5 text-xs text-faint">
-                            <span className="font-mono">{e.projectKey} #{e.number}</span> · {formatDate(e.startedAt ?? e.createdAt)}
+                            <span className="font-mono">{e.projectKey} #{e.number}</span> · {timeAgo(e.startedAt ?? e.createdAt)}
                           </div>
                         </td>
                         <td className="px-3 py-2.5">
                           <RunStatusBadge status={RUN_STATUS_LABEL[e.status]} />
                         </td>
                         <td className="hidden px-3 py-2.5 md:table-cell">
-                          <div className="w-28">
+                          <div className="max-w-60">
                             <ResultMeter passed={e.passed} failed={e.failed} skipped={e.skipped} flaky={e.flaky} />
                             <div className="tabular mt-1 text-2xs text-muted-foreground">
                               {e.passed} / {e.total}
@@ -362,7 +360,7 @@ export function DashboardView() {
                         <td className="hidden px-3 py-2.5 2xl:table-cell">
                           <EnvBadge env={ENV_LABEL[e.environment]} />
                         </td>
-                        <td className="tabular px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
+                        <td className="tabular whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-muted-foreground">
                           {e.durationMs != null ? formatDuration(Math.round(e.durationMs / 1000)) : "—"}
                         </td>
                       </tr>
@@ -374,7 +372,9 @@ export function DashboardView() {
           </div>
         </Panel>
 
+        <div className="flex min-w-0 flex-col gap-4">
         <Panel
+          className="flex-1"
           title={
             <span className="flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-ai" />{" "}{t("Quality Highlights")}
@@ -390,7 +390,7 @@ export function DashboardView() {
           }
           bodyClassName="p-2"
         >
-          <div className="space-y-1">
+          <div className={cn("space-y-1", !insights.length && "grid h-full place-items-center")}>
             {insights.map((i) => (
               <div key={i.id} className="group rounded-md p-2.5 transition hover:bg-hover/60">
                 <div className="flex items-start gap-2.5">
@@ -432,39 +432,34 @@ export function DashboardView() {
             )}
           </div>
         </Panel>
-      </div>
 
-      {/* Quick actions */}
-      <div>
-        <Panel title={t("Quick actions")} bodyClassName="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-4">
+        <Panel title={t("Quick actions")} className="overflow-hidden" bodyClassName={cn("grid gap-px bg-border", quick.length > 1 && "sm:grid-cols-2")}>
           {quick.map((q) => (
             <button
               key={q.label}
               onClick={q.onClick}
               disabled={q.disabled}
               className={cn(
-                "group flex flex-col items-start gap-3 bg-surface p-4 text-left transition",
+                "group flex items-start gap-2.5 bg-surface px-3.5 py-3 text-left transition",
                 q.disabled ? "cursor-not-allowed opacity-60" : "hover:bg-elevated/60"
               )}
             >
               <span
                 className={cn(
-                  "flex size-8 items-center justify-center rounded-md border transition [&_svg]:size-4",
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg border transition [&_svg]:size-4",
                   q.ai ? "border-ai-border bg-ai-soft text-ai" : cn("border-border-strong bg-elevated text-muted-foreground", !q.disabled && "group-hover:text-foreground")
                 )}
               >
                 <q.icon />
               </span>
-              <span>
-                <span className="flex items-center gap-1 text-sm font-medium">
-                  {q.label}
-                  {!q.disabled && <Plus className="size-3 opacity-0 transition group-hover:opacity-60" />}
-                </span>
-                <span className="text-xs text-muted-foreground">{q.desc}</span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-medium leading-5">{q.label}</span>
+                <span className="block text-2xs text-muted-foreground">{q.desc}</span>
               </span>
             </button>
           ))}
         </Panel>
+        </div>
       </div>
 
       <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} />

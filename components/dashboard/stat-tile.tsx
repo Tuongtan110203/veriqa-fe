@@ -50,7 +50,7 @@ export function StatTile({
           <div className="flex items-end justify-between gap-2">
             <div className="tabular text-[26px] font-semibold leading-none tracking-[-0.02em]">
               {value}
-              {unit && <span className="ml-0.5 text-base font-medium text-muted-foreground">{unit}</span>}
+              {unit && <span className="ml-0.5 text-base font-medium leading-none text-muted-foreground">{unit}</span>}
             </div>
             {trend && trend.length > 1 && <Sparkline data={trend} width={64} color={good ? "var(--pass)" : "var(--fail)"} />}
           </div>

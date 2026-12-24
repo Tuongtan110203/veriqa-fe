@@ -11,7 +11,6 @@ import {
   ExternalLink,
   FileText,
   Layers,
-  Lightbulb,
   ListChecks,
   Loader2,
   RotateCcw,
@@ -244,6 +243,18 @@ export function GeneratorView() {
   const covered = req?.criteria.filter((c) => coveredAC.has(c.code)).length ?? 0;
   const scenarioCode = (id: string) => scenarios.find((s) => s.id === id)?.code ?? "";
   const suiteOptions = flattenTree(buildSuiteTree(suites));
+  const preview = current && (
+    <CasePreview
+      key={current.id}
+      c={current}
+      scenario={scenarioCode(current.scenarioId)}
+      canEdit={canEdit}
+      busy={reviewing}
+      projectId={projectId}
+      onReview={review}
+      onClose={() => setSelected(null)}
+    />
+  );
 
   return (
     <PageContainer wide>
@@ -262,9 +273,11 @@ export function GeneratorView() {
       <ResizableSplit
         storageKey="test-generator"
         breakpoint="xl"
-        gap={12}
+        gap={16}
+        quietDivider
+        className="max-xl:gap-4"
         panes={[
-          { defaultWidth: 320, minWidth: 240, maxWidth: 520 },
+          { defaultWidth: 340, minWidth: 260, maxWidth: 520 },
           { minWidth: 380 },
         ]}
       >
@@ -336,19 +349,20 @@ export function GeneratorView() {
 
             <div className="grid gap-1.5">
               <span className="text-[13px] font-medium">{t("Coverage depth")}</span>
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-elevated p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-elevated p-1" role="group" aria-label={t("Coverage depth")}>
                 {DEPTH.map((d) => (
                   <button
                     key={d.id}
                     aria-pressed={depth === d.id}
                     onClick={() => setDepth(d.id)}
-                    className={cn("rounded-md px-2 py-1.5 text-left transition", depth === d.id ? "bg-surface shadow-sm" : "hover:bg-surface/50")}
+                    title={t(d.desc)}
+                    className={cn("h-8 rounded-md px-2 text-[13px] font-medium transition", depth === d.id ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                   >
-                    <span className={cn("block text-xs font-medium", depth === d.id ? "text-foreground" : "text-muted-foreground")}>{t(d.label)}</span>
-                    <span className="block text-2xs text-faint">{t(d.desc)}</span>
+                    {t(d.label)}
                   </button>
                 ))}
               </div>
+              <p className="text-2xs text-muted-foreground">{t(DEPTH.find((d) => d.id === depth)?.desc ?? "")}</p>
             </div>
 
             <div className="grid gap-1.5">
@@ -377,44 +391,47 @@ export function GeneratorView() {
         </aside>
 
         {/* Workspace */}
-        <section className="min-w-0 rounded-xl border border-border bg-surface">
+        <section className="h-full min-w-0 rounded-xl border border-border bg-surface">
           {!gen && (
-            <div className="flex min-h-[620px] flex-col items-center justify-center p-10 text-center">
-              <div className="relative mb-6">
-                <div className="absolute -inset-6 rounded-full bg-ai/5 blur-2xl" />
-                <div className="relative grid grid-cols-3 gap-1.5">
-                  {[FileText, Layers, ListChecks].map((I, i) => (
-                    <div key={i} className={cn("flex size-12 items-center justify-center rounded-xl border bg-surface", i === 1 ? "border-ai-border text-ai" : "border-border-strong text-muted-foreground")}>
-                      <I className="size-5" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <h3 className="text-base font-semibold">{t("Requirement → Scenarios → Test cases")}</h3>
-              <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
-                {t("Choose a requirement and press")}{" "}<span className="text-foreground">{t("Generate")}</span>{t(". AI maps every acceptance criterion to scenarios and writes test cases with steps and test data.")}
+            <div className="flex h-full min-h-[480px] flex-col items-center justify-center px-6 py-10 text-center">
+              {/* what happens after Generate, in the order it happens */}
+              <ol className="mb-7 flex items-start justify-center gap-2 sm:gap-4">
+                {([[FileText, t("Requirement")], [Layers, t("Scenarios")], [ListChecks, t("Test cases")]] as const).map(([I, label], i) => (
+                  <React.Fragment key={label}>
+                    {i > 0 && <li aria-hidden className="mt-6 h-px w-6 bg-border-strong sm:w-12" />}
+                    <li className="flex w-20 flex-col items-center gap-2 sm:w-24">
+                      <span className={cn("flex size-12 items-center justify-center rounded-xl", i === 2 ? "bg-primary text-primary-foreground" : "bg-primary-soft text-primary dark:text-ring")}>
+                        <I className="size-5" />
+                      </span>
+                      <span className="text-xs font-medium">{label}</span>
+                    </li>
+                  </React.Fragment>
+                ))}
+              </ol>
+              <p className="max-w-md text-sm leading-6 text-muted-foreground">
+                {t("Choose a requirement and press")}{" "}<span className="font-medium text-foreground">{t("Generate")}</span>{t(". AI maps every acceptance criterion to scenarios and writes test cases with steps and test data.")}
               </p>
-              <div className="mt-6 grid w-full max-w-lg gap-2 text-left sm:grid-cols-2">
+              <ul className="mt-7 grid w-full max-w-xl gap-x-8 gap-y-3 border-t border-border pt-6 text-left sm:grid-cols-2">
                 {[
                   t("Boundary values come from thresholds in the requirement"),
                   t("Each case links back to its acceptance criteria"),
                   t("Confidence highlights cases to review closely"),
                   t("Accepted cases go straight into Test Cases"),
-                ].map((t) => (
-                  <div key={t} className="flex items-start gap-2 rounded-lg border border-border p-2.5 text-xs text-muted-foreground">
-                    <Lightbulb className="mt-px size-3.5 shrink-0 text-ai" /> {t}
-                  </div>
+                ].map((tip) => (
+                  <li key={tip} className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary dark:text-ring" /> {tip}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
           {gen && (
             <>
               {/* Summary bar */}
-              <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row lg:items-center">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className={cn("flex size-9 items-center justify-center rounded-lg", running ? "bg-ai-soft text-ai" : gen.status === "failed" ? "bg-fail/10 text-fail" : "bg-pass/10 text-pass")}>
+              <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3 sm:min-w-96">
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", running ? "bg-ai-soft text-ai" : gen.status === "failed" ? "bg-fail/10 text-fail" : "bg-pass/10 text-pass")}>
                     {running ? <Loader2 className="size-4 animate-spin" /> : gen.status === "failed" ? <CircleX className="size-4" /> : <CircleCheck className="size-4" />}
                   </span>
                   <div className="min-w-0" aria-live="polite">
@@ -435,8 +452,8 @@ export function GeneratorView() {
                   </div>
                 </div>
                 {gen.status === "succeeded" && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground"><span className="text-foreground">{accepted}</span>{" "}{t("accepted")}</span>
+                  <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                    <span className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{accepted}</span>{" "}{t("accepted")}</span>
                     {canEdit && (
                       <Button size="sm" variant="secondary" disabled={!fresh.length || reviewing} onClick={() => review({ accept: fresh.map((c) => c.id) })}>
                         {reviewing ? <Loader2 className="animate-spin" /> : <CheckCheck />}{" "}{t("Accept all new")}
@@ -462,7 +479,7 @@ export function GeneratorView() {
 
               {gen.status === "succeeded" && (
                 <Tabs value={tab} onValueChange={setTab}>
-                  <div className="flex items-center justify-between px-4">
+                  <div className="flex items-center justify-between px-5">
                     <TabsList className="border-0">
                       <TabsTrigger value="cases">{t("Test cases")}{" "}<span className="text-faint">{cases.length}</span></TabsTrigger>
                       <TabsTrigger value="scenarios">{t("Scenarios")}{" "}<span className="text-faint">{scenarios.length}</span></TabsTrigger>
@@ -475,7 +492,7 @@ export function GeneratorView() {
                   </div>
                   <div className="border-t border-border" />
 
-                  <TabsContent value="scenarios" className="grid gap-2 p-4 md:grid-cols-2">
+                  <TabsContent value="scenarios" className="grid gap-3 p-5 md:grid-cols-2">
                     {scenarios.map((s) => {
                       const n = cases.filter((c) => c.scenarioId === s.id).length;
                       return (
@@ -510,10 +527,10 @@ export function GeneratorView() {
                             <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setChecked([])}>{t("Clear")}</button>
                           </div>
                         )}
-                        <table className="w-full min-w-[760px] text-sm">
+                        <table className="w-full min-w-[640px] table-fixed text-sm">
                           <thead className="border-b border-border">
                             <tr>
-                              <th className="w-10 pl-4">
+                              <th className="w-11 pl-5">
                                 <Checkbox
                                   checked={shown.length > 0 && checked.length === shown.length ? true : checked.length ? "indeterminate" : false}
                                   onCheckedChange={(v) => setChecked(v ? shown.filter((c) => c.status !== "accepted").map((c) => c.id) : [])}
@@ -522,20 +539,20 @@ export function GeneratorView() {
                                 />
                               </th>
                               <Th>{t("Test case")}</Th>
-                              <Th>{t("Priority")}</Th>
-                              <Th>{t("Type")}</Th>
-                              <Th>{t("Status")}</Th>
-                              <Th className="text-right">{t("Actions")}</Th>
+                              <Th className="w-28">{t("Priority")}</Th>
+                              <Th className="w-30">{t("Type")}</Th>
+                              <Th className="w-32">{t("Status")}</Th>
+                              <Th className="w-24 text-right">{t("Actions")}</Th>
                             </tr>
                           </thead>
                           <tbody>
                             {shown.map((c) => (
+                              <React.Fragment key={c.id}>
                               <tr
-                                key={c.id}
-                                onClick={() => setSelected(c.id)}
+                                onClick={() => setSelected(selected === c.id ? null : c.id)}
                                 className={cn("cursor-pointer border-b border-border transition-colors", selected === c.id ? "bg-primary-soft" : "hover:bg-hover", c.status === "rejected" && "opacity-55")}
                               >
-                                <td className="pl-4" onClick={(e) => e.stopPropagation()}>
+                                <td className="pl-5" onClick={(e) => e.stopPropagation()}>
                                   <Checkbox
                                     checked={checked.includes(c.id)}
                                     disabled={!canEdit || c.status === "accepted"}
@@ -543,8 +560,9 @@ export function GeneratorView() {
                                     aria-label={t("Select {0}", { 0: String(c.title) })}
                                   />
                                 </td>
-                                <td className="max-w-[360px] px-3 py-2.5">
-                                  <button className={cn("block max-w-full truncate text-left font-medium", c.status === "rejected" && "line-through")} onClick={() => setSelected(c.id)}>{c.title}</button>
+                                <td className="px-3 py-2.5">
+                                  {/* the click reaches the row, which opens or closes the case */}
+                                  <button title={c.title} aria-expanded={selected === c.id} className={cn("line-clamp-2 text-left font-medium leading-5", c.status === "rejected" && "line-through")}>{c.title}</button>
                                   <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-faint">
                                     {scenarioCode(c.scenarioId)} · {c.criteriaCodes.join(", ")}
                                     <span className={cn("ml-1", c.confidence < 0.8 && "text-flaky")}>· {pct(c.confidence)}{t("% confidence")}</span>
@@ -552,7 +570,7 @@ export function GeneratorView() {
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><PriorityIndicator priority={PRIORITY_LABEL[c.priority]} /></td>
                                 <td className="whitespace-nowrap px-3 py-2.5"><TypeTag type={TYPE_LABEL[c.type]} /></td>
-                                <td className="px-3 py-2.5"><CaseStatus c={c} projectId={projectId} /></td>
+                                <td className="whitespace-nowrap px-3 py-2.5"><CaseStatus c={c} projectId={projectId} /></td>
                                 <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
                                   {canEdit && (
                                     <div className="flex justify-end gap-0.5">
@@ -569,24 +587,20 @@ export function GeneratorView() {
                                   )}
                                 </td>
                               </tr>
+                              {/* no room for a side panel: the case opens under its own row */}
+                              {current?.id === c.id && (
+                                <tr className="border-b border-border 2xl:hidden">
+                                  <td colSpan={6} className="p-0">{preview}</td>
+                                </tr>
+                              )}
+                              </React.Fragment>
                             ))}
                           </tbody>
                         </table>
                         {shown.length === 0 && <EmptyState icon={<ListChecks />} title={t("No cases in this scenario")} />}
                       </div>
 
-                      {current && (
-                        <CasePreview
-                          key={current.id}
-                          c={current}
-                          scenario={scenarioCode(current.scenarioId)}
-                          canEdit={canEdit}
-                          busy={reviewing}
-                          projectId={projectId}
-                          onReview={review}
-                          onClose={() => setSelected(null)}
-                        />
-                      )}
+                      {current && <div className="hidden 2xl:block">{preview}</div>}
                     </div>
                   </TabsContent>
                 </Tabs>
@@ -630,15 +644,15 @@ function CasePreview({
   onClose: () => void;
 }) {
   return (
-    <aside className="border-t border-border bg-elevated/20 2xl:border-l 2xl:border-t-0">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+    <aside className="h-full bg-elevated/40 2xl:border-l 2xl:border-border 2xl:bg-elevated/20">
+      <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">{scenario}</span>
           <span className="rounded-full bg-ai-soft px-2 py-px text-2xs font-medium text-ai">{t("AI draft ·")}{" "}{pct(c.confidence)}%</span>
         </div>
         <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label={t("Close preview")}><X /></Button>
       </div>
-      <div className="space-y-4 p-4">
+      <div className="space-y-4 p-5">
         <h3 className="text-[15px] font-semibold leading-6">{c.title}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <PriorityIndicator priority={PRIORITY_LABEL[c.priority]} />
@@ -674,7 +688,7 @@ function CasePreview({
         </div>
         {canEdit && c.status === "new" && (
           <div className="flex gap-2 pt-1">
-            <Button size="sm" className="flex-1" disabled={busy} onClick={() => onReview({ accept: [c.id] })}><Check />{" "}{t("Accept into Test Cases")}</Button>
+            <Button size="sm" className="max-sm:flex-1 2xl:flex-1" disabled={busy} onClick={() => onReview({ accept: [c.id] })}><Check />{" "}{t("Accept into Test Cases")}</Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => onReview({ reject: [c.id] })}><X />{" "}{t("Reject")}</Button>
           </div>
         )}

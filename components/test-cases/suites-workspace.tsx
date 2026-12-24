@@ -30,6 +30,7 @@ import {
   RotateCcw,
   Save,
   Sparkles,
+  Tag,
   Trash2,
   X,
   Zap,
@@ -283,6 +284,15 @@ export function SuitesWorkspace({
       alive = false;
     };
   }, [project.id, activeId, version]);
+
+  // Wide screens show list and detail side by side: open the first test of a new list instead of an empty pane.
+  // Once per loaded list, so a test that is gone by now is not asked for again and again.
+  const autoPicked = React.useRef<CaseRow[] | null>(null);
+  React.useEffect(() => {
+    if (!rows || autoPicked.current === rows) return;
+    autoPicked.current = rows;
+    if (!activeId && sel.kind !== "archive" && rows.length && window.matchMedia("(min-width: 1280px)").matches) setActiveId(rows[0].id);
+  }, [rows, activeId, sel.kind]);
 
   const pick = (id: string) => {
     if (editing) {
@@ -567,7 +577,7 @@ export function SuitesWorkspace({
   /* ── render helpers ── */
 
   const nodeCls = (on: boolean) =>
-    cn("group flex h-7 w-full items-center gap-1.5 rounded-sm pr-1.5 text-left text-[13px] transition", on ? "bg-hover text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
+    cn("group flex h-8 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[13px] transition", on ? "bg-primary-soft font-medium text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
   const totalCases = tree.reduce((n, s) => n + s.total, 0);
   const selectedSuite = sel.kind === "suite" ? suites.find((s) => s.id === sel.id) : undefined;
 
@@ -691,7 +701,7 @@ export function SuitesWorkspace({
           : (selectedSuite?.name ?? "Suite");
 
   return (
-    <div className="h-[calc(100dvh-210px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="h-[calc(100dvh-262px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
       <ResizableSplit
         storageKey="suites-workspace"
         breakpoint="md"
@@ -704,8 +714,8 @@ export function SuitesWorkspace({
       >
       {/* ── Tree ── */}
       <aside className="flex h-full min-h-0 flex-col">
-        <div className="flex items-center justify-between border-b border-border px-3 py-2">
-          <span className="text-2xs font-semibold text-faint">{t("Suites")}</span>
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border pl-4 pr-2">
+          <span className="text-sm font-semibold">{t("Suites")}</span>
           <div className="flex items-center gap-0.5">
             {canEdit && (
               <DropdownMenu>
@@ -729,7 +739,7 @@ export function SuitesWorkspace({
             </Tooltip>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-2">
           <button onClick={() => setSel({ kind: "all" })} className={nodeCls(sel.kind === "all")} style={{ paddingLeft: 8 }}>
             <Layers className="size-3.5" />{" "}{t("All tests")}{" "}<span className="ml-auto font-mono text-2xs text-faint">{sel.kind === "all" && !dq && !tag ? total : ""}</span>
           </button>
@@ -755,8 +765,9 @@ export function SuitesWorkspace({
             </p>
           )}
           {totalCases > 0 && <p className="px-2 pt-3 text-2xs text-faint">{totalCases}{" "}{t("tests in suites")}</p>}
-          {canEdit && (
-            <div className="mt-3 flex flex-wrap gap-1.5 px-1.5">
+        </div>
+        {canEdit && (
+            <div className="flex h-12 shrink-0 items-center gap-1 border-t border-border px-2">
               <Button
                 type="button"
                 size="xs"
@@ -776,36 +787,33 @@ export function SuitesWorkspace({
                 <ListTree className="size-3.5" /> {t("New suite")}
               </Button>
             </div>
-          )}
-        </div>
+        )}
       </aside>
 
       {/* ── Test list ── */}
       <section className="flex h-full min-h-0 min-w-0 flex-col">
-        <div className="space-y-2 border-b border-border p-2.5">
-          <div className="flex gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder={t("Search {0}…", { 0: String(listTitle.toLowerCase()) })} className="flex-1 [&_input]:h-7 [&_input]:text-xs" />
+        <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
+          <SearchInput value={q} onChange={setQ} placeholder={t("Search {0}…", { 0: String(listTitle.toLowerCase()) })} className="min-w-0 flex-1 [&_input]:h-9" />
+          {tags.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="secondary">{format === "classic" ? t("Classic") : "BDD"} <ChevronDown /></Button>
+                <Button size="sm" variant="secondary" className={cn("shrink-0", tag && "border-primary/40 bg-primary-soft text-primary dark:text-ring")} aria-label={tag ? t("Filtered by tag {0}", { 0: tag }) : t("Filter by tag")}>
+                  <Tag /> <span className="max-w-24 truncate">{tag ?? t("Tags")}</span> <ChevronDown />
+                </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{t("Test description format")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={format} onValueChange={(v) => { setFormat(v as "classic" | "bdd"); setEditing(false); }}>
-                  <DropdownMenuRadioItem value="classic">{t("Classic (Markdown steps)")}</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="bdd">{t("BDD (Gherkin)")}</DropdownMenuRadioItem>
+              <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
+                <DropdownMenuRadioGroup value={tag ?? ""} onValueChange={(v) => setTag(v || null)}>
+                  <DropdownMenuRadioItem value="">{t("All tags")}</DropdownMenuRadioItem>
+                  <DropdownMenuSeparator />
+                  {tags.map((x) => (
+                    <DropdownMenuRadioItem key={x.id} value={x.name}>
+                      <span className="min-w-0 flex-1 truncate">{x.name}</span>
+                      <span className="tabular text-2xs text-faint">{x.caseCount}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {tags.slice(0, 10).map((t) => (
-                <button key={t.id} onClick={() => setTag(tag === t.name ? null : t.name)} className={cn("rounded-full px-2.5 py-0.5 text-2xs font-medium transition", tag === t.name ? "bg-primary text-primary-foreground" : "bg-elevated text-muted-foreground hover:text-foreground")}>
-                  @{t.name}
-                </button>
-              ))}
-            </div>
           )}
         </div>
 
@@ -935,23 +943,23 @@ export function SuitesWorkspace({
                       {r.automated ? <Zap className="size-3.5 shrink-0 text-primary" /> : <Hand className="size-3.5 shrink-0 text-faint" />}
                     </Tooltip>
                     <div className="min-w-0 flex-1">
-                      <div className={cn("truncate text-sm font-medium", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
+                      <div className={cn("line-clamp-2 text-sm font-medium leading-5", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
                       <div className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
                         <span className="shrink-0 font-mono text-2xs text-faint">@{r.code}</span>
                         {r.tags.slice(0, 2).map((tg) => <span key={tg} className="max-w-[104px] truncate rounded-full bg-elevated px-2 text-2xs leading-5 text-muted-foreground" title={tg}>{tg}</span>)}
                         {r.tags.length > 2 && <span className="shrink-0 text-2xs text-faint">+{r.tags.length - 2}</span>}
+                        <Tooltip content={t("Open details")}>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
+                            className="reveal-on-hover -my-1 ml-auto shrink-0 rounded-md p-1.5 text-faint hover:bg-hover hover:text-foreground"
+                            aria-label={t("Open {0} details", { 0: String(r.code) })}
+                          >
+                            <Eye className="size-3.5" />
+                          </button>
+                        </Tooltip>
                       </div>
                     </div>
                     <PriorityIndicator priority={r.priority} showLabel={false} />
-                    <Tooltip content={t("Open details")}>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onOpenDetails(r.id); }}
-                        className="reveal-on-hover rounded-sm p-1.5 text-faint hover:bg-hover hover:text-foreground"
-                        aria-label={t("Open {0} details", { 0: String(r.code) })}
-                      >
-                        <Eye className="size-3" />
-                      </button>
-                    </Tooltip>
                   </div>
                 ))}
               </div>
@@ -963,8 +971,8 @@ export function SuitesWorkspace({
         </div>
 
         {canEdit && (
-          <form onSubmit={(e) => { e.preventDefault(); void addTest(); }} className="flex items-center gap-2 border-t border-border p-2">
-            {creating ? <Loader2 className="ml-1 size-3.5 animate-spin text-faint" /> : <Plus className="ml-1 size-3.5 text-faint" />}
+          <form onSubmit={(e) => { e.preventDefault(); void addTest(); }} className="flex h-12 shrink-0 items-center gap-2 border-t border-border px-4">
+            {creating ? <Loader2 className="size-3.5 animate-spin text-faint" /> : <Plus className="size-3.5 text-faint" />}
             <input
               ref={newTestInputRef}
               value={newTitle}
@@ -1067,8 +1075,8 @@ export function SuitesWorkspace({
             </div>
 
             <Tabs defaultValue="desc" key={active.id} className="flex min-h-0 flex-1 flex-col">
-              <div className="px-5">
-                <TabsList>
+              <div className="flex items-center justify-between gap-3 border-b border-border px-5">
+                <TabsList className="border-b-0">
                   <TabsTrigger value="desc">{t("Description")}</TabsTrigger>
                   <TabsTrigger value="code">
                     {t("Code")}{" "}
@@ -1081,6 +1089,20 @@ export function SuitesWorkspace({
                   </TabsTrigger>
                   <TabsTrigger value="runs">{t("Runs")}{" "}{runs && <span className="text-faint">{runs.length}</span>}</TabsTrigger>
                 </TabsList>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="xs" variant="ghost" className="shrink-0" disabled={editing} aria-label={t("Test description format")}>
+                      {format === "classic" ? t("Classic") : "BDD"} <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>{t("Test description format")}</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={format} onValueChange={(v) => setFormat(v as "classic" | "bdd")}>
+                      <DropdownMenuRadioItem value="classic">{t("Classic (Markdown steps)")}</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="bdd">{t("BDD (Gherkin)")}</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 <TabsContent value="desc" className="p-5">

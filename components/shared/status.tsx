@@ -94,7 +94,7 @@ const priorityColor: Record<Priority, string> = {
 export function PriorityIndicator({ priority, showLabel = true }: { priority: Priority; showLabel?: boolean }) {
   const n = priorityBars[priority];
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-foreground" title={t("Priority: {0}", { 0: String(priority) })}>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-foreground" title={t("Priority: {0}", { 0: String(priority) })}>
       <span className="flex h-3 items-end gap-[2px]" aria-hidden>
         {[1, 2, 3, 4].map((i) => (
           <span
@@ -104,7 +104,7 @@ export function PriorityIndicator({ priority, showLabel = true }: { priority: Pr
           />
         ))}
       </span>
-      {showLabel && priority}
+      {showLabel && t(priority)}
     </span>
   );
 }
@@ -156,28 +156,28 @@ export function AnalysisStatusBadge({ status, progress }: { status: AnalysisStat
       return (
         <Badge variant="ai">
           <Sparkles />
-          Analyzed
+          {t("Analyzed")}
         </Badge>
       );
     case "Analyzing":
       return (
         <Badge variant="run">
           <Loader2 className="animate-spin" />
-          Analyzing {progress ? `${progress}%` : ""}
+          {t("Analyzing")} {progress ? `${progress}%` : ""}
         </Badge>
       );
     case "Pending":
       return (
         <Badge variant="outline">
           <Clock />
-          Pending
+          {t("Pending")}
         </Badge>
       );
     case "Failed":
       return (
         <Badge variant="fail">
           <XCircle />
-          Failed
+          {t("Failed")}
         </Badge>
       );
   }

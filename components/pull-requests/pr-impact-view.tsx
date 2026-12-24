@@ -35,7 +35,6 @@ import {
   ShieldCheck,
   ShieldX,
   Sparkles,
-  Timer,
   Unlink,
   X,
 } from "lucide-react";
@@ -45,7 +44,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { Badge } from "@/components/ui/badge";
+import { SeverityBadge } from "@/components/bugs/badges";
+import { MasterList, MasterRow } from "@/components/shared/master-list";
+import { Avatar, EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
+import { ResizableSplit } from "@/components/shared/resizable-split";
+import { StatStrip } from "@/components/shared/stat-strip";
+import type { BugSeverity } from "@/lib/api/bugs.api";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { WebhookDialog } from "@/components/pull-requests/webhook-dialog";
 import { ServicesDialog } from "@/components/pull-requests/services-dialog";
@@ -68,6 +73,8 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+
+const PANES = [{ defaultWidth: 340, minWidth: 260, maxWidth: 520 }, { minWidth: 360 }];
 
 const RISK: Record<RiskLevel, { label: string; text: string; soft: string; bar: string; Icon: typeof ShieldCheck }> = {
   low: { label: "Low risk", text: "text-pass", soft: "bg-pass/10", bar: "bg-pass", Icon: ShieldCheck },
@@ -311,10 +318,12 @@ export function PrImpactView() {
           action={isAdmin ? <Button onClick={() => setReposOpen(true)}><GitBranch /> {t("Add a repository")}</Button> : undefined}
         />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[340px_1fr]">
+        <ResizableSplit storageKey="pull-requests" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
           {/* ── pull requests ── */}
-          <section className="self-start overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4">
-            <div className="grid gap-2 border-b border-border p-3">
+          <MasterList
+            label={t("Pull requests")}
+            header={
+            <div className="grid gap-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{t("Pull requests")}</span>
                 <span className="truncate text-2xs text-faint" title={repos.join("\n")}>
@@ -340,9 +349,10 @@ export function PrImpactView() {
                 </Tabs>
               </div>
             </div>
-            <div className="max-h-[72vh] overflow-y-auto p-2">
+            }
+          >
               {!list ? (
-                <ListSkeleton />
+                <ListSkeleton rows={4} />
               ) : !items.length ? (
                 <div className="grid justify-items-center gap-2 px-4 py-10 text-center">
                   <GitPullRequest className="size-6 text-faint" />
@@ -350,16 +360,9 @@ export function PrImpactView() {
                   {!query && <p className="text-xs text-muted-foreground">{t("New pull requests appear here by themselves when Auto-analyze is on, or press Sync pull requests.")}</p>}
                 </div>
               ) : (
-                <ul className="grid gap-1">
-                  {items.map((p) => (
-                    <li key={p.id}>
-                      <PrRow p={p} active={p.id === activeId} manyRepos={manyRepos} onOpen={() => setActiveId(p.id)} />
-                    </li>
-                  ))}
-                </ul>
+                items.map((p) => <PrRow key={p.id} p={p} active={p.id === activeId} manyRepos={manyRepos} onOpen={() => setActiveId(p.id)} />)
               )}
-            </div>
-          </section>
+          </MasterList>
 
           {/* ── the pull request ── */}
           <section className="min-w-0">
@@ -368,8 +371,8 @@ export function PrImpactView() {
             ) : (
               <div className="grid gap-4">
                 <header className="rounded-xl border border-border bg-surface p-5">
-                  <div className="flex flex-wrap items-start gap-3">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex flex-col gap-3">
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <StateBadge state={pr.state} />
                         {pr.draft && pr.state === "open" && <DraftBadge />}
@@ -377,14 +380,12 @@ export function PrImpactView() {
                         <span className="font-medium text-foreground">{pr.repo}</span>
                         <span className="font-mono">#{pr.number}</span>
                       </div>
-                      <h2 className="mt-1 text-lg font-semibold leading-snug">{pr.title}</h2>
-                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <span>{pr.author}</span>
-                        <span aria-hidden>·</span>
-                        <span className="inline-flex items-center gap-1 font-mono">
-                          <GitBranch className="size-3" /> {pr.branch} <ChevronRight className="size-3" /> {pr.baseBranch}
+                      <h2 className="mt-1 text-lg font-semibold leading-snug tracking-tight">{pr.title}</h2>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5"><Avatar name={pr.author} size={16} /> {pr.author}</span>
+                        <span className="inline-flex min-w-0 flex-wrap items-center gap-1 font-mono text-2xs">
+                          <GitBranch className="size-3.5 shrink-0" /> <span className="wrap-anywhere">{pr.branch}</span> <ChevronRight className="size-3 shrink-0" /> {pr.baseBranch}
                         </span>
-                        <span aria-hidden>·</span>
                         <span className="tabular">
                           <span className="text-pass">+{pr.additions}</span> <span className="text-fail">−{pr.deletions}</span>
                         </span>
@@ -394,7 +395,7 @@ export function PrImpactView() {
                       </p>
                     </div>
                     {canEdit && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
                         {!a ? (
                           <Button variant={ai.ready ? "ai" : "default"} disabled={!!busy || pr.analyzing} onClick={startAnalyze}>
                             {busy === "analyze" || pr.analyzing ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy === "analyze" || pr.analyzing ? t("Analyzing…") : t("Analyze changes")}
@@ -484,9 +485,9 @@ export function PrImpactView() {
                     )}
                     <Overview a={a} toRun={toRun.length} />
                     {a.summary ? (
-                      <div className="flex items-start gap-3 rounded-xl border border-ai-border bg-ai-soft/40 p-4 text-sm leading-relaxed">
+                      <div className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 text-sm leading-relaxed">
                         <Sparkles className="mt-0.5 size-4 shrink-0 text-ai" />
-                        <p>{a.summary}</p>
+                        <div><p className="text-xs font-medium text-ai">{t("AI summary")}</p><p className="mt-0.5 max-w-[75ch]">{a.summary}</p></div>
                       </div>
                     ) : (
                       a.aiStatus !== "done" && (
@@ -503,7 +504,7 @@ export function PrImpactView() {
                     )}
 
                     <Tabs defaultValue={a.aiStatus === "done" ? "changes" : "tests"} className="grid gap-4">
-                      <TabsList aria-label={t("Analysis")}>
+                      <TabsList aria-label={t("Analysis")} className="overflow-x-auto [&>button]:mb-0">
                         {a.aiStatus === "done" && (
                           <TabsTrigger value="changes">
                             {t("What changed")} <Count n={a.changes.length} />
@@ -555,7 +556,7 @@ export function PrImpactView() {
               </div>
             )}
           </section>
-        </div>
+        </ResizableSplit>
       )}
       {pr && a && projectId && (
         <RunSuiteDialog open={running} onOpenChange={setRunning} defaultProject={projectId} caseIds={toRun.map((x) => x.testCaseId)} defaultName={`PR #${pr.number} — ${pr.title}`.slice(0, 200)} />
@@ -598,24 +599,20 @@ function DraftBadge() {
 
 function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolean; manyRepos: boolean; onOpen: () => void }) {
   return (
-    <button
-      onClick={onOpen}
-      aria-current={active}
-      className={cn("w-full rounded-lg border px-3 py-2.5 text-left transition-colors", active ? "border-primary/40 bg-primary-soft" : "border-transparent hover:bg-hover/60")}
-    >
-      <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+    <MasterRow active={active} onClick={onOpen}>
+      <span className="flex items-center gap-1.5 text-2xs text-muted-foreground">
         {manyRepos && <span className="rounded-md bg-elevated px-1.5 py-0.5 font-medium text-foreground">{shortRepo(p.repo)}</span>}
         <span className="font-mono">#{p.number}</span>
         {p.state !== "open" && <StateBadge state={p.state} />}
         {p.draft && p.state === "open" && <DraftBadge />}
-        <span className="ml-auto">{timeAgo(p.updatedAt)}</span>
-      </div>
-      <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug">{p.title}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <span className="ml-auto shrink-0">{timeAgo(p.updatedAt)}</span>
+      </span>
+      <span className="mt-1 line-clamp-2 text-sm font-medium leading-5">{p.title}</span>
+      <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {p.analyzing && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-ai-soft px-2 text-2xs font-medium text-ai">
-            <Loader2 className="size-3 animate-spin" /> {t("Analyzing…")}
-          </span>
+          <Badge variant="ai">
+            <Loader2 className="animate-spin" /> {t("Analyzing…")}
+          </Badge>
         )}
         {p.analysis ? (
           <>
@@ -627,9 +624,9 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
           </>
         ) : (
           !p.analyzing && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 text-2xs text-muted-foreground">
-              <Sparkles className="size-3" /> {t("Not analyzed yet")}
-            </span>
+            <Badge variant="outline">
+              <Sparkles /> {t("Not analyzed yet")}
+            </Badge>
           )
         )}
         {p.changeSet && (
@@ -637,18 +634,8 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
             <Link2 className="size-3" /> {t("{n} linked", { n: p.changeSet.size - 1 })}
           </span>
         )}
-      </div>
-    </button>
-  );
-}
-
-function ListSkeleton() {
-  return (
-    <div className="grid gap-2 p-1" aria-busy>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-20 animate-pulse rounded-lg bg-elevated/60" />
-      ))}
-    </div>
+      </span>
+    </MasterRow>
   );
 }
 
@@ -695,70 +682,55 @@ function Overview({ a, toRun }: { a: PrAnalysis; toRun: number }) {
   const smart = duration(a.smartDurationMs);
   const full = duration(a.fullDurationMs);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <Tile label={t("Risk")}>
-        <div className="flex items-baseline gap-2">
-          <span className={cn("text-3xl font-semibold tabular", r.text)}>{a.riskScore}</span>
-          <span className={cn("inline-flex items-center gap-1 text-sm font-medium", r.text)}>
-            <r.Icon className="size-4" /> {t(r.label)}
-          </span>
-        </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated" role="img" aria-label={t("Risk {n} of 100", { n: a.riskScore })}>
-          <div className={cn("h-full rounded-full", r.bar)} style={{ width: `${Math.max(3, a.riskScore)}%` }} />
-        </div>
-      </Tile>
-      <Tile label={t("Tests to run")}>
-        <p className="text-3xl font-semibold tabular">
-          {toRun}
-          <span className="text-base font-normal text-muted-foreground"> / {a.totalTests}</span>
-        </p>
-        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-          {smart && full ? (
+    <StatStrip
+      items={[
+        {
+          label: t("Risk"),
+          icon: <r.Icon />,
+          tone: r.text,
+          value: (
             <>
-              <Timer className="size-3.5" /> {t("about {smart} instead of {full}", { smart, full })}
+              {a.riskScore} <span className="text-sm font-medium tracking-normal">{t(r.label)}</span>
             </>
-          ) : toRun ? (
-            t("checked against the changed lines")
-          ) : (
-            t("none checks these changes yet")
-          )}
-        </p>
-      </Tile>
-      <Tile label={t("New tests proposed")}>
-        {a.aiStatus === "done" ? (
-          <>
-            <p className={cn("text-3xl font-semibold tabular", waiting ? "text-primary" : "")}>{waiting}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{waiting ? t("waiting for your review") : a.proposed.length ? t("all reviewed") : t("nothing missing")}</p>
-          </>
-        ) : (
-          <>
-            <p className="text-3xl font-semibold tabular text-faint">—</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("the AI did not analyze this change")}</p>
-          </>
-        )}
-      </Tile>
-      <Tile label={t("Repositories")}>
-        <p className="text-3xl font-semibold tabular">{changed + dependents || 1}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {dependents ? t("{changed} changed · {n} depend on it", { changed: changed || 1, n: dependents }) : t("only this repository")}
-        </p>
-      </Tile>
-    </div>
-  );
-}
-
-function Tile({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border border-border bg-surface p-4">
-      <p className="mb-1.5 text-xs font-medium text-muted-foreground">{label}</p>
-      {children}
-    </div>
+          ),
+          hint: (
+            <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-elevated" role="img" aria-label={t("Risk {n} of 100", { n: a.riskScore })}>
+              <span className={cn("block h-full rounded-full", r.bar)} style={{ width: `${Math.max(3, a.riskScore)}%` }} />
+            </span>
+          ),
+        },
+        {
+          label: t("Tests to run"),
+          icon: <ListChecks />,
+          value: (
+            <>
+              {toRun}
+              <span className="text-sm font-normal tracking-normal text-muted-foreground"> / {a.totalTests}</span>
+            </>
+          ),
+          hint: smart && full ? t("about {smart} instead of {full}", { smart, full }) : toRun ? t("checked against the changed lines") : t("none checks these changes yet"),
+        },
+        {
+          label: t("New tests proposed"),
+          icon: <ListPlus />,
+          value: a.aiStatus === "done" ? waiting : "—",
+          tone: a.aiStatus !== "done" ? "text-faint" : waiting ? "text-primary dark:text-ring" : undefined,
+          hint: a.aiStatus !== "done" ? t("the AI did not analyze this change") : waiting ? t("waiting for your review") : a.proposed.length ? t("all reviewed") : t("nothing missing"),
+        },
+        {
+          label: t("Repositories"),
+          icon: <Boxes />,
+          value: changed + dependents || 1,
+          hint: dependents ? t("{changed} changed · {n} depend on it", { changed: changed || 1, n: dependents }) : t("only this repository"),
+        },
+      ]}
+    />
   );
 }
 
 function Warnings({ warnings }: { warnings: PrDetail["warnings"] }) {
   return (
-    <div className="rounded-xl border border-warn/30 bg-warn/10 p-4">
+    <div className="rounded-xl border border-warn/25 bg-warn/[0.06] p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-warn">
         <AlertTriangle className="size-4" /> {warnings.length === 1 ? t("One thing to watch") : t("{n} things to watch", { n: warnings.length })}
       </p>
@@ -1004,7 +976,6 @@ function TestList({ projectId, tests }: { projectId: string; tests: PrAnalysisTe
 }
 
 const KIND: Record<string, string> = { new_feature: "New feature", behavior_change: "Behaviour change", bug_fix: "Bug fix", security: "Security", config: "Configuration" };
-const PRIORITY_CLS: Record<string, string> = { critical: "border-fail/40 text-fail", high: "border-fail/30 text-fail", medium: "border-flaky/30 text-flaky", low: "border-border text-muted-foreground" };
 
 const baseName = (p: string) => p.split("/").pop() ?? p;
 
@@ -1066,7 +1037,7 @@ function FilesSection({
           <article key={f.path} className="overflow-hidden rounded-xl border border-border bg-surface">
             <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-elevated/40 px-4 py-2.5">
               <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 break-all font-mono text-sm font-medium">{f.path}</span>
+              <span className="min-w-0 flex-1 break-all font-mono text-sm font-medium max-sm:min-w-[85%]">{f.path}</span>
               <span className="text-xs tabular"><span className="text-pass">+{f.additions}</span> <span className="text-fail">−{f.deletions}</span></span>
               <span className="text-2xs text-muted-foreground">{t("{n} existing tests", { n: tested })}</span>
               {proposals.length > 0 && <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("{n} new", { n: proposals.length })}</span>}
@@ -1091,8 +1062,8 @@ function FilesSection({
       )}
 
       {untouched.length > 0 && (
-        <details className="rounded-xl border border-border bg-surface">
-          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">{t("Files with no change in behaviour")} ({untouched.length})</summary>
+        <details className="group/d rounded-xl border border-border bg-surface">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open/d:rotate-90" />{t("Files with no change in behaviour")} ({untouched.length})</summary>
           <ul className="divide-y divide-border border-t border-border">
             {untouched.map((f) => (
               <li key={f.path} className="flex items-center gap-3 px-4 py-2 text-sm">
@@ -1164,8 +1135,8 @@ function ChangeBlock({
               <li key={p.id} className="rounded-lg border border-border bg-surface p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("New")}</span>
-                  <span className="min-w-0 flex-1 font-medium">{p.title}</span>
-                  <span className={cn("rounded-full border px-2 text-2xs", PRIORITY_CLS[p.priority])}>{p.priority}</span>
+                  <span className="min-w-0 flex-1 font-medium max-sm:min-w-[75%]">{p.title}</span>
+                  <SeverityBadge severity={p.priority as BugSeverity} />
                   {p.status === "accepted" ? (
                     <Link href={`/test-cases?project=${projectId}&open=${p.testCaseId ?? ""}`} className="inline-flex items-center gap-1 text-xs text-pass hover:underline"><CheckCircle2 className="size-3.5" /> {t("Added to Test Cases")}</Link>
                   ) : (
@@ -1177,8 +1148,8 @@ function ChangeBlock({
                     )
                   )}
                 </div>
-                <details className="mt-1.5">
-                  <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">{p.steps.length === 1 ? t("1 step") : t("{n} steps", { n: p.steps.length })}</summary>
+                <details className="group/d mt-1.5">
+                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open/d:rotate-90" />{p.steps.length === 1 ? t("1 step") : t("{n} steps", { n: p.steps.length })}</summary>
                   {p.preconditions && <p className="mt-1.5 text-xs text-muted-foreground"><b className="font-medium">{t("Preconditions")}:</b> {p.preconditions}</p>}
                   <ol className="mt-1.5 grid gap-1 text-xs">
                     {p.steps.map((st, i) => (

@@ -251,12 +251,94 @@ export function TestCasesView() {
   return (
     <PageContainer wide>
       <PageHeader
+        className="pb-4"
         title={t("Test Cases")}
         description={t("The single source of truth for manual and automated tests.")}
+        actions={
+          <>
+            {/* phones: Tags, Import and Export live in one "more" menu so the bar stays on one row */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="secondary" className="md:hidden" disabled={!project} aria-label={t("More actions")}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canEdit && (
+                  <DropdownMenuItem onSelect={() => setTagsOpen(true)}>
+                    <Tag className="size-3.5" /> {t("Tags")}
+                  </DropdownMenuItem>
+                )}
+                {canEdit && (
+                  <DropdownMenuItem onSelect={() => setImportOpen(true)}>
+                    <Import className="size-3.5" /> {t("Import")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t("Export")}</DropdownMenuLabel>
+                <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("xlsx")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("csv")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("md")}>
+                  <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {canEdit && (
+              <Button variant="secondary" className="hidden md:inline-flex" onClick={() => setTagsOpen(true)} disabled={!project}>
+                <Tag />{" "}{t("Tags")}
+              </Button>
+            )}
+            {canEdit && (
+              <Button variant="secondary" className="hidden md:inline-flex" onClick={() => setImportOpen(true)} disabled={!project}>
+                <Import />{" "}{t("Import")}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" className="hidden md:inline-flex" disabled={!project || exportingHeader || !stats?.total}>
+                  {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
+                  {" "}{t("Export")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void exportFromHeader("xlsx")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportFromHeader("csv")}>
+                  <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportFromHeader("md")}>
+                  <Code2 className="size-3.5" /> {t("Markdown (.md)")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {canEdit && (
+              <Button variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
+                <Sparkles />{" "}{t("Generate")}
+              </Button>
+            )}
+            {canEdit && (
+              <Button onClick={() => openCreate()} disabled={!project}>
+                <Plus />{" "}{t("Create test case")}
+              </Button>
+            )}
+          </>
+        }
       />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      {/* the two views on the left, what the project holds on the right */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 border-b border-border">
+        <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
+          <TabsList className="border-b-0">
+            <TabsTrigger value="suites"><FolderTree className="size-3.5" />{" "}{t("Suites")}</TabsTrigger>
+            <TabsTrigger value="table"><Table2 className="size-3.5" />{" "}{t("Table")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 py-2 text-sm max-sm:gap-x-3 max-sm:text-xs">
           {stats ? (
             <>
               <span className="text-muted-foreground"><span className="tabular font-medium text-foreground">{stats.total}</span>{" "}{t("test cases")}</span>
@@ -272,85 +354,6 @@ export function TestCasesView() {
             </>
           ) : (
             <Skeleton className="h-5 w-72" />
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Tabs value={view} onValueChange={(v) => setView(v as "suites" | "table")}>
-            <TabsList variant="segmented">
-              <TabsTrigger value="suites"><FolderTree />{" "}{t("Suites")}</TabsTrigger>
-              <TabsTrigger value="table"><Table2 />{" "}{t("Table")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          {/* phones: Tags, Import and Export live in one "more" menu so the bar stays on one row */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="secondary" className="md:hidden" disabled={!project} aria-label={t("More actions")}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {canEdit && (
-                <DropdownMenuItem onSelect={() => setTagsOpen(true)}>
-                  <Tag className="size-3.5" /> {t("Tags")}
-                </DropdownMenuItem>
-              )}
-              {canEdit && (
-                <DropdownMenuItem onSelect={() => setImportOpen(true)}>
-                  <Import className="size-3.5" /> {t("Import")}
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>{t("Export")}</DropdownMenuLabel>
-              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("xlsx")}>
-                <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("csv")}>
-                <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={exportingHeader || !stats?.total} onSelect={() => void exportFromHeader("md")}>
-                <Code2 className="size-3.5" /> {t("Markdown (.md)")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {canEdit && (
-            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setTagsOpen(true)} disabled={!project}>
-              <Tag />{" "}{t("Tags")}
-            </Button>
-          )}
-          {canEdit && (
-            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setImportOpen(true)} disabled={!project}>
-              <Import />{" "}{t("Import")}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary" className="hidden md:inline-flex" disabled={!project || exportingHeader || !stats?.total}>
-                {exportingHeader ? <Loader2 className="animate-spin" /> : <FileSpreadsheet />}
-                {" "}{t("Export")}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void exportFromHeader("xlsx")}>
-                <FileSpreadsheet className="size-3.5" /> {t("Excel (.xlsx)")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportFromHeader("csv")}>
-                <FileSpreadsheet className="size-3.5" /> {t("Spreadsheet (.csv)")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportFromHeader("md")}>
-                <Code2 className="size-3.5" /> {t("Markdown (.md)")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {canEdit && (
-            <Button size="sm" variant="secondary" className="text-ai" onClick={() => router.push("/test-generator")}>
-              <Sparkles />{" "}{t("Generate")}
-            </Button>
-          )}
-          {canEdit && (
-            <Button size="sm" onClick={() => openCreate()} disabled={!project}>
-              <Plus />{" "}{t("Create test case")}
-            </Button>
           )}
         </div>
       </div>
@@ -610,12 +613,12 @@ function CasesTable({
           <DropdownMenu key={k}>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className={cn("border-dashed", f[k].length && "border-solid border-border-strong bg-elevated")}>
-                <Filter className="size-3" /> {LABEL[k]}
+                <Filter className="size-3" /> {t(LABEL[k])}
                 {f[k].length > 0 && <span className="rounded-md bg-foreground px-1 font-mono text-2xs text-background">{f[k].length}</span>}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
-              <DropdownMenuLabel>{LABEL[k]}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t(LABEL[k])}</DropdownMenuLabel>
               {(OPTIONS[k] as string[]).map((v) => (
                 <DropdownMenuCheckboxItem key={v} checked={(f[k] as string[]).includes(v)} onCheckedChange={() => toggleFilter(k, v)} onSelect={(e) => e.preventDefault()}>
                   {k === "priority" ? <PriorityIndicator priority={v as Priority} /> : k === "result" ? <span className="flex items-center gap-2"><ResultIcon result={v as TestResult} />{v}</span> : v}
@@ -653,7 +656,7 @@ function CasesTable({
         <div className="flex flex-wrap gap-1.5 border-b border-border px-3 py-2">
           {activeFilters.map(({ k, v }) => (
             <span key={k + v} className="inline-flex h-6 items-center gap-1 rounded-md border border-border-strong bg-elevated pl-2 pr-1 text-xs">
-              <span className="text-faint">{LABEL[k]}:</span> {v}
+              <span className="text-faint">{t(LABEL[k])}:</span> {v}
               <button onClick={() => toggleFilter(k, v)} className="rounded-sm p-0.5 text-faint hover:bg-hover hover:text-foreground" aria-label={t("Remove filter")}><X className="size-3" /></button>
             </span>
           ))}
@@ -712,7 +715,7 @@ function CasesTable({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] text-sm">
+        <table className="w-full min-w-[960px] text-sm">
           <thead className="border-b border-border bg-elevated/30">
             <tr>
               <th className="w-10 pl-3">
@@ -731,7 +734,7 @@ function CasesTable({
               <SortHeader<SortKeys> label={t("Last result")} k="lastResult" sort={sort} onSort={toggleSort} />
               <Th>{t("Owner")}</Th>
               <SortHeader<SortKeys> label={t("Updated")} k="updatedAt" sort={sort} onSort={toggleSort} />
-              {canEdit && <th className="w-20 px-3" aria-label={t("Actions")} />}
+              {canEdit && <th className="w-11" aria-label={t("Actions")} />}
             </tr>
           </thead>
           <tbody>
@@ -751,7 +754,7 @@ function CasesTable({
                       <Checkbox checked={selected.includes(r.id)} onCheckedChange={(v) => setSelected((s) => (v ? [...s, r.id] : s.filter((x) => x !== r.id)))} aria-label={t("Select {0}", { 0: String(r.code) })} />
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-muted-foreground">{r.code}</td>
-                    <td className="max-w-[380px] px-3 py-2.5">
+                    <td className="w-full max-w-0 px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
                         <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(r.id); }} className="truncate rounded-sm text-left font-medium hover:underline" aria-label={t("Open {0}: {1}", { 0: String(r.code), 1: String(r.title) })}>{r.title}</button>
                         {r.automated && (
@@ -776,16 +779,12 @@ function CasesTable({
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-xs text-faint" suppressHydrationWarning>{timeAgo(r.updatedAt)}</td>
                     {canEdit && (
-                      <td className="px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                          onClick={() => setRunCaseIds([r.id])}
-                          aria-label={t("Run {0}", { 0: String(r.code) })}
-                        >
-                          <Play />{" "}{t("Run")}
-                        </Button>
+                      <td className="py-2.5 pr-3 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Tooltip content={t("Run")}>
+                          <Button size="icon-xs" variant="ghost" className="reveal-on-hover" onClick={() => setRunCaseIds([r.id])} aria-label={t("Run {0}", { 0: String(r.code) })}>
+                            <Play />
+                          </Button>
+                        </Tooltip>
                       </td>
                     )}
                   </tr>

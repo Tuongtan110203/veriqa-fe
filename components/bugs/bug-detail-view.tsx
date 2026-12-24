@@ -70,7 +70,7 @@ const STATUS_ICON: Record<BugStatus, Icon> = {
   rejected: Ban,
 };
 const STATUS_TINT: Record<BugStatus, string> = {
-  open: "bg-fail/10",
+  open: "bg-run/10",
   in_progress: "bg-flaky/10",
   resolved: "bg-pass/10",
   closed: "bg-elevated",

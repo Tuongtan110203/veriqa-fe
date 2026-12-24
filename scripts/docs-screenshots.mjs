@@ -91,7 +91,7 @@ await shot("case-history", {
 });
 await shot("shared-steps", { url: "/shared-steps", marks: { create: btn("New Shared Step") } });
 await shot("test-plans", { url: "/test-plans", marks: { create: btn("New Test Plan") } });
-await shot("executions", { url: "/executions", marks: { create: btn("New test run"), ci: btn("Connect CI"), tabs: btn("Manual") } });
+await shot("executions", { url: "/executions", marks: { create: btn("New test run"), ci: (pg) => pg.getByRole("button", { name: /^(Connect CI|CI Settings)$/ }) } });
 await shot("run", { url: `/executions/${run.id}?project=${pid}`, marks: { activity: btn("Activity"), complete: btn("Complete run"), progress: text("Passed") } });
 await shot("run-activity", {
   url: `/executions/${run.id}?project=${pid}`,
@@ -102,10 +102,14 @@ await shot("bugs", { url: "/bugs", marks: { create: btn("Report bug") } });
 await shot("failure-analysis", { url: "/failure-analysis", marks: { tabs: (pg) => pg.getByRole("tab", { name: "Flaky & Quarantine" }) } });
 await shot("analytics", { url: "/analytics", marks: { range: btn("30D"), export: btn("Export CSV") } });
 await shot("automation", { url: "/automation", marks: { generate: btn("Generate with AI") } });
-await shot("pull-requests", { url: "/pull-requests", marks: { connect: btn("Connect GitHub") } });
+await shot("pull-requests", { url: "/pull-requests", marks: { sync: btn("Sync pull requests") } });
 await shot("self-healing", { url: "/self-healing", marks: { policy: btn("Policy"), scan: btn("Scan CI failures") } });
-await shot("visual-regression", { url: "/visual-regression", marks: { site: btn("Monitored website") } });
-await shot("ai-explorer", { url: "/ai-explorer", marks: { start: btn("Start exploring") } });
+await shot("visual-regression", { url: "/visual-regression", marks: { explain: btn("Explain"), approve: (pg) => pg.getByRole("button", { name: "Approve", exact: true }), site: (pg) => pg.getByRole("tab", { name: "Monitored website" }) } });
+await shot("ai-explorer", {
+  url: "/ai-explorer",
+  // with explorations in the project the form opens from the button; without any it is already there
+  before: async () => { const b = p.getByRole("button", { name: "New exploration" }); if (await b.isEnabled().catch(() => false)) await b.click(); },
+  marks: { start: btn("Start exploring") } });
 await shot("assistant", {
   url: "/dashboard",
   before: async () => { await p.getByRole("button", { name: "Ask AI" }).click(); await p.waitForTimeout(800); },

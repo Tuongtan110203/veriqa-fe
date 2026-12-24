@@ -513,7 +513,7 @@ VERIQA_PROJECT_ID=<project id>`),
     title: ["PR Impact Analysis (Team)", "PR Impact Analysis (Team)"],
     desc: ["Know which tests a pull request affects and what is missing.", "Biết pull request ảnh hưởng tới test nào và còn thiếu gì."],
     blocks: [
-      img("pull-requests", ["Pull requests of the connected repository.", "Pull request của repo đã kết nối."], ["connect", ["Connect GitHub first", "Kết nối GitHub trước"]]),
+      img("pull-requests", ["Pull requests of the connected repository.", "Pull request của repo đã kết nối."], ["sync", ["Sync pull requests (connect GitHub first)", "Đồng bộ pull request (kết nối GitHub trước)"]]),
       steps(
         [["Sync pull requests", "Đồng bộ pull request"], ["Or set up the GitHub webhook (admin) so new PRs arrive by themselves.", "Hoặc cài webhook GitHub (admin) để PR mới tự về."]],
         [["Analyze", "Analyze"], ["The AI reads the diff, lists the behaviours that changed, the tests that cover each, and **proposes test cases** for what nothing covers. Risk 0–100 with reasons.", "AI đọc diff, liệt kê hành vi thay đổi, các test bao phủ từng hành vi, và **đề xuất test case** cho phần chưa có test. Rủi ro 0–100 kèm lý do."]],
@@ -562,9 +562,9 @@ VERIQA_PROJECT_ID=<project id>`),
       h2("Review what changed", "Duyệt thay đổi"),
       steps(
         [["Open **To review**", "Mở **To review**"], ["New screenshots, and ones that differ from their baseline, wait here, grouped by run.", "Ảnh mới và ảnh khác baseline chờ ở đây, gom theo lần chạy."]],
-        [["Compare", "So sánh"], ["**Side by side**, **Overlay** (drag the slider) or **Diff** (changed pixels in red).", "**Side by side**, **Overlay** (kéo thanh trượt) hoặc **Diff** (điểm ảnh thay đổi tô đỏ)."]],
+        [["Compare", "So sánh"], ["**Side by side**, **Overlay** (drag the slider) or **Diff**: red is content that changed, amber is content that only moved, with how many pixels.", "**Side by side**, **Overlay** (kéo thanh trượt) hoặc **Diff**: đỏ là nội dung đã đổi, vàng là nội dung chỉ bị dịch chỗ, kèm số pixel."]],
         [["Explain with AI (optional)", "Explain with AI (tuỳ chọn)"], ["Every changed area gets a label — **Bug**, **Intentional** or **Noise** — and a reason. Point at a row to see its area on the screenshot.", "Mỗi vùng thay đổi được gắn nhãn **Bug**, **Intentional** (có chủ đích) hoặc **Noise** (nhiễu) kèm lý do. Rê chuột vào một dòng để thấy vùng đó trên ảnh."]],
-        [["Decide", "Quyết định"], ["**Approve** makes the screenshot the new baseline. **Reject** keeps the old one, and you can report a bug from the same screen. **Ignore an area** hides dates, ads and other content that always changes.", "**Approve** lấy ảnh này làm baseline mới. **Reject** giữ baseline cũ và cho báo bug ngay tại đó. **Ignore an area** bỏ qua ngày giờ, quảng cáo và nội dung luôn thay đổi."]],
+        [["Decide", "Quyết định"], ["**Approve** makes the screenshot the new baseline. **Reject** keeps the old one. **Report bug** creates a bug with the screenshots attached and rejects the screenshot for you. **Ignore an area** hides dates, ads and other content that always changes.", "**Approve** lấy ảnh này làm baseline mới. **Reject** giữ baseline cũ. **Report bug** tạo bug kèm sẵn ảnh chụp và tự chuyển ảnh sang Rejected. **Ignore an area** bỏ qua ngày giờ, quảng cáo và nội dung luôn thay đổi."]],
       ),
       h2("Monitor your website", "Theo dõi website"),
       steps(

@@ -24,13 +24,13 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "requirements": {
     "upload": [
       84.22,
-      10.44,
+      8.89,
       12.73,
       4.89
     ],
     "notion": [
       70.8,
-      10.44,
+      8.89,
       13.41,
       4.89
     ]
@@ -43,36 +43,36 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
       4
     ],
     "depth": [
-      28.26,
+      28.73,
       67.6,
-      6.81,
-      8.44
+      7.27,
+      4.44
     ]
   },
   "test-cases": {
     "create": [
-      76.39,
-      23.67,
-      11.29,
-      4.44
+      84.81,
+      8.89,
+      12.13,
+      4.89
     ],
     "import": [
-      54.17,
-      23.67,
-      7.01,
-      4.44
+      60.97,
+      8.89,
+      7.51,
+      4.89
     ],
     "suites": [
-      29.36,
-      55.56,
-      8.07,
+      29.17,
+      90.83,
+      8.54,
       4
     ],
     "generate": [
-      68.22,
-      23.67,
-      8.17,
-      4.44
+      76.04,
+      8.89,
+      8.77,
+      4.89
     ]
   },
   "case-history": {
@@ -84,38 +84,38 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
     ],
     "diff": [
       59.58,
-      27.78,
+      30.44,
       6.65,
       3.11
     ]
   },
   "shared-steps": {
     "create": [
-      85.4,
-      20.22,
-      11.55,
-      4.44
+      84.53,
+      8.89,
+      12.41,
+      4.89
     ]
   },
   "test-plans": {
     "create": [
-      86.81,
-      20.22,
-      10.13,
-      4.44
+      86.05,
+      8.89,
+      10.89,
+      4.89
     ]
   },
   "executions": {
     "create": [
       86.78,
-      10.44,
+      8.89,
       10.17,
       4.89
     ],
     "ci": [
-      67.64,
-      10.44,
-      9.66,
+      55.49,
+      8.89,
+      9.55,
       4.89
     ]
   },
@@ -150,7 +150,7 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "bugs": {
     "create": [
       87.45,
-      10.44,
+      8.89,
       9.5,
       4.89
     ]
@@ -166,59 +166,59 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
   "analytics": {
     "export": [
       87.1,
-      10.44,
+      9.11,
       9.84,
       4.89
     ]
   },
   "automation": {
     "generate": [
-      85.88,
-      8.67,
+      84.77,
+      8.89,
       12.18,
       4.89
     ]
   },
   "pull-requests": {
-    "connect": [
-      52.69,
-      47.11,
-      11.85,
+    "sync": [
+      84.12,
+      8.89,
+      12.83,
       4.89
     ]
   },
   "self-healing": {
     "scan": [
       85.37,
-      9.11,
+      8.89,
       11.57,
       4.89
     ]
   },
   "visual-regression": {
     "explain": [
-      86.3,
-      84.68,
+      86.02,
+      88.67,
       9.47,
       4
     ],
     "approve": [
-      88.07,
-      38.22,
+      87.79,
+      26.56,
       7.7,
       4.44
     ],
     "site": [
-      27.45,
-      18.89,
-      11.18,
-      4.67
+      28.56,
+      18.44,
+      10.9,
+      5.33
     ]
   },
   "ai-explorer": {
     "start": [
-      43.4,
-      75.84,
+      46.46,
+      78.06,
       11.37,
       4.89
     ]

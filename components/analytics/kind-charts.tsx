@@ -32,9 +32,9 @@ function KindCard({
       <div className="flex items-end justify-between gap-4">
         <div>
           {loading ? (
-            <div className="skeleton h-10 w-28 rounded-md" aria-hidden />
+            <div className="skeleton h-9 w-28 rounded-md" aria-hidden />
           ) : (
-            <div className="tabular text-4xl font-semibold tracking-tight">{value}</div>
+            <div className="tabular text-3xl font-semibold tracking-tight">{value}</div>
           )}
           <div className="mt-1.5 text-xs text-muted-foreground">{caption}</div>
         </div>
@@ -47,7 +47,7 @@ function KindCard({
 
 function CardSection({ title, aside, children }: { title: string; aside?: string; children: React.ReactNode }) {
   return (
-    <section className="mt-6 border-t border-border pt-5">
+    <section className="mt-5 flex flex-1 flex-col border-t border-border pt-4">
       <SectionTitle aside={aside}>{title}</SectionTitle>
       {children}
     </section>
@@ -72,11 +72,13 @@ function DailyStacked({
 }) {
   if (loading) return <ChartSkeleton height={196} />;
   const total = rows.reduce((n, r) => n + series.reduce((m, s) => m + Number(r[s.key] ?? 0), 0), 0);
-  if (rows.length === 0 || total === 0) return <EmptyChart height={196} title={emptyTitle} hint={emptyHint} />;
+  // the plot takes what is left of the card, so the three cards of the row end on one line
+  if (rows.length === 0 || total === 0) return <div className="min-h-[196px] flex-1"><EmptyChart height="100%" title={emptyTitle} hint={emptyHint} /></div>;
   return (
-    <figure aria-label={ariaLabel}>
+    <figure aria-label={ariaLabel} className="flex min-h-[196px] flex-1 flex-col">
       <Legend className="mb-3" items={series} />
-      <ChartFrame height={168}>
+      <div className="relative min-h-[168px] flex-1">
+      <ChartFrame height="100%" className="absolute inset-0">
         <ResponsiveContainer>
           <BarChart data={rows} margin={PLOT_MARGIN} barCategoryGap="30%">
             <CartesianGrid {...gridProps} />
@@ -98,6 +100,7 @@ function DailyStacked({
           </BarChart>
         </ResponsiveContainer>
       </ChartFrame>
+      </div>
     </figure>
   );
 }
@@ -106,7 +109,7 @@ function DailyStacked({
 function BarRow({ label, sub, value, max, color, right }: { label: string; sub?: string; value: number; max: number; color: string; right: string }) {
   const width = max > 0 ? Math.max(2, (value / max) * 100) : 0;
   return (
-    <li className="py-2">
+    <li className="min-w-0 py-2">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 truncate">
           {sub && <span className="mr-1.5 font-mono text-xs text-muted-foreground">{sub}</span>}
@@ -153,6 +156,8 @@ function StatusSplit({ parts, label, loading }: { parts: Part[]; label: string; 
   );
 }
 
+const RANKING = "grid gap-x-10 md:grid-cols-2 xl:grid-cols-3";
+
 /** The three kind cards: manual, automation, flaky. */
 export function KindCards({ data, loading }: { data: AnalyticsOverview | null; loading: boolean }) {
   const sum = data?.summary;
@@ -176,6 +181,7 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
   const flakyRate = executedTotal > 0 ? Math.round((flakyTotal / executedTotal) * 1000) / 10 : null;
 
   return (
+    <>
     <div className="mb-4 grid gap-4 xl:grid-cols-3">
       <KindCard
         loading={loading}
@@ -200,9 +206,10 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
             ]}
           />
         </CardSection>
-        <CardSection title={t("Status split")}>
+        <div className="mt-4">
+          <h3 className="mb-2 text-xs font-medium text-muted-foreground">{t("Status split")}</h3>
           <StatusSplit loading={loading} parts={statusParts(manual)} label={t("Manual results by status")} />
-        </CardSection>
+        </div>
       </KindCard>
 
       <KindCard
@@ -228,27 +235,6 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
             ]}
           />
         </CardSection>
-        <CardSection title={t("Coverage by project")} aside={sum ? t("{a} of {n} automated", { a: sum.automatedCases, n: sum.totalCases }) : undefined}>
-          {loading ? (
-            <ChartSkeleton height={60} />
-          ) : coverage.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("No test cases yet")}</p>
-          ) : (
-            <ul>
-              {coverage.map((p) => (
-                <BarRow
-                  key={p.id}
-                  sub={p.key}
-                  label={p.name}
-                  value={p.automationRate}
-                  max={100}
-                  color={KIND_COLORS.ci}
-                  right={`${p.automated}/${p.testCases} · ${p.automationRate}%`}
-                />
-              ))}
-            </ul>
-          )}
-        </CardSection>
       </KindCard>
 
       <KindCard
@@ -272,13 +258,17 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
             ]}
           />
         </CardSection>
-        <CardSection title={t("Most flaky tests")}>
+      </KindCard>
+    </div>
+
+    {/* the two rankings span the page and split inside, so a short one leaves no empty card beside a long one */}
+    <Panel className="mb-4" title={t("Most flaky tests")} bodyClassName="px-5 py-3">
           {loading ? (
             <ChartSkeleton height={60} />
           ) : topFlaky.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("No flaky tests. Nice.")}</p>
           ) : (
-            <ul>
+            <ul className={RANKING}>
               {topFlaky.map((f) => (
                 <BarRow
                   key={`${f.projectKey}-${f.caseCode ?? ""}-${f.title}`}
@@ -292,8 +282,28 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
               ))}
             </ul>
           )}
-        </CardSection>
-      </KindCard>
-    </div>
+    </Panel>
+    <Panel className="mb-4" title={t("Coverage by project")} description={sum ? t("{a} of {n} automated", { a: sum.automatedCases, n: sum.totalCases }) : undefined} bodyClassName="px-5 py-3">
+          {loading ? (
+            <ChartSkeleton height={60} />
+          ) : coverage.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("No test cases yet")}</p>
+          ) : (
+            <ul className={RANKING}>
+              {coverage.map((p) => (
+                <BarRow
+                  key={p.id}
+                  sub={p.key}
+                  label={p.name}
+                  value={p.automationRate}
+                  max={100}
+                  color={KIND_COLORS.ci}
+                  right={`${p.automated}/${p.testCases} · ${p.automationRate}%`}
+                />
+              ))}
+            </ul>
+          )}
+    </Panel>
+    </>
   );
 }

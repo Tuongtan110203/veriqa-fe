@@ -35,8 +35,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Avatar, EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { Avatar, EmptyState, ListSkeleton, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
 import { ResizableSplit } from "@/components/shared/resizable-split";
+import { StatStrip } from "@/components/shared/stat-strip";
 import { AnalysisStatusBadge, ResultIcon } from "@/components/shared/status";
 import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
@@ -63,6 +65,8 @@ const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
   failed: "Failed",
 };
 const FILTERS: (AnalysisStatusApi | "all")[] = ["all", "analyzed", "analyzing", "pending", "failed"];
+/** Every state of the detail card is at least this tall, so a short message does not leave half the page empty. */
+const DETAIL = "flex min-h-[28rem] min-w-0 flex-col rounded-xl border border-border bg-surface";
 const coverage = (r: Pick<ApiRequirement, "criteriaCount" | "coveredCount">) =>
   r.criteriaCount ? Math.round((r.coveredCount / r.criteriaCount) * 100) : 0;
 
@@ -268,98 +272,91 @@ export function RequirementsView() {
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
-        {[
-          { l: t("Documents"), v: counts.total, s: t("{n} analyzed", { n: counts.analyzed }) },
-          { l: t("Avg. coverage"), v: `${counts.coverage}%`, s: t("of analyzed criteria") },
-          { l: t("Coverage gaps"), v: counts.gaps, s: t("criteria without tests"), warn: counts.gaps > 0 },
-          { l: t("Linked test cases"), v: counts.linked, s: t("across all documents") },
-        ].map((k) => (
-          <div key={k.l} className="bg-surface px-4 py-3">
-            <div className="text-xs text-muted-foreground">{k.l}</div>
-            <div className={cn("tabular mt-1 text-xl font-semibold", k.warn && "text-flaky")}>{list ? k.v : "—"}</div>
-            <div className="text-2xs text-faint">{k.s}</div>
-          </div>
-        ))}
-      </div>
+      <StatStrip
+        className="mb-4"
+        items={[
+          { label: t("Documents"), icon: <FileText />, value: list ? counts.total : "—", hint: t("{n} analyzed", { n: counts.analyzed }) },
+          { label: t("Avg. coverage"), icon: <CheckCircle2 />, value: list ? `${counts.coverage}%` : "—", hint: t("of analyzed criteria") },
+          { label: t("Coverage gaps"), icon: <AlertTriangle />, value: list ? counts.gaps : "—", hint: t("criteria without tests"), tone: counts.gaps > 0 ? "text-flaky" : undefined },
+          { label: t("Linked test cases"), icon: <Link2 />, value: list ? counts.linked : "—", hint: t("across all documents") },
+        ]}
+      />
 
       <ResizableSplit
         storageKey="requirements"
         breakpoint="lg"
-        gap={12}
+        gap={16}
+        quietDivider
+        className="max-lg:gap-4"
         panes={[
           { defaultWidth: 400, minWidth: 260, maxWidth: 640 },
           { minWidth: 360 },
         ]}
       >
         {/* List */}
-        <section className="flex min-h-[560px] flex-col rounded-xl border border-border bg-surface">
-          <div className="space-y-2 border-b border-border p-3">
-            <SearchInput value={q} onChange={setQ} placeholder={t("Search documents…")} />
-            <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {FILTERS.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  aria-pressed={filter === f}
-                  className={cn("shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium capitalize transition", filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground")}
-                >
-                  {f}
-                  <span className="ml-1 opacity-60">{f === "all" ? list?.length ?? 0 : (list ?? []).filter((r) => r.status === f).length}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex-1 overflow-y-auto">
-            {!list ? (
-              <div className="space-y-px p-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>
-            ) : filtered.length === 0 ? (
-              <EmptyState
-                icon={<FileSearch />}
-                title={list.length ? t("No documents match") : t("No requirements yet")}
-                description={list.length ? t("Adjust the filter or search.") : t("Upload a PDF, DOCX, TXT or Markdown document to start.")}
-                action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload />{" "}{t("Upload")}</Button> : undefined}
+        <MasterList
+          label={t("Documents")}
+          className="lg:min-h-[28rem]"
+          header={
+            <div className="space-y-2">
+              <SearchInput value={q} onChange={setQ} placeholder={t("Search documents…")} />
+              <FilterChips
+                label={t("Status")}
+                value={filter}
+                onChange={setFilter}
+                items={FILTERS.map((f) => ({
+                  value: f,
+                  label: t(f === "all" ? "All" : STATUS_LABEL[f]),
+                  count: f === "all" ? (list?.length ?? 0) : (list ?? []).filter((r) => r.status === f).length,
+                }))}
               />
-            ) : (
-              filtered.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => setSelectedId(r.id)}
-                  className={cn(
-                    "flex w-full gap-3 border-b border-border px-3 py-3 text-left transition last:border-0",
-                    selectedId === r.id ? "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover"
-                  )}
-                >
+            </div>
+          }
+        >
+          {!list ? (
+            <ListSkeleton rows={6} />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={<FileSearch />}
+              title={list.length ? t("No documents match") : t("No requirements yet")}
+              description={list.length ? t("Adjust the filter or search.") : t("Upload a PDF, DOCX, TXT or Markdown document to start.")}
+              action={canEdit ? <Button size="sm" variant="secondary" onClick={() => setUploadOpen(true)}><Upload />{" "}{t("Upload")}</Button> : undefined}
+            />
+          ) : (
+            filtered.map((r) => (
+              <MasterRow key={r.id} active={selectedId === r.id} onClick={() => setSelectedId(r.id)}>
+                <span className="flex gap-3">
                   <FormatIcon format={r.format} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-2xs text-faint">{r.code}</span>
-                      <span className="ml-auto"><AnalysisStatusBadge status={STATUS_LABEL[r.status]} /></span>
-                    </div>
-                    <div className="mt-0.5 truncate text-sm font-medium">{r.title}</div>
-                    <div className="mt-1 flex items-center gap-2 text-2xs text-muted-foreground">
-                      {r.module && <><span>{r.module}</span><span className="text-faint">·</span></>}
-                      {timeAgo(r.createdAt)}
-                    </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start gap-2">
+                      <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-5">{r.title}</span>
+                      <AnalysisStatusBadge status={STATUS_LABEL[r.status]} />
+                    </span>
+                    <span className="mt-1 flex items-center gap-1.5 text-2xs text-muted-foreground">
+                      <span className="font-mono text-faint">{r.code}</span>
+                      {r.module && <><span className="text-faint">·</span><span className="truncate">{r.module}</span></>}
+                      <span className="text-faint">·</span>
+                      <span className="shrink-0">{timeAgo(r.createdAt)}</span>
+                    </span>
                     {r.status === "analyzing" && (
-                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-elevated" aria-hidden>
-                        <div className="h-full w-1/3 animate-pulse rounded-full bg-ai" />
-                      </div>
+                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-elevated" aria-hidden>
+                        <span className="block h-full w-1/3 animate-pulse rounded-full bg-ai" />
+                      </span>
                     )}
                     {r.status === "analyzed" && r.criteriaCount > 0 && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevated">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${coverage(r)}%` }} />
-                        </div>
+                      <span className="mt-2 flex items-center gap-2">
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                          <span className={cn("block h-full rounded-full", coverage(r) === 100 ? "bg-pass" : "bg-primary")} style={{ width: `${coverage(r)}%` }} />
+                        </span>
                         <span className="tabular text-2xs text-muted-foreground">{coverage(r)}{t("% covered")}</span>
-                      </div>
+                      </span>
                     )}
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </section>
+                  </span>
+                </span>
+              </MasterRow>
+            ))
+          )}
+        </MasterList>
 
         {/* Detail */}
         {detail && projectId ? (
@@ -377,7 +374,7 @@ export function RequirementsView() {
             }}
           />
         ) : (
-          <div className="rounded-xl border border-dashed border-border-strong">
+          <div className={cn(DETAIL, "justify-center")}>
             <EmptyState icon={<FileText />} title={list && !list.length ? t("Nothing to show yet") : t("Select a document")} description={t("Pick a requirement from the list to see its analysis.")} />
           </div>
         )}
@@ -509,7 +506,7 @@ function RequirementDetail({
   };
 
   return (
-    <section className="flex min-w-0 flex-col rounded-xl border border-border bg-surface">
+    <section className={DETAIL}>
       <header className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start">
         <FormatIcon format={r.format} className="h-10 w-9" />
         <div className="min-w-0 flex-1">
@@ -638,26 +635,26 @@ function RequirementDetail({
           </div>
 
           <TabsContent value="overview" className="space-y-5 p-5">
-            <div className="ai-dashed rounded-lg p-4">
+            <div>
               <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-ai">
                 <Sparkles className="size-3.5" />{" "}{t("AI summary")}
               </div>
-              <p className="text-sm leading-6">{r.summary}</p>
+              <p className="max-w-[75ch] text-sm leading-6">{r.summary}</p>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-border p-3">
+            <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 [&>div]:bg-surface [&>div]:p-4">
+              <div>
                 <div className="text-xs text-muted-foreground">{t("Coverage")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">{pct}%</div>
                 <Progress value={pct} className="mt-2 h-1.5" />
               </div>
-              <div className="rounded-lg border border-border p-3">
+              <div>
                 <div className="text-xs text-muted-foreground">{t("Acceptance criteria")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">
                   {r.coveredCount}
                   <span className="text-sm text-faint"> / {r.criteriaCount}{" "}{t("covered")}</span>
                 </div>
               </div>
-              <div className="rounded-lg border border-border p-3">
+              <div>
                 <div className="text-xs text-muted-foreground">{t("Linked test cases")}</div>
                 <div className="tabular mt-1 text-xl font-semibold">{r.linkedCases.length}</div>
               </div>

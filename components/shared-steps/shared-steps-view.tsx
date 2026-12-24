@@ -2,10 +2,10 @@
 
 import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
-import { ChevronDown, ChevronRight, Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, ChevronsDownUp, ChevronsUpDown, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "@/components/layout/app-shell";
-import { EmptyState, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
+import { EmptyState, ListSkeleton, PageHeader, SearchInput } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
@@ -15,7 +15,8 @@ import { type ApiSharedStep, projectQaApi, type SharedStepItem } from "@/lib/api
 import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
-import { formatDate, t } from "@/lib/i18n";
+import { t, timeAgo } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 const blank = (): SharedStepItem => ({ action: "", data: "", expected: "" });
 type SortBy = "recent" | "name" | "steps";
@@ -27,7 +28,7 @@ export function SharedStepsView() {
 
   const [items, setItems] = React.useState<ApiSharedStep[]>([]);
   const [total, setTotal] = React.useState(0);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
 
   const [query, setQuery] = React.useState("");
   const [debouncedQuery, setDebouncedQuery] = React.useState("");
@@ -74,8 +75,6 @@ export function SharedStepsView() {
     void load();
   }, [load]);
 
-  const paged = items;
-
   const toggleExpand = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -85,14 +84,14 @@ export function SharedStepsView() {
     });
   };
 
-  const allExpanded = paged.length > 0 && paged.every((item) => expanded.has(item.id));
+  const allExpanded = items.length > 0 && items.every((item) => expanded.has(item.id));
   const toggleAll = () => {
     setExpanded((prev) => {
       const next = new Set(prev);
       if (allExpanded) {
-        paged.forEach((item) => next.delete(item.id));
+        items.forEach((item) => next.delete(item.id));
       } else {
-        paged.forEach((item) => next.add(item.id));
+        items.forEach((item) => next.add(item.id));
       }
       return next;
     });
@@ -154,17 +153,24 @@ export function SharedStepsView() {
   };
 
   return (
-    <PageContainer>
+    <PageContainer wide>
       <PageHeader
         title={t("Shared Steps")}
         description={t("Reusable step blocks (e.g. Login, Checkout) that can be referenced across multiple test cases.")}
+        actions={
+          project && canEdit ? (
+            <Button onClick={openCreate}>
+              <Plus /> {t("New Shared Step")}
+            </Button>
+          ) : undefined
+        }
       />
 
       {!project ? (
         <EmptyState icon={<Layers />} title={t("No project selected")} description={t("Select a project to manage shared steps.")} />
       ) : (
-        <>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
             <SearchInput
               value={query}
               onChange={setQuery}
@@ -172,7 +178,7 @@ export function SharedStepsView() {
               className="w-full sm:w-80"
             />
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
-              <SelectTrigger className="w-full sm:w-[170px]">
+              <SelectTrigger className="w-auto min-w-0 flex-1 sm:w-[190px] sm:flex-none" aria-label={t("Sort")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -181,148 +187,52 @@ export function SharedStepsView() {
                 <SelectItem value="steps">{t("Sort: Most steps")}</SelectItem>
               </SelectContent>
             </Select>
-            {paged.length > 0 && (
-              <Button variant="outline" size="sm" onClick={toggleAll}>
+            {items.length > 0 && (
+              <Button variant="ghost" className="sm:ml-auto" onClick={toggleAll}>
+                {allExpanded ? <ChevronsDownUp /> : <ChevronsUpDown />}
                 {allExpanded ? t("Collapse all") : t("Expand all")}
-              </Button>
-            )}
-            {canEdit && (
-              <Button size="sm" className="ml-auto" onClick={openCreate}>
-                <Plus /> {t("New Shared Step")}
               </Button>
             )}
           </div>
 
-          {loading ? (
-            <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-              {t("Loading shared steps...")}
-            </div>
+          {loading && items.length === 0 ? (
+            <ListSkeleton rows={4} />
           ) : items.length === 0 && !debouncedQuery ? (
-            <div className="rounded-xl border border-dashed border-border-strong">
-              <EmptyState
-                icon={<Layers />}
-                title={t("No shared steps yet")}
-                description={t("Create reusable step blocks so common flows only need to be maintained in one place.")}
-                action={
-                  canEdit ? (
-                    <Button onClick={openCreate}>
-                      <Plus /> {t("New Shared Step")}
-                    </Button>
-                  ) : undefined
-                }
-              />
-            </div>
+            <EmptyState
+              icon={<Layers />}
+              title={t("No shared steps yet")}
+              description={t("Create reusable step blocks so common flows only need to be maintained in one place.")}
+              action={
+                canEdit ? (
+                  <Button onClick={openCreate}>
+                    <Plus /> {t("New Shared Step")}
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : items.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-strong">
-              <EmptyState
-                icon={<Layers />}
-                title={t("No shared steps match your search")}
-                description={t("Try another keyword or clear the search filter.")}
-                action={<Button variant="secondary" onClick={() => setQuery("")}>{t("Clear search")}</Button>}
-              />
-            </div>
+            <EmptyState
+              icon={<Layers />}
+              title={t("No shared steps match your search")}
+              description={t("Try another keyword or clear the search filter.")}
+              action={<Button variant="secondary" onClick={() => setQuery("")}>{t("Clear search")}</Button>}
+            />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border bg-surface">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] text-sm">
-                  <thead className="border-b border-border bg-elevated/40">
-                    <tr>
-                      <Th>{t("Shared Step")}</Th>
-                      <Th className="w-28">{t("Steps")}</Th>
-                      <Th className="w-40">{t("Updated")}</Th>
-                      {canEdit && <Th className="w-24 text-right">{t("Actions")}</Th>}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {paged.map((item) => {
-                      const isOpen = expanded.has(item.id);
-                      return (
-                        <React.Fragment key={item.id}>
-                          <tr
-                            onClick={() => toggleExpand(item.id)}
-                            className="cursor-pointer transition-colors hover:bg-hover/60"
-                          >
-                            <td className="px-3 py-3">
-                              <div className="flex items-center gap-2 font-medium text-foreground">
-                                {isOpen ? (
-                                  <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
-                                ) : (
-                                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                                )}
-                                <span className="truncate">{item.title}</span>
-                              </div>
-                            </td>
-                            <td className="px-3 py-3">
-                              <span className="rounded-full bg-elevated px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                {item.steps.length} {t("steps")}
-                              </span>
-                            </td>
-                            <td className="px-3 py-3 text-xs text-muted-foreground">
-                              {formatDate(item.updatedAt)}
-                            </td>
-                            {canEdit && (
-                              <td className="px-3 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                                <div className="inline-flex items-center gap-1">
-                                  <Button size="icon-xs" variant="ghost" onClick={() => openEdit(item)} title={t("Edit")}>
-                                    <Pencil className="size-3.5" />
-                                  </Button>
-                                  <Button
-                                    size="icon-xs"
-                                    variant="ghost"
-                                    className="text-muted-foreground hover:text-fail"
-                                    onClick={() => void remove(item.id)}
-                                    title={t("Delete")}
-                                  >
-                                    <Trash2 className="size-3.5" />
-                                  </Button>
-                                </div>
-                              </td>
-                            )}
-                          </tr>
-                          {isOpen && (
-                            <tr className="bg-elevated/30">
-                              <td colSpan={canEdit ? 4 : 3} className="p-0">
-                                <table className="w-full text-xs">
-                                  <thead className="border-b border-border bg-elevated/50 text-muted-foreground">
-                                    <tr>
-                                      <th className="w-12 py-2 pl-9 pr-3 text-left font-medium">#</th>
-                                      <th className="px-3 py-2 text-left font-medium">{t("Action")}</th>
-                                      <th className="px-3 py-2 text-left font-medium">{t("Test data")}</th>
-                                      <th className="px-3 py-2 text-left font-medium">{t("Expected result")}</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-border">
-                                    {item.steps.map((s, idx) => (
-                                      <tr key={idx} className="hover:bg-hover/40">
-                                        <td className="py-2 pl-9 pr-3 font-mono text-faint">{idx + 1}</td>
-                                        <td className="px-3 py-2 font-medium text-foreground">{s.action}</td>
-                                        <td className="px-3 py-2 font-mono text-muted-foreground">{s.data || "—"}</td>
-                                        <td className="px-3 py-2 text-muted-foreground">{s.expected || "—"}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <PaginationBar
-                page={page}
-                pageSize={pageSize}
-                total={total}
-                onPageChange={setPage}
-                onPageSizeChange={setPageSize}
-                className="border-t border-border px-4 py-3"
-              />
-            </div>
+            <ul className={cn("divide-y divide-border transition-opacity", loading && "opacity-60")} aria-busy={loading}>
+              {items.map((item) => (
+                <SharedStepRow
+                  key={item.id}
+                  item={item}
+                  open={expanded.has(item.id)}
+                  onToggle={() => toggleExpand(item.id)}
+                  onEdit={canEdit ? () => openEdit(item) : undefined}
+                  onDelete={canEdit ? () => void remove(item.id) : undefined}
+                />
+              ))}
+            </ul>
           )}
-        </>
+          <PaginationBar page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={setPageSize} />
+        </section>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -384,5 +294,64 @@ export function SharedStepsView() {
         </DialogContent>
       </Dialog>
     </PageContainer>
+  );
+}
+
+/** One block: its name and the flow in a line; open it to read every step with its data and expected result. */
+function SharedStepRow({ item, open, onToggle, onEdit, onDelete }: { item: ApiSharedStep; open: boolean; onToggle: () => void; onEdit?: () => void; onDelete?: () => void }) {
+  const panelId = `shared-step-${item.id}`;
+  return (
+    <li>
+      <div className="flex items-center gap-1 pr-3 transition-colors hover:bg-hover/60 sm:pr-4">
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 pr-2 text-left focus-visible:-outline-offset-2 sm:pl-4">
+          <ChevronRight className={cn("size-4 shrink-0 text-faint transition-transform", open && "rotate-90")} />
+          <span className="hidden size-8 shrink-0 place-items-center sm:grid rounded-lg bg-primary-soft text-primary dark:text-ring">
+            <Layers className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium max-sm:whitespace-normal">{item.title}</span>
+            {!open && <span className="block truncate text-xs text-muted-foreground">{item.steps.map((s) => s.action).join(" → ")}</span>}
+          </span>
+          <span className="shrink-0 rounded-full bg-elevated px-2.5 py-0.5 text-2xs font-medium text-muted-foreground">
+            {item.steps.length === 1 ? t("1 step") : t("{0} steps", { 0: item.steps.length })}
+          </span>
+          <span className="hidden w-28 shrink-0 text-right text-xs text-muted-foreground md:block">{timeAgo(item.updatedAt)}</span>
+        </button>
+        {onEdit && (
+          <Button size="icon-sm" variant="ghost" onClick={onEdit} title={t("Edit")} aria-label={t("Edit")}>
+            <Pencil className="size-3.5" />
+          </Button>
+        )}
+        {onDelete && (
+          <Button size="icon-sm" variant="ghost" className="hover:text-fail" onClick={onDelete} title={t("Delete")} aria-label={t("Delete")}>
+            <Trash2 className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      {open && (
+        <ol id={panelId} className="divide-y divide-border border-t border-border bg-elevated/30 sm:pl-[76px]">
+          {item.steps.map((s, idx) => (
+            <li key={idx} className="grid gap-x-5 gap-y-1 px-4 py-2.5 text-[13px] leading-5 sm:grid-cols-[24px_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)] sm:px-2 sm:pr-5">
+              <span className="tabular hidden size-5 place-items-center rounded-full border border-border bg-surface text-2xs text-muted-foreground sm:grid">{idx + 1}</span>
+              <span className="font-medium wrap-anywhere">
+                <span className="text-faint sm:hidden">{idx + 1}. </span>
+                {s.action}
+              </span>
+              <Detail label={t("Test data")} mono value={s.data} />
+              <Detail label={t("Expected result")} value={s.expected} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </li>
+  );
+}
+
+function Detail({ label, value, mono }: { label: string; value?: string | null; mono?: boolean }) {
+  return (
+    <span className={cn("text-muted-foreground", !value && "hidden sm:block")}>
+      <span className="block text-2xs text-faint">{label}</span>
+      <span className={cn("wrap-anywhere", mono && value && "font-mono text-xs")}>{value || "—"}</span>
+    </span>
   );
 }
