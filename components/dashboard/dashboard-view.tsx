@@ -29,6 +29,7 @@ import { Panel, ResultMeter, Th } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
+import { AttentionPanels } from "./attention-panels";
 import { projectAvatarSrc } from "@/lib/api/projects.api";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
@@ -284,6 +285,9 @@ export function DashboardView() {
         </div>
         <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
       </div>
+
+      {/* What needs attention in this project: bugs, my work, releases, failing tests, coverage */}
+      {activeProject && <AttentionPanels projectId={activeProject.id} version={version} />}
 
       {/* Executions + Insights */}
       <div className="mb-4 grid gap-4 lg:grid-cols-3">

@@ -168,6 +168,34 @@ export interface AnalyticsOverview {
   }>;
 }
 
+type Severity = "critical" | "high" | "medium" | "low";
+
+/** GET /projects/:projectId/attention — the Overview's "what needs attention" panels. */
+export interface ProjectAttention {
+  days: number;
+  bugs: {
+    /** open + in progress */
+    open: number;
+    bySeverity: Record<Severity, number>;
+    latest: { id: string; code: string; title: string; severity: Severity; status: string; createdAt: string }[];
+  };
+  myWork: {
+    /** results assigned to me, still to do (not run / retest) in runs that are open */
+    tests: {
+      total: number;
+      items: { resultId: string; runId: string; runNumber: number; runName: string; title: string; caseCode: string | null; status: string }[];
+    };
+    /** bugs I fix (developer) that are open / in progress */
+    bugsToFix: number;
+    /** bugs I verify (QA) that were resolved */
+    bugsToVerify: number;
+  };
+  /** live cases with failed results in the window, most failures first */
+  topFailing: { testCaseId: string; code: string; title: string; failures: number; executed: number; failRate: number; lastResult: string; lastFailedAt: string | null }[];
+  /** acceptance criteria with a live linked test case */
+  coverage: { requirements: number; criteria: number; covered: number; percent: number | null };
+}
+
 export const analyticsApi = {
   overview: (
     workspaceId: string,
@@ -182,4 +210,6 @@ export const analyticsApi = {
       `/workspaces/${workspaceId}/analytics/overview${q ? `?${q}` : ""}`,
     );
   },
+  /** What needs attention in one project: open bugs, my work, most failing tests (30 days), coverage. */
+  attention: (projectId: string) => api<ProjectAttention>(`/projects/${projectId}/attention`),
 };
