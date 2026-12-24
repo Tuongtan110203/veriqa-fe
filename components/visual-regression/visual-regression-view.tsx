@@ -4,38 +4,63 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Check, Copy, EyeOff, ImageIcon, Loader2, Sparkles, X } from "lucide-react";
+import {
+  BadgeCheck,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleCheck,
+  CirclePlay,
+  CirclePlus,
+  CircleX,
+  Clock,
+  Columns2,
+  Copy,
+  Diff,
+  EyeOff,
+  Globe,
+  ImageIcon,
+  Layers,
+  Loader2,
+  Monitor,
+  ScanSearch,
+  Smartphone,
+  Sparkles,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { ReportBug } from "@/components/bugs/report-bug";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip } from "@/components/ui/tooltip";
 import { PaginationBar } from "@/components/shared/pagination";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage } from "@/lib/api/client";
 import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotStatus } from "@/lib/api/visual.api";
-import { atLeast, useSession } from "@/lib/session";
+import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { OverlayCompare, SnapshotCanvas } from "./snapshot-canvas";
+import { OverlayCompare, REGION_TONE, SnapshotCanvas } from "./snapshot-canvas";
 import { SitePanel } from "./site-panel";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const PAGE_SIZE = 30;
-const STATUS: Record<SnapshotStatus, { label: string; cls: string }> = {
-  new: { label: "New", cls: "border-run/30 text-run" },
-  changed: { label: "Changed", cls: "border-flaky/40 text-flaky" },
-  passed: { label: "Passed", cls: "border-pass/30 text-pass" },
-  approved: { label: "Approved", cls: "border-pass/30 bg-pass/10 text-pass" },
-  rejected: { label: "Rejected", cls: "border-fail/30 text-fail" },
+const STATUS: Record<SnapshotStatus, { label: string; cls: string; icon: LucideIcon }> = {
+  new: { label: "New", cls: "border-run/30 bg-run/5 text-run", icon: CirclePlus },
+  changed: { label: "Changed", cls: "border-flaky/40 bg-flaky/5 text-flaky", icon: Diff },
+  passed: { label: "Passed", cls: "border-pass/30 bg-pass/5 text-pass", icon: CircleCheck },
+  approved: { label: "Approved", cls: "border-pass/30 bg-pass/10 text-pass", icon: BadgeCheck },
+  rejected: { label: "Rejected", cls: "border-fail/30 bg-fail/5 text-fail", icon: CircleX },
 };
-const FILTERS: [SnapshotFilter, string][] = [["review", "Needs review"], ["all", "All"], ["approved", "Approved"], ["rejected", "Rejected"], ["passed", "Passed"]];
+const FILTERS: [SnapshotFilter, string][] = [["review", "To review"], ["all", "All"], ["approved", "Approved"], ["rejected", "Rejected"], ["passed", "Passed"]];
 const KIND: Record<RegionKind, { label: string; cls: string }> = {
-  regression: { label: "Regression", cls: "border-fail/30 text-fail" },
-  intentional: { label: "Intentional", cls: "border-run/30 text-run" },
+  regression: { label: "Bug", cls: "border-fail/30 bg-fail/5 text-fail" },
+  intentional: { label: "Intentional", cls: "border-run/30 bg-run/5 text-run" },
   noise: { label: "Noise", cls: "border-border text-muted-foreground" },
 };
+const VIEWS: [View, string, LucideIcon][] = [["side", "Side by side", Columns2], ["overlay", "Overlay", Layers], ["diff", "Diff", ScanSearch]];
 type View = "side" | "overlay" | "diff";
 
 export const VISUAL_SNIPPET = `// in a Playwright test: the file name must end with .visual.png
@@ -45,8 +70,32 @@ await testInfo.attach('home.visual.png', {
 });`;
 
 const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", className)}>{children}</span>
+  <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-2xs font-medium", className)}>{children}</span>
 );
+
+function StatusPill({ status }: { status: SnapshotStatus }) {
+  const s = STATUS[status];
+  return (
+    <Pill className={s.cls}>
+      <s.icon className="size-3" aria-hidden /> {t(s.label)}
+    </Pill>
+  );
+}
+
+const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio < 0.001 ? 3 : 2)}%`;
+const browserName = (b: string) => b.charAt(0).toUpperCase() + b.slice(1);
+
+/** Consecutive screenshots of the same CI run or website check, shown under one heading. */
+function groupByRun(rows: SnapshotItem[]) {
+  const out: { key: string; runId: string | null; runNumber: number | null; at: string; items: SnapshotItem[] }[] = [];
+  for (const r of rows) {
+    const key = r.runId ?? r.checkId ?? r.id;
+    const last = out[out.length - 1];
+    if (last?.key === key) last.items.push(r);
+    else out.push({ key, runId: r.runId, runNumber: r.runNumber, at: r.createdAt, items: [r] });
+  }
+  return out;
+}
 
 export function VisualRegressionView() {
   const params = useSearchParams();
@@ -68,6 +117,8 @@ export function VisualRegressionView() {
   const [drawing, setDrawing] = React.useState(false);
   const [busy, setBusy] = React.useState("");
   const [version, setVersion] = React.useState(0);
+  /** the region pointed at in the list, highlighted on the screenshot */
+  const [hot, setHot] = React.useState<string | null>(null);
 
   React.useEffect(() => setPage(1), [projectId, filter]);
   React.useEffect(() => {
@@ -94,6 +145,7 @@ export function VisualRegressionView() {
 
   React.useEffect(() => {
     setDrawing(false);
+    setHot(null);
     setShot(null);
     if (!projectId || !activeId) return;
     let stale = false;
@@ -134,6 +186,12 @@ export function VisualRegressionView() {
   const reviewable = !!shot && (shot.status === "new" || shot.status === "changed" || shot.status === "rejected");
   const compare = !!shot && shot.hasBaseline;
   const shownView: View = !compare ? "side" : view === "diff" && !shot!.hasDiff ? "side" : view;
+  const groups = React.useMemo(() => groupByRun(rows ?? []), [rows]);
+  const index = rows?.findIndex((r) => r.id === activeId) ?? -1;
+  const step = (by: number) => {
+    const next = rows?.[index + by];
+    if (next) setActiveId(next.id);
+  };
 
   return (
     <PageContainer wide>
@@ -155,40 +213,88 @@ export function VisualRegressionView() {
       ) : !projectsLoading && !projects.length ? (
         <EmptyState icon={<ImageIcon />} title={t("Create a project first")} description={t("Screenshots belong to a project.")} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-          <section className="self-start rounded-xl border border-border bg-surface">
-            <div className="flex items-center gap-2 border-b border-border p-2">
-              <Select value={filter} onValueChange={(v) => { setFilter(v as SnapshotFilter); setActiveId(null); }}>
-                <SelectTrigger className="h-9 flex-1" aria-label={t("Status")}><SelectValue /></SelectTrigger>
-                <SelectContent>{FILTERS.map(([v, l]) => <SelectItem key={v} value={v}>{t(l)}</SelectItem>)}</SelectContent>
-              </Select>
-              {meta.pending > 0 && <Pill className="border-flaky/40 text-flaky">{meta.pending}</Pill>}
-            </div>
-            <div className="max-h-[60vh] overflow-y-auto p-1.5">
-              {rows === null ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("Loading…")}</p>
-              ) : !rows.length ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">{filter === "review" ? t("Nothing to review.") : t("No screenshots here.")}</p>
-              ) : (
-                rows.map((r) => (
-                  <button key={r.id} onClick={() => setActiveId(r.id)} aria-current={r.id === activeId} className={cn("mb-0.5 w-full rounded-md px-2 py-2 text-left", r.id === activeId ? "bg-primary-soft" : "hover:bg-hover/60")}>
-                    <div className="truncate text-sm font-medium">{r.name}</div>
-                    <div className="truncate text-2xs text-faint">{r.browser} · {r.viewport}px · {r.runId ? t("Run #{n}", { n: r.runNumber ?? "" }) : t("Website check")} · {timeAgo(r.createdAt)}</div>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <Pill className={STATUS[r.status].cls}>{t(STATUS[r.status].label)}</Pill>
-                      {r.status !== "new" && r.diffRatio > 0 && <span className="text-2xs text-faint">{(r.diffRatio * 100).toFixed(2)}%</span>}
-                    </div>
+        <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* screenshot queue */}
+          <aside className="flex max-h-[60vh] flex-col overflow-hidden rounded-xl border border-border bg-surface lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
+            <div className="border-b border-border p-2">
+              <div role="tablist" aria-label={t("Status")} className="flex flex-wrap gap-1">
+                {FILTERS.map(([v, l]) => (
+                  <button
+                    key={v}
+                    role="tab"
+                    aria-selected={filter === v}
+                    onClick={() => { setFilter(v); setActiveId(null); }}
+                    className={cn(
+                      "inline-flex h-7 items-center rounded-full border px-2.5 text-xs transition",
+                      filter === v ? "border-primary/40 bg-primary-soft font-medium text-primary" : "border-border text-muted-foreground hover:bg-hover hover:text-foreground",
+                    )}
+                  >
+                    {t(l)}
+                    {v === "review" && meta.pending > 0 && <span className="ml-1 rounded-full bg-flaky/15 px-1 tabular-nums text-flaky">{meta.pending}</span>}
                   </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {rows === null ? (
+                <div className="grid gap-2 p-1" aria-busy>
+                  {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-lg bg-muted/60" />)}
+                </div>
+              ) : !rows.length ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                  {filter === "review" ? <CircleCheck className="size-6 text-pass" aria-hidden /> : <ImageIcon className="size-6 text-faint" aria-hidden />}
+                  <p className="text-sm font-medium">{filter === "review" ? t("Nothing to review.") : t("No screenshots here.")}</p>
+                  {filter === "review" && <p className="text-xs text-muted-foreground">{t("New or changed screenshots from CI runs and website checks appear here.")}</p>}
+                </div>
+              ) : (
+                groups.map((g) => (
+                  <div key={g.key} className="mb-2 last:mb-0">
+                    <div className="flex items-center gap-1.5 px-1.5 pb-1 pt-1.5 text-2xs text-faint">
+                      {g.runId ? <CirclePlay className="size-3" aria-hidden /> : <Globe className="size-3" aria-hidden />}
+                      <span className="font-medium text-muted-foreground">{g.runId ? t("Run #{n}", { n: g.runNumber ?? "" }) : t("Website check")}</span>
+                      <span>·</span>
+                      <span>{timeAgo(g.at)}</span>
+                    </div>
+                    {g.items.map((r) => (
+                      <button
+                        key={r.id}
+                        onClick={() => setActiveId(r.id)}
+                        aria-current={r.id === activeId}
+                        className={cn(
+                          "mb-1 flex w-full items-center gap-3 rounded-lg border p-1.5 text-left transition",
+                          r.id === activeId ? "border-primary/40 bg-primary-soft" : "border-transparent hover:bg-hover/60",
+                        )}
+                      >
+                        <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-elevated">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
+                          <img src={visualApi.imageUrl(projectId!, r.id, "current")} alt="" loading="lazy" decoding="async" className="size-full object-cover object-top" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{r.name}</span>
+                          <span className="block truncate text-2xs text-faint">{browserName(r.browser)} · {r.viewport}px</span>
+                          <span className="mt-1 flex items-center gap-1.5">
+                            <StatusPill status={r.status} />
+                            {r.status !== "new" && r.diffRatio > 0 && <span className="text-2xs tabular-nums text-faint">{percent(r.diffRatio)}</span>}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 ))
               )}
             </div>
-            <PaginationBar page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />
-          </section>
+            {meta.total > PAGE_SIZE && <PaginationBar page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />}
+          </aside>
 
+          {/* the screenshot under review */}
           <section className="min-w-0">
             {!shot ? (
               rows?.length ? (
-                <p className="py-16 text-center text-sm text-muted-foreground">{t("Loading…")}</p>
+                <div className="grid gap-3" aria-busy>
+                  <div className="h-28 animate-pulse rounded-xl bg-muted/60" />
+                  <div className="h-80 animate-pulse rounded-xl bg-muted/60" />
+                </div>
               ) : (
                 <div className="rounded-xl border border-border bg-surface p-5 text-sm">
                   <h3 className="font-semibold">{t("Send screenshots from your tests")}</h3>
@@ -200,82 +306,106 @@ export function VisualRegressionView() {
                 </div>
               )
             ) : (
-              <div className="grid gap-3">
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-3">
-                  <div className="min-w-60 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate font-semibold">{shot.name}</h2>
-                      <Pill className={STATUS[shot.status].cls}>{t(STATUS[shot.status].label)}</Pill>
+              <div className="grid gap-4">
+                <header className="rounded-xl border border-border bg-surface">
+                  <div className="flex flex-wrap items-start gap-3 p-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="truncate text-base font-semibold">{shot.name}</h2>
+                        <StatusPill status={shot.status} />
+                        {compare && shot.diffRatio > 0 && (
+                          <span className="text-xs tabular-nums text-muted-foreground">{t("{p} of pixels changed", { p: percent(shot.diffRatio) })}</span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1"><Globe className="size-3.5" aria-hidden /> {browserName(shot.browser)}</span>
+                        <span className="inline-flex items-center gap-1">
+                          {shot.device === "mobile" ? <Smartphone className="size-3.5" aria-hidden /> : <Monitor className="size-3.5" aria-hidden />} {shot.viewport}px
+                        </span>
+                        {shot.runId ? (
+                          <Link className="inline-flex items-center gap-1 text-primary hover:underline" href={`/executions/${shot.runId}?project=${shot.projectId}`}>
+                            <CirclePlay className="size-3.5" aria-hidden /> {t("Run #{n}", { n: shot.runNumber ?? "" })}
+                          </Link>
+                        ) : (
+                          <span className="inline-flex items-center gap-1"><Globe className="size-3.5" aria-hidden /> {t("Website check")}</span>
+                        )}
+                        <span className="inline-flex items-center gap-1"><Clock className="size-3.5" aria-hidden /> {timeAgo(shot.createdAt)}</span>
+                      </p>
+                      {shot.testTitle && <p className="mt-1 truncate text-xs text-faint">{shot.testTitle}</p>}
                     </div>
-                    <p className="text-2xs text-faint">
-                      {shot.browser} · {shot.viewport}px ·{" "}
-                      {shot.runId ? (
-                        <Link className="text-primary hover:underline" href={`/executions/${shot.runId}?project=${shot.projectId}`}>{t("Run #{n}", { n: shot.runNumber ?? "" })}</Link>
-                      ) : (
-                        t("Website check")
-                      )}
-                      {shot.testTitle && ` · ${shot.testTitle}`}
-                    </p>
+                    {rows && rows.length > 1 && (
+                      <div className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                        <Tooltip content={t("Previous screenshot")}>
+                          <Button size="icon-xs" variant="ghost" disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft /></Button>
+                        </Tooltip>
+                        <span>{index + 1} / {rows.length}</span>
+                        <Tooltip content={t("Next screenshot")}>
+                          <Button size="icon-xs" variant="ghost" disabled={index >= rows.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
+                        </Tooltip>
+                      </div>
+                    )}
                   </div>
-                  {compare && (
-                    <div className="flex rounded-lg bg-elevated p-1 text-xs" role="group" aria-label={t("View")}>
-                      {([["side", "Side by side"], ["overlay", "Overlay"], ["diff", "Diff"]] as const).map(([v, l]) => (
-                        <button key={v} aria-pressed={shownView === v} disabled={v === "diff" && !shot.hasDiff} onClick={() => setView(v)} className={cn("rounded-md px-2.5 py-1 font-medium disabled:opacity-40", shownView === v ? "bg-surface shadow-sm" : "text-muted-foreground")}>
-                          {t(l)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {canEdit && (
-                    <>
-                      {compare && (
-                        <Button size="xs" variant={drawing ? "default" : "secondary"} aria-pressed={drawing} onClick={() => { setDrawing((d) => !d); setView("side"); }}>
-                          <EyeOff /> {drawing ? t("Drag over the area") : t("Ignore an area")}
-                        </Button>
-                      )}
-                      {shot.regions.length > 0 && (
-                        <Button size="xs" variant="ai" disabled={!ai.ready || !!busy} onClick={() => void run("ai", () => visualApi.analyze(projectId!, shot.id))}>
-                          {busy === "ai" ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("Explain with AI")}
-                        </Button>
-                      )}
-                      {reviewable && (
-                        <>
-                          {shot.status !== "rejected" && shot.status !== "new" && (
-                            <Button size="xs" variant="secondary" disabled={!!busy} onClick={() => void decide("reject")}><X /> {t("Reject")}</Button>
-                          )}
-                          <Button size="xs" disabled={!!busy} onClick={() => void decide("approve")}>
-                            {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {shot.status === "new" ? t("Approve as baseline") : t("Approve")}
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2.5">
+                    {compare ? (
+                      <div className="flex rounded-lg bg-elevated p-1 text-xs" role="group" aria-label={t("Compare")}>
+                        {VIEWS.map(([v, l, Icon]) => (
+                          <button key={v} aria-pressed={shownView === v} disabled={v === "diff" && !shot.hasDiff} onClick={() => { setView(v); setDrawing(false); }} className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-medium disabled:opacity-40", shownView === v ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                            <Icon className="size-3.5" aria-hidden /> {t(l)}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">{t("First screenshot with this name. Approve it to make it the baseline.")}</p>
+                    )}
+                    {canEdit && compare && (
+                      <Button size="xs" variant={drawing ? "default" : "ghost"} aria-pressed={drawing} onClick={() => { setDrawing((d) => !d); setView("side"); }}>
+                        <EyeOff /> {drawing ? t("Drag over the area") : t("Ignore an area")}
+                      </Button>
+                    )}
+                    {canEdit && reviewable && (
+                      <div className="ml-auto flex items-center gap-2">
+                        {shot.status !== "rejected" && shot.status !== "new" && (
+                          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void decide("reject")}>
+                            {busy === "reject" ? <Loader2 className="animate-spin" /> : <X />} {t("Reject")}
                           </Button>
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
+                        )}
+                        <Button size="sm" disabled={!!busy} onClick={() => void decide("approve")}>
+                          {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />} {shot.status === "new" ? t("Approve as baseline") : t("Approve")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </header>
 
                 {shot.verdict && (
                   <div className="ai-dashed flex items-start gap-2 rounded-lg p-3 text-sm">
-                    <Sparkles className="mt-0.5 size-4 shrink-0 text-ai" /> {shot.verdict}
+                    <Sparkles className="mt-0.5 size-4 shrink-0 text-ai" aria-hidden /> {shot.verdict}
                   </div>
                 )}
 
                 {shownView === "overlay" ? (
-                  <OverlayCompare before={image("baseline")} after={image("current")} />
+                  <Frame title={t("Overlay")} hint={t("Drag the slider: left of the line is the baseline, right is the current screenshot.")}>
+                    <OverlayCompare before={image("baseline")} after={image("current")} />
+                  </Frame>
                 ) : shownView === "diff" ? (
-                  <SnapshotCanvas src={image("diff")} under={image("current")} alt={t("Differences")} regions={shot.regions} />
+                  <Frame title={t("Differences")} hint={t("Changed pixels in red over the current screenshot.")}>
+                    <SnapshotCanvas className="rounded-md" src={image("diff")} under={image("current")} alt={t("Differences")} regions={shot.regions} active={hot} />
+                  </Frame>
                 ) : (
-                  <div className={cn("grid items-start gap-3", compare && shot.device === "desktop" ? "xl:grid-cols-2" : compare && "sm:grid-cols-2")}>
+                  <div className={cn("grid items-start gap-4", compare && shot.device === "desktop" ? "xl:grid-cols-2" : compare && "sm:grid-cols-2")}>
                     {compare && (
-                      <figure className="grid gap-1">
-                        <figcaption className="text-xs font-medium text-muted-foreground">{t("Baseline")}</figcaption>
-                        <SnapshotCanvas src={image("baseline")} alt={t("Baseline")} />
-                      </figure>
+                      <Frame title={t("Baseline")} dot="bg-pass" hint={t("Approved")}>
+                        <SnapshotCanvas className="rounded-md" src={image("baseline")} alt={t("Baseline")} />
+                      </Frame>
                     )}
-                    <figure className="grid gap-1">
-                      <figcaption className="text-xs font-medium text-muted-foreground">{t("Current")}</figcaption>
+                    <Frame title={t("Current")} dot={compare ? "bg-flaky" : "bg-run"} hint={shot.runId ? t("Run #{n}", { n: shot.runNumber ?? "" }) : t("Website check")}>
                       <SnapshotCanvas
+                        className="rounded-md"
                         src={image("current")}
                         alt={t("Current")}
                         regions={shot.regions}
+                        active={hot}
                         masks={shot.masks}
                         drawing={drawing}
                         onDraw={(rect) => { setDrawing(false); void run("mask", () => visualApi.addMask(projectId!, shot.id, rect)); }}
@@ -283,24 +413,21 @@ export function VisualRegressionView() {
                           if (ok) await run("mask", () => visualApi.removeMask(projectId!, shot.id, id));
                         }) : undefined}
                       />
-                    </figure>
+                    </Frame>
                   </div>
                 )}
 
                 {shot.regions.length > 0 && (
-                  <ul className="grid gap-2">
-                    {shot.regions.map((r) => (
-                      <li key={r.code} className="rounded-lg border border-border bg-surface p-3 text-sm">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold">{r.code}</span>
-                          {r.kind ? <Pill className={KIND[r.kind].cls}>{t(KIND[r.kind].label)}</Pill> : <span className="text-2xs text-faint">{t("Not classified")}</span>}
-                          <span className="font-medium">{r.title}</span>
-                          <span className="ml-auto text-2xs text-faint">{t("{n} pixels", { n: r.pixels })}{r.confidence !== null && ` · ${Math.round(r.confidence * 100)}%`}</span>
-                        </div>
-                        {r.reasoning && <p className="mt-1 text-xs text-muted-foreground">{t("AI hypothesis")}: {r.reasoning}</p>}
-                      </li>
-                    ))}
-                  </ul>
+                  <Changes
+                    shot={shot}
+                    hot={hot}
+                    onHot={setHot}
+                    action={canEdit ? (
+                      <Button size="xs" variant="ai" disabled={!ai.ready || !!busy} onClick={() => void run("ai", () => visualApi.analyze(projectId!, shot.id))}>
+                        {busy === "ai" ? <Loader2 className="animate-spin" /> : <Sparkles />} {shot.regions.some((r) => r.kind) ? t("Explain again") : t("Explain with AI")}
+                      </Button>
+                    ) : null}
+                  />
                 )}
 
                 {shot.status === "rejected" && shot.resultId && (
@@ -312,5 +439,68 @@ export function VisualRegressionView() {
         </div>
       )}
     </PageContainer>
+  );
+}
+
+/** A captioned panel around one screenshot. */
+function Frame({ title, hint, dot, children }: { title: string; hint?: string; dot?: string; children: React.ReactNode }) {
+  return (
+    <figure className="overflow-hidden rounded-xl border border-border bg-surface">
+      <figcaption className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs">
+        {dot && <span className={cn("size-2 rounded-full", dot)} aria-hidden />}
+        <span className="font-medium">{title}</span>
+        {hint && <span className="truncate text-faint">{hint}</span>}
+      </figcaption>
+      <div className="bg-elevated/60 p-3">{children}</div>
+    </figure>
+  );
+}
+
+/** The areas that differ, with what the AI made of them; pointing at one highlights it on the screenshot. */
+function Changes({ shot, hot, onHot, action }: { shot: SnapshotDetail; hot: string | null; onHot: (code: string | null) => void; action: React.ReactNode }) {
+  const tally = (Object.keys(KIND) as RegionKind[]).map((k) => [k, shot.regions.filter((r) => r.kind === k).length] as const).filter(([, n]) => n > 0);
+  const classified = tally.length > 0;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+        <h3 className="text-sm font-semibold">{t("Changes")}</h3>
+        <span className="rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground">{shot.regions.length}</span>
+        {tally.map(([k, n]) => (
+          <Pill key={k} className={KIND[k].cls}>{t(KIND[k].label)} · {n}</Pill>
+        ))}
+        <div className="ml-auto">{action}</div>
+      </header>
+      {!classified && (
+        <p className="border-b border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+          {t("Not classified yet. Explain with AI labels each area as Bug, Intentional or Noise and says why.")}
+        </p>
+      )}
+      <ul className="divide-y divide-border">
+        {shot.regions.map((r) => (
+          <li
+            key={r.code}
+            tabIndex={0}
+            onMouseEnter={() => onHot(r.code)}
+            onMouseLeave={() => onHot(null)}
+            onFocus={() => onHot(r.code)}
+            onBlur={() => onHot(null)}
+            className={cn("flex items-start gap-3 px-4 py-3 text-sm outline-none transition", hot === r.code ? "bg-primary-soft/60" : "hover:bg-hover/40")}
+          >
+            <span className={cn("mt-0.5 inline-flex h-5 min-w-8 items-center justify-center rounded font-mono text-2xs font-semibold", REGION_TONE[r.kind ?? "none"].tag)}>{r.code}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                {r.kind ? <Pill className={KIND[r.kind].cls}>{t(KIND[r.kind].label)}</Pill> : <Pill className="border-border text-muted-foreground">{t("Not classified")}</Pill>}
+                {r.title && <span className="font-medium">{r.title}</span>}
+              </div>
+              {r.reasoning && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{r.reasoning}</p>}
+            </div>
+            <div className="shrink-0 text-right text-2xs tabular-nums text-faint">
+              <div>{t("{n} pixels", { n: r.pixels.toLocaleString() })}</div>
+              {r.confidence !== null && <div>{t("{n}% sure", { n: Math.round(r.confidence * 100) })}</div>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

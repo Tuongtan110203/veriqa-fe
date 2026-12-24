@@ -196,9 +196,21 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
     ]
   },
   "visual-regression": {
+    "explain": [
+      86.3,
+      84.68,
+      9.47,
+      4
+    ],
+    "approve": [
+      88.07,
+      38.22,
+      7.7,
+      4.44
+    ],
     "site": [
-      25.66,
-      21.11,
+      27.45,
+      18.89,
       11.18,
       4.67
     ]

@@ -2,28 +2,41 @@
 /** A screenshot with boxes over it; in "ignore" mode a drag draws a new area. */
 import * as React from "react";
 import { X } from "lucide-react";
-import type { Rect, SnapshotDetail } from "@/lib/api/visual.api";
+import type { Rect, RegionKind, SnapshotDetail } from "@/lib/api/visual.api";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const style = (r: Rect) => ({ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` });
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
+/** Box + label colours per kind; an area nobody classified yet is just "changed" (amber). */
+export const REGION_TONE: Record<RegionKind | "none", { box: string; tag: string }> = {
+  regression: { box: "border-fail", tag: "bg-fail-solid text-white" },
+  intentional: { box: "border-run", tag: "bg-run text-white" },
+  noise: { box: "border-faint", tag: "bg-faint text-white" },
+  none: { box: "border-flaky", tag: "bg-flaky text-surface" },
+};
+
 export function SnapshotCanvas({
   src,
   alt,
   under,
   regions = [],
+  active,
   masks = [],
   drawing,
   onDraw,
   onRemoveMask,
+  className,
 }: {
+  className?: string;
   src: string;
   alt: string;
   /** a faded screenshot under `src` (the diff mask: changed pixels on a transparent background) */
   under?: string;
   regions?: SnapshotDetail["regions"];
+  /** the region the reviewer points at in the list: drawn stronger */
+  active?: string | null;
   masks?: SnapshotDetail["masks"];
   drawing?: boolean;
   onDraw?: (rect: Rect) => void;
@@ -47,7 +60,7 @@ export function SnapshotCanvas({
   return (
     <div
       ref={box}
-      className={cn("relative w-full select-none overflow-hidden rounded-lg border border-border bg-surface", drawing && "cursor-crosshair touch-none ring-2 ring-primary")}
+      className={cn("relative w-full select-none overflow-hidden rounded-lg border border-border bg-surface", className, drawing && "cursor-crosshair touch-none ring-2 ring-primary")}
       onPointerDown={(e) => {
         if (!drawing) return;
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -71,20 +84,26 @@ export function SnapshotCanvas({
           <img src={src} alt={alt} draggable={false} className="absolute left-0 top-0 block w-full" />
         </>
       ) : (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
-          <img src={src} alt={alt} draggable={false} className="block w-full" />
-        </>
+        // eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie
+        <img src={src} alt={alt} draggable={false} className="block w-full" />
       )}
-      {regions.map((r) => (
-        <div
-          key={r.code}
-          className={cn("pointer-events-none absolute rounded-sm border-2", r.kind === "noise" ? "border-faint" : r.kind === "intentional" ? "border-run" : "border-fail")}
-          style={style(r)}
-        >
-          <span className={cn("absolute left-0 top-0 -translate-y-full rounded px-1 text-2xs font-semibold text-white", r.kind === "noise" ? "bg-faint" : r.kind === "intentional" ? "bg-run" : "bg-fail-solid")}>{r.code}</span>
-        </div>
-      ))}
+      {regions.map((r) => {
+        const tone = REGION_TONE[r.kind ?? "none"];
+        const on = active === r.code;
+        return (
+          <div
+            key={r.code}
+            className={cn(
+              "pointer-events-none absolute rounded-sm border-2 transition-[background-color,box-shadow]",
+              tone.box,
+              on ? "bg-primary/10 shadow-[0_0_0_4px_color-mix(in_srgb,var(--primary)_25%,transparent)]" : active && "opacity-40",
+            )}
+            style={style(r)}
+          >
+            <span className={cn("absolute left-0 top-0 -translate-y-full rounded-t px-1 text-2xs font-semibold leading-4", tone.tag)}>{r.code}</span>
+          </div>
+        );
+      })}
       {masks.map((m) => (
         <div
           key={m.id}
@@ -110,7 +129,7 @@ export function OverlayCompare({ before, after }: { before: string; after: strin
   return (
     <div className="grid gap-2">
       <input type="range" min={0} max={100} value={at} onChange={(e) => setAt(Number(e.target.value))} aria-label={t("Compare baseline and current")} className="w-full accent-[var(--primary)]" />
-      <div className="relative w-full overflow-hidden rounded-lg border border-border">
+      <div className="relative w-full overflow-hidden rounded-lg border border-border bg-surface">
         {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}
         <img src={after} alt={t("Current")} className="block w-full" />
         {/* eslint-disable-next-line @next/next/no-img-element -- served by the API with the session cookie */}

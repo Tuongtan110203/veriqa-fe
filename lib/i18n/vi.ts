@@ -3888,4 +3888,18 @@ export const vi: Record<string, string> = {
   "Open a failed run and press Analyze failures. The AI explains each group from the logs, traces and history.": "Mở một lần chạy lỗi và bấm Phân tích lỗi. AI giải thích từng nhóm dựa trên log, trace và lịch sử.",
   "Act on each group": "Xử lý từng nhóm",
   "Mark it as a product bug, a test script issue or flaky; report a bug in one click or quarantine a flaky test.": "Đánh dấu là bug sản phẩm, lỗi script test hay chập chờn; báo bug bằng một cú bấm hoặc cách ly test chập chờn.",
+  // Visual Regression review (2026-12-24)
+  "To review": "Cần duyệt",
+  "New or changed screenshots from CI runs and website checks appear here.": "Ảnh chụp mới hoặc có thay đổi từ CI và từ lần kiểm tra website sẽ hiện ở đây.",
+  "{p} of pixels changed": "{p} điểm ảnh thay đổi",
+  "Previous screenshot": "Ảnh trước",
+  "Next screenshot": "Ảnh sau",
+  "Compare": "So sánh",
+  "First screenshot with this name. Approve it to make it the baseline.": "Ảnh đầu tiên với tên này. Duyệt để nó thành ảnh chuẩn.",
+  "Drag the slider: left of the line is the baseline, right is the current screenshot.": "Kéo thanh trượt: bên trái vạch là ảnh chuẩn, bên phải là ảnh hiện tại.",
+  "Changed pixels in red over the current screenshot.": "Điểm ảnh thay đổi tô đỏ trên ảnh hiện tại.",
+  "Explain again": "Giải thích lại",
+  "Changes": "Thay đổi",
+  "Not classified yet. Explain with AI labels each area as Bug, Intentional or Noise and says why.": "Chưa phân loại. Giải thích bằng AI sẽ gắn nhãn từng vùng là Bug, Chủ đích hay Nhiễu và nêu lý do.",
+  "{n}% sure": "chắc {n}%",
 };
