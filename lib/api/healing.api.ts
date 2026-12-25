@@ -21,6 +21,8 @@ export interface HealListItem {
   brokenLocator: string;
   cause: string | null;
   createdAt: string;
+  /** when the test failed on CI; the suggestion itself may be newer */
+  failedAt: string;
   testTitle: string;
   caseCode: string | null;
   runId: string;
@@ -80,6 +82,8 @@ export interface HealScan {
   created: number;
   analyzed: number;
   autoApplied: number;
+  /** suggestions nobody needs any more: repeated, the test passes again, its file was deleted */
+  removed: number;
   /** why the AI stopped early (not set up, over budget) */
   note: string | null;
 }

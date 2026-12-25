@@ -1207,6 +1207,8 @@ export const vi: Record<string, string> = {
   "No new broken locators in recent CI failures.": "Không có locator hỏng mới trong các lỗi CI gần đây.",
   "{n} broken locators found": "Tìm thấy {n} locator hỏng",
   "{n} fixes were sent as pull requests.": "{n} bản sửa đã được gửi thành pull request.",
+  "When the test failed on CI": "Lúc test này lỗi trên CI",
+  "{n} outdated or repeated suggestions were removed.": "Đã bỏ {n} đề xuất cũ hoặc bị lặp.",
   "Healing policy updated": "Đã cập nhật chính sách tự sửa",
   "When a locator breaks because the UI changed, AI reads the page snapshot of the failed test, proposes a new locator, and opens a pull request you review. Real bugs are never “healed away”.": "Khi locator hỏng vì giao diện đổi, AI đọc ảnh chụp cấu trúc trang của test lỗi, đề xuất locator mới và mở pull request để bạn duyệt. Bug thật không bao giờ bị “chữa” cho qua.",
   "Delete this exploration and its screenshots?": "Xoá lượt khám phá này và các ảnh chụp?",

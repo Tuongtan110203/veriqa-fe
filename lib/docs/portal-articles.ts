@@ -700,7 +700,7 @@ VERIQA_PROJECT_ID=<project id>`),
     blocks: [
       img("self-healing", ["Self-Healing.", "Self-Healing."], ["scan", ["Scan recent CI failures", "Quét lỗi CI gần đây"]]),
       steps(
-        [["Scan CI failures", "Scan CI failures"], ["Veriqa reads failed CI results from the last 14 days whose error is a missing locator.", "Veriqa đọc kết quả CI lỗi trong 14 ngày gần nhất có lỗi do thiếu locator."]],
+        [["Scan CI failures", "Scan CI failures"], ["Veriqa reads the CI results of the last 14 days for tests that still fail on a missing locator. Each test gets one suggestion, however many runs, retries or browsers it failed in; tests that pass again or whose file was deleted are left out.", "Veriqa đọc kết quả CI trong 14 ngày gần nhất để tìm các test vẫn đang lỗi do thiếu locator. Mỗi test chỉ có một đề xuất, dù lỗi ở bao nhiêu run, lần thử lại hay trình duyệt; test đã pass lại hoặc file đã bị xóa sẽ được bỏ qua."]],
         [["Review candidates", "Xem các ứng viên"], ["Each suggestion is one `getBy…` / `locator(…)` call, checked against the page snapshot, with a confidence.", "Mỗi đề xuất là một lời gọi `getBy…` / `locator(…)`, đã đối chiếu với snapshot trang, kèm độ tin cậy."]],
         [["Approve", "Duyệt"], ["Creates a branch, a one-line commit and a pull request — never merged by Veriqa. **Verify** reruns that spec on the PR branch.", "Tạo nhánh, commit một dòng và pull request — Veriqa không tự merge. **Verify** chạy lại spec đó trên nhánh PR."]],
       ),

@@ -181,8 +181,12 @@ export function SelfHealingView() {
     setBusy("scan");
     try {
       const r = await healingApi.scan(projectId!);
-      if (!r.created) toast(t("No new broken locators in recent CI failures."));
-      else toast.success(t("{n} broken locators found", { n: r.created }), { description: r.autoApplied ? t("{n} fixes were sent as pull requests.", { n: r.autoApplied }) : undefined });
+      const description = [
+        r.autoApplied && t("{n} fixes were sent as pull requests.", { n: r.autoApplied }),
+        r.removed && t("{n} outdated or repeated suggestions were removed.", { n: r.removed }),
+      ].filter(Boolean).join(" ") || undefined;
+      if (r.created) toast.success(t("{n} broken locators found", { n: r.created }), { description });
+      else toast(t("No new broken locators in recent CI failures."), { description });
       if (r.note) toast.error(r.note);
       await load();
     } catch (e) {
@@ -275,7 +279,7 @@ export function SelfHealingView() {
                     <span className="mt-1 block truncate font-mono text-2xs text-muted-foreground" title={x.filePath}>{x.filePath}{x.line ? `:${x.line}` : ""}</span>
                     <span className="mt-1.5 flex items-center gap-1.5 text-2xs text-faint">
                       {x.caseCode && <><span className="font-mono">{x.caseCode}</span><span>·</span></>}
-                      {timeAgo(x.createdAt)}
+                      <span title={t("When the test failed on CI")}>{timeAgo(x.failedAt)}</span>
                       {x.topConfidence !== null && <span className="ml-auto"><Confidence v={x.topConfidence} /></span>}
                     </span>
                   </MasterRow>
