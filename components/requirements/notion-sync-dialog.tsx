@@ -147,7 +147,7 @@ export function NotionSyncDialog({
       onOpenChange(false);
       toast.success(
         approvedCriteria.length
-          ? `Synced ${requirement.code} & added ${approvedCriteria.length} AC${approvedCriteria.length > 1 ? "s" : ""}`
+          ? t("Synced {0}: {1} new acceptance criteria", { 0: String(requirement.code), 1: approvedCriteria.length })
           : t("Synced {0} from Notion", { 0: String(requirement.code) }),
       );
     } catch (e) {
@@ -421,7 +421,7 @@ export function NotionSyncDialog({
                 {applying
                   ? t("Applying…")
                   : approvedCriteria.length > 0
-                    ? `Apply Sync & Add ${approvedCriteria.length} AC${approvedCriteria.length > 1 ? "s" : ""}`
+                    ? t("Sync and add {0} criteria", { 0: approvedCriteria.length })
                     : preview.hasChanges
                       ? t("Apply Sync")
                       : t("Confirm Up to Date")}

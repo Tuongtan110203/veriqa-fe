@@ -1,8 +1,10 @@
 "use client";
 import * as React from "react";
-import { UserRound } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/controls";
+import { Checkbox, Skeleton } from "@/components/ui/controls";
+import { Label } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PaginationBar } from "@/components/shared/pagination";
@@ -103,6 +105,8 @@ export function ClusterList({
   React.useEffect(() => {
     if (rows.current) rows.current.scrollTop = 0;
   }, [page]);
+  // filters behind the button that are on (the order of the list is not one)
+  const chosen = Number(!!runId) + Number(cls !== "all") + Number(mine);
   return (
     <aside
       aria-label={t("Failure Clusters")}
@@ -119,50 +123,68 @@ export function ClusterList({
             ))}
           </TabsList>
         </Tabs>
-        <SearchInput value={q} onChange={onSearch} placeholder={t("Search failures…")} className="[&_input]:h-9 [&_input]:sm:text-xs" />
-        <div className="grid grid-cols-2 gap-2">
-          <Select value={runId ?? "all"} onValueChange={(v) => onRun(v === "all" ? null : v)}>
-            <SelectTrigger className={FILTER} aria-label={t("Run")}><SelectValue /></SelectTrigger>
-            <SelectContent className="w-72 max-w-[85vw]">
-              <SelectItem value="all">{t("All runs")}</SelectItem>
-              {runId && !facets?.runs.some((r) => r.id === runId) && (
-                <SelectItem value={runId} className={LONG_ITEM}>{runLabel(list, runId)}</SelectItem>
+        <div className="flex gap-2">
+          <SearchInput value={q} onChange={onSearch} placeholder={t("Search failures…")} className="min-w-0 flex-1 [&_input]:h-9 [&_input]:sm:text-[13px]" />
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="secondary" className={cn("px-3", chosen > 0 && "border-primary/40 text-primary dark:text-ring")} aria-label={chosen ? t("Filters ({n} on)", { n: chosen }) : t("Filters")}>
+                <SlidersHorizontal /> {chosen > 0 && <span className="tabular">{chosen}</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="grid w-72 gap-3.5 p-4">
+              <div className="grid gap-1.5">
+                <Label htmlFor="fa-run">{t("Run")}</Label>
+                <Select value={runId ?? "all"} onValueChange={(v) => onRun(v === "all" ? null : v)}>
+                  <SelectTrigger id="fa-run" className={FILTER}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-72 max-w-[85vw]">
+                    <SelectItem value="all">{t("All runs")}</SelectItem>
+                    {runId && !facets?.runs.some((r) => r.id === runId) && (
+                      <SelectItem value={runId} className={LONG_ITEM}>{runLabel(list, runId)}</SelectItem>
+                    )}
+                    {facets?.runs.map((r) => (
+                      <SelectItem key={r.id} value={r.id} className={LONG_ITEM}>
+                        #{r.number} · {r.name} ({r.clusters})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="fa-type">{t("Type")}</Label>
+                <Select value={cls} onValueChange={(v) => onClass(v as ClassFilter)}>
+                  <SelectTrigger id="fa-type" className={FILTER}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-60 max-w-[85vw]">
+                    <SelectItem value="all">{t("All types")}{facets ? ` (${facets.classification.all})` : ""}</SelectItem>
+                    {CLASS_KEYS.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {t(CLASS_LABELS[c])}{facets ? ` (${facets.classification[c]})` : ""}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value="unclassified">{t("Not classified yet")}{facets ? ` (${facets.classification.unclassified})` : ""}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="fa-sort">{t("Sort by")}</Label>
+                <Select value={sort} onValueChange={(v) => onSort(v as FailureSortApi)}>
+                  <SelectTrigger id="fa-sort" className={FILTER}><SelectValue /></SelectTrigger>
+                  <SelectContent className="w-56 max-w-[85vw]">
+                    <SelectItem value="recent">{t("Last seen")}</SelectItem>
+                    <SelectItem value="occurrences">{t("Most failures")}</SelectItem>
+                    <SelectItem value="tests">{t("Most tests affected")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                <Checkbox checked={mine} onCheckedChange={(v) => onMine(v === true)} /> {t("Assigned to me")}
+              </label>
+              {chosen > 0 && (
+                <Button variant="ghost" size="sm" onClick={onClear}>
+                  {t("Clear filters")}
+                </Button>
               )}
-              {facets?.runs.map((r) => (
-                <SelectItem key={r.id} value={r.id} className={LONG_ITEM}>
-                  #{r.number} · {r.name} ({r.clusters})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={cls} onValueChange={(v) => onClass(v as ClassFilter)}>
-            <SelectTrigger className={FILTER} aria-label={t("Type")}><SelectValue /></SelectTrigger>
-            <SelectContent className="w-60 max-w-[85vw]">
-              <SelectItem value="all">{t("All types")}{facets ? ` (${facets.classification.all})` : ""}</SelectItem>
-              {CLASS_KEYS.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {t(CLASS_LABELS[c])}{facets ? ` (${facets.classification[c]})` : ""}
-                </SelectItem>
-              ))}
-              <SelectItem value="unclassified">{t("Not classified yet")}{facets ? ` (${facets.classification.unclassified})` : ""}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={sort} onValueChange={(v) => onSort(v as FailureSortApi)}>
-            <SelectTrigger className={FILTER} aria-label={t("Sort")}><SelectValue /></SelectTrigger>
-            <SelectContent className="w-56 max-w-[85vw]">
-              <SelectItem value="recent">{t("Last seen")}</SelectItem>
-              <SelectItem value="occurrences">{t("Most failures")}</SelectItem>
-              <SelectItem value="tests">{t("Most tests affected")}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button
-            variant="secondary"
-            aria-pressed={mine}
-            onClick={() => onMine(!mine)}
-            className={cn("min-w-0 justify-start px-3 text-xs font-normal", mine && "border-primary/40 bg-primary-soft font-medium text-primary hover:bg-primary-soft dark:text-ring")}
-          >
-            <UserRound className="size-3.5" /> <span className="truncate">{t("Assigned to me")}</span>
-          </Button>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 

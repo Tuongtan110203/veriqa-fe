@@ -8,19 +8,13 @@ import {
   Check,
   ChevronDown,
   ChevronsUpDown,
-  Lock,
-  LogOut,
+  LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
   Settings,
-  User,
-  Keyboard,
-  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/logo";
-import { Avatar } from "@/components/shared/primitives";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
@@ -28,7 +22,6 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -37,13 +30,11 @@ import { Input, Label } from "@/components/ui/input";
 import { Loader2 } from "lucide-react";
 import { workspacesApi } from "@/lib/api/workspaces.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { PLAN_LABEL, ROLE_LABEL, initials, useAuthed } from "@/lib/session";
+import { PLAN_LABEL, useAuthed } from "@/lib/session";
 import { isPlanAtLeast, navGroups, type NavItem } from "./nav";
 import type { Plan } from "@/lib/api/types";
-import { useUI } from "./ui-store";
 import * as React from "react";
-import { WorkspaceLogo } from "@/components/shared/workspace-logo";
-import { projectAvatarSrc } from "@/lib/api/projects.api";
+import { type ApiProject, projectAvatarSrc } from "@/lib/api/projects.api";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { useInbox } from "@/lib/inbox";
 import { t } from "@/lib/i18n";
@@ -97,6 +88,22 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
   );
 }
 
+/** A project's picture, or its key on its colour. */
+function ProjectMark({ project, className }: { project: ApiProject | null; className?: string }) {
+  if (project?.avatarUrl)
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={projectAvatarSrc(project.avatarUrl)!} alt="" className={cn("shrink-0 rounded-md object-cover", className)} />;
+  return (
+    <span
+      aria-hidden
+      className={cn("flex shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white", className)}
+      style={{ background: project?.color ?? "#6366f1" }}
+    >
+      {(project?.key ?? "PR").slice(0, 3)}
+    </span>
+  );
+}
+
 function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collapsed: boolean; plan?: Plan; onNavigate?: () => void }) {
   const pathname = usePathname();
   const active = pathname === item.href || pathname.startsWith(item.href + "/");
@@ -112,7 +119,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       <div
         aria-disabled="true"
         className={cn(
-          "group relative flex h-8 cursor-not-allowed select-none items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-faint",
+          "group relative flex h-[30px] cursor-not-allowed select-none items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium text-faint",
           collapsed && "justify-center px-0",
         )}
       >
@@ -139,7 +146,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       href={item.href}
       onClick={onNavigate}
       className={cn(
-        "group relative flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
+        "group relative flex h-[30px] items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors duration-150",
         active
           ? "bg-surface font-semibold text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
           : "font-medium text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
@@ -204,16 +211,22 @@ export function SidebarContent({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { setDocsOpen } = useUI();
-  const { user, workspaces, workspace: ws, setWorkspaceId } = useAuthed();
+  const { workspace: ws } = useAuthed();
   const { projects, project: activeProject, select: selectProject } = useTestProject();
-  const [createOpen, setCreateOpen] = React.useState(false);
   const [closedGroups, toggleGroup] = useClosedNavGroups();
+
+  // stay on the same section of the other project (settings and docs do not belong to a project)
+  const openProject = (id: string) => {
+    selectProject(id);
+    onNavigate?.();
+    const section = navGroups.flatMap((g) => g.items).find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
+    if (section) router.push(`${section.href}?project=${id}`);
+  };
 
   const bottomLink = (href: string, label: string, Icon: typeof Settings, onClick?: () => void) => {
     const active = pathname.startsWith(href);
     const cls = cn(
-      "flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
+      "flex h-[30px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
       active
         ? "bg-surface text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
         : "text-muted-foreground hover:bg-foreground/[0.045] hover:text-foreground",
@@ -241,7 +254,7 @@ export function SidebarContent({
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn("flex h-16 shrink-0 items-center justify-between px-5", collapsed && "h-auto flex-col justify-center gap-2 px-2.5 pb-2 pt-3.5")}>
+      <div className={cn("flex h-14 shrink-0 items-center justify-between px-5", collapsed && "h-auto flex-col justify-center gap-2 px-2.5 pb-2 pt-3.5")}>
         <Link href="/dashboard" onClick={onNavigate} className={cn(collapsed && "flex justify-center")}>
           <Logo collapsed={collapsed} />
         </Link>
@@ -266,52 +279,49 @@ export function SidebarContent({
       </div>
 
       <div className={cn("px-3 pb-3", collapsed && "px-2.5")}>
-        <div
-          className={cn(
-            "flex w-full items-center gap-2.5 rounded-lg border border-border bg-elevated/40 px-2.5 py-2",
-            collapsed && "justify-center px-0"
-          )}
-          title={activeProject ? `${activeProject.key} · ${activeProject.name}` : t("No projects")}
-        >
-          {activeProject?.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={projectAvatarSrc(activeProject.avatarUrl)!}
-              alt={activeProject.name}
-              className="size-6 shrink-0 rounded-md object-cover"
-            />
-          ) : (
-            <span
-              className="flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold text-white"
-              style={{ background: activeProject?.color ?? "#6366f1" }}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={t("Switch project")}
+              title={activeProject ? `${activeProject.key} · ${activeProject.name}` : t("No projects")}
+              className={cn(
+                "group/project flex w-full items-center gap-2.5 rounded-lg border border-border bg-surface px-2.5 py-2 text-left shadow-[0_1px_2px_rgb(24_24_27/0.04)] transition-colors hover:border-border-strong data-[state=open]:border-border-strong dark:bg-elevated/60",
+                collapsed && "justify-center border-transparent bg-transparent px-0 shadow-none dark:bg-transparent",
+              )}
             >
-              {(activeProject?.key ?? "PR").slice(0, 3)}
-            </span>
-          )}
-          {!collapsed && (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold leading-4">
-                  {activeProject ? activeProject.name : t("No projects")}
-                </span>
-                {activeProject && (
-                  <span className="block font-mono text-2xs text-faint">{activeProject.key}</span>
-                )}
-              </span>
-              <Link
-                href="/projects"
-                onClick={onNavigate}
-                className="shrink-0 rounded px-1.5 py-0.5 text-2xs font-medium text-muted-foreground transition hover:bg-foreground/[0.045] hover:text-foreground"
-                title={t("All projects")}
-              >
-                {t("Switch")}
-              </Link>
-            </>
-          )}
-        </div>
+              <ProjectMark project={activeProject} className="size-7" />
+              {!collapsed && (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold leading-[18px]">
+                      {activeProject ? activeProject.name : t("No projects")}
+                    </span>
+                    {ws && <span className="block truncate text-2xs leading-4 text-faint">{ws.name}</span>}
+                  </span>
+                  <ChevronsUpDown className="size-3.5 shrink-0 text-faint transition-colors group-hover/project:text-foreground" />
+                </>
+              )}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side={collapsed ? "right" : "bottom"} className="max-h-[60vh] w-[232px] overflow-y-auto">
+            <DropdownMenuLabel>{t("Projects")}</DropdownMenuLabel>
+            {projects.slice(0, 12).map((p) => (
+              <DropdownMenuItem key={p.id} onSelect={() => openProject(p.id)}>
+                <ProjectMark project={p} className="size-5 text-[8px]" />
+                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                {p.id === activeProject?.id && <Check className="size-3.5 text-primary dark:text-ring" />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => { onNavigate?.(); router.push("/projects"); }}>
+              <LayoutGrid /> {t("All projects")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      <nav className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]", collapsed && "px-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden")}>
+      <nav className={cn("min-h-0 flex-1 space-y-3 overflow-y-auto px-3 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]", collapsed && "px-2.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden")}>
         {navGroups.map((g) => {
           // a closed group still shows the page you are on
           const closed = !collapsed && closedGroups.includes(g.label);
@@ -323,7 +333,7 @@ export function SidebarContent({
                   type="button"
                   onClick={() => toggleGroup(g.label)}
                   aria-expanded={!closed}
-                  className="group/label mb-1 flex w-full items-center gap-1 rounded-md px-3 py-0.5 text-left text-2xs font-semibold text-faint transition-colors hover:text-muted-foreground"
+                  className="group/label mb-0.5 flex w-full items-center gap-1 rounded-md px-3 py-0.5 text-left text-2xs font-semibold text-faint transition-colors hover:text-muted-foreground"
                 >
                   {t(g.label)}
                   <ChevronDown className={cn("size-3 opacity-0 transition group-hover/label:opacity-100", closed && "-rotate-90 opacity-100")} />
@@ -331,7 +341,7 @@ export function SidebarContent({
               ) : (
                 <div className="mx-auto mb-2 h-px w-5 bg-border" />
               )}
-              <div className="space-y-0.5">
+              <div className="space-y-px">
                 {items.map((item) => (
                   <NavLink key={item.href} item={item} collapsed={collapsed} plan={ws?.plan} onNavigate={onNavigate} />
                 ))}
@@ -346,42 +356,6 @@ export function SidebarContent({
         {bottomLink("/docs", "Documentation", BookOpen)}
       </div>
 
-      <div className={cn("space-y-0.5 border-t border-border p-2.5", collapsed && "px-2.5")}>
-        {/* User profile */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className={cn("flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition hover:bg-foreground/[0.045]", collapsed && "justify-center px-0")}>
-              <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={28} className="ring-0" />
-              {!collapsed && (
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium leading-5">{user.name}</span>
-                  <span className="block truncate text-2xs text-faint">{user.email}</span>
-                </span>
-              )}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-60">
-            <div className="px-2 py-1.5">
-              <div className="text-sm font-medium">{user.name}</div>
-              <div className="text-xs text-muted-foreground">{user.email}</div>
-            </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => router.push("/settings?tab=profile")}>
-              <User /> {t("Profile")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push("/settings?tab=billing")}>
-              <CreditCard /> {t("Billing")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => toast(t("Keyboard shortcuts"), { description: t("⌘K search · ⌘J AI assistant · [ toggle sidebar") })}>
-              <Keyboard /> {t("Shortcuts")} <DropdownMenuShortcut>?</DropdownMenuShortcut>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => router.push("/logout")}>
-              <LogOut /> {t("Sign out")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
     </div>
   );
 }

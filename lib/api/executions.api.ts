@@ -137,6 +137,13 @@ export const runsApi = {
   remove: (projectId: string, runId: string) => api<void>(`/projects/${projectId}/runs/${runId}`, { method: "DELETE" }),
   share: (projectId: string, runId: string) =>
     api<{ token: string; shareUrl: string }>(`/projects/${projectId}/runs/${runId}/share`, { method: "POST" }),
+  /** JUnit XML files of any test tool → one automated run. Errors: JUNIT_INVALID · JUNIT_EMPTY · JUNIT_TOO_MANY_TESTS · JUNIT_TOO_LARGE */
+  importJunit: (projectId: string, files: File[], fields: { name?: string; branch?: string; environment?: ApiEnvironment }) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value);
+    for (const file of files) form.append("file", file);
+    return api<{ run: Pick<ApiRun, "id">; tests: number; linkedToCases: number }>(`/projects/${projectId}/runs/import-junit`, { method: "POST", body: form });
+  },
   /** Everything for the printable report (PDF via the browser). */
   report: (projectId: string, runId: string) => api<ApiRunReport>(`/projects/${projectId}/runs/${runId}/report`),
   /** Excel workbook (Summary, Results, Steps); dates in the browser's time zone. */

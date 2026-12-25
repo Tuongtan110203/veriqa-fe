@@ -290,7 +290,7 @@ export function GeneratorView() {
             <div className="grid gap-1.5">
               <Label htmlFor="gen-req">{t("Requirement")}</Label>
               <Select value={reqId ?? ""} onValueChange={setReqId} disabled={!requirements?.length}>
-                <SelectTrigger id="gen-req"><SelectValue placeholder={requirements ? t("No analyzed requirements") : "Loading…"} /></SelectTrigger>
+                <SelectTrigger id="gen-req"><SelectValue placeholder={requirements ? t("No analyzed requirements") : t("Loading…")} /></SelectTrigger>
                 <SelectContent>{(requirements ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.code} · {r.title}</SelectItem>)}</SelectContent>
               </Select>
               {requirements && !requirements.length && (

@@ -44,7 +44,7 @@ export function InviteView() {
     return (
       <AuthShell>
         <div className="flex items-center justify-center py-16 text-muted-foreground" aria-live="polite">
-          <Loader2 className="mr-2 size-4 animate-spin" /> Checking your invitation…
+          <Loader2 className="mr-2 size-4 animate-spin" /> {t("Checking your invitation…")}
         </div>
       </AuthShell>
     );

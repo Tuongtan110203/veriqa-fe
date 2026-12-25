@@ -185,10 +185,10 @@ export function ManageTagsDialog({
                         #{t.name}
                       </span>
                       {!t.enabled && (
-                        <span className="rounded bg-elevated px-1.5 py-px text-2xs text-faint">Disabled</span>
+                        <span className="rounded bg-elevated px-1.5 py-px text-2xs text-faint">{tr("Disabled")}</span>
                       )}
                     </div>
-                    <p className="text-2xs text-faint">{t.caseCount} {t.caseCount === 1 ? "case" : "cases"}</p>
+                    <p className="text-2xs text-faint">{t.caseCount === 1 ? tr("1 case") : tr("{0} cases", { 0: t.caseCount })}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch

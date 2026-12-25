@@ -86,7 +86,7 @@ export function VerifyEmailView() {
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Email verified")}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{t("Your workspace is ready. Let's set up your first project.")}</p>
           <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push(next)}>
-            Continue to Veriqa <ArrowRight />
+            {t("Continue to Veriqa")} <ArrowRight />
           </Button>
         </div>
       </AuthShell>

@@ -198,9 +198,9 @@ export function BillingCheckout() {
           {t("Back to Plan & billing")}
         </Button>
         {order?.status === "pending" && !expired && (
-          <div className="flex items-center gap-2 rounded-full border border-border bg-surface px-4 py-1.5 text-sm">
+          <div className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-3.5 py-1.5 text-sm">
             <Clock className="size-4 text-warn" />
-            <span className="text-muted-foreground">{t("Expires in")}</span>
+            <span className="text-muted-foreground max-sm:sr-only">{t("Expires in")}</span>
             <span className="font-mono text-base font-semibold text-foreground">{fmtCountdown(secondsLeft)}</span>
           </div>
         )}

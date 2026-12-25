@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ListTodo, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { type ApiIssueIntegration, type IssueProvider, projectQaApi } from "@/lib/api/projects.api";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { type Brand, BRANDS } from "@/components/shared/brand-marks";
 import { t } from "@/lib/i18n";
 
-const CARDS: { provider: IssueProvider; name: string; icon: typeof Ticket; hint: string }[] = [
-  { provider: "jira", name: "Jira", icon: Ticket, hint: "Send bugs to Jira as issues" },
-  { provider: "linear", name: "Linear", icon: ListTodo, hint: "Send bugs to Linear as issues" },
+const CARDS: { provider: IssueProvider; name: string; mark: Brand["Mark"]; hint: string }[] = [
+  { provider: "jira", name: "Jira", mark: BRANDS.jira.Mark, hint: "Send bugs to Jira as issues" },
+  { provider: "linear", name: "Linear", mark: BRANDS.linear.Mark, hint: "Send bugs to Linear as issues" },
 ];
 
 /** Jira and Linear are set up per project (Settings → Jira & Linear); these cards show the selected project's state. */
@@ -36,11 +36,11 @@ export function IssueTrackerCards({ canManage }: { canManage: boolean }) {
 
   return (
     <>
-      {CARDS.map(({ provider, name, icon: Icon, hint }) => {
+      {CARDS.map(({ provider, name, mark: Mark, hint }) => {
         const found = items.find((i) => i.provider === provider && i.enabled);
         return (
-          <div key={provider} className="flex items-center gap-3 rounded-md border border-border p-3">
-            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Icon className="size-4" /></span>
+          <div key={provider} className="flex items-center gap-3.5 px-5 py-3.5">
+            <Mark className="size-6 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm font-medium">
                 {name}
@@ -50,7 +50,7 @@ export function IssueTrackerCards({ canManage }: { canManage: boolean }) {
                   </span>
                 )}
               </div>
-              <div className="truncate text-xs text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {found && project ? t("Connected for project {0}", { 0: project.name }) : t(hint)}
               </div>
             </div>

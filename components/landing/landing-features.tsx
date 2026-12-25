@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   ClipboardList,
   Code2,
-  FlaskConical,
+  CalendarClock,
+  FileDown,
+  Languages,
   FolderKanban,
   Images,
   KeyRound,
@@ -231,7 +233,7 @@ const CATALOG = {
     subtitle: "The same modules you see in the product's sidebar. Free covers the basics; Team and Business add automation and the AI agents.",
     groups: [
       { name: "Design", items: [["Requirements", "Upload or import specs; AI lists the acceptance criteria", ""], ["Test Cases", "Suites, tags, steps, history, Excel import and export", ""], ["Shared Steps", "Write a login once, reuse it in every case", ""], ["AI Test Generator", "Test cases written from your requirements", ""], ["Automation Scripts", "Playwright specs generated and opened as a PR", "Team"]] },
-      { name: "Run", items: [["Test Executions", "Manual runs step by step, CI runs side by side", ""], ["Test Plans", "Group cases for a release, a sprint or a smoke test", ""], ["Bugs", "Built-in tracking from the failed test, evidence attached", ""], ["PR Impact Analysis", "Tests to run and tests missing for each pull request", "Team"], ["Reports & Analytics", "Pass rate, trends, PDF and Excel reports", ""]] },
+      { name: "Run", items: [["Test Executions", "Manual runs step by step, CI runs side by side", ""], ["Any test tool", "Cypress, Jest, pytest, JUnit… through JUnit XML", ""], ["Schedules & test report", "Tests at night, what broke by email or Slack in the morning", "Team"], ["Test Plans", "Group cases for a release, a sprint or a smoke test", ""], ["Bugs", "Built-in tracking from the failed test, evidence attached", ""], ["PR Impact Analysis", "Tests to run and tests missing for each pull request", "Team"], ["Reports & Analytics", "Pass rate, trends, PDF and Excel reports", ""]] },
       { name: "AI agents", items: [["AI Failure Analysis", "Failures grouped, root cause explained, flaky tests quarantined", ""], ["Self-Healing", "Broken locators fixed by pull request", "Business"], ["Visual Regression", "Screenshots compared with the approved baseline", "Business"], ["AI Explorer", "An agent that explores your site and reports bugs", "Business"], ["AI Assistant", "Ask anything about your tests — experts on hand", ""]] },
       { name: "Platform", items: [["Integrations", "GitHub, Slack, Notion, Testomat.io, Jira & Linear", "Team"], ["MCP Server", "Use Veriqa from Claude, Cursor and other AI tools", "Team"], ["Roles & permissions", "Owner, admin, member, viewer — per project on Business", ""], ["API tokens", "Send CI results with the Playwright reporter, automate with the API", ""], ["English & Tiếng Việt", "Each person picks their language and time zone", ""]] },
     ],
@@ -242,7 +244,7 @@ const CATALOG = {
     subtitle: "Đúng các module bạn thấy ở menu sản phẩm. Gói Free có đủ phần cơ bản; Team và Business thêm tự động hoá và các AI agent.",
     groups: [
       { name: "Thiết kế", items: [["Requirements", "Tải lên hoặc nhập tài liệu; AI liệt kê tiêu chí nghiệm thu", ""], ["Test Cases", "Suite, tag, các bước, lịch sử, nhập và xuất Excel", ""], ["Shared Steps", "Viết bước đăng nhập một lần, dùng lại ở mọi case", ""], ["AI Test Generator", "Test case viết từ tài liệu yêu cầu", ""], ["Automation Scripts", "Sinh Playwright spec và mở thành PR", "Team"]] },
-      { name: "Chạy", items: [["Test Executions", "Chạy tay từng bước, chạy CI nằm cạnh nhau", ""], ["Test Plans", "Gom case cho một bản phát hành, sprint hay smoke test", ""], ["Bugs", "Quản lý bug ngay từ test lỗi, bằng chứng đính kèm", ""], ["PR Impact Analysis", "Test cần chạy và test còn thiếu cho mỗi pull request", "Team"], ["Reports & Analytics", "Tỉ lệ đạt, xu hướng, báo cáo PDF và Excel", ""]] },
+      { name: "Chạy", items: [["Test Executions", "Chạy tay từng bước, chạy CI nằm cạnh nhau", ""], ["Mọi công cụ test", "Cypress, Jest, pytest, JUnit… qua file JUnit XML", ""], ["Hẹn giờ & báo cáo test", "Đêm tự chạy test, sáng nhận email hoặc Slack xem gì hỏng", "Team"], ["Test Plans", "Gom case cho một bản phát hành, sprint hay smoke test", ""], ["Bugs", "Quản lý bug ngay từ test lỗi, bằng chứng đính kèm", ""], ["PR Impact Analysis", "Test cần chạy và test còn thiếu cho mỗi pull request", "Team"], ["Reports & Analytics", "Tỉ lệ đạt, xu hướng, báo cáo PDF và Excel", ""]] },
       { name: "AI agent", items: [["AI Failure Analysis", "Gom nhóm lỗi, giải thích nguyên nhân, cách ly test chập chờn", ""], ["Self-Healing", "Locator hỏng được sửa bằng pull request", "Business"], ["Visual Regression", "So sánh ảnh chụp với bản đã duyệt", "Business"], ["AI Explorer", "Agent tự khám phá website và báo bug", "Business"], ["AI Assistant", "Hỏi gì về test cũng được — có chuyên gia hỗ trợ", ""]] },
       { name: "Nền tảng", items: [["Tích hợp", "GitHub, Slack, Notion, Testomat.io, Jira & Linear", "Team"], ["MCP Server", "Dùng Veriqa từ Claude, Cursor và công cụ AI khác", "Team"], ["Phân quyền", "Chủ sở hữu, admin, thành viên, người xem — theo từng project ở gói Business", ""], ["API token", "Gửi kết quả CI bằng Playwright reporter, tự động hoá qua API", ""], ["Tiếng Việt & English", "Mỗi người chọn ngôn ngữ và múi giờ riêng", ""]] },
     ],
@@ -250,9 +252,9 @@ const CATALOG = {
 } as const;
 const CATALOG_ICONS: LucideIcon[][] = [
   [FileText, ClipboardList, Layers, Wand2, Code2],
-  [PlayCircle, FolderKanban, Bug, GitPullRequest, BarChart3],
+  [PlayCircle, FileDown, CalendarClock, FolderKanban, Bug, GitPullRequest, BarChart3],
   [Sparkles, ScanEye, Images, Compass, Bot],
-  [Plug, MessageSquare, ShieldCheck, KeyRound, FlaskConical],
+  [Plug, MessageSquare, ShieldCheck, KeyRound, Languages],
 ];
 
 const PILLAR_ICONS: LucideIcon[] = [FileText, PlayCircle, Sparkles, GitPullRequest, MessageSquare];
@@ -509,9 +511,7 @@ const VISUALS = [PlanVisual, RunVisual, AnalyseVisual, ProtectVisual, Collaborat
 function Head({ eyebrow, title, subtitle, dark }: { eyebrow: string; title: string; subtitle?: string; dark?: boolean }) {
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
-      <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", dark ? "bg-white/10 text-indigo-100" : "border border-primary/20 bg-primary/[0.06] text-primary")}>
-        <Sparkles className="size-3.5" aria-hidden="true" /> {eyebrow}
-      </span>
+      <p className={cn("text-sm font-semibold", dark ? "text-indigo-200" : "text-primary dark:text-ring")}>{eyebrow}</p>
       <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{title}</h2>
       {subtitle && <p className={cn("mt-3 text-pretty text-[15px] leading-7", dark ? "text-indigo-100/75" : "text-muted-foreground")}>{subtitle}</p>}
     </div>
@@ -544,7 +544,7 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
                   <ul className="mt-5 grid gap-2.5">
                     {it.points.map((pt) => (
                       <li key={pt} className="flex items-start gap-2.5 text-[14px]">
-                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500/12 text-emerald-600">
+                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-pass/10 text-pass">
                           <Check className="size-3" strokeWidth={3} aria-hidden="true" />
                         </span>
                         {pt}
@@ -553,7 +553,7 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
                   </ul>
                 </div>
                 <div className={cn("relative", i % 2 === 1 && "lg:order-1")}>
-                  <div className="pointer-events-none absolute -inset-6 rounded-[32px] bg-primary/[0.05]" aria-hidden="true" />
+                  <div className="pointer-events-none absolute -inset-6 hidden rounded-[32px] bg-primary/[0.05] sm:block" aria-hidden="true" />
                   <div className="relative">
                     <Visual vi={vi} />
                   </div>
@@ -659,22 +659,20 @@ export function FeatureCatalog({ locale }: { locale: Locale }) {
     <section className="border-b border-border bg-surface/40 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} />
-        <div className="reveal-stagger mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div className="reveal mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-2 xl:grid-cols-4">
           {c.groups.map((g, gi) => (
-            <div key={g.name} className="spotlight rounded-2xl border border-border bg-surface p-5 transition-colors hover:border-border-strong">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{g.name}</p>
-              <ul className="mt-4 grid gap-4">
+            <div key={g.name} className="bg-surface p-6">
+              <p className="text-[15px] font-semibold">{g.name}</p>
+              <ul className="mt-5 grid gap-5">
                 {g.items.map(([name, text, plan], i) => {
                   const Icon = CATALOG_ICONS[gi][i];
                   return (
                     <li key={name} className="flex gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                        <Icon className="size-4" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-1.5 text-[14px] font-semibold">
-                          {name}
-                          {plan && <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{plan}</span>}
+                      <Icon className="mt-px size-[18px] shrink-0 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2 text-[13.5px] font-semibold">
+                          <span className="min-w-0">{name}</span>
+                          {plan && <span className="shrink-0 text-[11px] font-medium text-faint">{plan}</span>}
                         </span>
                         <span className="mt-0.5 block text-[12.5px] leading-5 text-muted-foreground">{text}</span>
                       </span>

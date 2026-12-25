@@ -63,7 +63,7 @@ export function FilterChips<T extends string>({ value, onChange, items, label }:
           onClick={() => onChange(f.value)}
           className={cn(
             "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-2xs font-medium transition-colors",
-            value === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+            value === f.value ? "bg-primary-soft text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_22%,transparent)] dark:text-ring" : "text-muted-foreground hover:bg-hover hover:text-foreground",
           )}
         >
           {f.label}

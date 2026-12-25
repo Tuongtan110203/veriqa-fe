@@ -13,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
 import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
 import { PaginationBar } from "@/components/shared/pagination";
-import { StatStrip } from "@/components/shared/stat-strip";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
 import { healingApi, type HealDetail, type HealList, type HealPolicy, type HealStatus } from "@/lib/api/healing.api";
@@ -235,21 +234,6 @@ export function SelfHealingView() {
       ) : (
         <>
           {policy && projectId && <HealingPolicy projectId={projectId} policy={policy} canEdit={isAdmin} onChange={setPolicy} />}
-
-          <StatStrip
-            className="mb-4"
-            items={(["pending_review", "auto_applied", "approved", "rejected"] as const).map((k) => {
-              const Icon = STATUS[k].icon;
-              return {
-                label: t(STATUS[k].label),
-                icon: <Icon />,
-                value: counts?.[k] ?? "–",
-                tone: k === "pending_review" && counts?.[k] ? "text-flaky" : undefined,
-                active: filter === k,
-                onClick: () => setFilter(filter === k ? "all" : k),
-              };
-            })}
-          />
 
           <ResizableSplit storageKey="self-healing" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
             <MasterList

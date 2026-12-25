@@ -8,6 +8,8 @@ import {
   Bell,
   CheckCheck,
   ChevronRight,
+  CreditCard,
+  Keyboard,
   Menu,
   Monitor,
   Moon,
@@ -34,6 +36,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar } from "@/components/shared/primitives";
@@ -53,11 +56,11 @@ function Breadcrumbs() {
   const { workspace } = useAuthed();
   return (
     <nav className="flex min-w-0 items-center gap-1 text-sm" aria-label={t("Breadcrumb")}>
-      <Link href="/dashboard" className="hidden text-muted-foreground transition hover:text-foreground sm:inline">
+      <Link href="/dashboard" className="hidden max-w-44 truncate text-muted-foreground transition hover:text-foreground xl:block">
         {workspace?.name ?? "Veriqa"}
       </Link>
-      <ChevronRight className="hidden size-3.5 text-faint sm:inline" />
-      <Link href={base} className={cn("truncate transition hover:text-foreground", parts.length > 1 ? "text-muted-foreground" : "font-medium text-foreground")}>
+      <ChevronRight className="hidden size-3.5 shrink-0 text-faint xl:block" />
+      <Link href={base} className={cn("truncate transition hover:text-foreground", parts.length > 1 ? "text-muted-foreground max-sm:hidden" : "font-medium text-foreground")}>
         {t(section)}
       </Link>
       {parts.length > 1 && (() => {
@@ -69,11 +72,13 @@ function Breadcrumbs() {
             : pathname.startsWith("/bugs")
               ? t("Bug detail")
               : t("Detail")
-          : last;
+          : last === "checkout"
+            ? t("Payment")
+            : last;
         return (
           <>
-            <ChevronRight className="size-3.5 text-faint" />
-            <span className={cn("truncate text-xs font-medium", !isUuid && "font-mono")}>{label}</span>
+            <ChevronRight className="size-3.5 shrink-0 text-faint max-sm:hidden" />
+            <span className={cn("truncate text-xs font-medium", !isUuid && last !== "checkout" && "font-mono")}>{label}</span>
           </>
         );
       })()}
@@ -201,6 +206,7 @@ export function ThemeSwitcher() {
 export function AccountMenu() {
   const { user } = useAuthed();
   const router = useRouter();
+  const { setShortcutsOpen } = useUI();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -219,6 +225,12 @@ export function AccountMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => router.push("/settings")}>
           <Settings /> {t("Settings")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/settings?tab=billing")}>
+          <CreditCard /> {t("Plan & billing")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setShortcutsOpen(true)}>
+          <Keyboard /> {t("Shortcuts")} <DropdownMenuShortcut>?</DropdownMenuShortcut>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={() => router.push("/logout")}>

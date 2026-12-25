@@ -24,7 +24,7 @@ import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Progress, Skeleton } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Panel, ResultMeter, Th } from "@/components/shared/primitives";
+import { PageHeader, Panel, ResultMeter, Th } from "@/components/shared/primitives";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
@@ -197,25 +197,24 @@ export function DashboardView() {
 
   return (
     <PageContainer>
-      <div className="mb-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="mb-1 text-xs text-muted-foreground" suppressHydrationWarning>
-              {today}
-              {workspace && ` · ${workspace.name}`}
-              {activeProject && ` · ${activeProject.name}`}
-            </p>
-            <h1 className="text-[26px] font-semibold leading-8 tracking-[-0.02em]" suppressHydrationWarning>
-              {greeting}
-              {firstName && `, ${firstName}`}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {sum && sum.totalRuns > 0
-                ? t(sum.totalRuns === 1 ? "{n} test run in the last 30 days · pass rate {rate}%." : "{n} test runs in the last 30 days · pass rate {rate}%.", { n: sum.totalRuns, rate: sum.passRate ?? "—" })
-                : t("Create a project, upload requirements, or connect Playwright CI to start tracking quality.")}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <PageHeader
+        title={
+          <span suppressHydrationWarning>
+            {greeting}
+            {firstName && `, ${firstName}`}
+          </span>
+        }
+        description={
+          <span suppressHydrationWarning>
+            {today}
+            {" · "}
+            {sum && sum.totalRuns > 0
+              ? t(sum.totalRuns === 1 ? "{n} test run in the last 30 days · pass rate {rate}%." : "{n} test runs in the last 30 days · pass rate {rate}%.", { n: sum.totalRuns, rate: sum.passRate ?? "—" })
+              : t("Create a project, upload requirements, or connect Playwright CI to start tracking quality.")}
+          </span>
+        }
+        actions={
+          <>
             <Button variant="secondary" onClick={() => openAssistant("Summarize this week's quality")}>
               <Sparkles className="text-ai" />{" "}{t("Weekly summary")}
             </Button>
@@ -224,9 +223,9 @@ export function DashboardView() {
                 <Play />{" "}{t("Run tests")}
               </Button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* KPI strip */}
       {/* 5 tiles: on 2 or 3 columns the last one fills the row instead of leaving an empty cell */}

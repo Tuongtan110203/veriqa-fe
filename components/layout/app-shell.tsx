@@ -34,19 +34,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { status, workspaces, workspace } = useSession();
 
+  // Small laptops and tablets (< 1280 px) start with the icon rail so the page keeps its width; each size remembers its own choice.
   React.useEffect(() => {
-    try {
-      if (localStorage.getItem("veriqa:sidebar-collapsed") === "1") setCollapsed(true);
-    } catch {
-      // ignore
-    }
+    const narrow = window.matchMedia("(max-width: 1279px)");
+    const apply = () => {
+      let saved: string | null = null;
+      try {
+        saved = localStorage.getItem(narrow.matches ? "veriqa:sidebar-collapsed-narrow" : "veriqa:sidebar-collapsed");
+      } catch {
+        // ignore
+      }
+      setCollapsed(saved === null ? narrow.matches : saved === "1");
+    };
+    apply();
+    narrow.addEventListener("change", apply);
+    return () => narrow.removeEventListener("change", apply);
   }, []);
 
   const toggleCollapsed = React.useCallback(() => {
     setCollapsed((c) => {
       const next = !c;
       try {
-        localStorage.setItem("veriqa:sidebar-collapsed", next ? "1" : "0");
+        const narrow = window.matchMedia("(max-width: 1279px)").matches;
+        localStorage.setItem(narrow ? "veriqa:sidebar-collapsed-narrow" : "veriqa:sidebar-collapsed", next ? "1" : "0");
       } catch {
         // ignore
       }
@@ -98,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (status !== "authenticated" || needsWorkspace) {
     return (
       <div className="flex h-dvh items-center justify-center text-muted-foreground" aria-live="polite">
-        <Loader2 className="mr-2 size-4 animate-spin" /> Loading your workspace…
+        <Loader2 className="mr-2 size-4 animate-spin" /> {t("Loading your workspace…")}
       </div>
     );
   }
@@ -150,6 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <CommandPalette />
         <AIAssistant />
+        <ShortcutsDialog />
       </div>
       </InboxProvider>
       </RealtimeProvider>
@@ -163,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       href="#main"
       className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-pop"
     >
-      Skip to main content
+      {t("Skip to main content")}
     </a>
     <div className="relative flex h-dvh overflow-clip bg-sidebar">
       <aside
@@ -177,7 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" hideClose className="w-[272px] bg-sidebar">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("Navigation")}</SheetTitle>
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -225,7 +236,6 @@ function PlanGate({
   return (
     <div className="flex h-full items-center justify-center p-6">
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface px-8 py-10 text-center shadow-sm">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-primary-soft/80 to-transparent" />
         <div className="relative">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm dark:text-ring">
             <Lock className="size-6" strokeWidth={1.75} />

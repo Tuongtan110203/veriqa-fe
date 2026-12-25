@@ -3,7 +3,7 @@
 import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, GitBranch, Info, Play, Unplug } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, GitBranch, Play, Settings2, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { type ApiCiConnection, ciConnectionApi } from "@/lib/api/executions.api";
 import { errorMessage } from "@/lib/api/client";
@@ -11,6 +11,7 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/controls";
 import { SettingsSection } from "./settings-section";
 import {
   Dialog,
@@ -124,84 +125,68 @@ export function ProjectCiPanel() {
       description={`${project.name} · ${t("Connect GitHub Actions or CI pipelines to launch automated runs directly from Veriqa.")}`}
       className="space-y-6"
       actions={
-        <Button size="sm" onClick={() => setOpen(true)}>
-          <GitBranch className="mr-1.5 size-3.5" />
-          {conn ? t("Configure CI") : t("Connect to CI")}
-        </Button>
+        conn ? (
+          <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+            <Settings2 /> {t("Configure CI")}
+          </Button>
+        ) : undefined
       }
     >
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <div className="flex min-h-[132px] flex-col items-center justify-center rounded-lg border border-dashed border-border p-5 text-center">
-          {loading ? (
-            <span className="text-sm text-muted-foreground">{t("Checking CI status...")}</span>
-          ) : conn ? (
-            <div className="flex w-full flex-col items-start gap-3 text-left sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <CheckCircle2 className="size-4 text-emerald-500" />
+      {loading ? (
+        <Skeleton className="h-20 rounded-lg" />
+      ) : conn ? (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-lg border border-border p-4">
+          <div className="flex min-w-0 flex-1 basis-64 items-center gap-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-elevated">
+              <GitBranch className="size-[18px] text-muted-foreground" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <a href={`https://github.com/${conn.repoOwner}/${conn.repoName}`} target="_blank" rel="noreferrer" className="truncate text-sm font-semibold hover:underline">
                   {conn.repoOwner}/{conn.repoName}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("Workflow")}: <code className="rounded bg-elevated px-1.5 py-0.5">{conn.workflowId || "auto"}</code> ·{" "}
-                  {t("Branch")}: <code className="rounded bg-elevated px-1.5 py-0.5">{conn.defaultBranch || "main"}</code>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t("Application repositories for PR Impact are added on the PR Impact page (Repositories).")}{" "}
-                  <Link href={`/pull-requests?project=${project?.id ?? ""}`} className="text-primary hover:underline">
-                    {t("Open PR Impact")}
-                  </Link>
-                </div>
+                </a>
+                <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-pass/10 px-2 text-2xs font-medium text-pass">
+                  <CheckCircle2 className="size-3" /> {t("Connected")}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Button size="sm" variant="outline" onClick={handleTrigger} disabled={triggering}>
-                  <Play className="mr-1.5 size-3.5" />
-                  {triggering ? t("Triggering...") : t("Run workflow")}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={handleDisconnect}>
-                  <Unplug className="mr-1.5 size-3.5" />
-                  {t("Disconnect")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <p className="text-sm text-muted-foreground">
-                {t("Continuous integration service is not enabled.")}
+              <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                {conn.workflowId || "auto"} · {conn.defaultBranch || "main"}
               </p>
-              <button
-                type="button"
-                onClick={() => setOpen(true)}
-                className="text-sm font-medium text-primary underline underline-offset-4 hover:opacity-80"
-              >
-                {t("Connect CI service")}
-              </button>{" "}
-              <span className="text-sm text-muted-foreground">
-                {t("to run automated tests from Veriqa.")}
-              </span>
             </div>
-          )}
-        </div>
-
-        <div className="rounded-lg border border-border bg-elevated/30 p-4 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2 font-medium text-foreground">
-            <Info className="size-4 text-primary" />
-            {t("Veriqa can connect with your CI and launch tests in one click:")}
           </div>
-          <ul className="mt-2.5 list-disc space-y-1.5 pl-5">
-            <li>{t("Connect with your GitHub Actions / CI server")}</li>
-            <li>{t("Run your tests and suites directly from Veriqa")}</li>
-            <li>{t("Launch test plans and rerun failed suites on CI")}</li>
-          </ul>
-          <Link
-            href="/docs?article=ci-reporter"
-            className="mt-3 inline-flex items-center gap-1 font-medium text-primary hover:underline"
-          >
-            {t("Read docs")}
-            <ExternalLink className="size-3" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={handleTrigger} disabled={triggering}>
+              <Play /> {triggering ? t("Triggering...") : t("Run workflow")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={handleDisconnect}>
+              <Unplug /> {t("Disconnect")}
+            </Button>
+          </div>
+          <p className="w-full border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+            {t("Application repositories for PR Impact are added on the PR Impact page (Repositories).")}{" "}
+            <Link href={`/pull-requests?project=${project.id}`} className="font-medium text-primary hover:underline dark:text-ring">
+              {t("Open PR Impact")}
+            </Link>
+          </p>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-5 rounded-lg border border-dashed border-border-strong p-5">
+          <div className="min-w-0 flex-1 basis-72">
+            <p className="text-sm font-semibold">{t("Start tests from Veriqa")}</p>
+            <ul className="mt-2.5 grid gap-1.5 text-[13px] text-muted-foreground">
+              {[t("Connect with your GitHub Actions / CI server"), t("Run your tests and suites directly from Veriqa"), t("Launch test plans and rerun failed suites on CI")].map((x) => (
+                <li key={x} className="flex items-center gap-2">
+                  <Check className="size-3.5 shrink-0 text-pass" /> {x}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button onClick={() => setOpen(true)}>
+            <GitBranch /> {t("Connect to CI")}
+          </Button>
+        </div>
+      )}
 
       <div className="grid gap-6 border-t border-border pt-6 md:grid-cols-2">
         <div className="space-y-1.5">
@@ -215,6 +200,9 @@ export function ProjectCiPanel() {
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t("Connect CI only when you want to trigger automated test runs directly from the Veriqa UI.")}
           </p>
+          <Link href="/docs?article=ci-reporter" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-ring">
+            {t("Read docs")} <ExternalLink className="size-3" />
+          </Link>
         </div>
 
         <div className="space-y-1.5">

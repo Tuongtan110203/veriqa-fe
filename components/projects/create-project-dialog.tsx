@@ -298,7 +298,7 @@ export function CreateProjectDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" disabled={submitting}>
               {submitting && <Loader2 className="animate-spin" />}
-              {submitting ? (editing ? "Saving…" : "Creating…") : editing ? t("Save changes") : t("Create project")}
+              {submitting ? (editing ? t("Saving…") : t("Creating…")) : editing ? t("Save changes") : t("Create project")}
             </Button>
           </DialogFooter>
         </form>

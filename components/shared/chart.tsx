@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /** Shared Recharts chrome: axis/grid props + themed tooltip + legend */
 
@@ -49,7 +50,7 @@ export function ChartTooltip({
         ))}
         {showTotal && (
           <div className="mt-1 flex items-center justify-between border-t border-border pt-1">
-            <span className="text-muted-foreground">Total</span>
+            <span className="text-muted-foreground">{t("Total")}</span>
             <span className="tabular font-medium">{valueFormatter(total)}</span>
           </div>
         )}

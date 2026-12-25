@@ -63,7 +63,6 @@ export function PrivacyContent() {
 
   return (
     <PublicPage
-      eyebrow={isVi ? `Quyền riêng tư · ${LEGAL.version}` : `Privacy · ${LEGAL.version}`}
       title={isVi ? "Chính sách bảo mật" : "Privacy Policy"}
       description={
         isVi
@@ -72,15 +71,15 @@ export function PrivacyContent() {
       }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
-            <CalendarDays className="size-3.5 text-primary" aria-hidden="true" />
-            {isVi ? `Hiệu lực: ${LEGAL.effectiveDateVi}` : `Effective ${LEGAL.effectiveDate}`}
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="size-4 text-faint" aria-hidden="true" />
+            {isVi ? `Hiệu lực: ${LEGAL.effectiveDateVi} · ${LEGAL.version}` : `Effective ${LEGAL.effectiveDate} · ${LEGAL.version}`}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
-            <Clock3 className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5">
+            <Clock3 className="size-4 text-faint" aria-hidden="true" />
             {isVi ? "7 phút đọc" : "7 min read"}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
+          <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-pass" aria-hidden="true" />
             {isVi ? "Nghị định 13/2023/NĐ-CP · GDPR" : "Decree 13/2023/ND-CP · GDPR"}
           </span>

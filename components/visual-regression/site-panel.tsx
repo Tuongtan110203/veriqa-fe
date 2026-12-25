@@ -132,10 +132,10 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
                 <span className="rounded-full border border-fail/30 px-2 text-2xs text-fail">{t("Failed")}</span>
               ) : (
                 <>
-                  <Chip n={o?.changed ?? 0} label="Changed" cls="border-flaky/40 text-flaky" />
-                  <Chip n={o?.new ?? 0} label="New" cls="border-run/30 text-run" />
-                  <Chip n={o?.passed ?? 0} label="Passed" cls="border-pass/30 text-pass" />
-                  <Chip n={check.errors.length} label="Errors" cls="border-fail/30 text-fail" />
+                  <Chip n={o?.changed ?? 0} label={t("Changed")} cls="border-flaky/40 text-flaky" />
+                  <Chip n={o?.new ?? 0} label={t("New")} cls="border-run/30 text-run" />
+                  <Chip n={o?.passed ?? 0} label={t("Passed")} cls="border-pass/30 text-pass" />
+                  <Chip n={check.errors.length} label={t("Errors")} cls="border-fail/30 text-fail" />
                 </>
               )}
             </div>

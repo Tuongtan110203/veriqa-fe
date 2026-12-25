@@ -4,7 +4,7 @@
  * regenerate both with scripts/docs-screenshots.mjs when a screen changes. Inline **bold** and `code` are rendered.
  */
 import { CAT, code, h2, img, list, note, p, steps, table, tip, warn, type Lang, type PortalDocArticle, type PortalDocBlock, type SrcArticle } from "./blocks";
-import { ALL_FEATURES, ENVIRONMENTS, FLAKY_TESTS, IMPORT_EXPORT, PERSONAL, REPORTS } from "./portal-articles-more";
+import { ALL_FEATURES, ENVIRONMENTS, FLAKY_TESTS, IMPORT_EXPORT, JUNIT_IMPORT, PERSONAL, REPORTS, SCHEDULES } from "./portal-articles-more";
 
 export type { DocFeature, PortalDocArticle, PortalDocBlock } from "./blocks";
 
@@ -154,7 +154,7 @@ const SRC: SrcArticle[] = [
       ),
       list(
         ["**Free** — 1 project, 300 cases, 3 editors, 10 AI turns a month, 1 GB.", "**Free** — 1 project, 300 case, 3 editor, 10 lượt AI mỗi tháng, 1 GB."],
-        ["**Team** — 10 projects, 5,000 cases, unlimited editors, 500 AI turns, 20 GB; GitHub, Slack, Notion, MCP, Automation Scripts, PR Impact.", "**Team** — 10 project, 5.000 case, không giới hạn editor, 500 lượt AI, 20 GB; GitHub, Slack, Notion, MCP, Automation Scripts, PR Impact."],
+        ["**Team** — 10 projects, 5,000 cases, unlimited editors, 500 AI turns, 20 GB; GitHub, Slack, Notion, MCP, scheduled runs and the test report, Automation Scripts, PR Impact.", "**Team** — 10 project, 5.000 case, không giới hạn editor, 500 lượt AI, 20 GB; GitHub, Slack, Notion, MCP, hẹn giờ chạy test và báo cáo, Automation Scripts, PR Impact."],
         ["**Business** — unlimited projects and cases, 2,000 AI turns, 100 GB; Self-Healing, Visual Regression, AI Explorer, per-project roles.", "**Business** — không giới hạn project và case, 2.000 lượt AI, 100 GB; Self-Healing, Visual Regression, AI Explorer, vai trò theo project."],
         ["**Enterprise** — SSO, custom limits, contract and dedicated support.", "**Enterprise** — SSO, giới hạn tuỳ chỉnh, hợp đồng và hỗ trợ riêng."],
       ),
@@ -223,7 +223,7 @@ const SRC: SrcArticle[] = [
     id: "requirements",
     cat: CAT.design,
     title: ["Requirements & AI analysis", "Requirement & phân tích AI"],
-    desc: ["Upload specs or import from Notion; get acceptance criteria, risks and traceability.", "Tải spec lên hoặc import từ Notion; nhận tiêu chí chấp nhận, rủi ro và truy vết."],
+    desc: ["Upload specs or import from Notion; get acceptance criteria, risks and traceability.", "Tải spec lên hoặc import từ Notion; nhận tiêu chí nghiệm thu, rủi ro và truy vết."],
     blocks: [
       img("requirements", ["Requirements — every document of the project with its coverage.", "Requirements — mọi tài liệu của project kèm độ bao phủ."],
         ["upload", ["Upload a document", "Tải tài liệu lên"]],
@@ -232,13 +232,13 @@ const SRC: SrcArticle[] = [
       h2("Upload and analyse", "Tải lên và phân tích"),
       steps(
         [["Upload document", "Upload document"], ["PDF, DOCX, TXT or Markdown, up to 20 MB. Scanned PDFs (images only) cannot be read.", "PDF, DOCX, TXT hoặc Markdown, tối đa 20 MB. PDF scan (chỉ có ảnh) không đọc được."]],
-        [["Analyse", "Phân tích"], ["The AI extracts acceptance criteria, edge cases and risks. It takes about 10 seconds.", "AI trích ra tiêu chí chấp nhận, trường hợp biên và rủi ro. Mất khoảng 10 giây."]],
+        [["Analyse", "Phân tích"], ["The AI extracts acceptance criteria, edge cases and risks. It takes about 10 seconds.", "AI trích ra tiêu chí nghiệm thu, trường hợp biên và rủi ro. Mất khoảng 10 giây."]],
         [["Review the criteria", "Xem lại tiêu chí"], ["Add a criterion yourself or link existing test cases to it — the coverage column fills in.", "Tự thêm tiêu chí hoặc liên kết test case có sẵn — cột coverage sẽ được cập nhật."]],
       ),
       h2("What you get", "Bạn nhận được gì"),
       table(
         [["Part", "Phần"], ["What it is for", "Dùng để"]],
-        [["**Acceptance criteria**", "**Tiêu chí chấp nhận**"], ["One checkable rule each. Tests link to them, so you know exactly which rule has no test.", "Mỗi tiêu chí là một quy tắc kiểm tra được. Test liên kết vào đó, nên bạn biết chính xác quy tắc nào chưa có test."]],
+        [["**Acceptance criteria**", "**Tiêu chí nghiệm thu**"], ["One checkable rule each. Tests link to them, so you know exactly which rule has no test.", "Mỗi tiêu chí là một quy tắc kiểm tra được. Test liên kết vào đó, nên bạn biết chính xác quy tắc nào chưa có test."]],
         [["**Risks**", "**Rủi ro**"], ["Gaps and contradictions the AI noticed. Turn one into a criterion with a click.", "Chỗ thiếu và mâu thuẫn AI phát hiện. Biến thành tiêu chí chỉ bằng một cú bấm."]],
         [["**Traceability**", "**Truy vết**"], ["Each criterion with its tests and their latest result; export it as CSV for an audit.", "Từng tiêu chí cùng test và kết quả mới nhất; xuất CSV để kiểm toán."]],
       ),
@@ -495,6 +495,8 @@ VERIQA_PROJECT_ID=<project id>`),
       note(["Code and tests in different repositories?", "Code và test ở hai repo khác nhau?"], ["The repository here is your tests repository. Add the repositories of your application as *Services* on the PR Impact page; tests still run from the tests repository's default branch.", "Repo ở đây là repo test. Thêm các repo của ứng dụng thành *Services* ở trang PR Impact; test vẫn chạy từ nhánh mặc định của repo test."]),
     ],
   },
+  JUNIT_IMPORT,
+  SCHEDULES,
   {
     id: "bugs",
     cat: CAT.run,
@@ -803,7 +805,7 @@ VERIQA_PROJECT_ID=<project id>`),
         [["Create an Incoming Webhook", "Tạo Incoming Webhook"], ["In Slack, add the Incoming Webhooks app to a channel and copy the `hooks.slack.com` URL.", "Trong Slack, thêm app Incoming Webhooks vào một kênh và sao chép URL `hooks.slack.com`."]],
         [["Paste it in Veriqa", "Dán vào Veriqa"], ["Settings → API & integrations → Slack (admin) → **Send test**.", "Settings → API & integrations → Slack (admin) → **Send test**."]],
       ),
-      p("A failed run (manual or CI) posts a message. Slack errors never fail the run.", "Mỗi run lỗi (thủ công hoặc CI) sẽ gửi tin nhắn. Lỗi Slack không làm run bị lỗi."),
+      p("A failed run (manual or CI) posts a message. Slack errors never fail the run. The daily *Test report* can go to the same channel.", "Mỗi run lỗi (thủ công hoặc CI) sẽ gửi tin nhắn. Lỗi Slack không làm run bị lỗi. *Báo cáo test* hằng ngày cũng gửi được vào kênh này."),
       h2("Jira & Linear", "Jira & Linear"),
       p("Settings → Jira & Linear (admin): connect a project so bugs can be sent to your tracker with a link back to Veriqa.", "Settings → Jira & Linear (admin): kết nối một project để gửi bug sang công cụ theo dõi kèm link về Veriqa."),
       list(

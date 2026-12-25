@@ -35,7 +35,7 @@ export function ImageViewer({
           onClick={(e) => e.target === e.currentTarget && onOpenChange(false)}
         >
           <DialogPrimitive.Title className="sr-only">{alt}</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">Enlarged image. Press Escape to close.</DialogPrimitive.Description>
+          <DialogPrimitive.Description className="sr-only">{t("Enlarged image. Press Escape to close.")}</DialogPrimitive.Description>
           <div className="absolute right-4 top-4 flex gap-2">
             {downloadName && (
               <Button asChild size="icon" variant="secondary" aria-label={t("Download image")}>

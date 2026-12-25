@@ -11,6 +11,8 @@ type UIState = {
   clearSeed: () => void;
   docsOpen: boolean;
   setDocsOpen: (v: boolean) => void;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 const Ctx = React.createContext<UIState | null>(null);
@@ -20,6 +22,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [assistantOpen, setAssistantOpen] = React.useState(false);
   const [assistantSeed, setSeed] = React.useState<string | null>(null);
   const [docsOpen, setDocsOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -37,6 +40,8 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value: UIState = {
+    shortcutsOpen,
+    setShortcutsOpen,
     commandOpen,
     setCommandOpen,
     assistantOpen,

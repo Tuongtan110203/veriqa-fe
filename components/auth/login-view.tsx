@@ -104,7 +104,7 @@ export function LoginView() {
           inviteToken ? (
             <>{t("Sign in to accept your invitation. New to Veriqa?")} <Link href={registerHref} className="font-medium text-primary hover:underline">{t("Create an account")}</Link></>
           ) : (
-            <>{t("New here?")} <Link href={registerHref} className="font-medium text-primary hover:underline">{t("Create a free workspace")}</Link></>
+            t("Welcome back. Pick up where your team left off.")
           )
         }
       />

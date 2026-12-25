@@ -37,50 +37,38 @@ function fmtVnd(amount: number | null) {
   return `${amount.toLocaleString("vi-VN")} ₫`;
 }
 
-function UsageCard({
-  icon: Icon,
-  label,
-  value,
-  limit,
-  pct,
-  subtext,
-  accent,
-  hint,
-}: {
-  icon: typeof Users;
+/** One number of the plan: how much is used of how much. Without a limit there is no bar to fill. */
+function Usage({ label, value, limit, pct, subtext, hint }: {
   label: string;
   value: string;
   limit: string | null;
   pct: number | null;
   subtext?: string;
-  accent?: boolean;
   /** Explains how the number is counted (an info icon with a tooltip). */
   hint?: string;
 }) {
-  const tone =
-    pct === null ? ("bg-primary") : pct >= 95 ? "bg-fail-solid" : pct >= 80 ? "bg-warn" : "bg-primary";
+  const tone = pct === null ? "" : pct >= 95 ? "bg-fail-solid" : pct >= 80 ? "bg-warn" : "bg-primary";
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-surface p-4">
-      <div className="flex items-center gap-2">
-        <span className={cn("grid size-7 place-items-center rounded-lg", accent ? "bg-primary-soft text-primary dark:text-ring" : "bg-primary-soft text-primary")}>
-          <Icon className="size-3.5" />
-        </span>
-        <span className="truncate text-xs font-medium text-muted-foreground">{label}</span>
+    <div className="flex flex-col bg-surface px-5 py-4">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="truncate">{label}</span>
         {hint && (
           <Tooltip content={hint}>
-            <button type="button" className="ml-auto rounded-sm text-faint hover:text-foreground">
+            <button type="button" aria-label={hint} className="rounded-sm text-faint hover:text-foreground">
               <Info className="size-3.5" />
             </button>
           </Tooltip>
         )}
       </div>
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-1">
-        <span className="tabular whitespace-nowrap text-xl font-semibold tracking-tight">{value}</span>
-        <span className="tabular whitespace-nowrap text-xs text-faint">/ {limit ?? t("Unlimited")}</span>
+      <div className="tabular mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-xl font-semibold leading-7 tracking-[-0.02em]">
+        <span className="whitespace-nowrap">{value}</span>
+        <span className="whitespace-nowrap text-xs font-normal tracking-normal text-faint">{limit === null ? t("Unlimited") : `/ ${limit}`}</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated">
-        <div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${pct === null ? 4 : Math.max(2, Math.min(100, pct))}%` }} />
-      </div>
+      {pct !== null && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-elevated">
+          <div className={cn("h-full rounded-full", tone)} style={{ width: `${Math.max(pct > 0 ? 2 : 0, Math.min(100, pct))}%` }} />
+        </div>
+      )}
       {subtext && <div className="mt-2 text-2xs text-faint">{subtext}</div>}
     </div>
   );
@@ -94,7 +82,7 @@ const PLAN_PITCH: Record<string, { tagline: string; plus: string[] }> = {
       "1 project and 300 test cases",
       "Up to 3 editors, unlimited viewers",
       "Test cases, suites, Archive & import/export",
-      "Manual runs, bugs and Playwright CI reporter",
+      "Manual runs, bugs, Playwright reporter & JUnit XML import",
       "AI test generation, failure analysis & assistant",
       "10 AI turns / month (Qwen 3.8 Flash)",
       "1 GB storage · 14-day retention",
@@ -106,6 +94,7 @@ const PLAN_PITCH: Record<string, { tagline: string; plus: string[] }> = {
       "10 projects and 5,000 test cases",
       "Unlimited editors and viewers",
       "GitHub, Slack, Notion, Testomat.io & MCP Server",
+      "Scheduled test runs & daily test report",
       "Automation Scripts & PR Impact Analysis",
       "500 AI turns / month (shared workspace)",
       "AI models: Qwen 3.7 Plus, DeepSeek V4.1 Flash, Qwen 4 35B",
@@ -252,14 +241,13 @@ export function BillingPanel() {
     );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Current plan */}
       <section className="relative overflow-hidden rounded-xl border border-border bg-surface">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-primary/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-6 px-6 py-6">
+        <div className="flex flex-wrap items-start justify-between gap-6 p-5">
           <div className="min-w-0">
-            <div className="text-2xs font-semibold uppercase tracking-wider text-faint">{t("Current plan")}</div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+            <div className="text-xs text-muted-foreground">{t("Current plan")}</div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
               <h2 className="text-2xl font-semibold tracking-tight">{t(PLAN_LABEL[planId] ?? "Free")}</h2>
               {data?.planCycle === "trial" ? (
                 <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-2xs font-semibold text-primary dark:text-ring">{t("14-day trial")}</span>
@@ -298,57 +286,51 @@ export function BillingPanel() {
           </div>
         </div>
 
-        <div className="relative border-t border-border px-6 py-5">
+        <div className="border-t border-border">
           {nearLimit && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
+            <div className="m-5 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{t("You're approaching your plan limits. Upgrade below to keep your team unblocked.")}</span>
             </div>
           )}
           {error ? (
-            <p className="text-sm text-fail">{error}</p>
+            <p className="px-5 py-6 text-sm text-fail">{error}</p>
           ) : !data || !u || !activePlan ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 p-5 xl:grid-cols-5">
               {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-              <UsageCard
-                icon={Users}
+            <div className="grid grid-cols-2 gap-px bg-border max-xl:[&>*:last-child]:col-span-2 xl:grid-cols-5">
+              <Usage
                 label={t("Editors")}
                 value={String(u.editors)}
                 limit={activePlan.limits.editors ? String(activePlan.limits.editors) : null}
                 pct={activePlan.limits.editors ? (u.editors / activePlan.limits.editors) * 100 : null}
-                subtext={t("{0} viewers (free)", { 0: String(u.viewers) })}
+                subtext={u.viewers === 1 ? t("1 viewer (free)") : t("{0} viewers (free)", { 0: String(u.viewers) })}
               />
-              <UsageCard
-                icon={FolderKanban}
+              <Usage
                 label={t("Active projects")}
                 value={String(u.projects)}
                 limit={activePlan.limits.projects ? String(activePlan.limits.projects) : null}
                 pct={activePlan.limits.projects ? (u.projects / activePlan.limits.projects) * 100 : null}
                 subtext={u.archivedProjects ? t("{0} archived", { 0: String(u.archivedProjects) }) : t("No archived projects")}
               />
-              <UsageCard
-                icon={ListChecks}
+              <Usage
                 label={t("Test cases")}
                 value={u.testCases.toLocaleString()}
                 limit={activePlan.limits.testCases ? activePlan.limits.testCases.toLocaleString() : null}
                 pct={activePlan.limits.testCases ? (u.testCases / activePlan.limits.testCases) * 100 : null}
                 subtext={t("Across active & archived projects")}
               />
-              <UsageCard
-                icon={Sparkles}
-                accent
-                label={t("AI turns (this month)")}
+              <Usage
+                label={t("AI turns")}
                 value={String(u.ai.turnsUsed)}
                 limit={u.ai.turnsLimit !== null ? u.ai.turnsLimit.toLocaleString() : null}
                 pct={u.ai.turnsLimit ? (u.ai.turnsUsed / u.ai.turnsLimit) * 100 : null}
                 subtext={t("{0} AI runs this month", { 0: String(u.ai.jobsThisMonth) })}
                 hint={t("Most AI actions count as 1 turn. An assistant message counts as 0.2, so the total can have a decimal; an AI Explorer run counts as 10.")}
               />
-              <UsageCard
-                icon={Database}
+              <Usage
                 label={t("Storage used")}
                 value={fmtBytes(u.storage.usedBytes)}
                 limit={activePlan.limits.storageBytes ? fmtBytes(activePlan.limits.storageBytes) : null}
@@ -358,7 +340,7 @@ export function BillingPanel() {
             </div>
           )}
         </div>
-        <div className="relative flex items-center gap-2 border-t border-border bg-elevated/30 px-6 py-2.5 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
           <Info className="size-3.5 shrink-0 text-faint" />
           {data?.billingAvailable
             ? t("Instant bank transfer via VietQR.")
@@ -481,7 +463,7 @@ export function BillingPanel() {
                   <p className="mt-1 min-h-10 text-xs leading-5 text-muted-foreground">{pitch ? t(pitch.tagline) : null}</p>
 
                   <div className="mt-4 flex flex-wrap items-baseline gap-x-1">
-                    <span className="tabular whitespace-nowrap text-3xl font-bold tracking-tight">{price === null ? t("Custom") : fmtVnd(price)}</span>
+                    <span className={cn("tabular whitespace-nowrap font-bold leading-9 tracking-tight", price === null ? "text-2xl" : "text-3xl")}>{price === null ? t("Contact us") : fmtVnd(price)}</span>
                     {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ workspace / mo")}</span>}
                   </div>
                   {dealOk && (

@@ -22,7 +22,7 @@ const COPY = {
     title: "Từ yêu cầu đến phát hành, trong một nơi",
     subtitle: "Mỗi bước chuyển kết quả cho bước sau, nên không phải chép qua lại giữa các công cụ và không thất lạc gì dọc đường.",
     steps: [
-      { title: "Yêu cầu", text: "Tải lên PDF, Word hoặc trang Notion. AI rút ra tiêu chí chấp nhận và các rủi ro." },
+      { title: "Yêu cầu", text: "Tải lên PDF, Word hoặc trang Notion. AI rút ra tiêu chí nghiệm thu và các rủi ro." },
       { title: "Test case", text: "AI viết test case có sẵn bước và dữ liệu test. Bạn giữ lại những case cần dùng." },
       { title: "Chạy test", text: "Chạy tay kèm bằng chứng và bình luận, hoặc gửi kết quả Playwright từ CI về." },
       { title: "Hiểu lỗi", text: "Lỗi được gom theo nguyên nhân gốc và giải thích; test chập chờn được cách ly." },
@@ -41,9 +41,7 @@ export function HowItWorks({ locale }: { locale: Locale }) {
     <section className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="reveal mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
-            <Sparkles className="size-3.5" aria-hidden="true" /> {c.eyebrow}
-          </span>
+          <p className="text-sm font-semibold text-primary dark:text-ring">{c.eyebrow}</p>
           <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{c.title}</h2>
           <p className="mt-3 text-pretty text-[15px] leading-7 text-muted-foreground">{c.subtitle}</p>
         </div>

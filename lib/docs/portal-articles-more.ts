@@ -16,7 +16,7 @@ export const ALL_FEATURES: SrcArticle = {
         {
           name: ["Design your tests", "Thiết kế test"],
           items: [
-            { article: "requirements", name: ["Requirements", "Requirement"], text: ["Upload PDF, Word, Markdown or text. The AI lists acceptance criteria, edge cases and risks.", "Tải lên PDF, Word, Markdown hoặc text. AI liệt kê tiêu chí chấp nhận, trường hợp biên và rủi ro."] },
+            { article: "requirements", name: ["Requirements", "Requirement"], text: ["Upload PDF, Word, Markdown or text. The AI lists acceptance criteria, edge cases and risks.", "Tải lên PDF, Word, Markdown hoặc text. AI liệt kê tiêu chí nghiệm thu, trường hợp biên và rủi ro."] },
             { article: "requirements", name: ["Traceability matrix", "Ma trận truy vết"], text: ["See which criterion has a test and its latest result; export it as CSV.", "Biết tiêu chí nào đã có test và kết quả mới nhất; xuất ra CSV."] },
             { article: "requirements", name: ["Notion import & sync", "Import & đồng bộ Notion"], text: ["Bring in Notion pages, then review the difference when a page changes.", "Đưa trang Notion vào, rồi xem phần khác biệt mỗi khi trang thay đổi."], plan: "Team" },
             { article: "test-generator", name: ["AI Test Generator", "AI Test Generator"], text: ["Test cases written from a requirement with eight test techniques; you accept or reject each one.", "Test case viết từ requirement theo tám kỹ thuật test; bạn chấp nhận hoặc từ chối từng case."] },
@@ -31,6 +31,9 @@ export const ALL_FEATURES: SrcArticle = {
           items: [
             { article: "manual-runs", name: ["Manual test runs", "Chạy test thủ công"], text: ["Step-by-step results, evidence, comments, assignees, keyboard shortcuts and an activity log.", "Kết quả từng bước, bằng chứng, bình luận, người thực hiện, phím tắt và nhật ký hoạt động."] },
             { article: "ci-reporter", name: ["Playwright CI results", "Kết quả Playwright từ CI"], text: ["The reporter sends steps, errors, screenshots, videos and traces from any CI.", "Reporter gửi các bước, lỗi, ảnh chụp, video và trace từ bất kỳ CI nào."] },
+            { article: "junit-import", name: ["Results from any test tool", "Kết quả từ mọi công cụ test"], text: ["Cypress, Jest, pytest, JUnit, Selenium… send or upload a JUnit XML file.", "Cypress, Jest, pytest, JUnit, Selenium… gửi hoặc tải lên file JUnit XML."] },
+            { article: "schedules", name: ["Scheduled runs", "Hẹn giờ chạy test"], text: ["Start your tests every night, on the days, branch and tag you choose.", "Tự chạy test mỗi đêm, theo ngày, nhánh và tag bạn chọn."], plan: "Team" },
+            { article: "schedules", name: ["Test report", "Báo cáo test"], text: ["A summary by email or Slack each morning: new failures, still failing, fixed.", "Bản tóm tắt qua email hoặc Slack mỗi sáng: lỗi mới, vẫn lỗi, đã sửa."], plan: "Team" },
             { article: "github-actions", name: ["Run on GitHub Actions", "Chạy trên GitHub Actions"], text: ["Start your workflow from Veriqa; a pull request sets it up for you.", "Khởi chạy workflow ngay từ Veriqa; có pull request cài đặt sẵn cho bạn."], plan: "Team" },
             { article: "environments-statuses", name: ["Environments & custom statuses", "Môi trường & trạng thái tuỳ chỉnh"], text: ["Browser, OS and URL presets, and your own reasons under Passed, Failed and Skipped.", "Cấu hình sẵn trình duyệt, hệ điều hành, URL và lý do riêng dưới Passed, Failed, Skipped."] },
             { article: "shared-steps-plans", name: ["Test plans", "Test plan"], text: ["Group the runs of a release and get a Go / No-Go answer.", "Gom các run của một bản phát hành và nhận câu trả lời Go / No-Go."] },
@@ -295,5 +298,93 @@ export const PERSONAL: SrcArticle = {
       [["`J` / `K`", "`J` / `K`"], ["Next / previous test in a run", "Test tiếp theo / trước đó trong run"]],
     ),
     tip(["Panels remember their width", "Các khung nhớ độ rộng"], ["Drag the line between a list and its detail; double-click it to go back to the default width.", "Kéo đường ngăn giữa danh sách và phần chi tiết; nhấp đúp để về độ rộng mặc định."]),
+  ],
+};
+
+export const JUNIT_IMPORT: SrcArticle = {
+  id: "junit-import",
+  cat: CAT.run,
+  title: ["Results from any test tool (JUnit XML)", "Kết quả từ mọi công cụ test (JUnit XML)"],
+  desc: ["Cypress, Jest, pytest, JUnit, Selenium and others: send their results with one command, or upload the file.", "Cypress, Jest, pytest, JUnit, Selenium và nhiều công cụ khác: gửi kết quả bằng một lệnh, hoặc tải file lên."],
+  blocks: [
+    p(
+      "Almost every test tool can write its results as a **JUnit XML** file. Veriqa reads that file and makes one automated run of it, next to your manual and Playwright runs. It works on every plan.",
+      "Gần như công cụ test nào cũng ghi được kết quả ra file **JUnit XML**. Veriqa đọc file đó và tạo thành một run tự động, nằm cạnh các run thủ công và run Playwright. Gói nào cũng dùng được.",
+    ),
+    h2("Upload a file by hand", "Tải file lên bằng tay"),
+    steps(
+      [["Open the dialog", "Mở hộp thoại"], ["Test Executions → **…** → **Import results (JUnit XML)** (member or higher).", "Test Executions → **…** → **Import results (JUnit XML)** (từ member trở lên)."]],
+      [["Drop the files", "Thả file vào"], ["Several files become one run. Add a branch or an environment if you like.", "Nhiều file gộp thành một run. Có thể ghi thêm nhánh hoặc môi trường."]],
+      [["Import", "Import"], ["The run opens at once. Nobody gets a failure alert for a file you uploaded yourself.", "Run mở ra ngay. File bạn tự tải lên không gửi cảnh báo lỗi cho ai."]],
+    ),
+    h2("Send it from CI", "Gửi từ CI"),
+    p(
+      "The same dialog → **Send from CI** writes the lines for you: choose the test tool and the CI system, copy, and add an API key as the secret `VERIQA_API_TOKEN`. For pytest on GitHub Actions they look like this:",
+      "Cũng ở hộp thoại đó → **Send from CI** viết sẵn cho bạn: chọn công cụ test và hệ thống CI, sao chép, rồi thêm một API key làm secret `VERIQA_API_TOKEN`. Ví dụ với pytest trên GitHub Actions:",
+    ),
+    code(".github/workflows/tests.yml", "yaml", `- run: pytest --junitxml=results.xml
+- name: Send results to Veriqa
+  if: always()   # also when tests failed
+  env:
+    VERIQA_API_TOKEN: \${{ secrets.VERIQA_API_TOKEN }}
+    BRANCH: \${{ github.head_ref || github.ref_name }}
+  run: |
+    curl --fail-with-body "https://<your Veriqa API>/ingest/projects/<project id>/junit" \\
+      -H "Authorization: Bearer $VERIQA_API_TOKEN" \\
+      --form-string "name=$GITHUB_WORKFLOW #$GITHUB_RUN_NUMBER" \\
+      --form-string "branch=$BRANCH" \\
+      -F "file=@results.xml"`),
+    warn(["Send it also when tests fail", "Nhớ gửi cả khi test lỗi"], ["Without `if: always()` (or `after_script`, `post { always }`) the step is skipped exactly when you need it.", "Thiếu `if: always()` (hoặc `after_script`, `post { always }`) thì bước này bị bỏ qua đúng lúc bạn cần nhất."]),
+    h2("Link results to test cases", "Nối kết quả với test case"),
+    p(
+      "Put the code of the test case in the test's name, for example `refuses an expired card @SNC2210`. In languages without spaces in names, `test_SNC2210_expired_card` works too. The result is linked to that case and updates its last result.",
+      "Ghi mã test case vào tên test, ví dụ `refuses an expired card @SNC2210`. Với ngôn ngữ không cho dấu cách trong tên, `test_SNC2210_expired_card` cũng được. Kết quả sẽ nối với case đó và cập nhật kết quả gần nhất.",
+    ),
+    h2("What Veriqa reads", "Veriqa đọc được gì"),
+    list(
+      ["Name, suite, file, duration, error message, stack trace and output of every test.", "Tên, suite, file, thời lượng, thông báo lỗi, stack trace và output của từng test."],
+      ["A test that failed and then passed when it was repeated (Maven, Gradle, pytest) is **Flaky**.", "Test lỗi rồi pass khi chạy lại (Maven, Gradle, pytest) được tính là **Flaky**."],
+      ["Failures are grouped by cause, flaky tests are scored and the report by email counts them, exactly as with Playwright.", "Lỗi được gom theo nguyên nhân, test chập chờn được chấm điểm và báo cáo qua email có tính, y như với Playwright."],
+      ["Limits of one upload: 20 MB, 300 files, 5,000 tests.", "Giới hạn mỗi lần gửi: 20 MB, 300 file, 5.000 test."],
+    ),
+    note(["Using Playwright?", "Bạn dùng Playwright?"], ["Prefer the *Playwright reporter*: it also sends steps, screenshots, videos and traces, which JUnit XML cannot hold.", "Nên dùng *Playwright reporter*: nó còn gửi các bước, ảnh chụp, video và trace, những thứ JUnit XML không chứa được."]),
+  ],
+};
+
+export const SCHEDULES: SrcArticle = {
+  id: "schedules",
+  cat: CAT.run,
+  title: ["Scheduled runs & test report (Team)", "Hẹn giờ chạy test & báo cáo (Team)"],
+  desc: ["Run the automated tests at night and read in the morning what broke.", "Chạy test tự động ban đêm và sáng ra đọc xem có gì hỏng."],
+  blocks: [
+    h2("Run tests at a set time", "Chạy test theo giờ hẹn"),
+    steps(
+      [["Connect GitHub", "Kết nối GitHub"], ["A schedule starts the workflow of the connected repository. See *GitHub Actions*.", "Lịch hẹn khởi chạy workflow của repo đã kết nối. Xem bài *GitHub Actions*."]],
+      [["Add a schedule", "Thêm lịch"], ["Test Executions → **Schedules & report** → **Add schedule**: time, days of the week and time zone.", "Test Executions → **Schedules & report** → **Add schedule**: giờ, các ngày trong tuần và múi giờ."]],
+      [["Narrow it down (optional)", "Thu hẹp phạm vi (tuỳ chọn)"], ["Another branch, or only tests matching a tag such as `@smoke`. The filter is sent as the workflow input `grep`.", "Chọn nhánh khác, hoặc chỉ chạy test có tag như `@smoke`. Bộ lọc được gửi qua input `grep` của workflow."]],
+    ),
+    list(
+      ["A project can have up to 10 schedules. Switch one off to pause it, or press **Run now** to try it.", "Mỗi project có tối đa 10 lịch. Tắt công tắc để tạm dừng, hoặc bấm **Run now** để chạy thử."],
+      ["If GitHub refuses to start the run, the reason stays on the schedule and the admins are notified.", "Nếu GitHub không cho chạy, lý do được giữ ngay trên lịch và admin nhận thông báo."],
+      ["A run that brings no results within three hours is marked **Cancelled**, so it does not wait for ever.", "Run không có kết quả gửi về trong ba giờ sẽ chuyển sang **Cancelled**, không treo mãi."],
+    ),
+    h2("The report", "Báo cáo"),
+    p(
+      "**Schedules & report** → **Test report** sends a summary by email, to Slack, or both, at the time you choose. It covers everything since the last report.",
+      "**Schedules & report** → **Test report** gửi bản tóm tắt qua email, Slack hoặc cả hai, vào giờ bạn chọn. Nội dung tính từ báo cáo trước đến lúc gửi.",
+    ),
+    table(
+      [["Section", "Phần"], ["What it lists", "Liệt kê gì"]],
+      [["New failures", "Lỗi mới"], ["Tests that fail now and did not fail the last time they ran before this period.", "Test đang lỗi mà lần chạy trước khoảng này chưa lỗi."]],
+      [["Still failing", "Vẫn đang lỗi"], ["Tests that failed before and fail again.", "Test đã lỗi từ trước và vẫn lỗi."]],
+      [["Fixed", "Đã sửa xong"], ["Tests that failed before and pass now.", "Test trước đó lỗi, giờ đã pass."]],
+      [["Needs a look", "Cần xem"], ["Scheduled runs that could not start or brought no results.", "Lịch hẹn không chạy được hoặc không có kết quả gửi về."]],
+    ),
+    list(
+      ["Only the newest result of each test counts, so a test fixed during the day is not reported as failing.", "Chỉ tính kết quả mới nhất của mỗi test, nên test sửa xong trong ngày không bị báo là đang lỗi."],
+      ["Tests in quarantine are left out. Every automated run counts: scheduled, started by a push, or imported.", "Test đang cách ly không được tính. Mọi run tự động đều tính: theo lịch, do push, hoặc nhập từ file."],
+      ["Nothing is sent when no test ran and nothing went wrong.", "Không có test nào chạy và cũng không có sự cố thì không gửi gì."],
+      ["Everybody gets it in their own language. **Send one to me now** shows you what it looks like.", "Mỗi người nhận theo ngôn ngữ của mình. **Send one to me now** gửi thử cho bạn xem."],
+    ),
   ],
 };

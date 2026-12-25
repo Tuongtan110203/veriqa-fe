@@ -2,15 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, Check, FileSpreadsheet, FileText, GitBranch, History, KeyRound, Lock, MessageSquare, PlayCircle, QrCode, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Check, History, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { type Brand, BRANDS } from "@/components/shared/brand-marks";
 import type { Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /* Copy for the three sections, written once per language. */
 const COPY = {
   en: {
-    integrations: { title: "Works with the tools your team already uses", items: ["Playwright", "GitHub", "Slack", "Notion", "Excel / CSV", "MCP · Claude & Cursor", "VietQR"] },
+    integrations: { title: "Works with the tools your team already uses" },
     pricing: {
       eyebrow: "Pricing",
       title: "One price for the whole workspace",
@@ -28,8 +29,8 @@ const COPY = {
       trial: "Try Business free for 14 days",
       contact: "Talk to us",
       plans: {
-        free: { name: "Free", pitch: "For trying Veriqa on one project.", points: ["1 project · 300 test cases", "Up to 3 editors", "Manual runs, bugs, Playwright reporter", "10 AI turns a month", "1 GB storage"] },
-        team: { name: "Team", pitch: "For QA teams shipping every week.", points: ["10 projects · 5,000 test cases", "Unlimited editors and viewers", "GitHub, Slack, Notion, MCP", "Automation scripts & PR Impact", "500 AI turns a month · 20 GB"] },
+        free: { name: "Free", pitch: "For trying Veriqa on one project.", points: ["1 project · 300 test cases", "Up to 3 editors", "Manual runs, bugs, results from any test tool", "10 AI turns a month", "1 GB storage"] },
+        team: { name: "Team", pitch: "For QA teams shipping every week.", points: ["10 projects · 5,000 test cases", "Unlimited editors and viewers", "GitHub, Slack, Notion, MCP", "Scheduled runs & test report", "Automation scripts & PR Impact", "500 AI turns a month · 20 GB"] },
         business: { name: "Business", pitch: "For teams that automate at scale.", points: ["Unlimited projects and test cases", "Self-healing locators", "Visual regression & AI Explorer", "Roles per project", "2,000 AI turns a month · 100 GB"] },
         enterprise: { name: "Enterprise", pitch: "For organisations with their own needs.", points: ["Unlimited AI turns", "Single sign-on (SSO)", "Custom limits and data retention", "Contract and invoicing", "Dedicated support"] },
       },
@@ -46,7 +47,7 @@ const COPY = {
     },
   },
   vi: {
-    integrations: { title: "Làm việc cùng những công cụ đội bạn đang dùng", items: ["Playwright", "GitHub", "Slack", "Notion", "Excel / CSV", "MCP · Claude & Cursor", "VietQR"] },
+    integrations: { title: "Làm việc cùng những công cụ đội bạn đang dùng" },
     pricing: {
       eyebrow: "Bảng giá",
       title: "Một mức giá cho cả workspace",
@@ -64,8 +65,8 @@ const COPY = {
       trial: "Dùng thử Business miễn phí 14 ngày",
       contact: "Liên hệ",
       plans: {
-        free: { name: "Free", pitch: "Để dùng thử Veriqa trên một project.", points: ["1 project · 300 test case", "Tối đa 3 người sửa", "Chạy tay, bug, Playwright reporter", "10 lượt AI mỗi tháng", "1 GB lưu trữ"] },
-        team: { name: "Team", pitch: "Cho đội QA phát hành mỗi tuần.", points: ["10 project · 5.000 test case", "Không giới hạn người sửa và người xem", "GitHub, Slack, Notion, MCP", "Automation script & PR Impact", "500 lượt AI mỗi tháng · 20 GB"] },
+        free: { name: "Free", pitch: "Để dùng thử Veriqa trên một project.", points: ["1 project · 300 test case", "Tối đa 3 người sửa", "Chạy tay, bug, kết quả từ mọi công cụ test", "10 lượt AI mỗi tháng", "1 GB lưu trữ"] },
+        team: { name: "Team", pitch: "Cho đội QA phát hành mỗi tuần.", points: ["10 project · 5.000 test case", "Không giới hạn người sửa và người xem", "GitHub, Slack, Notion, MCP", "Hẹn giờ chạy test & báo cáo", "Automation script & PR Impact", "500 lượt AI mỗi tháng · 20 GB"] },
         business: { name: "Business", pitch: "Cho đội tự động hoá ở quy mô lớn.", points: ["Không giới hạn project và test case", "Tự sửa locator (Self-healing)", "Kiểm thử giao diện & AI Explorer", "Phân quyền theo từng project", "2.000 lượt AI mỗi tháng · 100 GB"] },
         enterprise: { name: "Enterprise", pitch: "Cho tổ chức có yêu cầu riêng.", points: ["Không giới hạn lượt AI", "Đăng nhập một lần (SSO)", "Giới hạn và thời gian lưu tuỳ chỉnh", "Hợp đồng và hoá đơn", "Hỗ trợ riêng"] },
       },
@@ -83,7 +84,7 @@ const COPY = {
   },
 } as const;
 
-const INTEGRATION_ICONS = [PlayCircle, GitBranch, MessageSquare, FileText, FileSpreadsheet, Bot, QrCode];
+const TOOLS: Brand[] = [BRANDS.playwright, BRANDS.cypress, BRANDS.jest, BRANDS.pytest, BRANDS.junit, BRANDS.github, BRANDS.slack, BRANDS.jira, BRANDS.linear, BRANDS.notion, BRANDS.excel, { ...BRANDS.mcp, name: "MCP · Claude & Cursor" }];
 const TRUST_ICONS = [Lock, KeyRound, History, ShieldCheck];
 const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
@@ -91,10 +92,8 @@ const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;
 function SectionHead({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.06] px-3 py-1 text-xs font-semibold text-primary">
-        <Sparkles className="size-3.5" aria-hidden="true" /> {eyebrow}
-      </span>
-      <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[36px]">{title}</h2>
+      <p className="text-sm font-semibold text-primary dark:text-ring">{eyebrow}</p>
+      <h2 className="mt-3 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[36px]">{title}</h2>
       {subtitle && <p className="mt-3 text-pretty text-[15px] leading-7 text-muted-foreground">{subtitle}</p>}
     </div>
   );
@@ -103,7 +102,7 @@ function SectionHead({ eyebrow, title, subtitle }: { eyebrow: string; title: str
 export function Integrations({ locale }: { locale: Locale }) {
   const c = COPY[locale === "vi" ? "vi" : "en"].integrations;
   return (
-    <section className="border-y border-border bg-surface/50 py-10">
+    <section className="border-y border-border bg-surface/50 py-9">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <p className="text-center text-[13px] font-medium text-muted-foreground">{c.title}</p>
         {/* one strip that scrolls forever: the list twice, the copy hidden from screen readers */}
@@ -111,14 +110,11 @@ export function Integrations({ locale }: { locale: Locale }) {
           <div className="marquee-track">
             {[0, 1].map((copy) => (
               <ul key={copy} className={cn("flex shrink-0 items-center gap-2.5 pr-2.5", copy === 1 && "marquee-dup")} aria-hidden={copy === 1 || undefined}>
-                {c.items.map((name, i) => {
-                  const Icon = INTEGRATION_ICONS[i];
-                  return (
-                    <li key={name} className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground/80 shadow-xs">
-                      <Icon className="size-4 text-primary" aria-hidden="true" /> {name}
-                    </li>
-                  );
-                })}
+                {TOOLS.map(({ name, Mark }) => (
+                  <li key={name} className="inline-flex items-center gap-2.5 whitespace-nowrap px-4 py-2 text-[15px] font-semibold text-foreground/80">
+                    <Mark className="size-5" /> {name}
+                  </li>
+                ))}
               </ul>
             ))}
           </div>
@@ -211,22 +207,19 @@ export function Trust({ locale }: { locale: Locale }) {
     <section className="border-y border-border bg-surface/40 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHead eyebrow={c.eyebrow} title={c.title} />
-        <div className="reveal-stagger mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = TRUST_ICONS[i];
             return (
-              <div key={it.title} className="spotlight rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-border-strong">
-                <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
+              <div key={it.title} className="bg-surface p-6">
+                <Icon className="size-6 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
                 <p className="mt-4 text-[15px] font-semibold">{it.title}</p>
                 <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">{it.text}</p>
               </div>
             );
           })}
         </div>
-        <p className="mt-8 flex items-center justify-center gap-2 text-[13px] text-muted-foreground">
-          <Users className="size-4 text-primary" aria-hidden="true" />
+        <p className="mt-8 text-center text-[13px] text-muted-foreground">
           {locale === "vi" ? "Được xây dựng tại Việt Nam, cho đội QA ở mọi nơi." : "Built in Vietnam, for QA teams everywhere."}
         </p>
       </div>

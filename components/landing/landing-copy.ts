@@ -32,15 +32,8 @@ export const LANDING_COPY = {
         "14-day Business trial",
         "English & Vietnamese",
       ],
-      chipTop: "Locator auto-healed",
-      chipBottom: "PR #1185 · 38 specs",
       pauseDemo: "Pause demo animation",
       playDemo: "Play demo animation",
-      tabs: [
-        { id: "gen", label: "Requirement → AI Cases" },
-        { id: "code", label: "Playwright Code" },
-        { id: "run", label: "CI Run & Root Cause" },
-      ],
     },
     social: {
       faqTitle: "Frequently asked questions",
@@ -126,15 +119,8 @@ export const LANDING_COPY = {
         "Dùng thử Business 14 ngày",
         "Tiếng Việt & tiếng Anh",
       ],
-      chipTop: "Tự sửa locator",
-      chipBottom: "PR #1185 · 38 specs",
       pauseDemo: "Tạm dừng hiệu ứng demo",
       playDemo: "Chạy tiếp hiệu ứng demo",
-      tabs: [
-        { id: "gen", label: "Yêu cầu → AI Cases" },
-        { id: "code", label: "Code Playwright" },
-        { id: "run", label: "Chạy CI & Phân tích" },
-      ],
     },
     social: {
       faqTitle: "Câu hỏi thường gặp",

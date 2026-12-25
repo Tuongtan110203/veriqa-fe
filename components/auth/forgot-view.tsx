@@ -74,7 +74,7 @@ export function ForgotView() {
   return (
     <AuthShell>
       <Link href="/login" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-        <ArrowLeft className="size-4" /> Back to sign in
+        <ArrowLeft className="size-4" /> {t("Back to sign in")}
       </Link>
       {sent ? (
         <>

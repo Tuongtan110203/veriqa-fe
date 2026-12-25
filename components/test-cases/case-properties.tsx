@@ -117,7 +117,7 @@ export function CaseProperties({
             <Meta label={t("Module")}>{tc.module || "—"}</Meta>
             <Meta label={t("Owner")}>
               <span className="inline-flex items-center gap-1.5">
-                <Avatar name={tc.owner?.name ?? "Unassigned"} size={18} /> {tc.owner?.name ?? "Unassigned"}
+                <Avatar name={tc.owner?.name ?? t("Unassigned")} size={18} /> {tc.owner?.name ?? t("Unassigned")}
               </span>
             </Meta>
           </div>

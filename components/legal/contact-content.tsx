@@ -84,7 +84,6 @@ export function ContactContent() {
 
   return (
     <PublicPage
-      eyebrow={L("Contact", "Liên hệ")}
       title={L("Talk to the Veriqa team", "Trò chuyện với đội ngũ Veriqa")}
       description={L(
         "Questions about Veriqa, a demo for your team, or help with your workspace — a real person reads every message and replies within one business day.",
@@ -93,12 +92,10 @@ export function ContactContent() {
     >
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-12">
         {/* what we can help with */}
-        <aside className="grid content-start gap-4">
+        <aside className="grid content-start gap-7">
           {help.map((h) => (
-            <div key={h.title} className="flex gap-4 rounded-2xl border border-border bg-surface p-5">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                <h.icon className="size-5" aria-hidden="true" />
-              </span>
+            <div key={h.title} className="flex gap-4">
+              <h.icon className="mt-0.5 size-5 shrink-0 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
               <div>
                 <p className="text-[15px] font-semibold">{h.title}</p>
                 <p className="mt-1 text-[13.5px] leading-6 text-muted-foreground">{h.text}</p>
@@ -106,8 +103,8 @@ export function ContactContent() {
             </div>
           ))}
 
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-faint">{L("Prefer email?", "Thích gửi email hơn?")}</p>
+          <div className="border-t border-border pt-7">
+            <p className="text-[15px] font-semibold">{L("Prefer email?", "Thích gửi email hơn?")}</p>
             <div className="mt-2 flex items-center gap-2">
               <Mail className="size-4 text-primary" aria-hidden="true" />
               <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-foreground hover:text-primary">
@@ -122,9 +119,9 @@ export function ContactContent() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-5">
-            <p className="flex items-center gap-2 text-[14px] font-semibold">
-              <Headset className="size-4 text-primary" aria-hidden="true" /> {L("Already using Veriqa?", "Đang dùng Veriqa?")}
+          <div className="border-t border-border pt-7">
+            <p className="flex items-center gap-2 text-[15px] font-semibold">
+              <Headset className="size-5 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" /> {L("Already using Veriqa?", "Đang dùng Veriqa?")}
             </p>
             <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">
               {L("Open Ask AI in the app — it knows your workspace, and a Veriqa expert joins the chat when the AI cannot answer.", "Mở Ask AI trong ứng dụng — trợ lý hiểu workspace của bạn, và chuyên gia Veriqa sẽ vào trả lời khi AI không trả lời được.")}
@@ -141,10 +138,10 @@ export function ContactContent() {
         </aside>
 
         {/* the form */}
-        <section className="rounded-3xl border border-border bg-surface p-6 shadow-[0_24px_60px_-34px_rgb(79_70_229/0.35)] sm:p-8">
+        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
           {sentTo ? (
             <div className="flex min-h-[460px] flex-col items-center justify-center text-center" role="status">
-              <span className="grid size-14 place-items-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+              <span className="grid size-14 place-items-center rounded-2xl bg-pass/10 text-pass">
                 <CheckCircle2 className="size-7" aria-hidden="true" />
               </span>
               <h2 className="mt-5 text-[22px] font-bold tracking-[-0.02em]">{L("Message sent", "Đã gửi tin nhắn")}</h2>
@@ -169,7 +166,7 @@ export function ContactContent() {
                       type="button"
                       aria-pressed={topic === tp.id}
                       onClick={() => setTopic(tp.id)}
-                      className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-medium transition", topic === tp.id ? "border-primary bg-primary/[0.06] text-primary ring-4 ring-primary/10" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
+                      className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-medium transition", topic === tp.id ? "border-primary bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
                     >
                       <tp.icon className="size-4 shrink-0" aria-hidden="true" /> {vi ? tp.vi : tp.en}
                     </button>
@@ -219,7 +216,7 @@ export function ContactContent() {
               </div>
 
               {error && (
-                <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
+                <p role="alert" className="mt-4 rounded-xl border border-fail/30 bg-fail/10 px-4 py-3 text-[13px] text-fail">
                   {error}
                 </p>
               )}

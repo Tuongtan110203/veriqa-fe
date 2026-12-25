@@ -15,7 +15,7 @@ export const ACTIVITY_GROUPS: { key: string; label: string; types: string[] }[] 
   { key: "billing", label: "Billing", types: ["billing", "orders", "checkout", "trial"] },
   { key: "projects", label: "Projects", types: ["projects", "environments", "services", "dependencies", "policy", "schedule"] },
   { key: "tests", label: "Test cases & requirements", types: ["test-cases", "suites", "tags", "shared-steps", "test-plans", "requirements", "criteria", "revisions", "generations", "cases"] },
-  { key: "runs", label: "Test runs", types: ["runs", "results", "steps", "run-groups"] },
+  { key: "runs", label: "Test runs", types: ["runs", "results", "steps", "run-groups", "test-schedules", "test-report"] },
   { key: "bugs", label: "Bugs & failures", types: ["bugs", "bug", "comments", "attachments", "failures", "flaky-tests"] },
   { key: "ai", label: "AI & automation", types: ["scripts", "healing", "visual", "targets", "masks", "site", "login", "explorer", "findings", "pull-requests", "proposed", "change-set", "assistant", "conversations", "feedback", "actions"] },
 ];
@@ -31,7 +31,7 @@ const NOUN: Record<string, string> = {
   targets: "watched page", masks: "ignored area", healing: "self-healing fix", explorer: "AI exploration", findings: "finding",
   failures: "failure", "flaky-tests": "flaky tests", proposed: "proposed test", "change-set": "change set", billing: "plan",
   orders: "order", preferences: "notification settings", me: "account", "custom-statuses": "custom statuses", mcp: "MCP server",
-  settings: "settings", policy: "healing policy", schedule: "schedule", revisions: "test case version", feedback: "answer rating",
+  settings: "settings", policy: "healing policy", schedule: "schedule", "test-schedules": "test schedule", "test-report": "test report", revisions: "test case version", feedback: "answer rating",
   actions: "assistant action", cases: "generated cases", webhook: "webhook", oauth: "MCP client", consent: "MCP access",
   impersonation: "view as user", "verify-email": "verification email", connection: "connection", token: "GitHub token",
   site: "site login", login: "test login", "ai-model": "AI model", checkout: "payment", trial: "trial",
@@ -48,7 +48,7 @@ const VERB: Record<string, string> = {
   "import-notion": "imported from Notion", "sync-notion": "synced from Notion", "analyze-failures": "analyzed failures of", finish: "finished",
   "pull-request": "opened a pull request for", "approve-new": "approved the new baseline of", apply: "applied", dismiss: "dismissed",
   "push-issue": "pushed to the tracker", review: "reviewed", preview: "previewed", reindex: "reindexed", "setup-workflow": "set up the workflow for",
-  trial: "started a trial", check: "checked",
+  trial: "started a trial", check: "checked", "import-junit": "imported results into", "send-test": "sent a test of",
 };
 const ACCOUNT_ONLY = new Set(["auth.login", "auth.logout", "auth.register", "auth.verify-email", "auth.forgot-password", "auth.reset-password"]);
 

@@ -151,7 +151,7 @@ export function IssueIntegrationsPanel() {
               type="password"
               value={jiraToken}
               onChange={(e) => setJiraToken(e.target.value)}
-              placeholder={jiraCfg?.hasToken ? "•••••••• (leave blank to keep)" : "ATATT3x..."}
+              placeholder={jiraCfg?.hasToken ? `•••••••• (${t("leave blank to keep")})` : "ATATT3x..."}
             />
           </div>
         </div>
@@ -197,7 +197,7 @@ export function IssueIntegrationsPanel() {
               type="password"
               value={linearToken}
               onChange={(e) => setLinearToken(e.target.value)}
-              placeholder={linearCfg?.hasToken ? "•••••••• (leave blank to keep)" : "lin_api_..."}
+              placeholder={linearCfg?.hasToken ? `•••••••• (${t("leave blank to keep")})` : "lin_api_..."}
             />
           </div>
         </div>

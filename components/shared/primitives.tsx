@@ -17,20 +17,15 @@ export function PageHeader({
   actions?: React.ReactNode;
   className?: string;
 }) {
-  // Title and actions share a row (actions stay on the right, even when they wrap); the description
-  // sits below at a comfortable width, so a long button group never squeezes it into a narrow column.
+  // The buttons stay on the right while title and description keep a comfortable width; otherwise they move below both.
   return (
     <header className={cn("pb-6", className)}>
-      {/* phones: title → description → actions; wider: actions on the title's row, description below */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="min-w-0 text-[1.625rem] font-semibold leading-8 tracking-[-0.025em]">{title}</h1>
-        {description && (
-          // a full-width row of its own, so the description never sits beside the title
-          <div className="order-2 -mt-1.5 w-full sm:order-3">
-            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>
-          </div>
-        )}
-        {actions && <div className="order-3 flex flex-wrap items-center gap-2 sm:order-2">{actions}</div>}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 flex-1 basis-full sm:basis-[25rem]">
+          <h1 className="text-[1.625rem] font-semibold leading-9 tracking-[-0.025em]">{title}</h1>
+          {description && <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>}
+        </div>
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_[data-slot=button]:not([data-size^=icon])]:grow">{actions}</div>}
       </div>
     </header>
   );

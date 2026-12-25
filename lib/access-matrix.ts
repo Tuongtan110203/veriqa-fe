@@ -58,6 +58,7 @@ export const PERMISSIONS: PermissionGroup[] = [
       { label: "Create runs, mark results, upload evidence, comment, complete, reopen, rerun, share", min: "member" },
       { label: "Delete a run", min: "member", note: "Members delete only runs they started; admins delete any." },
       { label: "Trigger a GitHub workflow from Veriqa", min: "member" },
+      { label: "Schedule test runs, set up the test report, import JUnit XML results", min: "member" },
       { label: "Connect CI (GitHub Actions) and the workspace GitHub account", min: "admin" },
     ],
   },
@@ -124,10 +125,11 @@ export const PLAN_LIMITS: { label: string; values: Record<PlanId, string> }[] = 
 ];
 
 export const PLAN_FEATURES: { label: string; plans: PlanId[] }[] = [
-  { label: "Test cases, suites, Archive, manual runs, bugs, CI reporter, API tokens, import / export", plans: ["free", "team", "business", "enterprise"] },
+  { label: "Test cases, suites, Archive, manual runs, bugs, CI reporter, JUnit XML import, API tokens, import / export", plans: ["free", "team", "business", "enterprise"] },
   { label: "AI test generation, failure analysis, AI assistant", plans: ["free", "team", "business", "enterprise"] },
   { label: "Fast AI model (Qwen 3.8 Flash)", plans: ["free", "team", "business", "enterprise"] },
   { label: "GitHub, Slack, Notion, Testomat.io, Jira & Linear, MCP Server", plans: ["team", "business", "enterprise"] },
+  { label: "Scheduled test runs and the test report by email or Slack", plans: ["team", "business", "enterprise"] },
   { label: "Automation Scripts, PR Impact Analysis", plans: ["team", "business", "enterprise"] },
   { label: "Balanced AI models (Qwen 3.7 Plus, DeepSeek V4.1 Flash, Qwen 4 35B)", plans: ["team", "business", "enterprise"] },
   { label: "Self-Healing locators", plans: ["business", "enterprise"] },

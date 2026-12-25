@@ -134,7 +134,7 @@ export function RegisterView() {
     return (
       <AuthShell>
         <div className="flex items-center justify-center py-16 text-muted-foreground" aria-live="polite">
-          <Loader2 className="mr-2 size-4 animate-spin" /> Checking your invitation…
+          <Loader2 className="mr-2 size-4 animate-spin" /> {t("Checking your invitation…")}
         </div>
       </AuthShell>
     );
@@ -201,7 +201,7 @@ export function RegisterView() {
           />
         </Field>
         {errors.email?.includes("already exists") && (
-          <Link href={loginHref} className="-mt-2 text-[13px] font-medium text-primary hover:underline">Go to sign in →</Link>
+          <Link href={loginHref} className="-mt-2 text-[13px] font-medium text-primary hover:underline">{t("Go to sign in")} →</Link>
         )}
         <Field id="password" label={t("Password")} error={errors.password}>
           <PasswordInput id="password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} />

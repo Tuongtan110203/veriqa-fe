@@ -5,6 +5,7 @@ import { Bug, Download, Plus } from "lucide-react";
 import { useRealtime } from "@/lib/realtime";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PaginationBar } from "@/components/shared/pagination";
 import { Avatar, EmptyState, ListSkeleton, PageHeader, SearchInput, Th } from "@/components/shared/primitives";
@@ -159,7 +160,7 @@ export function BugsView() {
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
             <SearchInput value={search} onChange={setSearch} placeholder={t("Search title or BUG-12")} className="w-full sm:w-72" />
             <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-56" aria-label={t("Status")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-52" aria-label={t("Status")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ACTIVE}>{t("Open and in progress")}</SelectItem>
                 <SelectItem value="all">{t("All statuses")}</SelectItem>
@@ -167,14 +168,14 @@ export function BugsView() {
               </SelectContent>
             </Select>
             <Select value={severity} onValueChange={setSeverity}>
-              <SelectTrigger className="w-44" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-40" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All severities")}</SelectItem>
                 {BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={assignee} onValueChange={setAssignee}>
-              <SelectTrigger className="w-44" aria-label={t("Assignee")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-44" aria-label={t("Assignee")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("Everyone")}</SelectItem>
                 <SelectItem value="me">{t("Assigned to me")}</SelectItem>
@@ -225,15 +226,15 @@ export function BugsView() {
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[960px] table-fixed text-sm">
+              <table className="w-full min-w-[860px] table-fixed text-sm">
                 <thead className="border-b border-border bg-elevated/40">
                   <tr>
                     <Th className="pl-5">{t("Bug")}</Th>
-                    <Th className="w-33">{t("Severity")}</Th>
-                    <Th className="w-33">{t("Priority")}</Th>
+                    <Th className="w-28">{t("Severity")}</Th>
+                    <Th className="w-28">{t("Priority")}</Th>
                     <Th className="w-34">{t("Status")}</Th>
-                    <Th className="w-38">{t("Developer")}</Th>
-                    <Th className="w-38">{t("QA")}</Th>
+                    <Th className="w-36">{t("Developer")}</Th>
+                    <Th className="w-14">{t("QA")}</Th>
                     <Th className="w-28 pr-5 text-right">{t("Updated")}</Th>
                   </tr>
                 </thead>
@@ -255,7 +256,7 @@ export function BugsView() {
                         {b.resolution && <div className="mt-1 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</div>}
                       </td>
                       <td className="px-3 py-3 text-[13px]"><Person p={b.assignee} /></td>
-                      <td className="px-3 py-3 text-[13px]"><Person p={b.qaAssignee} /></td>
+                      <td className="px-3 py-3">{b.qaAssignee ? <Tooltip content={b.qaAssignee.name}><span className="inline-flex"><Avatar name={b.qaAssignee.name} color={b.qaAssignee.color} size={22} /></span></Tooltip> : <span className="text-faint">–</span>}</td>
                       <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right text-xs text-muted-foreground">{timeAgo(b.updatedAt)}</td>
                     </tr>
                   ))}

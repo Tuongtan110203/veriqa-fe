@@ -5,7 +5,7 @@ import { BrandPanel } from "./brand-panel";
 import { Logo } from "@/components/shared/logo";
 import { PUBLIC_LINKS } from "@/lib/legal";
 import { cn } from "@/lib/utils";
-import { t, usePreferences } from "@/lib/i18n";
+import { getLocale, t, usePreferences } from "@/lib/i18n";
 
 /** Split-screen layout for all auth pages: form (left) + brand panel (right). */
 export function AuthShell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
@@ -24,7 +24,7 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
           <span>© 2026 Veriqa</span>
           {/* New tab: these sit under sign-up / sign-in forms whose input would be lost by navigating away. */}
           {PUBLIC_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} target="_blank" rel="noopener" className="hover:text-foreground">{l.label}</Link>
+            <Link key={l.href} href={l.href} target="_blank" rel="noopener" className="hover:text-foreground">{getLocale() === "vi" ? l.labelVi : l.label}</Link>
           ))}
         </footer>
       </main>
@@ -67,7 +67,7 @@ export function SignupSteps({ current }: { current: number }) {
             <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border text-2xs", i < current ? "border-pass bg-pass text-white" : i === current ? "border-primary text-primary" : "border-border-strong")}>
               {i < current ? "✓" : i + 1}
             </span>
-            {t(s)}
+            <span className={cn(i !== current && "max-sm:sr-only")}>{t(s)}</span>
           </li>
           {i < SIGNUP_STEPS.length - 1 && <li aria-hidden className="h-px min-w-2 flex-1 bg-border" />}
         </React.Fragment>

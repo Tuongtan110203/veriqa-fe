@@ -339,11 +339,6 @@
   opacity: 0.5;
 }
 
-/* Soft brand glow behind page heroes (single, low-opacity — no loud gradients) */
-.hero-glow {
-  background: radial-gradient(600px circle at 0% 0%, var(--glow), transparent 60%);
-}
-
 /* Dashed border used for AI hypotheses */
 .ai-dashed {
   border: 1px dashed var(--ai-border);
@@ -400,7 +395,7 @@ html[data-density="compact"] table td {
 
 /* Hero product window: tilted back, straightens as the page scrolls (--tilt 0…1 set by LandingPage) */
 .hero-window {
-  transform: perspective(1600px) rotateX(calc(var(--tilt, 1) * 14deg)) scale(calc(0.94 + (1 - var(--tilt, 1)) * 0.06));
+  transform: perspective(1600px) rotateX(calc(var(--tilt, 1) * 8deg)) scale(calc(0.97 + (1 - var(--tilt, 1)) * 0.03));
   transform-origin: 50% 0%;
   transition: transform 120ms linear;
   will-change: transform;

@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Menu,
   Moon,
-  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -324,17 +323,13 @@ export function LandingPage() {
           />
 
           <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
-            <div className="anim-fade-up inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-[var(--shadow-card)]">
-              <span className="size-2 rounded-full bg-pass" aria-hidden="true" />
-              <Sparkles className="size-3.5 text-ai" aria-hidden="true" />
-              <span>{copy.hero.eyebrow}</span>
-            </div>
+            <p className="anim-fade-up text-sm font-semibold text-primary dark:text-ring">{copy.hero.eyebrow}</p>
 
-            <h1 className="mx-auto mt-6 max-w-4xl text-balance text-[36px] font-bold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[54px] lg:text-[62px]">
+            <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[36px] font-bold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[54px] lg:text-[62px]">
               {titleWords.map(({ w, accent }, i) => (
                 <span
                   key={i}
-                  className={cn("anim-word mr-[0.24em] last:mr-0", accent && "text-primary")}
+                  className={cn("anim-word mr-[0.24em] last:mr-0", accent && "text-primary dark:text-ring")}
                   style={{ animationDelay: `${80 + i * 55}ms` }}
                 >
                   {w}
@@ -389,12 +384,10 @@ export function LandingPage() {
             </ul>
 
             <div
-              className="anim-scale-in relative mx-auto mt-16 max-w-5xl text-left"
+              className="anim-scale-in relative mx-auto mt-12 max-w-5xl text-left sm:mt-14"
               style={{ animationDelay: `${360 + titleWords.length * 55}ms` }}
             >
-              <div className="hero-window">
-                <HeroLiveStage locale={locale} />
-              </div>
+              <HeroLiveStage locale={locale} pauseLabel={copy.hero.pauseDemo} playLabel={copy.hero.playDemo} />
             </div>
           </div>
         </section>

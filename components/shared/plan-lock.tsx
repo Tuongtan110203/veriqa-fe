@@ -32,6 +32,8 @@ export function PlanLockedButton({
       <Button
         type="button"
         {...props}
+        // never the filled look: the muted label could not be read on it
+        variant={props.variant === "ghost" ? "ghost" : "secondary"}
         className={cn("text-muted-foreground", className)}
         onClick={() => router.push("/settings?tab=billing")}
       >

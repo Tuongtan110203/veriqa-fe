@@ -181,7 +181,7 @@ export function RequirementsView() {
       const r = await requirementsApi.analyze(projectId, id);
       setDetail(r);
       await loadList();
-      toast("AI analysis started", { description: t("Extracting acceptance criteria and risks…") });
+      toast(t("AI analysis started"), { description: t("Extracting acceptance criteria and risks…") });
     } catch (e) {
       toast.error(errorMessage(e));
     }
@@ -507,7 +507,7 @@ function RequirementDetail({
 
   return (
     <section className={DETAIL}>
-      <header className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-start">
+      <header className="flex items-start gap-3 border-b border-border p-5">
         <FormatIcon format={r.format} className="h-10 w-9" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -849,7 +849,7 @@ function LinkCaseDialog({
                   >
                     <span className="font-mono text-2xs text-faint">{t.code}</span>
                     <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                    {linked && <span className="text-2xs text-muted-foreground">linked</span>}
+                    {linked && <span className="text-2xs text-muted-foreground">{tr("linked")}</span>}
                   </button>
                 );
               })

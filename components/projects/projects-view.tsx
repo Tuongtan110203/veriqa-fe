@@ -337,7 +337,7 @@ export function ProjectsView() {
             </Button>
             {workspace && (
               <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                {PLAN_LABEL[workspace.plan]} {t("Plan")}
+                {t("{plan} plan", { plan: PLAN_LABEL[workspace.plan] })}
               </span>
             )}
             {canEdit && !archived && (
@@ -362,7 +362,7 @@ export function ProjectsView() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder={t("Search projects…")} className="w-full sm:w-72" />
         <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-          <SelectTrigger className="w-[calc(50%-4px)] sm:w-[150px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[calc(50%-4px)] sm:w-[172px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="active">{t("Active")}</SelectItem>
             <SelectItem value="archived">{t("Archived")}</SelectItem>
@@ -397,7 +397,7 @@ export function ProjectsView() {
         </DropdownMenu>
         {view === "grid" && (
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full sm:w-[160px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[190px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">{t("Sort: Recent")}</SelectItem>
               <SelectItem value="name">{t("Sort: Name")}</SelectItem>
@@ -571,7 +571,7 @@ export function ProjectsView() {
             canManage ? (
               <button
                 onClick={() => setCreateOpen(true)}
-                className="flex min-h-[214px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
+                className="flex min-h-28 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border-strong text-muted-foreground transition hover:border-foreground/40 hover:bg-hover/40 hover:text-foreground"
               >
                 <Plus className="size-5" />
                 <span className="text-sm font-medium">{t("New project")}</span>

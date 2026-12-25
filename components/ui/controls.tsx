@@ -8,7 +8,7 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CB.Root>)
   return (
     <CB.Root
       className={cn(
-        "peer flex size-4 shrink-0 items-center justify-center rounded-md border border-border-strong bg-surface transition-colors duration-150 hover:border-faint data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-white",
+        "peer flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-border-strong bg-surface transition-colors duration-150 hover:border-faint data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-white data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-white",
         className
       )}
       {...props}

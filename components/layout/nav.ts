@@ -95,5 +95,5 @@ export function requiredPlanForPath(path: string): "team" | "business" | null {
 export const titleFor = (path: string) => {
   if (path.startsWith("/settings")) return "Settings";
   const hit = allNav.find((n) => path === n.href || path.startsWith(n.href + "/"));
-  return hit?.label ?? "Overview";
+  return hit?.label ?? "Page not found";
 };

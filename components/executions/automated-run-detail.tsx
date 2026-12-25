@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronRight,
+  Clock,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -19,12 +19,15 @@ import {
   Image as ImageIcon,
   ListChecks,
   ListTree,
+  Loader2,
   Maximize2,
+  MoreHorizontal,
   Paperclip,
   ShieldAlert,
   Sparkles,
   Terminal,
   Trash2,
+  Zap,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -34,10 +37,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { EmptyState, Panel, ResultMeter, SearchInput } from "@/components/shared/primitives";
+import { EmptyState, Panel, SearchInput } from "@/components/shared/primitives";
 import { PaginationBar } from "@/components/shared/pagination";
 import { EnvBadge, ResultIcon, RunStatusBadge } from "@/components/shared/status";
 import { errorMessage, isApiError } from "@/lib/api/client";
@@ -57,8 +61,7 @@ import { formatDateTime, t } from "@/lib/i18n";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { atLeast, useSession } from "@/lib/session";
 import { cn, formatDuration } from "@/lib/utils";
-import { RunDonutChart } from "./run-donut-chart";
-import { passRateOf } from "@/lib/format";
+import { RunFact, RunHeader, RunSummary } from "./run-summary";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 type Filter = "all" | "failed" | "flaky" | "passed" | "skipped" | "quarantined";
@@ -70,16 +73,6 @@ const isImageAttachment = (att: Pick<ApiAttachment, "kind" | "contentType" | "na
   att.kind === "screenshot" ||
   att.contentType.startsWith("image/") ||
   /\.(png|jpe?g|gif|webp)$/i.test(att.name);
-
-function SummaryTile({ label, value, tone, sub }: { label: string; value: React.ReactNode; tone?: string; sub?: string }) {
-  return (
-    <div className="bg-surface px-4 py-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("tabular mt-1 text-xl font-semibold", tone)}>{value}</div>
-      {sub && <div className="text-2xs text-faint">{sub}</div>}
-    </div>
-  );
-}
 
 export function AutomatedRunDetail({
   projectId,
@@ -100,6 +93,7 @@ export function AutomatedRunDetail({
   // groups the AI has not explained yet (grouping happens by itself when CI finishes)
   const [unexplained, setUnexplained] = React.useState(0);
   const [filter, setFilter] = React.useState<Filter>("all");
+  const [tab, setTab] = React.useState("results");
   const [q, setQ] = React.useState("");
   const [query, setQuery] = React.useState("");
   const [page, setPage] = React.useState(1);
@@ -216,6 +210,24 @@ export function AutomatedRunDetail({
     }
   };
 
+  const analyze = async () => {
+    setAnalyzingFailures(true);
+    try {
+      // with groups still unexplained, explain those; otherwise ask the AI again for all of them
+      const res = await failureAnalysisApi.analyzeRun(projectId, run.id, analyzed && unexplained === 0);
+      toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }), {
+        description: res.pending ? t("{0} more wait for the AI: press the button again.", { 0: String(res.pending) }) : undefined,
+      });
+      setGroupCount(Math.max(res.clusteredCount, 1));
+      setGroupsVersion((v) => v + 1);
+      if (!analyzed) router.push(runAnalysisHref(projectId, run.id));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setAnalyzingFailures(false);
+    }
+  };
+
   const remove = async () => {
     if (!(await confirmDelete(t('run #{n} "{name}"', { n: run.number, name: run.name })))) return;
     try {
@@ -254,145 +266,88 @@ export function AutomatedRunDetail({
 
   return (
     <PageContainer wide>
-      <Link
-        href={`/executions?project=${projectId}&kind=automated`}
-        className="mb-3 inline-flex items-center gap-1 text-xs text-muted-foreground transition hover:text-foreground"
-      >
-        <ArrowLeft className="size-3.5" /> {t("All executions")}
-      </Link>
-
-      <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-sm text-faint">#{run.number}</span>
-            <h1 className="text-[22px] font-semibold tracking-tight">{formatRunTitle(run)}</h1>
-            <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
-            <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
-              {formatCiSource(run.ciProvider, run.trigger)}
-            </span>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+      <RunHeader
+        back={{ href: `/executions?project=${projectId}&kind=automated`, label: t("Test Executions") }}
+        number={run.number}
+        title={formatRunTitle(run)}
+        badge={<RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />}
+        meta={
+          <>
             <EnvBadge env={ENV_LABEL[run.environment]} />
-            {run.branch && (
-              <span className="inline-flex items-center gap-1 font-mono">
-                <GitBranch className="size-3" /> {run.branch}
-              </span>
-            )}
-            {run.commitSha && (
-              <span className="inline-flex items-center gap-1 font-mono">
-                <GitCommit className="size-3" /> {run.commitSha.slice(0, 7)}
-              </span>
-            )}
-            {run.browsers.length > 0 && (
-              <span className="inline-flex items-center gap-1">
-                <Globe className="size-3" /> {run.browsers.join(", ")}
-              </span>
-            )}
-            <span>{formatDateTime(run.startedAt ?? run.createdAt)}</span>
+            <RunFact icon={<Zap />}>{formatCiSource(run.ciProvider, run.trigger)}</RunFact>
+            {run.branch && <RunFact mono icon={<GitBranch />}>{run.branch}</RunFact>}
+            {run.commitSha && <RunFact mono icon={<GitCommit />} title={run.commitSha}>{run.commitSha.slice(0, 7)}</RunFact>}
+            {run.browsers.length > 0 && <RunFact icon={<Globe />}>{run.browsers.join(", ")}</RunFact>}
+            <RunFact icon={<Clock />}>{formatDateTime(run.startedAt ?? run.createdAt)}</RunFact>
             {run.ciUrl && (
-              <a
-                href={run.ciUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline"
-              >
-                CI pipeline <ExternalLink className="size-3" />
+              <a href={run.ciUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline dark:text-ring">
+                {t("CI pipeline")} <ExternalLink />
               </a>
             )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {run.failed > 0 && analyzed && (
-            <Button asChild variant={unexplained > 0 ? "secondary" : "ai"}>
-              <Link href={runAnalysisHref(projectId, run.id)}>
-                <Sparkles /> {t("View analysis")}
-              </Link>
-            </Button>
-          )}
-          {run.failed > 0 && (
-            <Button
-              variant={analyzed && unexplained === 0 ? "secondary" : "ai"}
-              disabled={analyzingFailures}
-              onClick={async () => {
-                setAnalyzingFailures(true);
-                try {
-                  // with groups still unexplained, explain those; otherwise ask the AI again for all of them
-                  const res = await failureAnalysisApi.analyzeRun(projectId, run.id, analyzed && unexplained === 0);
-                  toast.success(t("Analyzed {0} failure cluster(s)", { 0: String(res.analyzedCount) }), {
-                    description: res.pending
-                      ? t("{0} more wait for the AI: press the button again.", { 0: String(res.pending) })
-                      : undefined,
-                  });
-                  setGroupCount(Math.max(res.clusteredCount, 1));
-                  setGroupsVersion((v) => v + 1);
-                  if (!analyzed) router.push(runAnalysisHref(projectId, run.id));
-                } catch (e) {
-                  toast.error(errorMessage(e));
-                } finally {
-                  setAnalyzingFailures(false);
-                }
-              }}
-            >
-              <Sparkles className={cn(analyzingFailures && "animate-pulse")} />
-              {analyzingFailures
-                ? t("Analyzing…")
-                : !analyzed
-                  ? t("Analyze failures")
-                  : unexplained > 0
-                    ? t("Explain {0} with AI", { 0: String(unexplained) })
-                    : t("Re-analyze")}
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" disabled={exporting}>
-                <Download /> Export <ChevronDown />
+          </>
+        }
+        actions={
+          <>
+            {run.failed > 0 && analyzed && (
+              <Button asChild variant={unexplained > 0 ? "secondary" : "ai"}>
+                <Link href={runAnalysisHref(projectId, run.id)}>
+                  <Sparkles /> {t("View analysis")}
+                </Link>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => void exportAs("xlsx")}>
-                <FileSpreadsheet /> Excel (.xlsx)
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportAs("pdf")}>
-                <FileText /> PDF summary
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          {isAdmin && (
-            <Button variant="ghost" className="text-fail hover:text-fail" onClick={() => void remove()}>
-              <Trash2 /> Delete
-            </Button>
-          )}
-        </div>
-      </div>
+            )}
+            {run.failed > 0 && (
+              <Button variant={analyzed && unexplained === 0 ? "secondary" : "ai"} disabled={analyzingFailures} onClick={() => void analyze()}>
+                <Sparkles className={cn(analyzingFailures && "animate-pulse")} />
+                {analyzingFailures
+                  ? t("Analyzing…")
+                  : !analyzed
+                    ? t("Analyze failures")
+                    : unexplained > 0
+                      ? t("Explain {0} with AI", { 0: String(unexplained) })
+                      : t("Re-analyze")}
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" disabled={exporting} aria-label={t("More actions")}>
+                  {exporting ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onSelect={() => void exportAs("xlsx")}>
+                  <FileSpreadsheet /> {t("Export Excel (.xlsx)")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportAs("pdf")}>
+                  <FileText /> {t("Export PDF")}
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => void remove()}>
+                      <Trash2 /> {t("Delete run")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
 
-      <div className="mb-4 flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 lg:flex-row lg:items-center">
-        <div className="shrink-0 border-b border-border pb-4 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-6">
-          <RunDonutChart run={run} />
-        </div>
-        <div className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-          <SummaryTile
-            label="Total tests"
-            value={run.total}
-            sub={run.quarantined ? t("{n} in quarantine, not counted", { n: run.quarantined }) : undefined}
-          />
-          <SummaryTile
-            label="Passed"
-            value={run.passed}
-            tone="text-pass"
-            sub={passRateOf(run) !== null ? `${passRateOf(run)!.toFixed(1)}%` : undefined}
-          />
-          <SummaryTile label="Failed" value={run.failed} tone={run.failed ? "text-fail" : undefined} />
-          <SummaryTile label="Flaky" value={run.flaky} tone={run.flaky ? "text-flaky" : undefined} />
-          <SummaryTile label="Skipped" value={run.skipped} />
-          <SummaryTile
-            label="Duration"
-            value={run.durationMs != null ? formatDuration(Math.round(run.durationMs / 1000)) : "—"}
-          />
-        </div>
-      </div>
-      <ResultMeter passed={run.passed} failed={run.failed} skipped={run.skipped} flaky={run.flaky} quarantined={run.quarantined} className="mb-6 h-2" />
+      <RunSummary
+        run={run}
+        keys={["passed", "failed", "flaky", "skipped"]}
+        active={tab === "results" ? filter : ""}
+        onPick={(k) => {
+          setTab("results");
+          setFilter((cur) => (cur === k ? "all" : (k as Filter)));
+        }}
+        facts={[
+          { label: t("Tests"), value: run.total },
+          { label: t("Duration"), value: run.durationMs != null ? formatDuration(Math.round(run.durationMs / 1000)) : "—" },
+        ]}
+        note={run.quarantined ? (run.quarantined === 1 ? t("1 test in quarantine ran too. It is not counted in these numbers.") : t("{n} tests in quarantine ran too. They are not counted in these numbers.", { n: run.quarantined })) : undefined}
+      />
       {analyzed && (
         <RunFailureGroups
           projectId={projectId}
@@ -403,20 +358,21 @@ export function AutomatedRunDetail({
       )}
 
       <Tabs
-        defaultValue="results"
+        value={tab}
         onValueChange={(v) => {
+          setTab(v);
           if (v === "logs" || v === "artifacts") void loadPageDetails();
         }}
       >
         <TabsList className="mb-4">
           <TabsTrigger value="results">
-            <ListTree /> Test results ({run.total})
+            <ListTree /> {t("Test results")}
           </TabsTrigger>
           <TabsTrigger value="logs">
-            <Terminal /> Logs & errors
+            <Terminal /> {t("Logs & errors")}
           </TabsTrigger>
           <TabsTrigger value="artifacts">
-            <ImageIcon /> Artifacts
+            <ImageIcon /> {t("Artifacts")}
           </TabsTrigger>
         </TabsList>
 
@@ -429,15 +385,15 @@ export function AutomatedRunDetail({
                     key={s}
                     onClick={() => setFilter(s)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-xs capitalize transition",
-                      filter === s ? "bg-hover text-foreground" : "text-muted-foreground hover:text-foreground",
+                      "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
+                      filter === s ? "bg-elevated font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {s} <span className="text-faint">{countOf(s)}</span>
+                    {s === "all" ? t("All") : s === "quarantined" ? t("Quarantined") : t(resultLabel(s))} <span className="tabular text-faint">{countOf(s)}</span>
                   </button>
                 ))}
               </div>
-              <SearchInput value={q} onChange={setQ} placeholder={t("Search tests, files, browsers…")} className="w-64" />
+              <SearchInput value={q} onChange={setQ} placeholder={t("Search tests, files, browsers…")} className="max-sm:w-full sm:w-72" />
             </div>
 
             {results === null ? (
@@ -504,7 +460,7 @@ export function AutomatedRunDetail({
                     {open && (
                       <div className="border-t border-border bg-elevated/20 p-4">
                         {loadingId === r.id && !d ? (
-                          <div className="text-xs text-muted-foreground">Loading details…</div>
+                          <div className="text-xs text-muted-foreground">{t("Loading details…")}</div>
                         ) : d ? (
                           <div className={cn("grid gap-4", images.length > 0 && "lg:grid-cols-[1fr_280px]")}>
                             <div className="min-w-0 space-y-3">
@@ -517,7 +473,7 @@ export function AutomatedRunDetail({
                                 )}
                                 {d.retries > 0 && (
                                   <span className="rounded bg-flaky/10 px-1.5 py-0.5 text-flaky">
-                                    {d.retries} {d.retries === 1 ? "retry" : "retries"}
+                                    {d.retries === 1 ? t("1 retry") : t("{0} retries", { 0: d.retries })}
                                   </span>
                                 )}
                                 {d.testCaseId && (
@@ -525,7 +481,7 @@ export function AutomatedRunDetail({
                                     href={`/test-cases?project=${projectId}&open=${d.testCaseId}`}
                                     className="text-primary hover:underline"
                                   >
-                                    View linked test case ({d.caseCode})
+                                    {t("View linked test case")} ({d.caseCode})
                                   </Link>
                                 )}
                                 {(d.status === "failed" || d.status === "blocked" || d.status === "flaky") && (
@@ -536,7 +492,7 @@ export function AutomatedRunDetail({
                               {d.steps.length > 0 && (
                                 <div className="overflow-hidden rounded-md border border-border bg-surface">
                                   <div className="flex items-center gap-1.5 border-b border-border bg-elevated/40 px-3 py-1.5 text-2xs font-medium text-muted-foreground">
-                                    <ListChecks className="size-3.5" /> Steps ({d.steps.length})
+                                    <ListChecks className="size-3.5" /> {t("Steps")} ({d.steps.length})
                                   </div>
                                   <div className="divide-y divide-border">
                                     {d.steps.map((s) => (
@@ -567,7 +523,7 @@ export function AutomatedRunDetail({
 
                               {d.errorMessage && (
                                 <div className="rounded-md border border-fail/30 bg-fail/5 p-3">
-                                  <div className="mb-1 text-2xs font-medium text-fail">Error</div>
+                                  <div className="mb-1 text-2xs font-medium text-fail">{t("Error message")}</div>
                                   <pre className="whitespace-pre-wrap font-mono text-xs leading-5 text-foreground">
                                     {cleanText(d.errorMessage)}
                                   </pre>
@@ -576,7 +532,7 @@ export function AutomatedRunDetail({
 
                               {d.stackTrace && (
                                 <div className="rounded-md border border-border bg-surface p-3">
-                                  <div className="mb-1 text-2xs font-medium text-muted-foreground">Stack trace</div>
+                                  <div className="mb-1 text-2xs font-medium text-muted-foreground">{t("Stack trace")}</div>
                                   <pre className="max-h-60 overflow-auto whitespace-pre-wrap font-mono text-xs leading-5 text-muted-foreground">
                                     {cleanText(d.stackTrace)}
                                   </pre>
@@ -585,7 +541,7 @@ export function AutomatedRunDetail({
 
                               {d.stdout && (
                                 <div className="rounded-md border border-border bg-code p-3">
-                                  <div className="mb-1 text-2xs font-medium text-muted-foreground">Output</div>
+                                  <div className="mb-1 text-2xs font-medium text-muted-foreground">{t("Output")}</div>
                                   <pre className="max-h-60 overflow-auto whitespace-pre-wrap font-mono text-xs leading-5">
                                     {cleanText(d.stdout)}
                                   </pre>
@@ -615,7 +571,7 @@ export function AutomatedRunDetail({
 
                               {!d.steps.length && !d.errorMessage && !d.stackTrace && !d.stdout && !d.attachments.length && (
                                 <div className="text-xs text-muted-foreground">
-                                  Passed cleanly — enable <code className="font-mono">screenshot: &apos;on&apos;</code> in <code className="font-mono">playwright.config.ts</code> or use <code className="font-mono">test.step()</code> to see steps &amp; screenshots here.
+                                  {t("Nothing was recorded for this test. Turn on screenshots in playwright.config.ts or use test.step() to see steps and pictures here.")}
                                 </div>
                               )}
                             </div>
@@ -623,7 +579,7 @@ export function AutomatedRunDetail({
                             {images.length > 0 && (
                               <div className="space-y-2">
                                 <div className="text-xs font-medium text-muted-foreground">
-                                  Screenshots ({images.length})
+                                  {t("Screenshots")} ({images.length})
                                 </div>
                                 {images.map((att) => {
                                   const url = runResultsApi.fileUrl(projectId, run.id, r.id, att.id);
@@ -674,7 +630,7 @@ export function AutomatedRunDetail({
             bodyClassName="p-4"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <SearchInput value={logQ} onChange={setLogQ} placeholder={t("Filter logs…")} className="w-64" />
+              <SearchInput value={logQ} onChange={setLogQ} placeholder={t("Filter logs…")} className="max-sm:w-full sm:w-72" />
             </div>
             {logEntries.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">

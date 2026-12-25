@@ -176,7 +176,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
                   y={90}
                   stroke="var(--chart-axis)"
                   strokeDasharray="4 4"
-                  label={{ value: t("Target 90%"), position: "insideTopRight", fill: "var(--chart-axis)", fontSize: 11 }}
+                  label={{ value: t("Target 90%"), position: "insideBottomLeft", fill: "var(--chart-axis)", fontSize: 11 }}
                 />
                 <Tooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltip valueFormatter={(v) => `${v}%`} />} />
                 {series.map((s) => (

@@ -47,7 +47,7 @@ export function ResetView() {
     return (
       <AuthShell>
         <div className="flex items-center justify-center py-16 text-muted-foreground" aria-live="polite">
-          <Loader2 className="mr-2 size-4 animate-spin" /> Checking your reset link…
+          <Loader2 className="mr-2 size-4 animate-spin" /> {t("Checking your reset link…")}
         </div>
       </AuthShell>
     );
@@ -76,7 +76,7 @@ export function ResetView() {
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-pass/12 text-pass"><CheckCircle2 className="size-7" /></div>
           <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Password updated")}</h1>
           <p className="mt-2 text-[15px] text-muted-foreground">{t("For your security, you've been signed out of all devices.")}</p>
-          <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push("/login")}>Sign in with new password</Button>
+          <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push("/login")}>{t("Sign in with new password")}</Button>
         </div>
       </AuthShell>
     );

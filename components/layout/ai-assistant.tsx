@@ -190,7 +190,7 @@ function ActionConfirmationCard({
               </li>
             ))}
             {cases.length > 6 && (
-              <li className="text-faint">+{cases.length - 6} more…</li>
+              <li className="text-faint">{t("+{0} more", { 0: cases.length - 6 })}</li>
             )}
           </ul>
         )}

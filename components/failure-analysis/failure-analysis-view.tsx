@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Sparkles } from "lucide-react";
+import { AlertTriangle, Layers, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "@/components/layout/app-shell";
 import { GettingStarted } from "@/components/shared/getting-started";
@@ -220,17 +220,21 @@ export function FailureAnalysisView() {
         actions={
           <>
             {projectId && <FailureAutoSettings projectId={projectId} canEdit={canAdmin} />}
-            <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-              <TabsList variant="segmented" aria-label={t("AI Failure Analysis")}>
-                <TabsTrigger value="clusters">{t("Failure Clusters")}</TabsTrigger>
-                <TabsTrigger value="flaky">
-                  <AlertTriangle /> {t("Flaky & Quarantine")}
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
           </>
         }
       />
+
+      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-4">
+        <TabsList aria-label={t("AI Failure Analysis")}>
+          <TabsTrigger value="clusters">
+            <Layers /> {t("Failure Clusters")}
+            {!!facets?.status.open && <span className="tabular rounded-full bg-fail/10 px-1.5 text-2xs text-fail">{facets.status.open}</span>}
+          </TabsTrigger>
+          <TabsTrigger value="flaky">
+            <AlertTriangle /> {t("Flaky & Quarantine")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {projLoading ? (
         <Skeleton className="h-64 rounded-xl" />

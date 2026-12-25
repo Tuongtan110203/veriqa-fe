@@ -5,10 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   CheckCheck,
   ClipboardCheck,
-  Download,
+  Clock,
   FileSpreadsheet,
   FileText,
   Hand,
@@ -16,6 +15,7 @@ import {
   Loader2,
   Share2,
   MoreHorizontal,
+  Package,
   Pencil,
   RotateCcw,
   Trash2,
@@ -53,7 +53,7 @@ import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { ResultPanel } from "./result-panel";
 import { AutomatedRunDetail } from "./automated-run-detail";
-import { RunDonutChart } from "./run-donut-chart";
+import { RunFact, RunHeader, RunSummary } from "./run-summary";
 import { formatDateTime, t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
@@ -278,107 +278,80 @@ export function RunView({ runId }: { runId: string }) {
 
   return (
     <PageContainer wide>
-      {/* header */}
-      <div className="mb-4">
-        <Link href={`/executions?project=${projectId}`} className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-3.5" /> Executions
-        </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm text-faint">#{run.number}</span>
-              <h1 className="truncate text-xl font-semibold">{run.name}</h1>
-              {open && run.kind === "manual" ? (
-                <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
-              ) : (
-                <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
-              )}
-            </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1"><Hand className="size-3" /> {t("Manual")}</span>
-              <span>·</span>
-              <EnvBadge env={ENV_LABEL[run.environment]} />
-              {run.build && <><span>·</span><span className="font-mono">{run.build}</span></>}
-              {creator && <><span>·</span><span className="inline-flex items-center gap-1"><Avatar name={creator.name} color={creator.color} size={16} />{creator.name}</span></>}
-              <span>·</span>
-              <span title={formatDateTime(run.startedAt ?? run.createdAt)}>{t("started {when}", { when: timeAgo(run.startedAt ?? run.createdAt) })}</span>
-              {run.finishedAt && <><span>·</span><span>{t("took {time}", { time: formatMs(run.durationMs) })}</span></>}
-              {run.rerunOfId && <><span>·</span><Link className="hover:underline" href={`/executions/${run.rerunOfId}?project=${projectId}`}>{t("rerun of an earlier run")}</Link></>}
-            </div>
-            {run.description && <p className="mt-2 max-w-3xl whitespace-pre-wrap wrap-anywhere text-sm text-muted-foreground">{run.description}</p>}
-          </div>
-          <div className="flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="secondary" disabled={exporting}>
-                  {exporting ? <Loader2 className="animate-spin" /> : <Download />} {t("Export")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => void exportAs("xlsx")}><FileSpreadsheet /> Excel (.xlsx)</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void exportAs("pdf")}><FileText /> PDF (.pdf)</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button variant="outline" onClick={() => setActivityOpen(true)}><History /> {t("Activity")}</Button>
+      <RunHeader
+        back={{ href: `/executions?project=${projectId}`, label: t("Test Executions") }}
+        number={run.number}
+        title={run.name}
+        badge={
+          open && run.kind === "manual" ? (
+            <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
+          ) : (
+            <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
+          )
+        }
+        description={run.description}
+        meta={
+          <>
+            <EnvBadge env={ENV_LABEL[run.environment]} />
+            <RunFact icon={<Hand />}>{t("Manual")}</RunFact>
+            {run.build && <RunFact mono icon={<Package />}>{run.build}</RunFact>}
+            {creator && <RunFact icon={<Avatar name={creator.name} color={creator.color} size={18} />}>{creator.name}</RunFact>}
+            <RunFact icon={<Clock />} title={formatDateTime(run.startedAt ?? run.createdAt)}>{t("started {when}", { when: timeAgo(run.startedAt ?? run.createdAt) })}</RunFact>
+            {run.rerunOfId && <Link className="hover:text-foreground hover:underline" href={`/executions/${run.rerunOfId}?project=${projectId}`}>{t("rerun of an earlier run")}</Link>}
+          </>
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setActivityOpen(true)}><History /> {t("Activity")}</Button>
             {canEdit && (
-              <Button variant="outline" disabled={sharing} onClick={() => void shareRun()}>
+              <Button variant="secondary" disabled={sharing} onClick={() => void shareRun()}>
                 {sharing ? <Loader2 className="animate-spin" /> : <Share2 />} {t("Share")}
               </Button>
             )}
-          {run.kind === "manual" && canEdit && (
-            <div className="flex items-center gap-2">
-              {open ? (
-                <Button onClick={() => void complete()} disabled={acting}>{acting ? <Loader2 className="animate-spin" /> : <CheckCheck />} {t("Complete run")}</Button>
-              ) : (
-                <Button variant="secondary" onClick={() => void reopen()} disabled={acting}><RotateCcw /> {t("Reopen")}</Button>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="secondary" size="icon" aria-label={t("More actions")}><MoreHorizontal /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> {t("Edit details")}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void rerun()}><RotateCcw /> {t("Rerun failed / blocked")}</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => void remove()} className="text-fail focus:text-fail"><Trash2 /> {t("Delete run")}</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
-          </div>
-        </div>
-
-        {/* progress */}
-        <div className="mt-4 flex flex-col gap-4 rounded-xl border border-border bg-surface px-4 py-3 lg:flex-row lg:items-center">
-          <div className="shrink-0 border-b border-border pb-3 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-5">
-            <RunDonutChart run={run} size={112} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-              <div className="flex min-w-[220px] flex-1 items-center gap-3">
-                <Progress value={run.progress ?? 0} className="h-2" indicatorClassName={run.failed + run.blocked > 0 ? "bg-flaky" : "bg-pass"} />
-                <span className="tabular whitespace-nowrap font-medium">{t("{n}% tested", { n: run.progress ?? 0 })}</span>
-              </div>
-              {([
-                ["passed", run.passed, "text-pass"],
-                ["failed", run.failed, "text-fail"],
-                ["blocked", run.blocked, "text-flaky"],
-                ["retest", run.retest, "text-run"],
-                ["skipped", run.skipped, "text-muted-foreground"],
-                ["not_run", run.untested, "text-faint"],
-              ] as [ApiManualResult, number, string][]).map(([k, n, cls]) => (
-                <button key={k} type="button" onClick={() => setFilter(filter === k ? "all" : k)} className={cn("tabular inline-flex items-center gap-1 rounded px-1 hover:bg-hover", filter === k && "bg-elevated")}>
-                  <ResultIcon result={resultLabel(k)} />
-                  <span className={cn("font-semibold", cls)}>{n}</span>
-                  <span className="text-muted-foreground">{MANUAL_LABEL[k]}</span>
-                </button>
-              ))}
-              <span className="tabular ml-auto text-faint">{t("{n} tests", { n: run.total })}</span>
-            </div>
-            {!open && <p className="mt-2 text-2xs text-faint">{canEdit ? t("This run is completed — results are read-only. Comments are still open; reopen the run to change results.") : t("This run is completed — results are read-only. Comments are still open.")}</p>}
-          </div>
-        </div>
-      </div>
+            {run.kind === "manual" && canEdit && (open ? (
+              <Button onClick={() => void complete()} disabled={acting}>{acting ? <Loader2 className="animate-spin" /> : <CheckCheck />} {t("Complete run")}</Button>
+            ) : (
+              <Button variant="secondary" onClick={() => void reopen()} disabled={acting}><RotateCcw /> {t("Reopen")}</Button>
+            ))}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="secondary" size="icon" disabled={exporting} aria-label={t("More actions")}>
+                  {exporting ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {run.kind === "manual" && canEdit && (
+                  <>
+                    <DropdownMenuItem onSelect={() => setEditOpen(true)}><Pencil /> {t("Edit details")}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void rerun()}><RotateCcw /> {t("Rerun failed / blocked")}</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem onSelect={() => void exportAs("xlsx")}><FileSpreadsheet /> {t("Export Excel (.xlsx)")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void exportAs("pdf")}><FileText /> {t("Export PDF")}</DropdownMenuItem>
+                {run.kind === "manual" && canEdit && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => void remove()}><Trash2 /> {t("Delete run")}</DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      />
+      <RunSummary
+        run={run}
+        keys={["passed", "failed", "blocked", "retest", "skipped", "not_run"]}
+        active={filter}
+        onPick={(k) => setFilter((cur) => (cur === k ? "all" : (k as ApiManualResult)))}
+        facts={[
+          { label: t("Tested"), value: `${run.progress ?? 0}%` },
+          { label: t("Tests"), value: run.total },
+          ...(run.finishedAt ? [{ label: t("Duration"), value: formatMs(run.durationMs) }] : []),
+        ]}
+        note={!open ? (canEdit ? t("This run is completed — results are read-only. Comments are still open; reopen the run to change results.") : t("This run is completed — results are read-only. Comments are still open.")) : undefined}
+      />
 
       {/* runner */}
       <ResizableSplit

@@ -532,7 +532,7 @@ export function NotionImportDialog({
                       {t("Edited")}{" "}{timeAgo(preview.lastEditedTime)} · {preview.charCount.toLocaleString()}{" "}{t("chars")}
                     </div>
                     <pre className="mt-3 max-h-[170px] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
-                      {preview.excerpt || "(Empty page body)"}
+                      {preview.excerpt || t("(The page is empty)")}
                     </pre>
                   </>
                 ) : (

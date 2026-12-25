@@ -8,6 +8,7 @@ import { useRealtime } from "@/lib/realtime";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -22,11 +23,13 @@ import {
   Layers,
   List,
   Loader2,
+  MoreHorizontal,
   Play,
   PlayCircle,
   Plug,
   RefreshCw,
   Unplug,
+  UploadCloud,
   Zap,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
@@ -71,7 +74,13 @@ import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 import { RunGroupsTree } from "./run-groups-tree";
+import { CopySnippet } from "@/components/shared/copy-snippet";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { type ApiTestSchedule, testSchedulesApi } from "@/lib/api/test-schedules.api";
+import { timeUntil } from "@/lib/executions/when";
+import { ImportResultsDialog } from "./import-results-dialog";
+import { SchedulesDialog } from "./schedules-dialog";
 
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
@@ -96,27 +105,6 @@ function GitHubIcon({ className = "size-4" }: { className?: string }) {
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
       <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
     </svg>
-  );
-}
-
-function CopySnippet({ label, code }: { label: string; code: string }) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-        <span>{label}</span>
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() => {
-            navigator.clipboard?.writeText(code);
-            toast.success(t("Copied to clipboard"));
-          }}
-        >
-          <Copy className="size-3" /> {t("Copy")}
-        </Button>
-      </div>
-      <pre className="overflow-x-auto rounded-md border border-border bg-code p-3 font-mono text-xs leading-5">{code}</pre>
-    </div>
   );
 }
 
@@ -628,7 +616,7 @@ jobs:
                           <Input
                             value={owner}
                             onChange={(e) => setOwner(e.target.value)}
-                            placeholder="e.g. Tuongtan110203"
+                            placeholder="my-org"
                             disabled={!canAdmin}
                             required
                           />
@@ -644,7 +632,7 @@ jobs:
                             <SelectContent>
                               {ownerRepos.map((r) => (
                                 <SelectItem key={r.id} value={r.name}>
-                                  {r.name} {r.private ? "· private" : ""}
+                                  {r.name} {r.private ? `· ${t("private")}` : ""}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -653,7 +641,7 @@ jobs:
                           <Input
                             value={repo}
                             onChange={(e) => setRepo(e.target.value)}
-                            placeholder="e.g. veriqa-pw-demo"
+                            placeholder="my-app-e2e"
                             disabled={!canAdmin}
                             required
                           />
@@ -900,6 +888,9 @@ export function ExecutionsView() {
   const [ciConn, setCiConn] = React.useState<ApiCiConnection | null>(null);
   const [ghRuns, setGhRuns] = React.useState<ApiGithubWorkflowRun[]>([]);
   const [triggering, setTriggering] = React.useState(false);
+  const [importOpen, setImportOpen] = React.useState(false);
+  const [schedulesOpen, setSchedulesOpen] = React.useState(false);
+  const [schedules, setSchedules] = React.useState<ApiTestSchedule[]>([]);
 
   const changeKind = (next: KindTab) => {
     setKind(next);
@@ -1002,6 +993,7 @@ export function ExecutionsView() {
 
   const loadCi = React.useCallback(async () => {
     if (!project) return;
+    void testSchedulesApi.list(project.id).then(setSchedules, () => setSchedules([]));
     try {
       const conn = await ciConnectionApi.get(project.id);
       setCiConn(conn);
@@ -1025,14 +1017,17 @@ export function ExecutionsView() {
     const gh = params.get("github");
     const ghErr = params.get("github_error");
     const openCi = params.get("openCi");
-    if (!gh && !ghErr && !openCi) return;
+    const openSchedules = params.get("schedules");
+    if (!gh && !ghErr && !openCi && !openSchedules) return;
     if (gh === "connected") toast.success(t("GitHub account connected"));
     if (ghErr) toast.error(t("Could not connect GitHub ({err})", { err: ghErr }));
     if (openCi === "1" && canAdmin) setCiOpen(true);
+    if (openSchedules) setSchedulesOpen(true);
     const sp = new URLSearchParams(params.toString());
     sp.delete("github");
     sp.delete("github_error");
     sp.delete("openCi");
+    sp.delete("schedules");
     const qs = sp.toString();
     router.replace(qs ? `/executions?${qs}` : "/executions", { scroll: false });
   }, [params, router, canAdmin]);
@@ -1091,6 +1086,7 @@ export function ExecutionsView() {
     { p: 0, t: 0 }
   );
   const open = (runs ?? []).filter((r) => r.status === "running" || r.status === "queued");
+  const nextRun = schedules.filter((s) => s.enabled).sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt))[0];
   const flakyTotal = (runs ?? []).reduce((a, r) => a + r.flaky, 0);
 
   return (
@@ -1098,13 +1094,13 @@ export function ExecutionsView() {
       <PageHeader
         className="pb-2"
         title={t("Test Executions")}
-        description={t("Manual test runs and automated Playwright runs from CI — progress, evidence and history.")}
+        description={t("Manual test runs and automated runs from CI — progress, evidence and history.")}
         actions={
           <>
-            {canAdmin &&
+            {canAdmin && !ciConn &&
               (ciAllowed ? (
                 <Button variant="secondary" onClick={() => setCiOpen(true)} disabled={!project}>
-                  <Plug /> {ciConn ? t("CI Settings") : t("Connect CI")}
+                  <Plug /> {t("Connect CI")}
                 </Button>
               ) : (
                 <PlanLockedButton plan="team" variant="secondary">
@@ -1113,7 +1109,7 @@ export function ExecutionsView() {
               ))}
             {ciConn &&
               (ciAllowed ? (
-                <Button variant={kind === "automated" ? "default" : "secondary"} onClick={() => void triggerCi()} disabled={!canRun || triggering}>
+                <Button variant={kind === "automated" ? "default" : "secondary"} className={kind !== "automated" ? "max-sm:hidden" : undefined} onClick={() => void triggerCi()} disabled={!canRun || triggering}>
                   {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
                   {t("Run on GitHub CI")}
                 </Button>
@@ -1124,14 +1120,33 @@ export function ExecutionsView() {
                   </PlanLockedButton>
                 )
               ))}
-            <Button variant="secondary" onClick={() => openCreateGroup(null)} disabled={!canRun || !project}>
-              <FolderPlus /> {t("New group")}
+            <Button variant="secondary" className="max-sm:hidden" onClick={() => setSchedulesOpen(true)} disabled={!project}>
+              <CalendarClock /> {t("Schedules & report")}
             </Button>
             {kind !== "automated" && (
               <Button onClick={() => { setDefaultRunGroupId(null); setRunOpen(true); }} disabled={!canRun || !project} title={canRun ? undefined : t("Viewers can't start runs")}>
                 <Play /> {t("New test run")}
               </Button>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="secondary" aria-label={t("More actions")} disabled={!project}><MoreHorizontal /></Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {ciConn && ciAllowed && kind !== "automated" && (
+                  <DropdownMenuItem className="sm:hidden" disabled={!canRun || triggering} onSelect={() => void triggerCi()}><Zap /> {t("Run on GitHub CI")}</DropdownMenuItem>
+                )}
+                <DropdownMenuItem className="sm:hidden" onSelect={() => setSchedulesOpen(true)}><CalendarClock /> {t("Schedules & report")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!canRun} onSelect={() => setImportOpen(true)}><UploadCloud /> {t("Import results (JUnit XML)")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!canRun} onSelect={() => openCreateGroup(null)}><FolderPlus /> {t("New group")}</DropdownMenuItem>
+                {canAdmin && ciConn && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => setCiOpen(true)}><Plug /> {t("CI Settings")}</DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </>
         }
       />
@@ -1168,6 +1183,14 @@ export function ExecutionsView() {
                   #{ghRuns[0].runNumber} ({ghRuns[0].conclusion ?? ghRuns[0].status})
                   <ExternalLink className="size-3" />
                 </a>
+              </>
+            )}
+            {nextRun && (
+              <>
+                <span className="text-faint">·</span>
+                <button type="button" onClick={() => setSchedulesOpen(true)} title={nextRun.name} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                  <CalendarClock className="size-3.5" /> {t("Next run {when}", { when: timeUntil(nextRun.nextRunAt) })}
+                </button>
               </>
             )}
             <button
@@ -1389,8 +1412,13 @@ export function ExecutionsView() {
                 <EmptyState
                   icon={<Zap />}
                   title={t("No CI runs yet")}
-                  description={t("Connect Playwright in GitHub Actions or GitLab CI to stream automated results, logs, and screenshots.")}
-                  action={canAdmin ? <Button onClick={() => setCiOpen(true)}><Plug /> {t("Connect Playwright CI")}</Button> : undefined}
+                  description={t("Stream Playwright results from CI, or import the JUnit XML file of any other test tool.")}
+                  action={
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {canAdmin && <Button onClick={() => setCiOpen(true)}><Plug /> {t("Connect Playwright CI")}</Button>}
+                      {canRun && <Button variant="secondary" onClick={() => setImportOpen(true)}><UploadCloud /> {t("Import results")}</Button>}
+                    </div>
+                  }
                 />
               ) : (
                 <EmptyState
@@ -1484,6 +1512,16 @@ export function ExecutionsView() {
               </form>
             </DialogContent>
           </Dialog>
+          <ImportResultsDialog open={importOpen} onOpenChange={setImportOpen} project={project} canManageKeys={canAdmin} />
+          <SchedulesDialog
+            open={schedulesOpen}
+            onOpenChange={setSchedulesOpen}
+            projectId={project.id}
+            connection={ciConn}
+            canEdit={canRun}
+            onConnectCi={canAdmin ? () => { setSchedulesOpen(false); setCiOpen(true); } : undefined}
+            onChanged={() => { void load(); void loadCi(); }}
+          />
           <ConnectCiDialog
             open={ciOpen}
             onOpenChange={setCiOpen}

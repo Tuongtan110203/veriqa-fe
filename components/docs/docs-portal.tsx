@@ -383,7 +383,7 @@ export function DocsPortal() {
           <div className="space-y-6">
             {categories.map(([cat, items]) => (
               <div key={cat}>
-                <div className="mb-2 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{cat}</div>
+                <div className="mb-1.5 px-2.5 text-xs font-semibold text-foreground">{cat}</div>
                 <nav className="space-y-0.5">
                   {items.map((item) => {
                     const isActive = item.id === active.id;

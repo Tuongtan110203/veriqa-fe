@@ -6,7 +6,7 @@ import { AuthHeader, AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { errorMessage } from "@/lib/api/client";
+import { errorMessage, isApiError } from "@/lib/api/client";
 import { type OAuthConsentInfo, oauthConsentApi } from "@/lib/api/mcp.api";
 import { t } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -43,7 +43,7 @@ export function ConsentView() {
         setInfo(i);
         setWorkspaceId(i.workspaces.find((w) => w.mcpEnabled)?.id ?? "");
       })
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => setError(isApiError(e, "VALIDATION_FAILED") ? t("This connection link is not complete. Go back to the application and connect again.") : errorMessage(e)));
   }, [status, clientId, redirectUri]);
 
   const decide = async (approve: boolean) => {

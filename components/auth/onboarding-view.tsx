@@ -170,7 +170,7 @@ export function OnboardingView() {
     return (
       <AuthShell wide>
         <div className="flex items-center justify-center py-16 text-muted-foreground" aria-live="polite">
-          <Loader2 className="mr-2 size-4 animate-spin" /> Loading…
+          <Loader2 className="mr-2 size-4 animate-spin" /> {t("Loading…")}
         </div>
       </AuthShell>
     );
@@ -291,9 +291,9 @@ export function OnboardingView() {
         </Button>
       </form>
       <p className="mt-5 text-center text-[13px] text-muted-foreground">
-        Joining a team instead? Ask an admin to invite <span className="font-medium text-foreground">{user.email}</span>.{" "}
+        {t("Joining a team instead? Ask an admin to invite")} <span className="font-medium text-foreground">{user.email}</span>.{" "}
         <button className="font-medium text-primary hover:underline" onClick={() => void signOut().then(() => router.replace("/login"))}>
-          Sign out
+          {t("Sign out")}
         </button>
       </p>
     </AuthShell>

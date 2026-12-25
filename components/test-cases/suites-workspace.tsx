@@ -296,7 +296,7 @@ export function SuitesWorkspace({
 
   const pick = (id: string) => {
     if (editing) {
-      toast("Save or cancel your edits first");
+      toast(t("Save or cancel your edits first"));
       return;
     }
     setActiveId(id);
@@ -708,7 +708,7 @@ export function SuitesWorkspace({
         className="h-full"
         panes={[
           { defaultWidth: 250, minWidth: 180, maxWidth: 480, className: "hidden min-h-0 flex-col md:flex" },
-          { defaultWidth: 380, minWidth: 260, maxWidth: 700, className: cn("flex min-h-0 flex-1 flex-col md:flex-none", activeId && "hidden xl:flex") },
+          { defaultWidth: 380, minWidth: 260, maxWidth: 700, className: cn("flex min-h-0 flex-1 flex-col max-xl:!w-auto xl:flex-none", activeId && "hidden xl:flex") },
           { minWidth: 320, className: cn("flex min-h-0 flex-col", !activeId && "hidden xl:flex") },
         ]}
       >
@@ -1070,7 +1070,7 @@ export function SuitesWorkspace({
                 <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", active.automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
                   {active.automated ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />} {active.automated ? t("Automated") : t("Manual")}
                 </span>
-                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? "Unassigned"} size={18} /> {active.owner?.name ?? "Unassigned"}</span>
+                <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? t("Unassigned")} size={18} /> {active.owner?.name ?? t("Unassigned")}</span>
               </div>
             </div>
 

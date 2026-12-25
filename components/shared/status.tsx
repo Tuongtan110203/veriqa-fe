@@ -224,9 +224,9 @@ export function ClassificationBadge({ c }: { c: FailureClass }) {
   };
   const { I, cls } = map[c];
   return (
-    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-full border px-2 text-2xs font-medium", cls)}>
-      <I className="size-3" />
-      {t(c)}
+    <span className={cn("inline-flex h-[22px] max-w-full items-center gap-1 rounded-full border px-2 text-2xs font-medium", cls)} title={t(c)}>
+      <I className="size-3 shrink-0" />
+      <span className="truncate">{t(c)}</span>
     </span>
   );
 }

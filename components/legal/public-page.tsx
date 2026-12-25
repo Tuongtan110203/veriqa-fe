@@ -21,7 +21,6 @@ const ScrollRoot = React.createContext<React.RefObject<HTMLDivElement | null> | 
  * Supports EN/VI switching, light/dark theme toggle, reading progress, sticky TOC scroll-spy, and back-to-top.
  */
 export function PublicPage({
-  eyebrow,
   title,
   description,
   meta,
@@ -29,7 +28,6 @@ export function PublicPage({
   toc,
   children,
 }: {
-  eyebrow: string;
   title: string;
   description?: React.ReactNode;
   meta?: React.ReactNode;
@@ -96,7 +94,7 @@ export function PublicPage({
                     className={cn(
                       "rounded-full px-2.5 py-1.5 font-medium transition sm:px-3.5",
                       on
-                        ? "bg-primary-soft text-primary ring-1 ring-primary/25"
+                        ? "bg-elevated text-foreground"
                         : "text-muted-foreground hover:bg-hover hover:text-foreground",
                     )}
                   >
@@ -156,24 +154,18 @@ export function PublicPage({
           {/* Reading / scroll progress bar */}
           <div className="h-[2px] w-full bg-transparent" aria-hidden="true">
             <div
-              className="h-full origin-left bg-gradient-to-r from-primary via-ai to-primary transition-transform duration-75"
+              className="h-full origin-left bg-primary transition-transform duration-75"
               style={{ transform: `scaleX(${progress})` }}
             />
           </div>
         </header>
 
         {/* Hero */}
-        <section className="relative overflow-hidden border-b border-border">
-          <div className="bg-grid pointer-events-none absolute inset-0 opacity-45 [mask-image:linear-gradient(to_bottom,black,transparent)]" aria-hidden="true" />
-          <div className="hero-glow pointer-events-none absolute -left-20 -top-24 h-[420px] w-[900px]" aria-hidden="true" />
-          <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-12 sm:px-6 sm:pt-16">
+        <section>
+          <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-3xl">
-                <div className="anim-fade-up mb-3 inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface/85 px-3 py-1 text-xs font-medium text-muted-foreground shadow-[var(--shadow-card)]">
-                  <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
-                  {eyebrow}
-                </div>
-                <h1 className="anim-fade-up text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[42px]" style={{ animationDelay: "40ms" }}>
+                <h1 className="anim-fade-up text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[40px]">
                   {title}
                 </h1>
                 {description && (
@@ -182,7 +174,7 @@ export function PublicPage({
                   </p>
                 )}
                 {meta && (
-                  <div className="anim-fade-up mt-5 flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground" style={{ animationDelay: "120ms" }}>
+                  <div className="anim-fade-up mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground" style={{ animationDelay: "120ms" }}>
                     {meta}
                   </div>
                 )}
@@ -198,7 +190,7 @@ export function PublicPage({
         </section>
 
         {/* Body */}
-        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-10 focus:outline-none sm:px-6 sm:py-12">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-14 pt-8 focus:outline-none sm:px-6 sm:pb-20 sm:pt-10">
           {toc ? (
             <div className="grid gap-10 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-12">
               <Toc items={toc} isVi={isVi} />
@@ -394,14 +386,12 @@ export function Section({ id, n, title, children }: { id: string; n: number; tit
 /** "The short version" call-out at the top of a document. */
 export function KeyPoints({ title = "The short version", points }: { title?: string; points: React.ReactNode[] }) {
   return (
-    <div className="mb-10 rounded-2xl border border-primary/25 bg-primary/[0.05] p-5 sm:p-6">
+    <div className="mb-10 rounded-2xl border border-border bg-surface p-5 sm:p-6">
       <div className="text-sm font-semibold text-foreground">{title}</div>
-      <ul className="mt-3.5 grid gap-3 text-[14.5px] leading-6 text-muted-foreground sm:grid-cols-2">
+      <ul className="mt-4 grid !list-none gap-x-8 gap-y-3.5 !pl-0 text-[14.5px] leading-6 text-muted-foreground sm:grid-cols-2">
         {points.map((p, i) => (
-          <li key={i} className="flex gap-2.5 rounded-xl border border-border/70 bg-surface/80 p-3">
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-              <Check className="size-3" aria-hidden="true" />
-            </span>
+          <li key={i} className="flex gap-2.5">
+            <Check className="mt-1 size-4 shrink-0 text-pass" strokeWidth={2.5} aria-hidden="true" />
             <span>{p}</span>
           </li>
         ))}

@@ -3,6 +3,7 @@ import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import { toast } from "sonner";
 import { Loader2, MessageSquare, Send } from "lucide-react";
+import { BRANDS } from "@/components/shared/brand-marks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
@@ -57,8 +58,8 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
   };
 
   return (
-    <div className="flex items-center gap-3 rounded-md border border-border p-3">
-      <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><MessageSquare className="size-4" /></span>
+    <div className="flex items-center gap-3.5 px-5 py-3.5">
+      <BRANDS.slack.Mark className="size-6 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 text-sm font-medium">
           Slack
@@ -69,7 +70,7 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
             </span>
           )}
         </div>
-        <div className="truncate text-xs text-muted-foreground" title={status?.lastError ?? undefined}>
+        <div className="text-xs text-muted-foreground" title={status?.lastError ?? undefined}>
           {status?.status === "error" && status.lastError ? status.lastError : t("Get a message when a test run fails")}
         </div>
       </div>

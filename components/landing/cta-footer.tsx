@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/shared/logo";
@@ -66,13 +66,8 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
 
         {/* Final Conversion CTA */}
         <div className="reveal relative mt-20 overflow-hidden rounded-3xl bg-[#1b1a3a] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(27,26,58,0.55)] sm:px-12 sm:py-16">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1px)] [background-size:18px_18px]" aria-hidden="true" />
-
           <div className="relative mx-auto max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-indigo-100">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              {social.cta.badge}
-            </span>
+            <p className="text-sm font-semibold text-indigo-200">{social.cta.badge}</p>
             <h2 className="mt-4 text-balance text-2xl font-bold tracking-[-0.025em] sm:text-4xl">
               {social.cta.title}
             </h2>
@@ -117,7 +112,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
             ] as const
           ).map(([title, links]) => (
             <nav key={title} aria-label={title}>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-faint">{title}</p>
+              <p className="text-[13px] font-semibold text-foreground">{title}</p>
               <ul className="mt-3 grid gap-2.5 text-[13.5px]">
                 {links.map(([label, href]) => (
                   <li key={href}>

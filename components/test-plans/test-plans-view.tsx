@@ -23,7 +23,6 @@ import { EmptyState, ListSkeleton, PageHeader, ResultMeter, SearchInput, Th } fr
 import { PaginationBar } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { Progress } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { type ApiTestPlan, projectQaApi } from "@/lib/api/projects.api";
@@ -269,10 +268,10 @@ export function TestPlansView() {
               value={query}
               onChange={setQuery}
               placeholder={t("Search test plans or version…")}
-              className="w-full sm:w-72"
+              className="w-full sm:w-auto sm:min-w-48 sm:max-w-72 sm:flex-1"
             />
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as PlanStatusFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[160px]" aria-label={t("Status")}>
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[172px]" aria-label={t("Status")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -283,7 +282,7 @@ export function TestPlansView() {
               </SelectContent>
             </Select>
             <Select value={readinessFilter} onValueChange={(v) => setReadinessFilter(v as ReadinessFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[190px]" aria-label={t("Readiness")}>
+              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[220px]" aria-label={t("Readiness")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="min-w-[190px]">
@@ -343,7 +342,7 @@ export function TestPlansView() {
           ) : (
             <div className={cn("transition-opacity", loading && "opacity-60")} aria-busy={loading}>
               {/* phones: one card per plan instead of a 760 px wide table */}
-              <ul className="divide-y divide-border md:hidden">
+              <ul className="divide-y divide-border lg:hidden">
                 {plans.map((plan) => {
                   const badge = readinessBadge(plan.stats);
                   return (
@@ -356,24 +355,28 @@ export function TestPlansView() {
                               <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">{plan.targetVersion}</span>
                             )}
                           </div>
-                          {plan.description && <p className="mt-0.5 truncate text-xs text-muted-foreground">{plan.description}</p>}
                         </div>
                         <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium ${badge.cls}`}>
                           <badge.Icon className="size-3" />
                           {badge.label}
                         </span>
                       </div>
-                      {badge.reason && <p className="mt-1 text-right text-2xs text-muted-foreground">{badge.reason}</p>}
-                      {plan.stats.total > 0 && <Progress value={plan.stats.passRate ?? 0} className="mt-2 h-1.5" />}
+                      {plan.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{plan.description}</p>}
+                      {badge.reason && <p className="mt-2 text-2xs text-muted-foreground">{badge.reason}</p>}
+                      {plan.stats.total > 0 && (
+                        <ResultMeter
+                          className="mt-2 h-1.5"
+                          passed={plan.stats.passed}
+                          failed={plan.stats.failed}
+                          skipped={Math.max(0, plan.stats.total - plan.stats.passed - plan.stats.failed)}
+                        />
+                      )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
                         <span>
                           {t("Pass rate")} <span className="tabular font-medium text-foreground">{plan.stats.passRate === null ? "—" : `${plan.stats.passRate}%`}</span>
                         </span>
-                        <span>{plan.stats.runCount} {t("runs")}</span>
-                        <span className={plan.stats.blockerBugs > 0 ? "text-fail" : ""}>
-                          {plan.stats.blockerBugs} {t("blocker bugs")}
-                        </span>
-                        {plan.dueDate && <span>{formatDate(plan.dueDate)}</span>}
+                        <span>{plan.stats.runCount === 1 ? t("1 run") : t("{0} runs", { 0: plan.stats.runCount })}</span>
+                        {plan.dueDate && <span>{t("Due {0}", { 0: formatDate(plan.dueDate) })}</span>}
                         {canEdit && (
                           <span className="ml-auto inline-flex items-center gap-1">
                             <Button size="icon-xs" variant="ghost" onClick={() => { setAttachPlan(plan); setSelectedRuns([]); }} title={t("Attach runs")}>
@@ -392,15 +395,14 @@ export function TestPlansView() {
                   );
                 })}
               </ul>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[900px] table-fixed text-sm">
+              <div className="hidden overflow-x-auto lg:block">
+                <table className="w-full min-w-[860px] table-fixed text-sm">
                   <thead className="border-b border-border bg-elevated/40">
                     <tr>
                       <Th className="pl-5">{t("Test Plan / Release")}</Th>
-                      <Th className="w-50">{t("Readiness")}</Th>
-                      <Th className="w-56">{t("Results")}</Th>
-                      <Th className="w-32">{t("Due date")}</Th>
-                      <Th className="w-28">{t("Status")}</Th>
+                      <Th className="w-48 xl:w-60">{t("Readiness")}</Th>
+                      <Th className="w-44 xl:w-56">{t("Results")}</Th>
+                      <Th className="w-36">{t("Status")}</Th>
                       {canEdit && <Th className="w-28 pr-5"><span className="sr-only">{t("Actions")}</span></Th>}
                     </tr>
                   </thead>
@@ -461,16 +463,9 @@ export function TestPlansView() {
                               />
                               <div className="mt-1 text-2xs text-muted-foreground">
                                 {plan.stats.runCount === 1 ? t("1 run") : t("{0} runs", { 0: plan.stats.runCount })}
-                                {" · "}
-                                <span className={plan.stats.blockerBugs > 0 ? "font-medium text-fail" : ""}>
-                                  {plan.stats.blockerBugs === 1 ? t("1 blocker bug") : t("{0} blocker bugs", { 0: plan.stats.blockerBugs })}
-                                </span>
                               </div>
                             </td>
-                            <td className="whitespace-nowrap px-3 py-3.5 text-[13px]">
-                              {plan.dueDate ? formatDate(plan.dueDate) : <span className="text-faint">—</span>}
-                            </td>
-                            <td className="px-3 py-3">
+                            <td className="px-3 py-3.5">
                               <span
                                 className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-2xs font-medium ${
                                   plan.status === "completed"
@@ -482,6 +477,7 @@ export function TestPlansView() {
                               >
                                 {t(plan.status === "active" ? "Active" : plan.status === "completed" ? "Completed" : "Archived")}
                               </span>
+                              {plan.dueDate && <div className="mt-1 whitespace-nowrap text-2xs text-muted-foreground">{t("Due {0}", { 0: formatDate(plan.dueDate) })}</div>}
                             </td>
                             {canEdit && (
                               <td className="py-3.5 pl-3 pr-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -515,7 +511,7 @@ export function TestPlansView() {
                           </tr>
                           {isOpen && (
                             <tr className="bg-elevated/30">
-                              <td colSpan={canEdit ? 6 : 5} className="p-0">
+                              <td colSpan={canEdit ? 5 : 4} className="p-0">
                                 {plan.runs.length === 0 ? (
                                   <div className="flex items-center justify-between px-9 py-2.5 text-xs text-muted-foreground">
                                     <span>{t("No runs attached to this test plan yet.")}</span>

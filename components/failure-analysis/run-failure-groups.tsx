@@ -56,7 +56,7 @@ export function RunFailureGroups({
           <Sparkles className="size-4 text-primary" />
           {t("AI failure analysis")}
           <span className="text-xs font-normal text-muted-foreground">
-            {t("{0} root causes · {1} analyzed by AI", { 0: String(groups.length), 1: String(analyzed) })}
+            {groups.length === 1 ? t("1 root cause · {0} analyzed by AI", { 0: String(analyzed) }) : t("{0} root causes · {1} analyzed by AI", { 0: String(groups.length), 1: String(analyzed) })}
           </span>
         </h2>
         <Link href={runAnalysisHref(projectId, runId)} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">

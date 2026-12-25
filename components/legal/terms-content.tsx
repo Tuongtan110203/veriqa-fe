@@ -52,7 +52,6 @@ export function TermsContent() {
 
   return (
     <PublicPage
-      eyebrow={isVi ? `Pháp lý · ${LEGAL.version}` : `Legal · ${LEGAL.version}`}
       title={isVi ? "Điều khoản dịch vụ" : "Terms of Service"}
       description={
         isVi
@@ -61,16 +60,16 @@ export function TermsContent() {
       }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
-            <CalendarDays className="size-3.5 text-primary" aria-hidden="true" />
-            {isVi ? `Hiệu lực: ${LEGAL.effectiveDateVi}` : `Effective ${LEGAL.effectiveDate}`}
+          <span className="inline-flex items-center gap-1.5">
+            <CalendarDays className="size-4 text-faint" aria-hidden="true" />
+            {isVi ? `Hiệu lực: ${LEGAL.effectiveDateVi} · ${LEGAL.version}` : `Effective ${LEGAL.effectiveDate} · ${LEGAL.version}`}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
-            <Clock3 className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5">
+            <Clock3 className="size-4 text-faint" aria-hidden="true" />
             {isVi ? "7 phút đọc" : "7 min read"}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
-            <Scale className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5">
+            <Scale className="size-4 text-faint" aria-hidden="true" />
             {isVi ? `Luật áp dụng: ${LEGAL.governingLawVi}` : `Governed by ${LEGAL.governingLaw} law`}
           </span>
         </>

@@ -9,7 +9,6 @@ import {
   Bell,
   Building2,
   Check,
-  ChevronsUpDown,
   Copy,
   CreditCard,
   Eye,
@@ -58,9 +57,10 @@ import { inboxApi, type NotificationEvent, type Preferences } from "@/lib/api/in
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed, useSession } from "@/lib/session";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
+import { BRANDS } from "@/components/shared/brand-marks";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
-import { browserTimeZone, type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
+import { type Density, formatDate, type Locale, t, usePreferences } from "@/lib/i18n";
 import { McpServerSettings } from "./mcp-server";
 import { PlanBadge } from "@/components/shared/plan-badge";
 import { RolesPanel } from "./roles-panel";
@@ -69,8 +69,7 @@ import { CustomStatusesPanel } from "./custom-statuses-panel";
 import { ProjectEnvironmentsPanel } from "./project-environments-panel";
 import { IssueIntegrationsPanel } from "./issue-integrations-panel";
 import { IssueTrackerCards } from "./issue-tracker-cards";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { TimeZonePicker } from "@/components/shared/time-zone-picker";
 import { logoSrc } from "@/lib/api/workspaces.api";
 import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
@@ -96,20 +95,38 @@ const GATE_PITCH: Record<string, { title: string; points: string[] }> = {
 };
 const isLocked = (gate: PlanGate | undefined, plan: string | undefined) => !!gate && (PLAN_ORDER[plan ?? "free"] ?? 0) < PLAN_ORDER[gate];
 
-const SECTIONS: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate }[] = [
-  { id: "general", label: "General", icon: SlidersHorizontal },
-  { id: "workspace", label: "Workspace", icon: Building2 },
-  { id: "profile", label: "Profile", icon: User },
-  { id: "ci", label: "Continuous integration", icon: GitBranch, minPlan: "team" },
-  { id: "environments", label: "Environments", icon: Globe },
-  { id: "issues", label: "Jira & Linear", icon: Link2, minPlan: "team" },
-  { id: "statuses", label: "Custom statuses", icon: Tags },
-  { id: "api", label: "API & integrations", icon: KeyRound },
-  { id: "mcp", label: "MCP Server", icon: Plug, minPlan: "team" },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "roles", label: "Roles", icon: ShieldCheck },
-  { id: "billing", label: "Plan & billing", icon: CreditCard },
+type SectionItem = { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate };
+/** Who a setting is for: you on every device, the whole workspace, or the project chosen in the sidebar. */
+const SECTION_GROUPS: { label: string; items: SectionItem[] }[] = [
+  {
+    label: "Your account",
+    items: [
+      { id: "general", label: "General", icon: SlidersHorizontal },
+      { id: "profile", label: "Profile", icon: User },
+      { id: "notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      { id: "workspace", label: "Workspace & members", icon: Building2 },
+      { id: "roles", label: "Roles", icon: ShieldCheck },
+      { id: "api", label: "API & integrations", icon: KeyRound },
+      { id: "mcp", label: "MCP Server", icon: Plug, minPlan: "team" },
+      { id: "billing", label: "Plan & billing", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Project",
+    items: [
+      { id: "ci", label: "Continuous integration", icon: GitBranch, minPlan: "team" },
+      { id: "environments", label: "Environments", icon: Globe },
+      { id: "issues", label: "Jira & Linear", icon: Link2, minPlan: "team" },
+      { id: "statuses", label: "Custom statuses", icon: Tags },
+    ],
+  },
 ];
+const SECTIONS = SECTION_GROUPS.flatMap((g) => g.items);
 
 /** The upgrade screen of a tab the workspace's plan doesn't include. */
 function LockedSection({
@@ -117,7 +134,7 @@ function LockedSection({
   plan,
   onUpgrade,
 }: {
-  section: { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate };
+  section: SectionItem;
   plan: string;
   onUpgrade: () => void;
 }) {
@@ -126,7 +143,6 @@ function LockedSection({
   const Icon = section.icon;
   return (
     <section className="relative overflow-hidden rounded-xl border border-border bg-surface">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary-soft/80 to-transparent" />
       <div className="relative flex flex-col items-center px-6 py-12 text-center">
         <div className="relative">
           <div className="grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm">
@@ -165,14 +181,17 @@ function LockedSection({
   );
 }
 
-function Section({ title, description, children, footer }: { title: string; description?: string; children: React.ReactNode; footer?: React.ReactNode }) {
+function Section({ title, description, actions, children, footer, flush }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; /** The rows inside bring their own padding. */ flush?: boolean }) {
   return (
     <section className="rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-5 py-4">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:flex-nowrap sm:gap-6">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
-      <div className="p-5">{children}</div>
+      <div className={cn(!flush && "p-5")}>{children}</div>
       {footer && <div className="flex items-center justify-end gap-2 rounded-b-lg border-t border-border bg-elevated/30 px-5 py-3">{footer}</div>}
     </section>
   );
@@ -193,10 +212,19 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
 
 export function SettingsView() {
   const { workspace } = useSession();
+  const { project } = useTestProject();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const [tab, setTabState] = React.useState(params.get("tab") ?? "general");
+  const navRef = React.useRef<HTMLElement>(null);
+  // on phones the sections are one scrolling row: bring the open one into view
+  React.useEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (nav && active && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [tab]);
+
   // Keep the tab in the URL: changing language or time zone re-mounts the page and must land on the same tab.
   const setTab = (id: string) => {
     setTabState(id);
@@ -215,35 +243,45 @@ export function SettingsView() {
         breakpoint="md"
         gap={20}
         panes={[
-          { defaultWidth: 200, minWidth: 160, maxWidth: 360 },
+          { defaultWidth: 216, minWidth: 180, maxWidth: 360 },
           { minWidth: 320 },
         ]}
       >
-        <nav className="flex gap-1 overflow-x-auto pb-2 md:flex-col md:pb-0">
-          {SECTIONS.map((s) => {
+        <nav ref={navRef} aria-label={t("Settings")} className="relative flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] md:sticky md:top-5 md:flex-col md:gap-5 md:self-start md:overflow-visible md:pb-0">
+          {SECTION_GROUPS.map((g) => (
+            <div key={g.label} className="flex shrink-0 gap-1 md:flex-col md:gap-0.5">
+              <p className="hidden px-2.5 pb-1 text-2xs font-semibold text-faint md:block">
+                {t(g.label)}
+                {g.label === "Project" && project && <span className="font-normal"> · {project.name}</span>}
+              </p>
+              {g.items.map((s) => {
             const locked = isLocked(s.minPlan, workspace?.plan);
             return (
               <button
                 key={s.id}
+                type="button"
+                aria-current={tab === s.id ? "page" : undefined}
                 title={locked ? t("Requires {plan} plan", { plan: t(GATE_NAME[s.minPlan!]) }) : undefined}
                 onClick={() => setTab(s.id)}
                 className={cn(
-                  "group flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm transition",
+                  "group flex h-8 min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
                   tab === s.id
-                    ? "bg-hover text-foreground"
+                    ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
                     : locked
                       ? "text-faint hover:bg-hover/60 hover:text-muted-foreground"
                       : "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
                 )}
               >
-                <s.icon className="size-4 shrink-0" strokeWidth={1.75} />
+                <s.icon className={cn("size-4 shrink-0", tab === s.id && "text-primary dark:text-ring")} strokeWidth={1.75} />
                 <span className="min-w-0 flex-1 truncate text-left">{t(s.label)}</span>
                 {locked && <PlanBadge plan={s.minPlan!} />}
-              </button>
-            );
-          })}
+                </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
-        <div className="min-w-0 space-y-5 animate-in fade-in-0" key={tab}>
+        <div className="min-w-0 space-y-4 animate-in fade-in-0" key={tab}>
           {(() => {
             const sec = SECTIONS.find((s) => s.id === tab);
             return sec && isLocked(sec.minPlan, workspace?.plan) ? sec : null;
@@ -282,7 +320,7 @@ function General() {
   return (
     <>
       <Section title={t("Appearance")} description={t("Light is the default theme. Your choice is saved on this device and on your account.")}>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-3 gap-3">
           {[
             { id: "dark", label: t("Dark"), icon: Moon },
             { id: "light", label: t("Light"), icon: Sun },
@@ -295,7 +333,7 @@ function General() {
                 // Also remember it on the account.
                 profileApi.update({ theme: th.id as "dark" | "light" | "system" }).catch(() => undefined);
               }}
-              className={cn("overflow-hidden rounded-lg border text-left transition", mounted && theme === th.id ? "border-foreground/60 ring-1 ring-foreground/30" : "border-border hover:border-border-strong")}>
+              className={cn("overflow-hidden rounded-lg border text-left transition", mounted && theme === th.id ? "border-primary ring-1 ring-primary" : "border-border hover:border-border-strong")}>
               <div className={cn("flex h-20 gap-1.5 p-2", th.id === "light" ? "bg-[#f5f6f8]" : th.id === "dark" ? "bg-[#121419]" : "bg-gradient-to-r from-[#f5f6f8] from-50% to-[#121419] to-50%")}>
                 <div className={cn("w-1/4 rounded-md", th.id === "light" ? "bg-white" : "bg-[#181b21]")} />
                 <div className="flex flex-1 flex-col gap-1.5">
@@ -737,8 +775,8 @@ function AvatarPicker() {
         {busy && <Loader2 className="animate-spin" />} {user.avatarUrl ? t("Change") : t("Upload")}
       </Button>
       {user.avatarUrl && (
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(null, "Avatar removed")}>
-          Remove
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save(null, t("Avatar removed"))}>
+          {t("Remove")}
         </Button>
       )}
     </div>
@@ -896,7 +934,8 @@ function Api() {
     setLoading(true);
     try {
       const [res, gh, notion] = await Promise.all([
-        apiTokensApi.list(workspace.id, { page, pageSize: PAGE_SIZE }),
+        // viewers may not list keys; the integrations below still show their state
+        atLeast(workspace.role, "member") ? apiTokensApi.list(workspace.id, { page, pageSize: PAGE_SIZE }) : { data: [], meta: { total: 0 } },
         workspaceGithubApi.get(workspace.id).catch(() => null),
         notionApi.get(workspace.id).catch(() => null),
       ]);
@@ -1015,8 +1054,8 @@ function Api() {
 
   const handleCreate = async () => {
     if (!workspace) return;
-    if (keyName.trim().length < 1) { setNameErr("Give the key a descriptive name."); return; }
-    if (!scopes.length) { setNameErr("Select at least one scope."); return; }
+    if (keyName.trim().length < 1) { setNameErr(t("Give the key a descriptive name.")); return; }
+    if (!scopes.length) { setNameErr(t("Select at least one scope.")); return; }
     setBusy(true);
     try {
       const res = await apiTokensApi.create(workspace.id, { name: keyName.trim(), scopes });
@@ -1050,15 +1089,15 @@ function Api() {
     <>
       <Section title={t("Project ID")} description={t("Use your active Project ID when configuring Playwright CI reporter, webhooks, or API scripts.")}>
         {activeProject ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex min-w-0 items-center gap-2">
               <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs font-semibold text-muted-foreground">{activeProject.key}</span>
               <span className="truncate font-medium">{activeProject.name}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 max-w-full items-center gap-2">
               <code
                 title={activeProject.id}
-                className="rounded-md bg-elevated/70 px-2.5 py-1 font-mono text-xs text-muted-foreground"
+                className="min-w-0 truncate rounded-md bg-elevated/70 px-2.5 py-1 font-mono text-xs text-muted-foreground"
               >
                 {activeProject.id.length > 20
                   ? `${activeProject.id.slice(0, 8)}...${activeProject.id.slice(-12)}`
@@ -1082,17 +1121,17 @@ function Api() {
         )}
       </Section>
 
-      <Section title={t("API keys")} description="Use keys to upload Playwright test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).">
-        {canManage && (
-          <div className="mb-3 flex justify-end">
-            <Button size="sm" onClick={() => setOpen(true)}><Plus /> Create key</Button>
-          </div>
-        )}
-        <div className="divide-y divide-border rounded-md border border-border">
+      <Section
+        flush
+        title={t("API keys")}
+        description={t("Use keys to upload test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).")}
+        actions={canManage && <Button size="sm" onClick={() => setOpen(true)}><Plus /> {t("Create key")}</Button>}
+      >
+        <div className="divide-y divide-border">
           {loading ? (
-            <p className="px-3 py-8 text-center text-sm text-muted-foreground">Loading API keys…</p>
+            <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("Loading API keys…")}</p>
           ) : keys.map((k) => (
-            <div key={k.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+            <div key={k.id} className="flex flex-wrap items-center gap-3.5 px-5 py-3.5">
               <KeyRound className="size-4 text-muted-foreground" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">
@@ -1101,25 +1140,25 @@ function Api() {
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-mono">{k.prefix}••••••••••••</span>
-                  <span className="text-faint">·</span> Created {formatDate(k.createdAt)}
-                  <span className="text-faint">·</span> Last used {k.lastUsedAt ? formatDate(k.lastUsedAt) : "Never"}
+                  <span className="text-faint">·</span> {t("Created {0}", { 0: formatDate(k.createdAt) })}
+                  <span className="text-faint">·</span> {k.lastUsedAt ? t("Last used {0}", { 0: formatDate(k.lastUsedAt) }) : t("Never used")}
                 </div>
                 <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{s}</span>)}</div>
               </div>
               {canManage && (
-                <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void handleRevoke(k)}>Revoke</Button>
+                <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void handleRevoke(k)}>{t("Revoke")}</Button>
               )}
             </div>
           ))}
-          {!loading && keys.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">No API keys yet.</p>}
+          {!loading && keys.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{workspace && !atLeast(workspace.role, "member") ? t("Viewers can't see API keys.") : t("No API keys yet.")}</p>}
           <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </div>
       </Section>
 
-      <Section title={t("Integrations")}>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-md border border-border p-3">
-            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><Github className="size-4" /></span>
+      <Section title={t("Integrations")} description={t("Connect the tools your team already uses. Jira and Linear are set up per project.")} flush>
+        <div className="divide-y divide-border">
+          <div className="flex items-center gap-3.5 px-5 py-3.5">
+            <BRANDS.github.Mark className="size-6 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm font-medium">
                 GitHub Actions
@@ -1129,7 +1168,7 @@ function Api() {
                   </span>
                 )}
               </div>
-              <div className="truncate text-xs text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {ghStatus?.connected && ghStatus.connection
                   ? t("Connected · Token ••••{0}", { 0: String(ghStatus.connection.tokenLast4) })
                   : t("Trigger runs on PRs, auto-fill repos & workflows")}
@@ -1150,8 +1189,8 @@ function Api() {
               </Button>
             )}
           </div>
-          <div className="flex items-center gap-3 rounded-md border border-border p-3">
-            <span className="flex size-9 items-center justify-center rounded-md border border-border bg-elevated"><BookOpenText className="size-4" /></span>
+          <div className="flex items-center gap-3.5 px-5 py-3.5">
+            <BRANDS.notion.Mark className="size-6 shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 text-sm font-medium">
                 Notion
@@ -1161,7 +1200,7 @@ function Api() {
                   </span>
                 )}
               </div>
-              <div className="truncate text-xs text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {notionStatus?.connected && notionStatus.connection
                   ? t("Connected · Token ••••{0}", { 0: String(notionStatus.connection.tokenLast4) })
                   : t("Import requirement pages & databases, keep them in sync")}
@@ -1279,19 +1318,19 @@ function Api() {
             <div className="p-5">
               <div className="flex items-center gap-2 rounded-md border border-border bg-code p-2.5">
                 <code className="flex-1 truncate font-mono text-xs">{created}</code>
-                <Button size="icon-xs" variant="ghost" aria-label={t("Copy API key")} onClick={() => { navigator.clipboard?.writeText(created); toast.success("Key copied"); }}><Copy /></Button>
+                <Button size="icon-xs" variant="ghost" aria-label={t("Copy API key")} onClick={() => { navigator.clipboard?.writeText(created); toast.success(t("Key copied")); }}><Copy /></Button>
               </div>
-              <p className="mt-2 text-xs text-muted-foreground">Store this key in your CI secrets (e.g. VERIQA_API_TOKEN).</p>
+              <p className="mt-2 text-xs text-muted-foreground">{t("Store this key in your CI secrets (e.g. VERIQA_API_TOKEN).")}</p>
             </div>
           ) : (
             <div className="grid gap-4 p-5">
               <div className="grid gap-1.5">
-                <Label>Name</Label>
+                <Label>{t("Name")}</Label>
                 <Input value={keyName} onChange={(e) => { setKeyName(e.target.value); setNameErr(""); }} placeholder={t("e.g. GitLab nightly pipeline")} aria-invalid={!!nameErr} autoFocus />
                 {nameErr && <p className="text-xs text-fail">{nameErr}</p>}
               </div>
               <div className="grid gap-1.5">
-                <Label>Scopes</Label>
+                <Label>{t("Scopes")}</Label>
                 {(["results:write", "runs:write", "cases:read", "mcp:read", "mcp:run", "mcp:write"] as const).map((s) => (
                   <label key={s} className="flex items-center gap-2 text-sm">
                     <Checkbox checked={scopes.includes(s)} onCheckedChange={(v) => setScopes((xs) => (v ? [...xs, s] : xs.filter((x) => x !== s)))} />
@@ -1303,12 +1342,12 @@ function Api() {
           )}
           <DialogFooter>
             {created ? (
-              <Button onClick={() => setOpen(false)}>Done</Button>
+              <Button onClick={() => setOpen(false)}>{t("Done")}</Button>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
                 <Button disabled={busy} onClick={() => void handleCreate()}>
-                  {busy ? "Creating…" : t("Create key")}
+                  {busy ? t("Creating…") : t("Create key")}
                 </Button>
               </>
             )}
@@ -1462,33 +1501,11 @@ function LogoPicker({ workspace, canEdit, onChanged }: { workspace: WorkspaceSum
   );
 }
 
-/** "(GMT+07:00) Asia/Ho Chi Minh" for a zone, with its current offset. */
-function zoneLabel(zone: string) {
-  try {
-    const off = new Intl.DateTimeFormat("en", { timeZone: zone, timeZoneName: "longOffset" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
-    return `(${off === "GMT" ? "GMT+00:00" : off}) ${zone.replace(/_/g, " ")}`;
-  } catch {
-    return zone;
-  }
-}
-function allZones(): string[] {
-  try {
-    return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone");
-  } catch {
-    return ["UTC", "Asia/Ho_Chi_Minh", "Asia/Singapore", "Asia/Tokyo", "Europe/London", "America/New_York", "America/Los_Angeles"];
-  }
-}
-
 /** Language, time zone (saved on the account, applied at once) and table density (this device). */
 function RegionalSettings() {
   const { user, refresh } = useAuthed();
   const { locale, setLocale, density, setDensity } = usePreferences();
   const [saving, setSaving] = React.useState(false);
-  const zones = React.useMemo(() => {
-    const list = allZones();
-    if (user.timezone && !list.includes(user.timezone)) list.push(user.timezone);
-    return list.map((z) => ({ z, label: zoneLabel(z) })).sort((a, b) => a.label.localeCompare(b.label));
-  }, [user.timezone]);
   const setZone = async (v: string) => {
     setSaving(true);
     try {
@@ -1514,7 +1531,7 @@ function RegionalSettings() {
           </Select>
         </Row>
         <Row label={t("Time zone")} hint={t("Dates and times in the app and in exported reports")}>
-          <TimeZonePicker value={user.timezone} zones={zones} disabled={saving} onChange={(v) => void setZone(v ?? "auto")} />
+          <TimeZonePicker automatic className="max-w-md" value={user.timezone} disabled={saving} onChange={(v) => void setZone(v ?? "auto")} />
         </Row>
         <Row label={t("Table density")} hint={t("Compact fits more rows on screen; Comfortable is easier to read")}>
           <Tabs value={density} onValueChange={(v) => setDensity(v as Density)}>
@@ -1526,64 +1543,5 @@ function RegionalSettings() {
         </Row>
       </div>
     </Section>
-  );
-}
-
-/** Searchable time-zone picker: one line per zone, wide enough for long names. */
-function TimeZonePicker({
-  value,
-  zones,
-  disabled,
-  onChange,
-}: {
-  value: string | null;
-  zones: { z: string; label: string }[];
-  disabled?: boolean;
-  /** null = automatic (the browser's zone) */
-  onChange: (zone: string | null) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const auto = t("Automatic — {zone}", { zone: zoneLabel(browserTimeZone()) });
-  const current = value ? zoneLabel(value) : auto;
-  const pick = (z: string | null) => {
-    setOpen(false);
-    if (z !== value) onChange(z);
-  };
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled}
-          role="combobox"
-          aria-expanded={open}
-          aria-label={t("Time zone")}
-          className="flex h-10 w-full max-w-md items-center gap-2 rounded-lg border border-input bg-surface px-3 text-left text-sm shadow-xs transition hover:border-border-strong disabled:opacity-60"
-        >
-          <span className="min-w-0 flex-1 truncate" title={current}>{current}</span>
-          <ChevronsUpDown className="size-4 shrink-0 text-faint" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(440px,calc(100vw-32px))] p-0">
-        <Command>
-          <CommandInput placeholder={t("Search a city or offset, e.g. Ho Chi Minh, +07:00")} />
-          <CommandList className="max-h-72">
-            <CommandEmpty>{t("No time zone matches.")}</CommandEmpty>
-            <CommandGroup>
-              <CommandItem value={t("auto {0}", { 0: String(auto) })} onSelect={() => pick(null)} className="whitespace-nowrap">
-                <span className="min-w-0 flex-1 truncate">{auto}</span>
-                {!value && <Check className="size-4 shrink-0" />}
-              </CommandItem>
-              {zones.map(({ z, label }) => (
-                <CommandItem key={z} value={label} onSelect={() => pick(z)} className="whitespace-nowrap">
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
-                  {value === z && <Check className="size-4 shrink-0" />}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
   );
 }

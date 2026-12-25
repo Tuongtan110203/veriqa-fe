@@ -164,24 +164,24 @@ export function RunGroupsTree({
             </Link>
             <span className="shrink-0 font-mono text-xs text-faint">#{r.number}</span>
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-0.5 flex items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground max-sm:flex-wrap sm:overflow-hidden sm:whitespace-nowrap [&>*]:shrink-0">
             <span className="inline-flex items-center gap-1">
               {r.kind === "manual" ? <Hand className="size-3" /> : <GitBranch className="size-3" />}
               {r.kind === "manual" ? t("Manual") : t("Automated")}
             </span>
-            {r.build && <><span className="text-faint">·</span><span className="max-w-40 truncate font-mono text-2xs">{r.build}</span></>}
-            {r.branch && <><span className="text-faint">·</span><span className="max-w-40 truncate font-mono text-2xs" title={r.branch}>{r.branch}</span></>}
-            {r.durationMs != null && <><span className="text-faint">·</span><span>{formatMs(r.durationMs)}</span></>}
+            {r.branch && <><span className="text-faint max-sm:hidden">·</span><span className="min-w-0 max-w-48 max-sm:hidden !shrink truncate font-mono text-2xs" title={r.branch}>{r.branch}</span></>}
+            {!r.branch && r.build && <><span className="text-faint max-sm:hidden">·</span><span className="min-w-0 max-w-48 max-sm:hidden !shrink truncate font-mono text-2xs" title={r.build}>{r.build}</span></>}
+            {r.durationMs != null && <><span className="text-faint max-sm:hidden">·</span><span className="max-sm:hidden">{formatMs(r.durationMs)}</span></>}
             <span className="text-faint">·</span>
             <RelativeTime value={r.startedAt ?? r.createdAt} />
-            <span className="lg:hidden"><EnvBadge env={ENV_LABEL[r.environment]} /></span>
+            <span className="@[1000px]:hidden"><EnvBadge env={ENV_LABEL[r.environment]} /></span>
           </div>
         </div>
 
         {/* the same columns in every row, so results and statuses line up down the list */}
-        <div className="hidden w-28 shrink-0 lg:block"><EnvBadge env={ENV_LABEL[r.environment]} /></div>
+        <div className="hidden w-28 shrink-0 @[1000px]:block"><EnvBadge env={ENV_LABEL[r.environment]} /></div>
 
-        <div className="hidden w-44 shrink-0 sm:block">
+        <div className="hidden w-44 shrink-0 @[620px]:block">
           {openRun ? (
             <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
           ) : (
@@ -193,7 +193,7 @@ export function RunGroupsTree({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1 lg:w-60 lg:flex-row lg:items-center lg:justify-end lg:gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1 @[620px]:w-28 @[1000px]:w-60 @[1000px]:flex-row @[1000px]:items-center @[1000px]:justify-end @[1000px]:gap-1.5">
           <AiAnalyzedChip count={r.failureClusters} />
           {openRun && r.kind === "manual" ? (
             <Badge variant="run">
@@ -235,7 +235,7 @@ export function RunGroupsTree({
           </DropdownMenu>
         )}
 
-        <Button size="xs" variant="ghost" className="hidden w-24 justify-end sm:inline-flex" asChild onClick={(e) => e.stopPropagation()}>
+        <Button size="xs" variant="ghost" className="hidden w-24 justify-end @[1000px]:inline-flex" asChild onClick={(e) => e.stopPropagation()}>
           <Link href={runHref(r)}>
             {openRun && r.kind === "manual" ? t("Continue") : t("View")} <ArrowRight className="size-3.5" />
           </Link>
@@ -328,7 +328,7 @@ export function RunGroupsTree({
   };
 
   return (
-    <div>
+    <div className="@container">
       {roots.map((root) => renderGroupNode(root, 0))}
       {ungrouped.length > 0 && (
         <div>

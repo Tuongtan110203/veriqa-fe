@@ -18,7 +18,6 @@ import {
   XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PublicPage } from "@/components/legal/public-page";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiHealth, healthApi, type HealthStatus } from "@/lib/api/health.api";
@@ -48,7 +47,7 @@ const TONE: Record<
     labelVi: "Hoạt động bình thường",
     text: "text-pass",
     dot: "bg-pass",
-    banner: "border-pass/30 from-pass/12",
+    banner: "border-pass/25 bg-pass/8",
     bar: "bg-pass",
     Icon: CheckCircle2,
   },
@@ -57,7 +56,7 @@ const TONE: Record<
     labelVi: "Hiệu năng suy giảm",
     text: "text-flaky",
     dot: "bg-flaky",
-    banner: "border-flaky/30 from-flaky/12",
+    banner: "border-flaky/25 bg-flaky/8",
     bar: "bg-flaky",
     Icon: AlertTriangle,
   },
@@ -66,7 +65,7 @@ const TONE: Record<
     labelVi: "Gián đoạn",
     text: "text-fail",
     dot: "bg-fail",
-    banner: "border-fail/30 from-fail/12",
+    banner: "border-fail/25 bg-fail/8",
     bar: "bg-fail",
     Icon: XCircle,
   },
@@ -85,7 +84,6 @@ export function StatusPageContent() {
 
   return (
     <PublicPage
-      eyebrow={isVi ? "Trạng thái" : "Status"}
       title={isVi ? "Trạng thái hệ thống" : "System status"}
       description={
         isVi
@@ -94,16 +92,14 @@ export function StatusPageContent() {
       }
       meta={
         <>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-xs">
             <Activity className="size-3.5 text-pass" aria-hidden="true" />
             {isVi ? "Tự cập nhật mỗi 30 giây" : "Updates every 30 seconds"}
           </span>
         </>
       }
     >
-      <div className="max-w-5xl">
-        <StatusView />
-      </div>
+      <StatusView />
     </PublicPage>
   );
 }
@@ -213,7 +209,6 @@ export function StatusView() {
     Icon: typeof Globe;
     status: HealthStatus | null;
     metric?: string;
-    extra?: React.ReactNode;
   }[] = [
     {
       name: isVi ? "Website & ứng dụng" : "Website & app",
@@ -251,18 +246,6 @@ export function StatusView() {
             ? "Không xác định"
             : "Unknown"
           : undefined,
-      extra:
-        dbLatency != null ? (
-          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-elevated" aria-hidden="true">
-            <div
-              className={cn(
-                "h-full origin-left rounded-full transition-transform duration-300",
-                dbLatency > DB_SLOW_MS ? "bg-flaky" : "bg-pass",
-              )}
-              style={{ transform: `scaleX(${dbMeterRatio})` }}
-            />
-          </div>
-        ) : null,
     },
     {
       name: isVi ? "Hệ thống gửi Email" : "Email delivery",
@@ -312,8 +295,8 @@ export function StatusView() {
         role="status"
         aria-live="polite"
         className={cn(
-          "flex flex-wrap items-center gap-4 rounded-2xl border bg-gradient-to-r to-transparent p-5 shadow-[var(--shadow-card)] sm:p-6",
-          overall ? TONE[overall].banner : "border-border from-elevated",
+          "flex flex-wrap items-center gap-4 rounded-2xl border p-5 sm:p-6",
+          overall ? TONE[overall].banner : "border-border bg-elevated",
         )}
       >
         <span className="relative flex size-12 shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-border">
@@ -396,37 +379,23 @@ export function StatusView() {
             ))}
           </ul>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
             {cards.map((c) => {
               const tone = c.status ? TONE[c.status] : null;
-              const badgeVariant =
-                c.status === "operational" ? "pass" : c.status === "degraded" ? "flaky" : c.status === "down" ? "fail" : "outline";
               return (
-                <li
-                  key={c.name}
-                  className="rounded-xl border border-border bg-surface p-4 transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-[var(--shadow-card)]"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-elevated text-muted-foreground">
-                      <c.Icon className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-foreground">{c.name}</div>
-                      <div className="text-xs text-muted-foreground">{c.desc}</div>
-                    </div>
-                    <Badge variant={badgeVariant}>
-                      {tone ? (
-                        <tone.Icon className="size-3" aria-hidden="true" />
-                      ) : (
-                        <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                      )}
-                      {tone ? (isVi ? tone.labelVi : tone.labelEn) : isVi ? "Đang kiểm" : "Checking"}
-                    </Badge>
+                <li key={c.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 sm:flex-nowrap">
+                  <c.Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-foreground">{c.name}</div>
+                    <div className="text-[13px] leading-5 text-muted-foreground">{c.desc}</div>
                   </div>
-                  <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground tabular">
+                  <div className="order-last w-full pl-9 text-xs text-faint tabular sm:order-none sm:w-52 sm:pl-0 sm:text-right">
                     {c.metric ?? "—"}
-                    {c.extra}
                   </div>
+                  <span className={cn("flex shrink-0 items-center gap-1.5 text-[13px] font-medium sm:w-32 sm:justify-end", tone ? tone.text : "text-muted-foreground")}>
+                    {tone ? <tone.Icon className="size-4" aria-hidden="true" /> : <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                    {tone ? (isVi ? tone.labelVi : tone.labelEn) : isVi ? "Đang kiểm" : "Checking"}
+                  </span>
                 </li>
               );
             })}

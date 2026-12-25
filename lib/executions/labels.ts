@@ -49,6 +49,8 @@ export function formatBytes(n: number) {
 const CI_PROVIDER_LABELS: Record<string, string> = {
   github_actions: "GitHub Actions",
   gitlab_ci: "GitLab CI",
+  jenkins: "Jenkins",
+  junit: "JUnit XML",
 };
 
 export function formatCiSource(ciProvider?: string | null, trigger?: string | null) {
