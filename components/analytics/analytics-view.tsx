@@ -20,7 +20,7 @@ export function AnalyticsView() {
   // the project chosen in the sidebar, as on every other project page
   const { project, loading: projectsLoading } = useTestProject();
   const projectId = project?.id;
-  const [range, setRange] = React.useState("3");
+  const [range, setRange] = React.useState("30");
   const [data, setData] = React.useState<AnalyticsOverview | null>(null);
   const [quality, setQuality] = React.useState<ProjectQuality | null>(null);
   const [fetching, setFetching] = React.useState(true);
