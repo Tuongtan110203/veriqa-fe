@@ -339,7 +339,7 @@ function TargetDialog({ target, hint, onClose, onSave }: { target: SiteTarget | 
                   <Button key={a.label} type="button" role="radio" aria-checked={fullPage === a.full} size="xs" variant={fullPage === a.full ? "default" : "secondary"} onClick={() => setFullPage(a.full)}>{t(a.label)}</Button>
                 ))}
               </div>
-              <p className="text-2xs text-faint">{fullPage ? t("The screenshot runs from the top to the end of the page.") : t("The screenshot stops at the first screen (900 px high).")}</p>
+              <p className="text-2xs text-faint">{fullPage ? t("Everything on the page in one long image, also what scrolls inside a panel.") : t("The screenshot stops at the first screen (900 px high).")}</p>
             </div>
             <Field id="t-wait" label={t("Extra wait after loading (ms)")}><Input id="t-wait" type="number" min={0} max={15000} step={100} value={waitMs} onChange={(e) => setWaitMs(Number(e.target.value))} /></Field>
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">

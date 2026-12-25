@@ -1070,7 +1070,7 @@ export const vi: Record<string, string> = {
   "Screen width": "Chiều rộng màn hình",
   "Extra wait after loading (ms)": "Chờ thêm sau khi tải (ms)",
   "How much of the page to capture": "Chụp bao nhiêu phần của trang",
-  "The screenshot runs from the top to the end of the page.": "Ảnh chụp từ đầu đến hết trang.",
+  "Everything on the page in one long image, also what scrolls inside a panel.": "Toàn bộ trang trong một ảnh dài, kể cả phần cuộn bên trong khung.",
   "The screenshot stops at the first screen (900 px high).": "Ảnh chỉ gồm màn hình đầu tiên (cao 900 px).",
   "Every hour works with up to {n} pages.": "Mỗi giờ chỉ dùng được khi có tối đa {n} trang.",
   "Not captured: the pages before it took too long.": "Chưa chụp được: các trang trước đó mất quá nhiều thời gian.",
