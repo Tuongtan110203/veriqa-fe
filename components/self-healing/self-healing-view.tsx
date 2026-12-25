@@ -8,7 +8,6 @@ import { BadgeCheck, Bandage, Check, CheckCircle2, ChevronRight, Clock, Copy, Ex
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { GettingStarted } from "@/components/shared/getting-started";
-import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
@@ -17,12 +16,13 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { StatStrip } from "@/components/shared/stat-strip";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
-import { healingApi, type HealDetail, type HealList, type HealMode, type HealPolicy, type HealStatus } from "@/lib/api/healing.api";
+import { healingApi, type HealDetail, type HealList, type HealPolicy, type HealStatus } from "@/lib/api/healing.api";
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { HealingPolicy } from "./healing-policy";
 
 const STATUS: Record<HealStatus, { label: string; v: "flaky" | "ai" | "pass" | "skip"; icon: typeof Check }> = {
   pending_review: { label: "Pending review", v: "flaky", icon: Clock },
@@ -93,12 +93,6 @@ function Confidence({ v }: { v: number }) {
     </span>
   );
 }
-
-const POLICY_LABEL: Record<HealMode, string> = {
-  suggest: "Policy: Suggest only",
-  auto_apply: "Policy: Open a pull request automatically when sure",
-  off: "Policy: Off",
-};
 
 export function SelfHealingView() {
   const router = useRouter();
@@ -198,24 +192,6 @@ export function SelfHealingView() {
     }
   };
 
-  const changePolicy = async (mode: HealMode) => {
-    try {
-      setPolicy(await healingApi.setPolicy(projectId!, { mode }));
-      toast.success(t("Healing policy updated"));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  };
-
-  const changeAutoScan = async (autoScan: boolean) => {
-    try {
-      setPolicy(await healingApi.setPolicy(projectId!, { autoScan }));
-      toast.success(t("Healing policy updated"));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    }
-  };
-
   const [browser, setBrowser] = React.useState("");
   const verify = async () => {
     setBusy("verify");
@@ -254,23 +230,7 @@ export function SelfHealingView() {
         <EmptyState icon={<Bandage />} title={t("Create a project first")} description={t("Healing works on the CI results of a project.")} />
       ) : (
         <>
-          {policy && (
-            <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-border bg-surface px-4 py-3">
-              <Select value={policy.mode} onValueChange={(v) => void changePolicy(v as HealMode)} disabled={!isAdmin}>
-                <SelectTrigger className="w-full sm:w-[330px]" aria-label={t("Healing policy")}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(POLICY_LABEL) as HealMode[]).map((m) => <SelectItem key={m} value={m}>{t(POLICY_LABEL[m])}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <label className="flex items-center gap-3">
-                <Switch checked={policy.autoScan} disabled={!isAdmin || policy.mode === "off"} onCheckedChange={(v) => void changeAutoScan(v)} />
-                <span>
-                  <span className="block text-sm font-medium leading-5">{t("Scan when CI fails")}</span>
-                  <span className="block text-2xs text-muted-foreground">{t("Uses the AI budget each time a CI run fails.")}</span>
-                </span>
-              </label>
-            </div>
-          )}
+          {policy && projectId && <HealingPolicy projectId={projectId} policy={policy} canEdit={isAdmin} onChange={setPolicy} />}
 
           <StatStrip
             className="mb-4"
