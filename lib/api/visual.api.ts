@@ -85,6 +85,8 @@ export interface SiteSettings {
   schedule: { every: ScheduleEvery; nextRunAt: string } | null;
   /** development servers may open localhost; production refuses private addresses */
   allowsPrivateHosts: boolean;
+  /** how many pages a project can watch, and how many of them on an hourly schedule */
+  limits: { targets: number; hourlyTargets: number };
 }
 
 export interface SiteCheck {

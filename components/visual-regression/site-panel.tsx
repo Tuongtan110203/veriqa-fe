@@ -7,6 +7,7 @@ import { CheckCheck, ChevronDown, Globe, KeyRound, Loader2, Pencil, Play, Plus, 
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/controls";
+import { PaginationBar } from "@/components/shared/pagination";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { usePoll } from "@/lib/ai/use-ai-status";
@@ -17,6 +18,8 @@ import { cn } from "@/lib/utils";
 
 const WIDTHS = [{ label: "Desktop", width: 1366 }, { label: "Tablet", width: 768 }, { label: "Mobile", width: 390 }];
 
+const PAGE_SIZE = 10;
+
 const EVERY_LABEL: Record<ScheduleEvery, string> = { off: "Off", hourly: "Every hour", daily: "Every day", weekly: "Every week" };
 
 export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId: string; canEdit: boolean; isAdmin: boolean; onReview: () => void }) {
@@ -24,6 +27,8 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
   const [check, setCheck] = React.useState<SiteCheck | null>(null);
   const [editing, setEditing] = React.useState<SiteTarget | "new" | null>(null);
   const [starting, setStarting] = React.useState(false);
+  const [approving, setApproving] = React.useState(false);
+  const [page, setPage] = React.useState(1);
 
   const load = React.useCallback(async () => {
     try {
@@ -37,6 +42,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
   React.useEffect(() => {
     setSite(null);
     setCheck(null);
+    setPage(1);
     void load();
   }, [load]);
 
@@ -60,6 +66,19 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
     }
   };
 
+  const approveNew = async () => {
+    if (!check) return;
+    setApproving(true);
+    try {
+      setCheck(await siteApi.approveNew(projectId, check.id));
+      toast.success(t("These pages are now the baseline"));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setApproving(false);
+    }
+  };
+
   const mutate = async (work: () => Promise<SiteSettings>) => {
     try {
       setSite(await work());
@@ -74,6 +93,10 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
 
   const o = check?.outcomes;
   const needReview = (o?.changed ?? 0) + (o?.new ?? 0);
+  const total = site.targets.length;
+  const tooManyForHourly = total > site.limits.hourlyTargets;
+  // removing the last page of the list steps back by itself
+  const shownPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
 
   return (
     <div className="grid gap-4">
@@ -95,10 +118,11 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
           <Select value={site.schedule?.every ?? "off"} onValueChange={(v) => void mutate(() => siteApi.schedule(projectId, v as ScheduleEvery))} disabled={!canEdit}>
             <SelectTrigger className="w-40" aria-label={t("Check automatically")}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {(["off", "hourly", "daily", "weekly"] as const).map((v) => <SelectItem key={v} value={v}>{t(EVERY_LABEL[v])}</SelectItem>)}
+              {(["off", "hourly", "daily", "weekly"] as const).map((v) => <SelectItem key={v} value={v} disabled={v === "hourly" && tooManyForHourly}>{t(EVERY_LABEL[v])}</SelectItem>)}
             </SelectContent>
           </Select>
           {site.schedule && <span className="text-xs text-faint">{t("Next: {time}", { time: new Date(site.schedule.nextRunAt).toLocaleString() })}</span>}
+          {canEdit && tooManyForHourly && <span className="text-xs text-faint">{t("Every hour works with up to {n} pages.", { n: site.limits.hourlyTargets })}</span>}
         </div>
         {check && !running && (
           <div className="mt-3 grid gap-2 border-t border-border pt-3 text-sm">
@@ -116,15 +140,19 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
               )}
             </div>
             {check.error && <p className="text-fail" role="alert">{check.error}</p>}
-            {check.errors.map((e) => (
-              <p key={e.page} className="text-fail"><b className="font-medium">{e.page}</b>: {e.message}</p>
-            ))}
+            {check.errors.length > 0 && (
+              <ul className="grid max-h-48 gap-1 overflow-y-auto" tabIndex={0} aria-label={t("Errors")}>
+                {check.errors.map((e) => (
+                  <li key={e.page} className="text-fail"><b className="font-medium">{e.page}</b>: {t(e.message)}</li>
+                ))}
+              </ul>
+            )}
             {check.status === "done" && (
               <div className="flex flex-wrap gap-2">
                 {needReview > 0 && <Button size="xs" onClick={onReview}>{t("Review {n}", { n: needReview })}</Button>}
                 {canEdit && (o?.new ?? 0) > 0 && (
-                  <Button size="xs" variant="secondary" onClick={() => void siteApi.approveNew(projectId, check.id).then(setCheck).then(() => toast.success(t("These pages are now the baseline"))).catch((e) => toast.error(errorMessage(e)))}>
-                    <CheckCheck /> {t("Approve {n} new as baseline", { n: o!.new })}
+                  <Button size="xs" variant="secondary" disabled={approving} onClick={() => void approveNew()}>
+                    {approving ? <Loader2 className="animate-spin" /> : <CheckCheck />} {t("Approve {n} new as baseline", { n: o!.new })}
                   </Button>
                 )}
                 {needReview === 0 && !check.errors.length && <span className="text-pass">{t("Everything looks the same as the approved pages.")}</span>}
@@ -138,14 +166,14 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex min-h-14 items-center gap-2 border-b border-border px-4 py-3">
           <Globe className="size-4 text-muted-foreground" />
-          <h2 className="flex-1 text-[15px] font-semibold">{t("Pages to watch")} <span className="font-normal text-faint">({site.targets.length}/20)</span></h2>
-          {canEdit && <Button size="xs" onClick={() => setEditing("new")}><Plus /> {t("Add page")}</Button>}
+          <h2 className="flex-1 text-[15px] font-semibold">{t("Pages to watch")} <span className="font-normal text-faint">({total}/{site.limits.targets})</span></h2>
+          {canEdit && <Button size="xs" disabled={total >= site.limits.targets} onClick={() => setEditing("new")}><Plus /> {t("Add page")}</Button>}
         </div>
         {!site.targets.length ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("No pages yet. Add the pages of your website you want to keep an eye on.")}</p>
         ) : (
           <ul className="divide-y divide-border">
-            {site.targets.map((p) => (
+            {site.targets.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE).map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                 <div className="min-w-0 flex-1">
                   <div className="font-medium">{p.name}</div>
@@ -162,6 +190,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
             ))}
           </ul>
         )}
+        <PaginationBar page={shownPage} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} className="rounded-b-xl" />
       </section>
 
       <LoginCard projectId={projectId} site={site} isAdmin={isAdmin} onSaved={setSite} />
@@ -172,7 +201,10 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
           onClose={() => setEditing(null)}
           onSave={async (body) => {
             const ok = await mutate(() => (editing === "new" ? siteApi.addTarget(projectId, body) : siteApi.updateTarget(projectId, editing.id, body)));
-            if (ok) setEditing(null);
+            if (!ok) return;
+            // a new page goes to the end of the list: show it
+            if (editing === "new") setPage(Math.ceil((total + 1) / PAGE_SIZE));
+            setEditing(null);
           }}
           hint={site.allowsPrivateHosts ? t("This server may open localhost addresses (development).") : null}
         />
@@ -302,13 +334,18 @@ function TargetDialog({ target, hint, onClose, onSave }: { target: SiteTarget | 
                 ))}
                 <Input id="t-width" type="number" min={320} max={3840} value={width} onChange={(e) => setWidth(Number(e.target.value))} className="h-7 w-24 text-xs" />
               </div>
+              <div role="radiogroup" aria-label={t("How much of the page to capture")} className="flex flex-wrap items-center gap-2">
+                {[{ label: "Full page", full: true }, { label: "Screen only", full: false }].map((a) => (
+                  <Button key={a.label} type="button" role="radio" aria-checked={fullPage === a.full} size="xs" variant={fullPage === a.full ? "default" : "secondary"} onClick={() => setFullPage(a.full)}>{t(a.label)}</Button>
+                ))}
+              </div>
+              <p className="text-2xs text-faint">{fullPage ? t("The screenshot runs from the top to the end of the page.") : t("The screenshot stops at the first screen (900 px high).")}</p>
             </div>
             <Field id="t-wait" label={t("Extra wait after loading (ms)")}><Input id="t-wait" type="number" min={0} max={15000} step={100} value={waitMs} onChange={(e) => setWaitMs(Number(e.target.value))} /></Field>
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">
               <Checkbox checked={signedIn} onCheckedChange={(v) => setSignedIn(!!v)} className="mt-0.5" />
               <span>{t("Capture it signed in")}<span className="block text-2xs text-faint">{t("Untick for pages a visitor sees before signing in, like the login page.")}</span></span>
             </label>
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm"><Checkbox checked={fullPage} onCheckedChange={(v) => setFullPage(!!v)} /> {t("Capture the whole page, not just the first screen")}</label>
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
