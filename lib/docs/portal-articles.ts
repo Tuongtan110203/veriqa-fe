@@ -768,7 +768,7 @@ VERIQA_PROJECT_ID=<project id>`),
       img("ai-explorer", ["AI Explorer.", "AI Explorer."], ["start", ["Start exploring", "Bắt đầu khám phá"]]),
       steps(
         [["New exploration", "New exploration"], ["Give the start URL, an optional test account, a goal, and limits (steps, minutes).", "Nhập URL bắt đầu, tài khoản test (tuỳ chọn), mục tiêu và giới hạn (số bước, số phút)."]],
-        [["Watch it", "Theo dõi"], ["Each step shows a screenshot and what the AI did. **Stop** at any time.", "Mỗi bước có ảnh chụp và việc AI đã làm. Bấm **Stop** bất cứ lúc nào."]],
+        [["Watch it", "Theo dõi"], ["You see the browser live: the screen, where the AI presses, and what it has done. The sign-in is not shown. **Stop** at any time; afterwards every step keeps its screenshot under **Steps**.", "Bạn xem trình duyệt trực tiếp: màn hình, chỗ AI đang bấm và những gì nó đã làm. Phần đăng nhập không hiện. Bấm **Stop** bất cứ lúc nào; sau đó ảnh từng bước vẫn nằm ở tab **Steps**."]],
         [["Use the findings", "Dùng kết quả"], ["Turn a finding into a bug, or a walked flow into a draft test case, in one click.", "Biến một phát hiện thành bug, hoặc luồng đã đi thành test case nháp, chỉ bằng một cú bấm."]],
       ),
       h2("Write a good goal", "Viết mục tiêu tốt"),

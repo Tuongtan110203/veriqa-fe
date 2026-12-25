@@ -19,6 +19,7 @@ import { MasterList, MasterRow } from "@/components/shared/master-list";
 import { PaginationBar } from "@/components/shared/pagination";
 import { ImageViewer } from "@/components/shared/image-viewer";
 import { ResizableSplit } from "@/components/shared/resizable-split";
+import { LiveScreen } from "./live-screen";
 import { errorMessage } from "@/lib/api/client";
 import {
   explorerApi,
@@ -141,6 +142,15 @@ export function AiExplorerView() {
       stale = true;
       clearTimeout(timer);
     };
+  }, [projectId, activeId, load]);
+
+  /** The live view saw something happen: read the steps and findings now instead of at the next poll. */
+  const refresh = React.useCallback(async () => {
+    if (!projectId || !activeId) return;
+    const next = await explorerApi.get(projectId, activeId).catch(() => null);
+    if (!next) return;
+    setDetail((d) => (d?.id === next.id && isRunning(d.status) ? next : d));
+    if (!isRunning(next.status)) void load();
   }, [projectId, activeId, load]);
 
   const act = async (name: string, work: () => Promise<ExplorationDetail>, done?: string) => {
@@ -275,7 +285,9 @@ export function AiExplorerView() {
                   )}
                 </header>
 
-                <Tabs defaultValue="findings" key={detail.id}>
+                {isRunning(detail.status) && <LiveScreen key={detail.id} projectId={projectId} detail={detail} onChange={() => void refresh()} />}
+
+                <Tabs defaultValue="findings" key={`${detail.id}-tabs`} className={cn(isRunning(detail.status) && "border-t border-border pt-3")}>
                   <TabsList className="overflow-x-auto overflow-y-hidden px-5 [scrollbar-width:none] max-sm:gap-4 [&>button]:mb-0">
                     <TabsTrigger value="findings">{t("Findings")} <Count n={detail.findings.filter((f) => !f.dismissedAt).length} /></TabsTrigger>
                     <TabsTrigger value="steps">{t("Steps")} <Count n={detail.steps.length} /></TabsTrigger>
@@ -352,11 +364,14 @@ function Findings({
   act: (name: string, work: () => Promise<ExplorationDetail>, done?: string) => Promise<void>;
 }) {
   const [zoom, setZoom] = React.useState<string | null>(null);
+  // the live view above already shows that it is working
+  if (!detail.findings.length && isRunning(detail.status))
+    return <p className="px-5 py-6 text-sm text-muted-foreground">{t("Nothing found so far. Problems appear here as soon as the AI sees them.")}</p>;
   if (!detail.findings.length)
     return (
       <EmptyState
-        icon={isRunning(detail.status) ? <Loader2 className="animate-spin" /> : <Check />}
-        title={isRunning(detail.status) ? t("Exploring…") : t("No problems found")}
+        icon={<Check />}
+        title={t("No problems found")}
         description={t("An exploration only covers the screens it reached: this is not proof the site has no bugs.")}
       />
     );
