@@ -89,7 +89,8 @@ const base = (projectId: string) => `/projects/${projectId}/healing`;
 export const healingApi = {
   policy: (projectId: string) => api<HealPolicy>(`${base(projectId)}/policy`),
   setPolicy: (projectId: string, patch: Partial<HealPolicy>) => api<HealPolicy>(`${base(projectId)}/policy`, { method: "PATCH", body: patch }),
-  list: (projectId: string, status?: HealStatus) => api<HealList>(base(projectId), { query: { status } }),
+  /** `counts` are of the whole project, `items` one page of the asked status */
+  list: (projectId: string, query: { status?: HealStatus; page?: number; pageSize?: number } = {}) => api<HealList>(base(projectId), { query }),
   scan: (projectId: string) => api<HealScan>(`${base(projectId)}/scan`, { method: "POST" }),
   get: (projectId: string, id: string) => api<HealDetail>(`${base(projectId)}/${id}`),
   analyze: (projectId: string, id: string) => api<HealDetail>(`${base(projectId)}/${id}/analyze`, { method: "POST" }),

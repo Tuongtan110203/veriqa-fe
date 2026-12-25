@@ -21,6 +21,7 @@ import {
   ListTree,
   Maximize2,
   Paperclip,
+  ShieldAlert,
   Sparkles,
   Terminal,
   Trash2,
@@ -60,7 +61,8 @@ import { RunDonutChart } from "./run-donut-chart";
 import { passRateOf } from "@/lib/format";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
-type Filter = "all" | "failed" | "flaky" | "passed" | "skipped";
+type Filter = "all" | "failed" | "flaky" | "passed" | "skipped" | "quarantined";
+
 
 const ANSI_RE = /\u001b\[[0-9;]*m/g;
 const cleanText = (s: string) => s.replace(ANSI_RE, "");
@@ -124,7 +126,9 @@ export function AutomatedRunDetail({
     setResults(null);
     runResultsApi
       .listPage(projectId, run.id, {
-        status: filter === "all" ? undefined : filter,
+        status: filter === "all" || filter === "quarantined" ? undefined : filter,
+        // the other counts leave quarantined tests out, so their lists do too
+        quarantined: filter === "all" ? undefined : filter === "quarantined",
         q: query || undefined,
         page,
         pageSize,
@@ -196,6 +200,7 @@ export function AutomatedRunDetail({
     if (f === "failed") return run.failed;
     if (f === "flaky") return run.flaky;
     if (f === "passed") return run.passed;
+    if (f === "quarantined") return run.quarantined;
     return run.skipped;
   };
 
@@ -367,7 +372,11 @@ export function AutomatedRunDetail({
           <RunDonutChart run={run} />
         </div>
         <div className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-          <SummaryTile label="Total tests" value={run.total} />
+          <SummaryTile
+            label="Total tests"
+            value={run.total}
+            sub={run.quarantined ? t("{n} in quarantine, not counted", { n: run.quarantined }) : undefined}
+          />
           <SummaryTile
             label="Passed"
             value={run.passed}
@@ -383,7 +392,7 @@ export function AutomatedRunDetail({
           />
         </div>
       </div>
-      <ResultMeter passed={run.passed} failed={run.failed} skipped={run.skipped} flaky={run.flaky} className="mb-6 h-2" />
+      <ResultMeter passed={run.passed} failed={run.failed} skipped={run.skipped} flaky={run.flaky} quarantined={run.quarantined} className="mb-6 h-2" />
       {analyzed && (
         <RunFailureGroups
           projectId={projectId}
@@ -415,7 +424,7 @@ export function AutomatedRunDetail({
           <div className="rounded-xl border border-border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
               <div className="flex flex-wrap items-center gap-1">
-                {(["all", "failed", "flaky", "passed", "skipped"] as const).map((s) => (
+                {(["all", "failed", "flaky", "passed", "skipped", ...(run.quarantined ? (["quarantined"] as const) : [])] as const).map((s) => (
                   <button
                     key={s}
                     onClick={() => setFilter(s)}
@@ -461,7 +470,17 @@ export function AutomatedRunDetail({
                       {open ? <ChevronDown className="size-3.5 text-faint" /> : <ChevronRight className="size-3.5 text-faint" />}
                       <ResultIcon result={resultLabel(r.status)} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate">{r.title}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="min-w-0 truncate">{r.title}</span>
+                          {r.quarantined && (
+                            <span
+                              title={t("This test is in quarantine: its result is saved but not counted in the run.")}
+                              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-flaky/10 px-2 text-2xs font-medium text-flaky"
+                            >
+                              <ShieldAlert className="size-3" aria-hidden /> {t("Quarantined")}
+                            </span>
+                          )}
+                        </span>
                         <span className="block truncate font-mono text-2xs text-faint">
                           {[r.filePath, r.caseCode].filter(Boolean).join(" · ") || "—"}
                         </span>

@@ -1,4 +1,6 @@
+import type { BugStatus } from "./bugs.api";
 import { api, apiWithMeta } from "./client";
+import type { PageMeta } from "./types";
 
 export type FailureClassApi =
   | "product_bug"
@@ -76,7 +78,73 @@ export interface FlakyTestItem {
   flakyScore: number | null;
   quarantinedAt: string | null;
   quarantinedBy: string | null;
+  quarantinedByName: string | null;
   lastRunAt: string | null;
+  assignee: { id: string; name: string; color: string | null } | null;
+  /** the AI has explained it */
+  analyzed: boolean;
+  openBugs: number;
+  /** one outcome per run, newest first (at most 20) */
+  recent: FlakyOutcome[];
+  /** clean passes in a row, newest run backwards */
+  passStreak: number;
+  /** this many clean passes make a test stable again */
+  stableAfter: number;
+  /** quarantined and stable again: it can come back */
+  readyToRelease: boolean;
+}
+
+export type FlakyOutcome = "passed" | "failed" | "flaky";
+/** active = unstable and still counted; ready = quarantined and stable again; mine = assigned to me */
+export type FlakyState = "active" | "quarantined" | "ready" | "mine";
+
+export type FlakyCause =
+  | "missing_wait"
+  | "shared_data"
+  | "test_order"
+  | "unstable_locator"
+  | "slow_network"
+  | "environment"
+  | "product_bug"
+  | "unknown";
+
+export interface FlakyHistoryItem {
+  resultId: string;
+  runId: string;
+  runNumber: number;
+  runName: string;
+  kind: string;
+  branch: string | null;
+  commitSha: string | null;
+  environment: string;
+  browser: string | null;
+  status: string;
+  retries: number;
+  durationMs: number;
+  /** it ran while quarantined: not counted in the run */
+  quarantined: boolean;
+  error: string | null;
+  filePath: string | null;
+  line: number | null;
+  at: string;
+}
+
+export interface FlakyTestDetail extends FlakyTestItem {
+  history: FlakyHistoryItem[];
+  bugs: { id: string; code: string; title: string; status: BugStatus }[];
+  analysis: {
+    cause: FlakyCause;
+    /** 0–1 */
+    confidence: number;
+    summary: string;
+    evidence: string[];
+    fixes: { title: string; detail: string; code?: string }[];
+    at: string;
+  } | null;
+}
+
+export interface FlakyListMeta extends PageMeta {
+  counts: Record<FlakyState | "all", number>;
 }
 
 export type AssistantFeedbackReason =
@@ -149,6 +217,8 @@ export interface FailureSettings {
   /** explain new CI failures with AI by itself (grouping is always automatic) */
   autoAnalyzeWithAi: boolean;
   enabledBy: string | null;
+  /** new groups the AI explains by itself per CI run */
+  maxGroupsPerRun: number;
 }
 
 /** 3 runs in a row passing since it last failed, while still open: probably fixed */
@@ -156,8 +226,8 @@ export const LIKELY_FIXED_RUNS = 3;
 
 export const failureAnalysisApi = {
   settings: (projectId: string) => api<FailureSettings>(`/projects/${projectId}/failures/settings`),
-  saveSettings: (projectId: string, autoAnalyzeWithAi: boolean) =>
-    api<FailureSettings>(`/projects/${projectId}/failures/settings`, { method: "PATCH", body: { autoAnalyzeWithAi } }),
+  saveSettings: (projectId: string, change: Partial<Pick<FailureSettings, "autoAnalyzeWithAi" | "maxGroupsPerRun">>) =>
+    api<FailureSettings>(`/projects/${projectId}/failures/settings`, { method: "PATCH", body: change }),
 
   facets: (
     projectId: string,
@@ -238,24 +308,17 @@ export const failureAnalysisApi = {
 export const flakyApi = {
   list: (
     projectId: string,
-    params?: {
-      minScore?: number;
-      quarantinedOnly?: boolean;
-      page?: number;
-      pageSize?: number;
-    },
-  ) => {
-    const sp = new URLSearchParams();
-    if (params?.minScore !== undefined)
-      sp.set("minScore", String(params.minScore));
-    if (params?.quarantinedOnly) sp.set("quarantinedOnly", "true");
-    if (params?.page) sp.set("page", String(params.page));
-    if (params?.pageSize) sp.set("pageSize", String(params.pageSize));
-    const qs = sp.toString();
-    return apiWithMeta<FlakyTestItem[]>(
-      `/projects/${projectId}/flaky-tests${qs ? `?${qs}` : ""}`,
-    );
-  },
+    query: { state?: FlakyState; page?: number; pageSize?: number } = {},
+  ) => apiWithMeta<FlakyTestItem[], FlakyListMeta>(`/projects/${projectId}/flaky-tests`, { query }),
+
+  get: (projectId: string, caseId: string) => api<FlakyTestDetail>(`/projects/${projectId}/flaky-tests/${caseId}`),
+
+  assign: (projectId: string, caseId: string, assigneeId: string | null) =>
+    api<FlakyTestDetail>(`/projects/${projectId}/flaky-tests/${caseId}`, { method: "PATCH", body: { assigneeId } }),
+
+  /** Asks the AI why it is flaky (one AI turn). Errors: FLAKY_NO_HISTORY · AI_FAILED */
+  analyze: (projectId: string, caseId: string) =>
+    api<FlakyTestDetail>(`/projects/${projectId}/flaky-tests/${caseId}/analyze`, { method: "POST" }),
 
   recompute: (projectId: string) =>
     api<{ updated: number }>(`/projects/${projectId}/flaky-tests/recompute`, {

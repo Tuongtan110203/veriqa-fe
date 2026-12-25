@@ -438,7 +438,49 @@ html[data-density="compact"] table td {
 }
 .spotlight:hover::before { opacity: 1; }
 
+/* The AI agents' pictures (agent-scenes.tsx): the parts appear one after another, stay, and leave together */
+@keyframes scene-1 { 0%, 3% { opacity: 0; translate: 0 6px; } 7%, 93% { opacity: 1; translate: 0 0; } 97%, 100% { opacity: 0; } }
+@keyframes scene-2 { 0%, 17% { opacity: 0; translate: 0 6px; } 21%, 93% { opacity: 1; translate: 0 0; } 97%, 100% { opacity: 0; } }
+@keyframes scene-3 { 0%, 32% { opacity: 0; translate: 0 6px; } 36%, 93% { opacity: 1; translate: 0 0; } 97%, 100% { opacity: 0; } }
+@keyframes scene-4 { 0%, 46% { opacity: 0; translate: 0 6px; } 50%, 93% { opacity: 1; translate: 0 0; } 97%, 100% { opacity: 0; } }
+@keyframes scene-5 { 0%, 58% { opacity: 0; translate: 0 6px; } 62%, 93% { opacity: 1; translate: 0 0; } 97%, 100% { opacity: 0; } }
+@keyframes scene-swap-out { 0%, 17% { opacity: 1; } 19%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes scene-swap-late { 0%, 46% { opacity: 1; } 48%, 95% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes scene-cursor {
+  0%, 6% { left: 20%; top: 12%; }
+  14%, 24% { left: 84%; top: 27%; scale: 1; }
+  17% { scale: 0.8; }
+  34%, 46% { left: 52%; top: 76%; scale: 1; }
+  38% { scale: 0.8; }
+  56%, 94% { left: 80%; top: 52%; }
+  100% { left: 20%; top: 12%; }
+}
+@keyframes scene-scan { 0%, 7% { left: -20%; opacity: 0; } 9% { opacity: 1; } 19% { left: 100%; opacity: 1; } 20%, 100% { left: 100%; opacity: 0; } }
+@keyframes scene-gather { 0%, 2% { opacity: 0; scale: 0.8; } 6%, 14% { opacity: 1; scale: 1; } 20%, 93% { opacity: 0.55; scale: 0.94; } 97%, 100% { opacity: 0; } }
+@keyframes scene-fill { 0%, 48% { width: 0; } 62%, 100% { width: 91%; } }
+@keyframes scene-wipe { 0%, 4% { clip-path: inset(0 0 0 100%); } 22% { clip-path: inset(0 0 0 0); } 32%, 93% { clip-path: inset(0 0 0 38%); } 100% { clip-path: inset(0 0 0 100%); } }
+@keyframes scene-slider { 0%, 4% { left: 100%; } 22% { left: 0; } 32%, 93% { left: 38%; } 100% { left: 100%; } }
+.agent-scene [class*="scene-"] { animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); animation-fill-mode: both; animation-play-state: paused; }
+.is-in .agent-scene [class*="scene-"] { animation-play-state: running; }
+.is-in .agent-scene:hover [class*="scene-"] { animation-play-state: paused; }
+.agent-scene .scene-1 { animation-name: scene-1; }
+.agent-scene .scene-2 { animation-name: scene-2; }
+.agent-scene .scene-3 { animation-name: scene-3; }
+.agent-scene .scene-4 { animation-name: scene-4; }
+.agent-scene .scene-5 { animation-name: scene-5; }
+.agent-scene .scene-swap-out { animation-name: scene-swap-out; }
+.agent-scene .scene-swap-late { animation-name: scene-swap-late; }
+.agent-scene .scene-cursor { left: 80%; top: 52%; animation-name: scene-cursor; }
+.agent-scene .scene-scan { left: 100%; animation-name: scene-scan; }
+.agent-scene .scene-gather { animation-name: scene-gather; }
+.agent-scene .scene-fill { width: 91%; animation-name: scene-fill; }
+.agent-scene .scene-wipe { clip-path: inset(0 0 0 38%); animation-name: scene-wipe; }
+.agent-scene .scene-slider { left: 38%; animation-name: scene-slider; }
+
 @media (prefers-reduced-motion: reduce) {
+  /* standing still they show the end of the story */
+  .agent-scene [class*="scene-"] { animation: none !important; }
+  .agent-scene :is(.scene-swap-out, .scene-swap-late, .scene-scan) { opacity: 0; }
   .reveal, .reveal-stagger > *, .anim-word { opacity: 1 !important; translate: none !important; transform: none !important; filter: none !important; }
   .hero-window { transform: none !important; }
   .marquee-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }

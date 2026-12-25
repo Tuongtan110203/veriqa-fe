@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
 import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
+import { PaginationBar } from "@/components/shared/pagination";
 import { StatStrip } from "@/components/shared/stat-strip";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
@@ -30,6 +31,7 @@ const STATUS: Record<HealStatus, { label: string; v: "flaky" | "ai" | "pass" | "
   rejected: { label: "Rejected", v: "skip", icon: X },
 };
 const FILTERS: (HealStatus | "all")[] = ["pending_review", "auto_applied", "approved", "rejected", "all"];
+const PAGE_SIZE = 10;
 const PANES = [{ defaultWidth: 360, minWidth: 260, maxWidth: 560 }, { minWidth: 360 }];
 
 const StatusLabel = ({ s }: { s: HealStatus }) => {
@@ -41,6 +43,10 @@ const StatusLabel = ({ s }: { s: HealStatus }) => {
     </Badge>
   );
 };
+
+/** How many suggestions the filter has on all its pages. */
+const matching = (l: HealList, filter: HealStatus | "all") =>
+  filter === "all" ? Object.values(l.counts).reduce((a, b) => a + b, 0) : l.counts[filter];
 
 const ALL_BROWSERS = "default";
 
@@ -105,23 +111,38 @@ export function SelfHealingView() {
 
   const [list, setList] = React.useState<HealList | null>(null);
   const [policy, setPolicy] = React.useState<HealPolicy | null>(null);
-  const [filter, setFilter] = React.useState<HealStatus | "all">("pending_review");
+  const [filter, setFilterValue] = React.useState<HealStatus | "all">("pending_review");
+  const [page, setPage] = React.useState(1);
+  const setFilter = (f: HealStatus | "all") => {
+    setFilterValue(f);
+    setPage(1);
+  };
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [heal, setHeal] = React.useState<HealDetail | null>(null);
   const [chosen, setChosen] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState("");
 
+  /** Only the newest request may fill the list: a slow answer for the previous page must not replace it. */
+  const latestLoad = React.useRef(0);
   const load = React.useCallback(async () => {
     if (!projectId) return;
+    const id = ++latestLoad.current;
     try {
-      const [l, p] = await Promise.all([healingApi.list(projectId, filter === "all" ? undefined : filter), healingApi.policy(projectId)]);
+      const [l, p] = await Promise.all([
+        healingApi.list(projectId, { status: filter === "all" ? undefined : filter, page, pageSize: PAGE_SIZE }),
+        healingApi.policy(projectId),
+      ]);
+      if (id !== latestLoad.current) return;
+      // the last one of this page was approved or rejected
+      if (!l.items.length && page > 1) return setPage(Math.max(1, Math.ceil(matching(l, filter) / PAGE_SIZE)));
       setList(l);
       setPolicy(p);
       setActiveId((cur) => (cur && l.items.some((i) => i.id === cur) ? cur : (l.items[0]?.id ?? null)));
     } catch (e) {
-      toast.error(errorMessage(e));
+      if (id === latestLoad.current) toast.error(errorMessage(e));
     }
-  }, [projectId, filter]);
+  }, [projectId, filter, page]);
+  React.useEffect(() => setPage(1), [projectId]);
   React.useEffect(() => {
     void load();
   }, [load]);
@@ -268,6 +289,8 @@ export function SelfHealingView() {
 
           <ResizableSplit storageKey="self-healing" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
             <MasterList
+              page={page}
+              footer={list && <PaginationBar compact page={page} pageSize={PAGE_SIZE} total={matching(list, filter)} onPageChange={setPage} />}
               label={t("Healing suggestions")}
               header={
                 <FilterChips

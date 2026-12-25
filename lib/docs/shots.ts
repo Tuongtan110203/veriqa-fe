@@ -163,6 +163,20 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
       4
     ]
   },
+  "flaky-tests": {
+    "assign": [
+      46.34,
+      30.93,
+      7.24,
+      4.76
+    ],
+    "quarantine": [
+      62.31,
+      30.93,
+      9.25,
+      4.76
+    ]
+  },
   "analytics": {
     "export": [87.1, 8.89, 9.84, 4.89]
   },

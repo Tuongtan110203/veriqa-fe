@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { SeverityBadge } from "@/components/bugs/badges";
 import { EmptyState, ListSkeleton, PageHeader } from "@/components/shared/primitives";
 import { MasterList, MasterRow } from "@/components/shared/master-list";
+import { PaginationBar } from "@/components/shared/pagination";
 import { ImageViewer } from "@/components/shared/image-viewer";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
@@ -33,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const POLL_MS = 3000;
+const PAGE_SIZE = 10;
 const PANES = [{ defaultWidth: 340, minWidth: 240, maxWidth: 520 }, { minWidth: 360 }];
 
 const STATUS: Record<ExplorationStatus, { label: string; v: "run" | "pass" | "fail" | "skip"; icon: typeof Bug }> = {
@@ -78,26 +80,38 @@ export function AiExplorerView() {
   const isAdmin = atLeast(role, "admin");
 
   const [list, setList] = React.useState<Exploration[] | null>(null);
+  const [total, setTotal] = React.useState(0);
+  const [page, setPage] = React.useState(1);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [detail, setDetail] = React.useState<ExplorationDetail | null>(null);
   const [creating, setCreating] = React.useState(false);
   const [busy, setBusy] = React.useState("");
 
+  /** Only the newest request may fill the list: a slow answer for the previous page must not replace it. */
+  const latestLoad = React.useRef(0);
   const load = React.useCallback(async () => {
     if (!projectId) return;
+    const id = ++latestLoad.current;
     try {
-      const items = await explorerApi.list(projectId);
+      const { data: items, meta } = await explorerApi.list(projectId, { page, pageSize: PAGE_SIZE });
+      if (id !== latestLoad.current) return;
+      // the last one of this page was deleted
+      if (!items.length && page > 1) return setPage(Math.max(1, Math.ceil(meta.total / PAGE_SIZE)));
       setList(items);
+      setTotal(meta.total);
       setActiveId((cur) => (cur && items.some((i) => i.id === cur) ? cur : (items[0]?.id ?? null)));
     } catch (e) {
-      toast.error(errorMessage(e));
+      if (id === latestLoad.current) toast.error(errorMessage(e));
     }
-  }, [projectId]);
+  }, [projectId, page]);
   React.useEffect(() => {
     setList(null);
     setDetail(null);
     setActiveId(null);
     setCreating(false);
+    setPage(1);
+  }, [projectId]);
+  React.useEffect(() => {
     void load();
   }, [load]);
 
@@ -177,10 +191,12 @@ export function AiExplorerView() {
       ) : (
         <ResizableSplit storageKey="ai-explorer" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
           <MasterList
+            page={page}
+            footer={<PaginationBar compact page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />}
             label={t("Explorations")}
             header={
               <div className="flex items-center gap-2 px-1 py-0.5 text-sm font-semibold">
-                {t("Explorations")} {!!list?.length && <span className="tabular font-normal text-faint">{list.length}</span>}
+                {t("Explorations")} {total > 0 && <span className="tabular font-normal text-faint">{total}</span>}
               </div>
             }
           >
@@ -215,7 +231,9 @@ export function AiExplorerView() {
                   setCreating(false);
                   setDetail(d);
                   setActiveId(d.id);
-                  void load();
+                  // the newest is on the first page
+                  if (page === 1) void load();
+                  else setPage(1);
                 }}
               />
             ) : !detail || !projectId ? (

@@ -49,7 +49,7 @@ import { OverlayCompare, REGION_TONE, SnapshotCanvas } from "./snapshot-canvas";
 import { SitePanel } from "./site-panel";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 10;
 const STATUS: Record<SnapshotStatus, { label: string; cls: string; icon: LucideIcon }> = {
   new: { label: "New", cls: "border-run/30 bg-run/5 text-run", icon: CirclePlus },
   changed: { label: "Changed", cls: "border-flaky/40 bg-flaky/5 text-flaky", icon: Diff },
@@ -124,6 +124,10 @@ export function VisualRegressionView() {
   const [rows, setRows] = React.useState<SnapshotItem[] | null>(null);
   const [meta, setMeta] = React.useState({ total: 0, pending: 0 });
   const [activeId, setActiveId] = React.useState<string | null>(params.get("snapshot"));
+  // opened from a link: shown even when it is not on the first page
+  const wanted = React.useRef(params.get("snapshot"));
+  /** the row to open when the open screenshot is not in the loaded page any more (-1 = the last one) */
+  const landOn = React.useRef(0);
   const [shot, setShot] = React.useState<SnapshotDetail | null>(null);
   const [view, setView] = React.useState<View>("side");
   const [drawing, setDrawing] = React.useState(false);
@@ -145,9 +149,15 @@ export function VisualRegressionView() {
       .list(projectId, { filter, page, pageSize: PAGE_SIZE })
       .then((res) => {
         if (stale) return;
+        // the last one of this page was approved or rejected
+        if (!res.data.length && page > 1) return setPage(Math.max(1, Math.ceil(res.meta.total / PAGE_SIZE)));
         setRows(res.data);
         setMeta({ total: res.meta.total, pending: res.meta.pending });
-        setActiveId((cur) => (cur && res.data.some((r) => r.id === cur) ? cur : (res.data[0]?.id ?? null)));
+        const linked = wanted.current;
+        const start = res.data.at(Math.min(landOn.current, res.data.length - 1));
+        wanted.current = null;
+        landOn.current = 0;
+        setActiveId((cur) => (cur && (cur === linked || res.data.some((r) => r.id === cur)) ? cur : (start?.id ?? null)));
       })
       .catch((e) => !stale && toast.error(errorMessage(e)));
     return () => {
@@ -190,6 +200,7 @@ export function VisualRegressionView() {
   /** After a decision the queue moves on to the next screenshot. */
   const decide = async (what: "approve" | "reject") => {
     if (!(await run(what, () => visualApi[what](projectId!, shot!.id)))) return;
+    landOn.current = Math.max(0, index);
     toast.success(what === "approve" ? t("Approved — this is the new baseline") : t("Rejected — the baseline is unchanged"));
     if (filter === "review") setVersion((v) => v + 1);
   };
@@ -197,6 +208,7 @@ export function VisualRegressionView() {
   /** Reporting a bug rejects the screenshot on the server: show that, and let the queue move on. */
   const reported = async () => {
     await run("report", () => visualApi.get(projectId!, shot!.id));
+    landOn.current = Math.max(0, index);
     if (filter === "review") setVersion((v) => v + 1);
   };
 
@@ -208,9 +220,13 @@ export function VisualRegressionView() {
   const shownView: View = !compare ? "side" : view === "diff" && !shot!.hasDiff ? "side" : view;
   const groups = React.useMemo(() => groupByRun(rows ?? []), [rows]);
   const index = rows?.findIndex((r) => r.id === activeId) ?? -1;
+  /** where the open screenshot stands in the whole queue, not only on this page */
+  const position = (page - 1) * PAGE_SIZE + index + 1;
   const step = (by: number) => {
     const next = rows?.[index + by];
-    if (next) setActiveId(next.id);
+    if (next) return setActiveId(next.id);
+    landOn.current = by < 0 ? -1 : 0;
+    setPage((n) => n + by);
   };
 
   return (
@@ -238,6 +254,8 @@ export function VisualRegressionView() {
         <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* screenshot queue */}
           <MasterList
+            page={page}
+            footer={<PaginationBar compact page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />}
             label={t("Screenshots")}
             header={
               <FilterChips
@@ -286,7 +304,6 @@ export function VisualRegressionView() {
                   </div>
                 ))
               )}
-            {meta.total > PAGE_SIZE && <PaginationBar page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />}
           </MasterList>
 
           {/* the screenshot under review */}
@@ -374,14 +391,14 @@ export function VisualRegressionView() {
                         <EyeOff /> {drawing ? t("Drag over the area") : t("Ignore an area")}
                       </Button>
                     )}
-                    {rows && rows.length > 1 && (
+                    {index >= 0 && meta.total > 1 && (
                       <div className="ml-auto flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
                         <Tooltip content={t("Previous screenshot")}>
-                          <Button size="icon-xs" variant="ghost" aria-label={t("Previous screenshot")} disabled={index <= 0} onClick={() => step(-1)}><ChevronLeft /></Button>
+                          <Button size="icon-xs" variant="ghost" aria-label={t("Previous screenshot")} disabled={position <= 1} onClick={() => step(-1)}><ChevronLeft /></Button>
                         </Tooltip>
-                        <span>{index + 1} / {rows.length}</span>
+                        <span>{position} / {meta.total}</span>
                         <Tooltip content={t("Next screenshot")}>
-                          <Button size="icon-xs" variant="ghost" aria-label={t("Next screenshot")} disabled={index >= rows.length - 1} onClick={() => step(1)}><ChevronRight /></Button>
+                          <Button size="icon-xs" variant="ghost" aria-label={t("Next screenshot")} disabled={position >= meta.total} onClick={() => step(1)}><ChevronRight /></Button>
                         </Tooltip>
                       </div>
                     )}

@@ -1268,7 +1268,7 @@ export function ExecutionsView() {
                       {openRun ? (
                         <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
                       ) : (
-                        <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+                        <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} quarantined={r.quarantined} />
                       )}
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
@@ -1336,7 +1336,7 @@ export function ExecutionsView() {
                             {openRun ? (
                               <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
                             ) : (
-                              <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+                              <ResultMeter passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} quarantined={r.quarantined} />
                             )}
                             <div className="tabular mt-1 flex gap-2.5 text-2xs">
                               <span className="text-pass" title={t("Passed")}>{r.passed}</span>

@@ -256,6 +256,7 @@ export function ResultMeter({
   skipped,
   flaky = 0,
   blocked = 0,
+  quarantined = 0,
   className,
 }: {
   passed: number;
@@ -264,15 +265,18 @@ export function ResultMeter({
   flaky?: number;
   /** manual runs */
   blocked?: number;
+  /** ran in quarantine: shown, but in none of the other numbers */
+  quarantined?: number;
   className?: string;
 }) {
-  const total = passed + failed + skipped + flaky + blocked || 1;
+  const total = passed + failed + skipped + flaky + blocked + quarantined || 1;
   const seg = [
     { v: passed, c: "bg-[var(--chart-pass)]", l: t("Passed") },
     { v: flaky, c: "bg-flaky", l: t("Flaky") },
     { v: failed, c: "bg-[var(--chart-fail)]", l: t("Failed") },
     { v: blocked, c: "bg-flaky/50", l: t("Blocked") },
     { v: skipped, c: "bg-skip/60", l: t("Skipped") },
+    { v: quarantined, c: "bg-ai/40", l: t("Quarantined") },
   ].filter((s) => s.v > 0);
   return (
     <div className={cn("flex h-2 w-full gap-[2px] overflow-hidden rounded-full", className)}>

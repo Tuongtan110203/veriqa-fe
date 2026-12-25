@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   BarChart3,
   Bell,
@@ -27,7 +28,9 @@ import {
   Hash,
   Images,
   Info,
+  Keyboard,
   Layers,
+  LayoutGrid,
   LifeBuoy,
   Lightbulb,
   Lock,
@@ -39,7 +42,10 @@ import {
   Rocket,
   ScanEye,
   Search,
+  Share2,
+  ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   Terminal,
   ThumbsDown,
@@ -86,6 +92,12 @@ const ARTICLE_ICON: Record<string, LucideIcon> = {
   "self-healing": ScanEye,
   "visual-regression": Images,
   "ai-explorer": Compass,
+  "all-features": LayoutGrid,
+  "personal-settings": Keyboard,
+  "import-export": ArrowLeftRight,
+  "environments-statuses": SlidersHorizontal,
+  "reports-sharing": Share2,
+  "flaky-tests": ShieldAlert,
   "slack-jira": MessageSquare,
   mcp: Plug,
   notifications: Bell,
@@ -97,7 +109,13 @@ const splitPlan = (title: string) => {
 };
 const textOf = (a: PortalDocArticle) =>
   a.blocks
-    .map((b) => (b.type === "list" ? b.items.join(" ") : b.type === "steps" ? b.items.map((x) => `${x.title} ${x.text}`).join(" ") : "text" in b ? b.text : ""))
+    .map((b) => {
+      if (b.type === "list") return b.items.join(" ");
+      if (b.type === "steps") return b.items.map((x) => `${x.title} ${x.text}`).join(" ");
+      if (b.type === "table") return [b.head, ...b.rows].flat().join(" ");
+      if (b.type === "features") return b.groups.flatMap((g) => [g.name, ...g.items.map((f) => `${f.name} ${f.text}`)]).join(" ");
+      return "text" in b ? b.text : "";
+    })
     .join(" ");
 const minutesToRead = (a: PortalDocArticle) => Math.max(1, Math.round(textOf(a).split(/\s+/).length / 200));
 
@@ -153,6 +171,73 @@ function HeadingLink({ id, className, children, Tag }: { id: string; className: 
   );
 }
 
+const PlanPill = ({ plan }: { plan: string }) => <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{plan}</span>;
+
+function DocTable({ block }: { block: Extract<PortalDocBlock, { type: "table" }> }) {
+  return (
+    <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface">
+      <table className="w-full min-w-[34rem] border-collapse text-left text-sm leading-6">
+        <thead>
+          <tr className="border-b border-border bg-elevated/60">
+            {block.head.map((h, i) => (
+              <th key={i} scope="col" className="px-4 py-2 text-[13px] font-semibold">
+                {rich(h)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {block.rows.map((r, i) => (
+            <tr key={i} className="align-top">
+              {r.map((c, j) => (
+                <td key={j} className={cn("px-4 py-2.5", j === 0 ? "font-medium text-foreground" : "text-foreground/85")}>
+                  {rich(c)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The list of everything the platform does; each entry opens its guide. */
+function DocFeatures({ block, onOpen }: { block: Extract<PortalDocBlock, { type: "features" }>; onOpen: (article: string) => void }) {
+  return (
+    <>
+      {block.groups.map((g) => (
+        <React.Fragment key={g.name}>
+          <HeadingLink Tag="h2" id={slugify(g.name)} className="mt-9 text-xl font-semibold tracking-tight first:mt-6">
+            {g.name}
+          </HeadingLink>
+          <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {g.items.map((f) => (
+              <li key={f.name}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(f.article)}
+                  className="group flex h-full w-full items-start gap-3 rounded-xl border border-border bg-surface p-3.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                    {React.createElement(ARTICLE_ICON[f.article] ?? BookOpen, { className: "size-4" })}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold group-hover:text-primary">
+                      {f.name} {f.plan && <PlanPill plan={f.plan} />}
+                    </span>
+                    <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">{f.text}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
+
 export function DocsPortal() {
   const params = useSearchParams();
   const router = useRouter();
@@ -190,7 +275,9 @@ export function DocsPortal() {
   const headings = React.useMemo<Heading[]>(
     () =>
       active.blocks
-        .filter((b): b is Extract<PortalDocBlock, { type: "h2" | "h3" }> => b.type === "h2" || b.type === "h3")
+        .flatMap((b): { text: string; type: "h2" | "h3" }[] =>
+          b.type === "h2" || b.type === "h3" ? [b] : b.type === "features" ? b.groups.map((g) => ({ text: g.name, type: "h2" })) : [],
+        )
         .map((b) => ({ text: b.text, id: slugify(b.text), level: b.type })),
     [active],
   );
@@ -316,7 +403,7 @@ export function DocsPortal() {
                         {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-primary" />}
                         {React.createElement(ARTICLE_ICON[item.id] ?? BookOpen, { className: cn("size-4 shrink-0", isActive ? "text-primary" : "opacity-60") })}
                         <span className="min-w-0 flex-1 leading-snug">{splitPlan(item.title).name}</span>
-                        {splitPlan(item.title).plan && <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{splitPlan(item.title).plan}</span>}
+                        {splitPlan(item.title).plan && <PlanPill plan={splitPlan(item.title).plan!} />}
                       </button>
                     );
                   })}
@@ -327,8 +414,8 @@ export function DocsPortal() {
         </aside>
 
         {/* Centre: the article */}
-        <main className="min-w-0 px-5 py-8 sm:px-10 lg:py-10">
-          <article className="mx-auto max-w-[46rem]">
+        <main className="min-w-0 px-5 py-7 sm:px-8 lg:py-8">
+          <article className="mx-auto max-w-[56rem]">
             <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span>{active.cat}</span>
               <ChevronRight className="size-3.5" />
@@ -340,9 +427,9 @@ export function DocsPortal() {
                 {React.createElement(ARTICLE_ICON[active.id] ?? BookOpen, { className: "size-6" })}
               </span>
               <div className="min-w-0">
-                <h1 className="text-3xl font-bold tracking-[-0.025em] sm:text-[38px] sm:leading-[1.15]">{splitPlan(active.title).name}</h1>
-                <p className="mt-3 text-base leading-7 text-muted-foreground">{active.desc}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <h1 className="text-3xl font-bold tracking-[-0.025em] sm:text-[34px] sm:leading-[1.15]">{splitPlan(active.title).name}</h1>
+                <p className="mt-2 text-base leading-[1.6] text-muted-foreground">{active.desc}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
                     <Clock className="size-3.5" /> {lang === "vi" ? `${minutesToRead(active)} phút đọc` : `${minutesToRead(active)} min read`}
                   </span>
@@ -355,41 +442,43 @@ export function DocsPortal() {
               </div>
             </div>
 
-            <div className="mt-8 border-t border-border pt-2">
+            <div className="mt-6 border-t border-border pt-1">
               {active.blocks.map((block, idx) => {
                 if (block.type === "h2") {
                   return (
-                    <HeadingLink key={idx} Tag="h2" id={slugify(block.text)} className="mt-12 scroll-mt-24 text-xl font-semibold tracking-tight first:mt-8">
+                    <HeadingLink key={idx} Tag="h2" id={slugify(block.text)} className="mt-9 text-xl font-semibold tracking-tight first:mt-6">
                       {block.text}
                     </HeadingLink>
                   );
                 }
                 if (block.type === "h3") {
                   return (
-                    <HeadingLink key={idx} Tag="h3" id={slugify(block.text)} className="mt-8 text-base font-semibold">
+                    <HeadingLink key={idx} Tag="h3" id={slugify(block.text)} className="mt-6 text-base font-semibold">
                       {block.text}
                     </HeadingLink>
                   );
                 }
                 if (block.type === "p") {
                   return (
-                    <p key={idx} className="mt-4 text-[15px] leading-7 text-foreground/90">
+                    <p key={idx} className="mt-3 text-[15px] leading-[1.65] text-foreground/90">
                       {rich(block.text)}
                     </p>
                   );
                 }
                 if (block.type === "list") {
                   return (
-                    <ul key={idx} className="mt-4 space-y-2.5 text-[15px] leading-7 text-foreground/90">
+                    <ul key={idx} className="mt-3 space-y-1.5 text-[15px] leading-[1.65] text-foreground/90">
                       {block.items.map((item, i) => (
                         <li key={i} className="flex gap-3">
-                          <span className="mt-[11px] size-1.5 shrink-0 rounded-full bg-primary/70" />
-                          <span>{rich(item)}</span>
+                          <span className="mt-[10px] size-1.5 shrink-0 rounded-full bg-primary/70" />
+                          <span className="min-w-0">{rich(item)}</span>
                         </li>
                       ))}
                     </ul>
                   );
                 }
+                if (block.type === "table") return <DocTable key={idx} block={block} />;
+                if (block.type === "features") return <DocFeatures key={idx} block={block} onOpen={selectArticle} />;
                 if (block.type === "image") {
                   return <DocFigure key={idx} shot={block.shot} caption={block.caption} marks={block.marks} />;
                 }
@@ -400,20 +489,20 @@ export function DocsPortal() {
                   const style = CALLOUT_STYLE[block.tone];
                   const Icon = style.icon;
                   return (
-                    <div key={idx} className={cn("mt-6 flex gap-3 rounded-r-xl border border-l-4 border-border bg-surface p-4", style.border)}>
+                    <div key={idx} className={cn("mt-4 flex gap-3 rounded-r-xl border border-l-4 border-border bg-surface px-4 py-3", style.border)}>
                       <Icon className={cn("mt-0.5 size-4 shrink-0", style.iconClass)} />
-                      <div className="min-w-0 space-y-1">
-                        <div className="text-xs font-semibold text-muted-foreground">
-                          {style.label[lang]}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-sm font-semibold text-foreground">
+                          <span className="sr-only">{style.label[lang]}: </span>
+                          {block.title}
                         </div>
-                        <div className="text-sm font-semibold text-foreground">{block.title}</div>
                         <p className="text-sm leading-6 text-muted-foreground">{rich(block.text)}</p>
                       </div>
                     </div>
                   );
                 }
                 return (
-                  <div key={idx} className="mt-6">
+                  <div key={idx} className="mt-4">
                     <CodeBlock block={block} lang={lang} />
                   </div>
                 );

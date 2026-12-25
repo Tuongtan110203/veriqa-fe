@@ -47,6 +47,8 @@ export interface ApiRun {
   blocked: number;
   retest: number;
   untested: number;
+  /** results of tests in quarantine: in the total, but in none of the other numbers */
+  quarantined: number;
   /** % of tests with a status other than Untested */
   progress: number | null;
   durationMs: number | null;
@@ -195,6 +197,8 @@ export interface ApiRunResult {
   customStatus?: string | null;
   browser: string | null;
   filePath: string | null;
+  /** its test case was in quarantine when it ran: not counted in the run */
+  quarantined: boolean;
   assignee: MaybeUser;
   executedBy: MaybeUser;
   executedAt: string | null;
@@ -264,7 +268,7 @@ export const runResultsApi = {
   /** assignee: member id, "me" or "none"; status: comma-separated */
   list: (projectId: string, runId: string, query: { status?: string; assignee?: string; q?: string; page?: number; pageSize?: number } = {}) =>
     api<ApiRunResult[]>(base(projectId, runId), { query }),
-  listPage: (projectId: string, runId: string, query: { status?: string; assignee?: string; q?: string; page?: number; pageSize?: number } = {}) =>
+  listPage: (projectId: string, runId: string, query: { status?: string; quarantined?: boolean; assignee?: string; q?: string; page?: number; pageSize?: number } = {}) =>
     apiWithMeta<ApiRunResult[], PageMeta>(base(projectId, runId), { query }),
   get: (projectId: string, runId: string, resultId: string) =>
     api<ApiRunResultDetail>(`${base(projectId, runId)}/${resultId}`),

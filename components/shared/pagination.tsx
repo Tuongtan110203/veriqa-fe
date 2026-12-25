@@ -25,6 +25,7 @@ export function PaginationBar({
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50],
   summaryExtra,
+  compact,
   className,
 }: {
   page: number;
@@ -34,6 +35,8 @@ export function PaginationBar({
   onPageSizeChange?: (next: number) => void;
   pageSizeOptions?: number[];
   summaryExtra?: React.ReactNode;
+  /** one short row for a narrow list: "1–10 / 42" and previous / next; nothing while everything fits one page */
+  compact?: boolean;
   className?: string;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
@@ -44,6 +47,28 @@ export function PaginationBar({
 
   const navBtn =
     "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground hover:shadow-xs disabled:pointer-events-none disabled:opacity-35";
+
+  if (compact) {
+    if (pages === 1 && page === 1) return null;
+    return (
+      <nav aria-label={t("Pagination")} className={cn("flex items-center justify-between gap-2 border-t border-border bg-elevated/25 px-4 py-1.5 text-xs text-muted-foreground", className)}>
+        <span className="tabular min-w-0 truncate">
+          <span className="font-semibold text-foreground">{start}–{end}</span> / {total.toLocaleString()}
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          <button type="button" className={cn(navBtn, "size-8")} disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label={t("Previous page")}>
+            <ChevronLeft className="size-4" />
+          </button>
+          <span className="tabular whitespace-nowrap" aria-current="page">
+            {t("Page")} {page} / {pages}
+          </span>
+          <button type="button" className={cn(navBtn, "size-8")} disabled={page >= pages} onClick={() => onPageChange(page + 1)} aria-label={t("Next page")}>
+            <ChevronRight className="size-4" />
+          </button>
+        </span>
+      </nav>
+    );
+  }
 
   return (
     <div

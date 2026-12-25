@@ -58,7 +58,7 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
   );
 
   return (
-    <figure className="mt-6 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+    <figure className="mt-4 overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
       <button type="button" onClick={() => setZoom(true)} className="group relative block w-full cursor-zoom-in text-left" aria-label="Enlarge screenshot">
         {frame(false)}
         <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-foreground/75 px-2 py-1 text-2xs font-medium text-background opacity-0 transition group-hover:opacity-100">
@@ -97,13 +97,13 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
 /** Numbered steps on a vertical line. */
 export function DocSteps({ items }: { items: { title: string; text: string }[] }) {
   return (
-    <ol className="relative mt-6 space-y-5 before:absolute before:bottom-3 before:left-[13px] before:top-3 before:w-px before:bg-border">
+    <ol className="relative mt-4 space-y-3 before:absolute before:bottom-3 before:left-[13px] before:top-3 before:w-px before:bg-border">
       {items.map((s, i) => (
         <li key={i} className="relative flex gap-4">
           <span className="relative z-10 grid size-7 shrink-0 place-items-center rounded-full border border-primary/30 bg-primary-soft text-xs font-semibold text-primary">{i + 1}</span>
           <div className="min-w-0 pt-0.5">
             <div className="text-[15px] font-semibold leading-6">{rich(s.title)}</div>
-            <p className="mt-0.5 text-[15px] leading-7 text-foreground/85">{rich(s.text)}</p>
+            <p className="text-[15px] leading-[1.6] text-foreground/85">{rich(s.text)}</p>
           </div>
         </li>
       ))}

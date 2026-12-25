@@ -33,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import type { Locale } from "@/lib/i18n";
+import { ExplorerScene, FailureScene, HealingScene, VisualScene } from "./agent-scenes";
 import { cn } from "@/lib/utils";
 
 /* ─────────────── copy (written once per language) ─────────────── */
@@ -59,7 +60,7 @@ const COPY = {
         {
           tag: "Analyse",
           title: "Know why it failed, not just that it failed",
-          text: "Veriqa groups failures that share a cause, and the AI explains the likely root cause with the evidence it used. Flaky tests are detected and can be quarantined so they stop blocking releases.",
+          text: "Veriqa groups failures that share a cause, and the AI explains the likely root cause with the evidence it used. Flaky tests are detected, explained and quarantined, so they no longer hide the real failures.",
           points: ["Failure clusters with AI root cause", "Flaky score and one-click quarantine", "Dashboards for pass rate and trends"],
         },
         {
@@ -80,14 +81,37 @@ const COPY = {
       eyebrow: "AI agents",
       title: "Eight AI agents that take the busywork off your QA team",
       subtitle: "Each one does a job a tester used to do by hand — and every AI turn is included in your plan.",
+      featured: [
+        {
+          title: "AI Explorer",
+          plan: "Business",
+          text: "Give it a URL and a goal. It opens your site in a real browser, tries the forms and flows like a tester, and brings back what broke.",
+          points: ["Screenshots of every step it took", "Findings become bugs in one click", "Stays on your site and never clicks “delete”"],
+        },
+        {
+          title: "Self-Healing",
+          plan: "Business",
+          text: "The UI changed and a locator no longer matches. It reads the page as it was at the failure, finds the element again and sends the one-line fix.",
+          points: ["Delivered as a pull request you review", "Checked against the page, with a confidence", "Real bugs are never healed away"],
+        },
+        {
+          title: "AI Failure Analysis",
+          plan: "",
+          text: "Failed tests are grouped by cause as soon as CI finishes, and each group gets a root cause, the evidence and the fix. It also explains why a test is flaky.",
+          points: ["Fifty red tests become a few problems to solve", "Flaky tests quarantined, with an owner", "Tells you when a fixed failure comes back"],
+        },
+        {
+          title: "Visual Regression",
+          plan: "Business",
+          text: "Compares screenshots from your tests, or of your live website, with the version you approved — and tells changed content from content that only moved.",
+          points: ["Side by side, overlay and diff views", "Labels each area: bug, intentional or noise", "Checks your website hourly, daily or weekly"],
+        },
+      ],
+      more: "And four more, for the rest of the work",
       items: [
         { title: "AI Test Generator", text: "Writes test cases from your requirements, edge cases and boundaries included.", plan: "" },
         { title: "Automation Scripts", text: "Turns test cases into Playwright specs that follow your repo, and opens the pull request.", plan: "Team" },
         { title: "PR Impact Analysis", text: "Reads every pull request, lists the tests to run and proposes the ones that are missing.", plan: "Team" },
-        { title: "AI Failure Analysis", text: "Groups failures that share a cause and explains the root cause with evidence.", plan: "" },
-        { title: "Self-Healing", text: "Finds the new locator when the UI changes and delivers the fix as a pull request.", plan: "Business" },
-        { title: "Visual Regression", text: "Compares screenshots with the approved baseline and tells real changes from noise.", plan: "Business" },
-        { title: "AI Explorer", text: "Clicks through your site like a real user and reports the bugs it finds.", plan: "Business" },
         { title: "AI Assistant", text: "Answers questions about your tests and runs — and hands over to a Veriqa expert when unsure.", plan: "" },
       ],
     },
@@ -101,7 +125,7 @@ const COPY = {
         ["Manual and CI results in different places", "One report for manual runs and Playwright CI"],
         ["Someone reads every red CI run by hand", "Failures grouped, root cause suggested by AI"],
         ["Nobody knows what a pull request breaks", "Tests to run and missing tests listed on each PR"],
-        ["Flaky tests block releases", "Flaky tests detected and quarantined"],
+        ["Flaky tests hide the real failures", "Flaky tests explained, quarantined and given an owner"],
         ["Bugs copied by hand into another tool", "Bug created from the failed test, evidence attached"],
       ],
     },
@@ -127,7 +151,7 @@ const COPY = {
         {
           tag: "Phân tích",
           title: "Biết vì sao lỗi, không chỉ biết là có lỗi",
-          text: "Veriqa gom các lỗi chung nguyên nhân, AI giải thích nguyên nhân gốc kèm bằng chứng đã dùng. Test chập chờn được phát hiện và cách ly để không còn chặn bản phát hành.",
+          text: "Veriqa gom các lỗi chung nguyên nhân, AI giải thích nguyên nhân gốc kèm bằng chứng đã dùng. Test chập chờn được phát hiện, giải thích và cách ly để không che mất lỗi thật.",
           points: ["Nhóm lỗi kèm nguyên nhân gốc từ AI", "Điểm chập chờn và cách ly một chạm", "Dashboard tỉ lệ đạt và xu hướng"],
         },
         {
@@ -148,14 +172,37 @@ const COPY = {
       eyebrow: "AI agent",
       title: "Tám AI agent gánh việc tay chân cho đội QA",
       subtitle: "Mỗi agent làm một việc tester từng làm thủ công — và mọi lượt AI đều nằm trong gói của bạn.",
+      featured: [
+        {
+          title: "AI Explorer",
+          plan: "Business",
+          text: "Đưa một URL và mục tiêu. Agent mở website bằng trình duyệt thật, thử form và luồng như tester, rồi mang về những chỗ bị hỏng.",
+          points: ["Ảnh chụp từng bước agent đã đi", "Biến phát hiện thành bug bằng một cú bấm", "Chỉ ở trong site của bạn, không bấm “xoá”"],
+        },
+        {
+          title: "Self-Healing",
+          plan: "Business",
+          text: "Giao diện đổi, locator không còn khớp. Agent đọc lại trang đúng lúc lỗi, tìm ra phần tử và gửi bản sửa chỉ một dòng.",
+          points: ["Gửi dưới dạng pull request để bạn duyệt", "Đối chiếu với trang, kèm độ tin cậy", "Không bao giờ “chữa” che mất bug thật"],
+        },
+        {
+          title: "AI Failure Analysis",
+          plan: "",
+          text: "CI vừa xong là test lỗi được gom theo nguyên nhân; mỗi nhóm có nguyên nhân gốc, bằng chứng và cách sửa. Agent cũng giải thích vì sao test chập chờn.",
+          points: ["Năm mươi test đỏ còn vài vấn đề cần xử lý", "Cách ly test chập chờn, có người phụ trách", "Báo ngay khi lỗi đã sửa quay trở lại"],
+        },
+        {
+          title: "Visual Regression",
+          plan: "Business",
+          text: "So sánh ảnh chụp từ test, hoặc từ website đang chạy, với bản đã duyệt — và phân biệt nội dung đã đổi với nội dung chỉ dời chỗ.",
+          points: ["Xem cạnh nhau, chồng lớp hoặc phần khác biệt", "Gắn nhãn từng vùng: bug, có chủ đích hay nhiễu", "Kiểm tra website theo giờ, ngày hoặc tuần"],
+        },
+      ],
+      more: "Và bốn agent nữa cho phần việc còn lại",
       items: [
         { title: "AI Test Generator", text: "Viết test case từ tài liệu yêu cầu, kể cả trường hợp biên.", plan: "" },
         { title: "Automation Scripts", text: "Chuyển test case thành Playwright spec theo đúng cấu trúc repo và mở pull request.", plan: "Team" },
         { title: "PR Impact Analysis", text: "Đọc từng pull request, liệt kê test cần chạy và đề xuất test còn thiếu.", plan: "Team" },
-        { title: "AI Failure Analysis", text: "Gom các lỗi chung nguyên nhân và giải thích nguyên nhân gốc kèm bằng chứng.", plan: "" },
-        { title: "Self-Healing", text: "Tìm locator mới khi giao diện đổi và gửi bản sửa dưới dạng pull request.", plan: "Business" },
-        { title: "Visual Regression", text: "So sánh ảnh chụp với bản đã duyệt và phân biệt thay đổi thật với nhiễu.", plan: "Business" },
-        { title: "AI Explorer", text: "Tự bấm qua website như người dùng thật và báo lại bug tìm được.", plan: "Business" },
         { title: "AI Assistant", text: "Trả lời câu hỏi về test và lần chạy — chuyển cho chuyên gia Veriqa khi không chắc.", plan: "" },
       ],
     },
@@ -169,7 +216,7 @@ const COPY = {
         ["Kết quả chạy tay và CI mỗi nơi một kiểu", "Một báo cáo cho cả chạy tay và Playwright CI"],
         ["Có người phải đọc từng lần CI đỏ bằng tay", "Lỗi được gom nhóm, AI gợi ý nguyên nhân gốc"],
         ["Không ai biết pull request sẽ làm hỏng gì", "Mỗi PR có danh sách test cần chạy và test còn thiếu"],
-        ["Test chập chờn chặn bản phát hành", "Test chập chờn được phát hiện và cách ly"],
+        ["Test chập chờn che mất lỗi thật", "Test chập chờn được giải thích, cách ly và có người phụ trách"],
         ["Bug phải chép tay sang công cụ khác", "Tạo bug ngay từ test lỗi, bằng chứng đính kèm sẵn"],
       ],
     },
@@ -209,7 +256,13 @@ const CATALOG_ICONS: LucideIcon[][] = [
 ];
 
 const PILLAR_ICONS: LucideIcon[] = [FileText, PlayCircle, Sparkles, GitPullRequest, MessageSquare];
-const AGENT_ICONS: LucideIcon[] = [Wand2, Code2, GitPullRequest, Sparkles, ScanEye, Images, Compass, Bot];
+const AGENT_ICONS: LucideIcon[] = [Wand2, Code2, GitPullRequest, Bot];
+const FEATURED = [
+  { icon: Compass, Scene: ExplorerScene },
+  { icon: ScanEye, Scene: HealingScene },
+  { icon: Sparkles, Scene: FailureScene },
+  { icon: Images, Scene: VisualScene },
+];
 const copyOf = (locale: Locale) => COPY[locale === "vi" ? "vi" : "en"];
 
 /* ─────────────── small UI pieces for the illustrations ─────────────── */
@@ -514,14 +567,40 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
   );
 }
 
-/** The AI agents, on a dark band. */
+/** The AI agents, on a dark band: four shown at work, the others as cards. */
 export function AiAgents({ locale }: { locale: Locale }) {
   const c = copyOf(locale).agents;
   return (
-    <section className="bg-[#1b1a3a] py-20 text-white sm:py-24">
+    <section id="agents" className="scroll-mt-20 bg-[#1b1a3a] py-20 text-white sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} dark />
-        <div className="reveal-stagger mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="reveal-stagger mt-12 grid gap-4 lg:grid-cols-2">
+          {c.featured.map((it, i) => {
+            const { icon: Icon, Scene } = FEATURED[i];
+            return (
+              <article key={it.title} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+                <Scene vi={locale === "vi"} />
+                <div className="mt-5 flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-indigo-200">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="min-w-0 flex-1 text-[19px] font-semibold tracking-tight">{it.title}</h3>
+                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-100/80">{it.plan || (locale === "vi" ? "Mọi gói" : "Every plan")}</span>
+                </div>
+                <p className="mt-3 text-[14px] leading-6 text-indigo-100/80">{it.text}</p>
+                <ul className="mt-4 grid gap-2">
+                  {it.points.map((pt) => (
+                    <li key={pt} className="flex items-start gap-2.5 text-[13.5px] leading-5">
+                      <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" strokeWidth={2.5} aria-hidden="true" /> {pt}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            );
+          })}
+        </div>
+        <p className="mt-12 text-center text-[15px] font-semibold text-indigo-100">{c.more}</p>
+        <div className="reveal-stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = AGENT_ICONS[i];
             return (

@@ -19,7 +19,7 @@ import { AddFilesButton, PendingFiles, uploadEvidence } from "./bug-evidence";
 import { ListTextarea } from "@/components/shared/list-textarea";
 import { BUG_SEVERITIES, SEVERITY_LABEL } from "./labels";
 
-export type BugSource = Pick<CreateBugBody, "resultId" | "clusterId" | "snapshotId">;
+export type BugSource = Pick<CreateBugBody, "resultId" | "clusterId" | "snapshotId" | "testCaseId">;
 
 const EMPTY = { title: "", steps: "", expected: "", actual: "", details: "", environment: "", version: "" };
 
@@ -53,7 +53,7 @@ export function CreateBugDialog({
   const [files, setFiles] = React.useState<File[]>([]);
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const linked = !!(source?.resultId || source?.clusterId || source?.snapshotId);
+  const linked = !!(source?.resultId || source?.clusterId || source?.snapshotId || source?.testCaseId);
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -74,7 +74,12 @@ export function CreateBugDialog({
     let stale = false;
     setLoadingDraft(true);
     bugsApi
-      .draft(projectId, { resultId: source?.resultId, clusterId: source?.clusterId, snapshotId: source?.snapshotId })
+      .draft(projectId, {
+        resultId: source?.resultId,
+        clusterId: source?.clusterId,
+        snapshotId: source?.snapshotId,
+        testCaseId: source?.testCaseId,
+      })
       .then((d) => {
         if (stale) return;
         setDraft(d);

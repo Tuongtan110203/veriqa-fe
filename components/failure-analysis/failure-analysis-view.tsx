@@ -30,6 +30,7 @@ import { ClusterList, type ClassFilter, type StatusTab } from "./cluster-list";
 import { FailureAutoSettings } from "./failure-settings";
 import { FlakyTests } from "./flaky-tests";
 
+const PAGE_SIZE = 10;
 const PANES = [{ defaultWidth: 340, minWidth: 260, maxWidth: 560 }, { minWidth: 360 }];
 
 export function FailureAnalysisView() {
@@ -41,7 +42,7 @@ export function FailureAnalysisView() {
   const canEdit = atLeast(role, "member");
   const canAdmin = atLeast(role, "admin");
 
-  const [tab, setTab] = React.useState<"clusters" | "flaky">("clusters");
+  const [tab, setTab] = React.useState<"clusters" | "flaky">(searchParams.get("tab") === "flaky" ? "flaky" : "clusters");
   const [list, setList] = React.useState<FailureClusterItem[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [detail, setDetail] = React.useState<FailureClusterDetail | null>(null);
@@ -55,6 +56,7 @@ export function FailureAnalysisView() {
   const [sort, setSort] = React.useState<FailureSortApi>("recent");
   const [facets, setFacets] = React.useState<FailureFacets | null>(null);
   const [total, setTotal] = React.useState(0);
+  const [page, setPage] = React.useState(1);
   // opened from a run: only that run's failure groups (?run=), one of them opened (?cluster=)
   const router = useRouter();
   const [runId, setRunId] = React.useState<string | null>(searchParams.get("run"));
@@ -99,6 +101,8 @@ export function FailureAnalysisView() {
     [q, cls, statusTab, runId, mine],
   );
 
+  React.useEffect(() => setPage(1), [projectId, filters, sort]);
+
   /** Only the newest request may fill the list: a slow answer to an earlier filter must not replace it. */
   const latestLoad = React.useRef(0);
   const loadClusters = React.useCallback(async () => {
@@ -107,17 +111,21 @@ export function FailureAnalysisView() {
     setLoadingList(true);
     try {
       const [res, counts] = await Promise.all([
-        failureAnalysisApi.list(projectId, { ...filters, sort, pageSize: 100 }),
+        failureAnalysisApi.list(projectId, { ...filters, sort, page, pageSize: PAGE_SIZE }),
         failureAnalysisApi.facets(projectId, filters).catch(() => null),
       ]);
       if (load !== latestLoad.current) return;
+      const all = (res.meta as { total?: number } | undefined)?.total ?? res.data.length;
+      // fewer groups than before: this page no longer exists
+      if (!res.data.length && page > 1) return setPage(Math.max(1, Math.ceil(all / PAGE_SIZE)));
       setList(res.data);
-      setTotal((res.meta as { total?: number } | undefined)?.total ?? res.data.length);
+      setTotal(all);
       setFacets(counts);
       const wanted = wantedCluster.current;
       wantedCluster.current = null;
       setActiveId((prev) =>
-        wanted && res.data.some((x) => x.id === wanted)
+        // a linked group opens even when it is on another page
+        wanted
           ? wanted
           : prev && res.data.some((x) => x.id === prev)
             ? prev
@@ -128,7 +136,7 @@ export function FailureAnalysisView() {
     } finally {
       if (load === latestLoad.current) setLoadingList(false);
     }
-  }, [projectId, filters, sort]);
+  }, [projectId, filters, sort, page]);
 
   React.useEffect(() => {
     void loadClusters();
@@ -231,12 +239,15 @@ export function FailureAnalysisView() {
           {t("Create a project first to analyze failures and track flaky tests.")}
         </div>
       ) : tab === "flaky" ? (
-        <FlakyTests projectId={projectId} canEdit={canEdit} />
+        <FlakyTests key={projectId} projectId={projectId} members={members} canEdit={canEdit} wanted={searchParams.get("case")} />
       ) : (
         <ResizableSplit storageKey="failure-analysis" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
           <ClusterList
             list={list}
             total={total}
+            page={page}
+            pageSize={PAGE_SIZE}
+            onPage={setPage}
             facets={facets}
             loading={loadingList}
             nothingYet={nothingYet}

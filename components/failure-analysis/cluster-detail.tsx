@@ -18,8 +18,6 @@ import {
   Tag,
   ThumbsDown,
   ThumbsUp,
-  UserMinus,
-  UserPlus,
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,10 +31,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { errorMessage } from "@/lib/api/client";
@@ -46,21 +42,9 @@ import { timeAgo } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { CLASS_KEYS, CLASS_LABELS, ENV_LABELS, RESULT_LABELS, STATUS, STATUS_KEYS } from "./labels";
-import { PersonAvatar } from "./person-avatar";
+import { AssignMenu, CodeBlock, Confidence, copy, Dot, percent, SPLIT } from "./detail-parts";
 
 type Patch = { status?: FailureStatusApi; classification?: FailureClassApi; assigneeId?: string | null };
-
-/**
- * Every section takes the whole width and splits inside, where cells stretch to the same height: sections of different
- * length never leave a hole beside each other. The split follows the width of the detail itself, which the divider
- * changes, not of the window.
- */
-const SPLIT = "grid @4xl:grid-cols-2";
-
-const copy = (text: string, done: string) => {
-  void navigator.clipboard?.writeText(text);
-  toast.success(done);
-};
 
 export function ClusterDetailSkeleton() {
   return (
@@ -223,34 +207,7 @@ function Header({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="sm" disabled={!canEdit}>
-                {c.assignee ? <PersonAvatar id={c.assignee.id} name={c.assignee.name} members={members} /> : <UserPlus />}
-                {c.assignee ? c.assignee.name : t("Assign")}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>{t("Assign to")}</DropdownMenuLabel>
-              {/* a big team scrolls here, so "Unassign" stays in view below it (5.5rem = the rest of the menu) */}
-              <div className="max-h-[min(18rem,calc(var(--radix-dropdown-menu-content-available-height)-5.5rem))] overflow-y-auto">
-                {members.map((m) => (
-                  <DropdownMenuItem key={m.userId} textValue={m.name} onSelect={() => onUpdate({ assigneeId: m.userId })}>
-                    <PersonAvatar id={m.userId} name={m.name} members={members} /> {m.name}
-                  </DropdownMenuItem>
-                ))}
-              </div>
-              {c.assignee && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => onUpdate({ assigneeId: null })}>
-                    {/* centred under the avatars */}
-                    <UserMinus className="mx-0.5" /> {t("Unassign")}
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AssignMenu assignee={c.assignee} members={members} disabled={!canEdit} onAssign={(assigneeId) => onUpdate({ assigneeId })} />
           <ReportBug projectId={c.projectId} source={{ clusterId: c.id }} defaultTitle={c.title.slice(0, 300)} size="sm" />
           {canEdit && (
             <Button size="sm" variant="ai" disabled={reanalyzing} onClick={onReanalyze}>
@@ -273,23 +230,6 @@ function Header({
     </section>
   );
 }
-
-const Dot = () => <span aria-hidden className="text-faint">·</span>;
-
-function Confidence({ value, className }: { value: number; className?: string }) {
-  return (
-    <span className={cn("inline-flex shrink-0 items-center gap-2", className)}>
-      <span aria-hidden className="h-1.5 w-14 overflow-hidden rounded-full bg-ai/15">
-        <span className="block h-full rounded-full bg-ai" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
-      </span>
-      <span className="sr-only">{t("AI confidence")}</span>
-      <span className="tabular min-w-8 text-right text-xs font-semibold text-ai">{value}%</span>
-    </span>
-  );
-}
-
-/** Hypothesis confidence arrives as 0–1 (older rows: 0–100). */
-const percent = (n: number) => Math.round(n <= 1 ? n * 100 : n);
 
 /** Everything the AI inferred is tinted; the observed facts are in the Evidence panel. */
 function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterDetail; canEdit: boolean; onUpdate: (patch: Patch) => void }) {
@@ -411,39 +351,6 @@ function Evidence({ cluster: c }: { cluster: FailureClusterDetail }) {
         {c.stackTrace && <StackTrace trace={c.stackTrace} className={cn(!long && "@4xl:col-span-2")} />}
       </div>
     </Panel>
-  );
-}
-
-function CodeBlock({
-  title,
-  tone,
-  action,
-  flush,
-  className,
-  children,
-}: {
-  title: string;
-  tone?: "fail";
-  action?: React.ReactNode;
-  /** fills a cell of its section from edge to edge instead of being a box of its own */
-  flush?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={cn("flex min-w-0 flex-col overflow-hidden", flush ? "bg-surface" : "rounded-lg border border-border", className)}>
-      <div
-        className={cn(
-          "flex min-h-9 items-center justify-between gap-2 border-b py-1 text-2xs font-medium",
-          flush ? "pl-5 pr-3" : "pl-3.5 pr-1.5",
-          tone === "fail" ? "border-fail/20 bg-fail/[0.04] text-fail" : "border-border bg-elevated/50 text-muted-foreground",
-        )}
-      >
-        {title}
-        {action}
-      </div>
-      <div className="min-w-0 flex-1 bg-code">{children}</div>
-    </div>
   );
 }
 

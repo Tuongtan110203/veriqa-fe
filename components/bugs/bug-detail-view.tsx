@@ -20,15 +20,18 @@ import {
   ListOrdered,
   Loader2,
   MessageSquare,
+  MoreHorizontal,
   Paperclip,
   Plus,
   RefreshCw,
+  RotateCcw,
   Terminal,
   Trash2,
   XCircle,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar } from "@/components/shared/primitives";
@@ -75,6 +78,20 @@ const STATUS_TINT: Record<BugStatus, string> = {
   resolved: "bg-pass/10",
   closed: "bg-elevated",
   rejected: "bg-elevated",
+};
+/** What usually comes next, as buttons beside the title; every status is still in the Details card. */
+const NEXT_STEPS: Record<BugStatus, { to: BugStatus; label: string; icon: Icon; primary?: boolean }[]> = {
+  open: [
+    { to: "in_progress", label: "Start work", icon: Clock3 },
+    { to: "resolved", label: "Mark resolved", icon: CheckCircle2, primary: true },
+  ],
+  in_progress: [{ to: "resolved", label: "Mark resolved", icon: CheckCircle2, primary: true }],
+  resolved: [
+    { to: "open", label: "Reopen", icon: RotateCcw },
+    { to: "closed", label: "Close bug", icon: Archive, primary: true },
+  ],
+  closed: [{ to: "open", label: "Reopen", icon: RotateCcw }],
+  rejected: [{ to: "open", label: "Reopen", icon: RotateCcw }],
 };
 const SEVERITY_TINT: Record<BugSeverity, string> = {
   critical: "bg-fail/10",
@@ -250,22 +267,63 @@ export function BugDetailView({ bugId }: { bugId: string }) {
   const people = members.filter((m) => m.role !== "viewer");
   const done = DONE_STATUSES.includes(bug.status);
   const StatusIcon = STATUS_ICON[bug.status];
+  /** Ending the work also says how it ended; the resolution can be changed afterwards. */
+  const setStatus = (status: BugStatus) => {
+    const toDone = DONE_STATUSES.includes(status) && !bug.resolution;
+    void patch(toDone ? { status, resolution: status === "rejected" ? "not_a_bug" : "fixed" } : { status });
+  };
   const canDelete = canEdit && (bug.reporter?.id === meId || isAdmin);
 
   return (
     <PageContainer wide>
-      <div className="mb-5 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <Link href={backHref} className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition hover:text-foreground">
           <ArrowLeft className="size-4" /> {t("Back to bugs")}
         </Link>
-        {canDelete && (
-          <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-fail" onClick={remove} disabled={busy}>
-            <Trash2 /> {t("Delete bug")}
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {canEdit &&
+            NEXT_STEPS[bug.status].map(({ to, label, icon: StepIcon, primary }) => (
+              <Button key={to} size="sm" variant={primary ? "default" : "secondary"} disabled={busy} onClick={() => setStatus(to)}>
+                <StepIcon /> {t(label)}
+              </Button>
+            ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="secondary" aria-label={t("More actions")}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() => {
+                  void navigator.clipboard?.writeText(window.location.href);
+                  toast.success(t("Link copied"));
+                }}
+              >
+                <Link2 /> {t("Copy link")}
+              </DropdownMenuItem>
+              {canEdit && !done && (
+                <DropdownMenuItem disabled={busy} onSelect={() => setStatus("rejected")}>
+                  <Ban /> {t("Reject")}
+                </DropdownMenuItem>
+              )}
+              {canDelete && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-fail focus:text-fail" disabled={busy} onSelect={() => void remove()}>
+                    <Trash2 /> {t("Delete bug")}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
-      <header className="mb-8">
+      {/* the details start beside the title, not below it */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+      <header className="pb-2">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="rounded-md bg-elevated px-2 py-1 font-mono text-xs font-semibold text-muted-foreground">{bug.code}</span>
           <Pill icon={StatusIcon} className={cn(STATUS_CLASS[bug.status], STATUS_TINT[bug.status])}>
@@ -320,8 +378,6 @@ export function BugDetailView({ bugId }: { bugId: string }) {
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
           {visible("stepsToReproduce") && (
           <EditableSection
             id="bug-page-steps"
@@ -563,11 +619,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                   <Select
                     value={bug.status}
                     disabled={!canEdit || busy}
-                    onValueChange={(v) => {
-                      const status = v as BugStatus;
-                      const toDone = DONE_STATUSES.includes(status) && !bug.resolution;
-                      void patch(toDone ? { status, resolution: status === "rejected" ? "not_a_bug" : "fixed" } : { status });
-                    }}
+                    onValueChange={(v) => setStatus(v as BugStatus)}
                   >
                     <SelectTrigger className="h-8 text-xs" aria-label={t("Status")}><SelectValue /></SelectTrigger>
                     <SelectContent>{BUG_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(STATUS_LABEL[s])}</SelectItem>)}</SelectContent>

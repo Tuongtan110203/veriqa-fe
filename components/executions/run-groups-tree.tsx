@@ -185,7 +185,7 @@ export function RunGroupsTree({
           {openRun ? (
             <Progress value={r.progress ?? 0} indicatorClassName="bg-run" className="h-1.5" />
           ) : (
-            <ResultMeter className="h-1.5" passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} />
+            <ResultMeter className="h-1.5" passed={r.passed} failed={r.failed} skipped={r.skipped + r.untested} flaky={r.flaky + r.retest} blocked={r.blocked} quarantined={r.quarantined} />
           )}
           <div className="tabular mt-1.5 flex justify-between text-2xs text-muted-foreground">
             <span>{t("{0} of {1} passed", { 0: r.passed, 1: r.total })}</span>

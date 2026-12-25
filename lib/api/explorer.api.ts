@@ -1,5 +1,6 @@
 /* BE module: explorer — the AI that explores a website, under `/projects/:projectId/explorer`. */
-import { API_URL, api } from "./client";
+import { API_URL, api, apiWithMeta } from "./client";
+import type { PageMeta } from "./types";
 
 export type ExplorationStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 export type FindingSeverity = "critical" | "high" | "medium" | "low";
@@ -80,7 +81,7 @@ export interface ExplorationBody {
 const base = (projectId: string) => `/projects/${projectId}/explorer`;
 
 export const explorerApi = {
-  list: (projectId: string) => api<Exploration[]>(base(projectId)),
+  list: (projectId: string, query: { page?: number; pageSize?: number } = {}) => apiWithMeta<Exploration[], PageMeta>(base(projectId), { query }),
   get: (projectId: string, id: string) => api<ExplorationDetail>(`${base(projectId)}/${id}`),
   start: (projectId: string, body: ExplorationBody) => api<ExplorationDetail>(base(projectId), { method: "POST", body }),
   stop: (projectId: string, id: string) => api<ExplorationDetail>(`${base(projectId)}/${id}/stop`, { method: "POST" }),

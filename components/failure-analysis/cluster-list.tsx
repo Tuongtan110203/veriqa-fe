@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PaginationBar } from "@/components/shared/pagination";
 import { SearchInput } from "@/components/shared/primitives";
 import { ClassificationBadge } from "@/components/shared/status";
 import type { FailureClassApi, FailureClusterItem, FailureFacets, FailureSortApi, FailureStatusApi } from "@/lib/api/failure-analysis.api";
@@ -49,6 +50,9 @@ export function ClusterStatus({ status, className }: { status: FailureStatusApi;
 export function ClusterList({
   list,
   total,
+  page,
+  pageSize,
+  onPage,
   facets,
   loading,
   nothingYet,
@@ -71,6 +75,9 @@ export function ClusterList({
 }: {
   list: FailureClusterItem[];
   total: number;
+  page: number;
+  pageSize: number;
+  onPage: (page: number) => void;
   facets: FailureFacets | null;
   loading: boolean;
   /** no cluster in the project at all (not merely none matching the filters) */
@@ -92,6 +99,10 @@ export function ClusterList({
   onMine: (on: boolean) => void;
   onClear: () => void;
 }) {
+  const rows = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (rows.current) rows.current.scrollTop = 0;
+  }, [page]);
   return (
     <aside
       aria-label={t("Failure Clusters")}
@@ -155,7 +166,7 @@ export function ClusterList({
         </div>
       </div>
 
-      <div className="max-h-[60vh] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
+      <div ref={rows} className="max-h-[60vh] min-h-0 flex-1 overflow-y-auto lg:max-h-none">
         {loading ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-20" />
@@ -184,12 +195,8 @@ export function ClusterList({
             ))}
           </ul>
         )}
-        {!loading && total > list.length && (
-          <p className="border-t border-border px-4 py-3 text-center text-2xs text-muted-foreground">
-            {t("Showing {0} of {1}. Narrow the filters to find the rest.", { 0: String(list.length), 1: String(total) })}
-          </p>
-        )}
       </div>
+      <PaginationBar compact page={page} pageSize={pageSize} total={total} onPageChange={onPage} />
     </aside>
   );
 }

@@ -103,6 +103,8 @@ await shot("failure-analysis", { url: "/failure-analysis", marks: { tabs: (pg) =
 await shot("analytics", { url: "/analytics", marks: { range: btn("30D"), export: btn("Export CSV") } });
 await shot("automation", { url: "/automation", marks: { generate: btn("Generate with AI") } });
 await shot("pull-requests", { url: "/pull-requests", marks: { sync: btn("Sync pull requests") } });
+// needs CI history that passes and fails in turns; the seed has none, so the shot is empty without it
+await shot("flaky-tests", { url: "/failure-analysis?tab=flaky", marks: { assign: btn("Assign"), quarantine: btn("Quarantine") } });
 await shot("self-healing", { url: "/self-healing", marks: { policy: btn("Policy"), scan: btn("Scan CI failures") } });
 await shot("visual-regression", { url: "/visual-regression", marks: { explain: btn("Explain"), approve: (pg) => pg.getByRole("button", { name: "Approve", exact: true }), site: (pg) => pg.getByRole("tab", { name: "Monitored website" }) } });
 await shot("ai-explorer", {

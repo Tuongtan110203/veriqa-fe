@@ -16,7 +16,7 @@ export function RunDonutChart({
   run,
   size = 132,
 }: {
-  run: Pick<ApiRun, "total" | "passed" | "failed" | "flaky" | "blocked" | "retest" | "skipped" | "untested">;
+  run: Pick<ApiRun, "total" | "passed" | "failed" | "flaky" | "blocked" | "retest" | "skipped" | "untested" | "quarantined">;
   size?: number;
 }) {
   const raw: Slice[] = [
@@ -26,6 +26,7 @@ export function RunDonutChart({
     { key: "flaky", name: t("Flaky"), value: run.flaky, color: "var(--flaky, #f97316)" },
     { key: "blocked", name: t("Blocked"), value: run.blocked, color: "var(--chart-3)" },
     { key: "retest", name: t("Retest"), value: run.retest, color: "var(--run, #3b82f6)" },
+    { key: "quarantined", name: t("Quarantined"), value: run.quarantined ?? 0, color: "color-mix(in srgb, var(--ai) 40%, transparent)" },
     { key: "pending", name: t("Pending"), value: run.untested, color: "var(--border-strong, #94a3b8)" },
   ];
 
