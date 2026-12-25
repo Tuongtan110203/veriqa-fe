@@ -105,25 +105,6 @@ function DailyStacked({
   );
 }
 
-/** A labelled row with a bar; used for coverage and the flaky ranking. */
-function BarRow({ label, sub, value, max, color, right }: { label: string; sub?: string; value: number; max: number; color: string; right: string }) {
-  const width = max > 0 ? Math.max(2, (value / max) * 100) : 0;
-  return (
-    <li className="min-w-0 py-2">
-      <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 truncate">
-          {sub && <span className="mr-1.5 font-mono text-xs text-muted-foreground">{sub}</span>}
-          {label}
-        </span>
-        <span className="tabular shrink-0 text-xs text-muted-foreground">{right}</span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-elevated">
-        <div className="h-full rounded-full" style={{ width: `${width}%`, background: color }} />
-      </div>
-    </li>
-  );
-}
-
 function statusParts(s: KindStats | undefined): Part[] {
   return [
     { key: "passed", label: t("Passed"), value: s?.passed ?? 0, color: RESULT_COLORS.passed },
@@ -156,11 +137,8 @@ function StatusSplit({ parts, label, loading }: { parts: Part[]; label: string; 
   );
 }
 
-const RANKING = "grid gap-x-10 md:grid-cols-2 xl:grid-cols-3";
-
 /** The three kind cards: manual, automation, flaky. */
 export function KindCards({ data, loading }: { data: AnalyticsOverview | null; loading: boolean }) {
-  const sum = data?.summary;
   const manual = data?.byKind.manual;
   const automated = data?.byKind.automated;
   const days = data?.dailyByKind ?? [];
@@ -169,19 +147,11 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
   const ciDaily = days.map((d) => ({ date: shortDate(d.date), passed: d.automated.passed, failed: d.automated.failed, flaky: d.automated.flaky, skipped: d.automated.skipped }));
   const flakyDaily = days.map((d) => ({ date: shortDate(d.date), ci: d.automated.flaky, manual: d.manual.flaky }));
 
-  const coverage = (data?.projects ?? [])
-    .filter((p) => p.testCases > 0)
-    .sort((a, b) => b.automationRate - a.automationRate)
-    .slice(0, 6);
-  const topFlaky = (data?.topFlaky ?? []).slice(0, 6);
-  const maxFlaky = Math.max(0, ...topFlaky.map((f) => f.flaky));
-
   const flakyTotal = (manual?.flaky ?? 0) + (automated?.flaky ?? 0);
   const executedTotal = (manual?.executed ?? 0) + (automated?.executed ?? 0);
   const flakyRate = executedTotal > 0 ? Math.round((flakyTotal / executedTotal) * 1000) / 10 : null;
 
   return (
-    <>
     <div className="mb-4 grid gap-4 xl:grid-cols-3">
       <KindCard
         loading={loading}
@@ -260,50 +230,5 @@ export function KindCards({ data, loading }: { data: AnalyticsOverview | null; l
         </CardSection>
       </KindCard>
     </div>
-
-    {/* the two rankings span the page and split inside, so a short one leaves no empty card beside a long one */}
-    <Panel className="mb-4" title={t("Most flaky tests")} bodyClassName="px-5 py-3">
-          {loading ? (
-            <ChartSkeleton height={60} />
-          ) : topFlaky.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("No flaky tests. Nice.")}</p>
-          ) : (
-            <ul className={RANKING}>
-              {topFlaky.map((f) => (
-                <BarRow
-                  key={`${f.projectKey}-${f.caseCode ?? ""}-${f.title}`}
-                  sub={f.caseCode ?? f.projectKey}
-                  label={f.title}
-                  value={f.flaky}
-                  max={maxFlaky}
-                  color={RESULT_COLORS.flaky}
-                  right={`${f.flaky}/${f.executed} · ${f.flakyRate}%`}
-                />
-              ))}
-            </ul>
-          )}
-    </Panel>
-    <Panel className="mb-4" title={t("Coverage by project")} description={sum ? t("{a} of {n} automated", { a: sum.automatedCases, n: sum.totalCases }) : undefined} bodyClassName="px-5 py-3">
-          {loading ? (
-            <ChartSkeleton height={60} />
-          ) : coverage.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("No test cases yet")}</p>
-          ) : (
-            <ul className={RANKING}>
-              {coverage.map((p) => (
-                <BarRow
-                  key={p.id}
-                  sub={p.key}
-                  label={p.name}
-                  value={p.automationRate}
-                  max={100}
-                  color={KIND_COLORS.ci}
-                  right={`${p.automated}/${p.testCases} · ${p.automationRate}%`}
-                />
-              ))}
-            </ul>
-          )}
-    </Panel>
-    </>
   );
 }

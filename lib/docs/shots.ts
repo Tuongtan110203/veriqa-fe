@@ -164,12 +164,7 @@ export const SHOTS: Record<string, Record<string, [number, number, number, numbe
     ]
   },
   "analytics": {
-    "export": [
-      87.1,
-      9.11,
-      9.84,
-      4.89
-    ]
+    "export": [87.1, 8.89, 9.84, 4.89]
   },
   "automation": {
     "generate": [

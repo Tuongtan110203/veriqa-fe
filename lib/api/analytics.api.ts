@@ -196,6 +196,39 @@ export interface ProjectAttention {
   coverage: { requirements: number; criteria: number; covered: number; percent: number | null };
 }
 
+/** GET /projects/:projectId/quality — the suites and the most failing tests of Reports & Analytics. */
+export interface ProjectQuality {
+  days: number;
+  suites: {
+    /** no_suite: live cases outside any suite; no_test_case: results that belong to no live test case */
+    kind: "suite" | "no_suite" | "no_test_case";
+    suiteId: string | null;
+    name: string;
+    /** names of the suites above, outermost first */
+    parents: string[];
+    testCases: number;
+    automated: number;
+    automationRate: number | null;
+    executed: number;
+    passed: number;
+    failed: number;
+    flaky: number;
+    blocked: number;
+    passRate: number | null;
+  }[];
+  topFailing: {
+    testCaseId: string | null;
+    code: string | null;
+    title: string;
+    /** only for tests without a test case */
+    filePath: string | null;
+    failures: number;
+    executed: number;
+    failRate: number;
+    lastFailedAt: string;
+  }[];
+}
+
 export const analyticsApi = {
   overview: (
     workspaceId: string,
@@ -210,6 +243,8 @@ export const analyticsApi = {
       `/workspaces/${workspaceId}/analytics/overview${q ? `?${q}` : ""}`,
     );
   },
+  /** One project in a window: quality per suite and the tests that failed most. */
+  quality: (projectId: string, days: number) => api<ProjectQuality>(`/projects/${projectId}/quality?days=${days}`),
   /** What needs attention in one project: open bugs, my work, most failing tests (30 days), coverage. */
   attention: (projectId: string) => api<ProjectAttention>(`/projects/${projectId}/attention`),
 };

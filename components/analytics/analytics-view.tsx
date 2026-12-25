@@ -5,87 +5,84 @@ import { AlertTriangle, Download, RotateCcw } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PageHeader, Panel, SortHeader, useSort } from "@/components/shared/primitives";
-import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
+import { PageHeader } from "@/components/shared/primitives";
+import { analyticsApi, type AnalyticsOverview, type ProjectQuality } from "@/lib/api/analytics.api";
 import { errorMessage } from "@/lib/api/client";
-import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useSession } from "@/lib/session";
-import { cn, formatDuration } from "@/lib/utils";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { KindCards } from "./kind-charts";
 import { KpiRow, PassRateTrend, ResultBreakdown } from "./overview-charts";
-import { KIND_COLORS } from "./chart-bits";
+import { SuiteQuality, TestRankings, suiteLabel } from "./project-quality";
 
 export function AnalyticsView() {
   const { workspace } = useSession();
-  const { projects } = useWorkspaceProjects();
+  // the project chosen in the sidebar, as on every other project page
+  const { project, loading: projectsLoading } = useTestProject();
+  const projectId = project?.id;
   const [range, setRange] = React.useState("3");
-  const [project, setProject] = React.useState("all");
   const [data, setData] = React.useState<AnalyticsOverview | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const [quality, setQuality] = React.useState<ProjectQuality | null>(null);
+  const [fetching, setFetching] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [reload, setReload] = React.useState(0);
 
   React.useEffect(() => {
-    if (!workspace) return;
+    if (!workspace || !projectId) return;
     let active = true;
-    setLoading(true);
+    setFetching(true);
     setError(null);
-    analyticsApi
-      .overview(workspace.id, {
-        days: Number(range),
-        projectId: project === "all" ? undefined : project,
-      })
-      .then((res) => {
-        if (active) setData(res);
+    Promise.all([
+      analyticsApi.overview(workspace.id, { days: Number(range), projectId }),
+      analyticsApi.quality(projectId, Number(range)),
+    ])
+      .then(([overview, bySuite]) => {
+        if (!active) return;
+        setData(overview);
+        setQuality(bySuite);
       })
       .catch((e: unknown) => {
         if (!active) return;
         setData(null);
+        setQuality(null);
         setError(errorMessage(e));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setFetching(false);
       });
     return () => {
       active = false;
     };
-  }, [workspace, range, project, reload]);
+  }, [workspace, range, projectId, reload]);
 
-  const rows = React.useMemo(
-    () =>
-      (data?.projects ?? []).map((p) => ({
-        ...p,
-        passRateVal: p.passRate ?? -1,
-      })),
-    [data],
-  );
-  const { sorted, sort, toggle } = useSort(rows, { key: "passRateVal", dir: "desc" });
+  // nothing is being loaded when the workspace has no project
+  const loading = projectsLoading || (!!projectId && fetching);
 
   const exportCsv = () => {
-    if (!data) return;
+    if (!quality || !project) return;
+    const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines = [
-      ["Project", "Key", "Test Cases", "Automated", "Automation %", "Runs", "Pass Rate %", "Flaky %", "Avg Duration (ms)"].join(","),
-      ...data.projects.map((p) =>
+      ["Suite", "Test Cases", "Automated", "Automation %", "Results", "Passed", "Failed", "Flaky", "Blocked", "Pass Rate %"].join(","),
+      ...quality.suites.map((s) =>
         [
-          `"${p.name.replace(/"/g, '""')}"`,
-          p.key,
-          p.testCases,
-          p.automated,
-          p.automationRate,
-          p.runs,
-          p.passRate ?? "",
-          p.flakyRate,
-          p.avgDurationMs,
+          cell(suiteLabel(s)),
+          s.testCases,
+          s.automated,
+          s.automationRate ?? "",
+          s.executed,
+          s.passed,
+          s.failed,
+          s.flaky,
+          s.blocked,
+          s.passRate ?? "",
         ].join(","),
       ),
     ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `veriqa-analytics-${range}d.csv`;
+    a.download = `veriqa-analytics-${project.key.toLowerCase()}-${range}d.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success(t("Analytics CSV downloaded"));
@@ -95,7 +92,7 @@ export function AnalyticsView() {
     <PageContainer wide>
       <PageHeader
         title={t("Reports & Analytics")}
-        description={t("Quality trends across projects, runs and automation coverage.")}
+        description={t("Quality trends, automation coverage and weak spots of this project.")}
         actions={
           <>
             <Tabs value={range} onValueChange={setRange}>
@@ -109,14 +106,7 @@ export function AnalyticsView() {
                 <TabsTrigger value="90">90D</TabsTrigger>
               </TabsList>
             </Tabs>
-            <Select value={project} onValueChange={setProject}>
-              <SelectTrigger className="w-44" aria-label={t("Project")}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("All projects")}</SelectItem>
-                {(projects ?? []).map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <Button variant="secondary" onClick={exportCsv} disabled={!data}>
+            <Button variant="secondary" onClick={exportCsv} disabled={!quality || loading}>
               <Download />{" "}{t("Export CSV")}
             </Button>
           </>
@@ -148,71 +138,8 @@ export function AnalyticsView() {
           {/* Manual, automation and flaky are shown apart on purpose: a blended number hides which one moved. */}
           <KindCards data={data} loading={loading} />
 
-          <Panel title={t("Project comparison")} description={t("Select a column to sort")}>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead className="border-b border-border bg-elevated/40">
-                  <tr>
-                    <SortHeader label={t("Project")} k="name" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Test cases")} k="testCases" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Runs")} k="runs" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Pass rate")} k="passRateVal" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Automation")} k="automationRate" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Flaky %")} k="flakyRate" sort={sort} onSort={toggle} />
-                    <SortHeader label={t("Avg duration")} k="avgDurationMs" sort={sort} onSort={toggle} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan={7} className="p-4"><div className="skeleton h-24 w-full rounded-lg" aria-hidden /></td>
-                    </tr>
-                  ) : sorted.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="px-3 py-10 text-center text-sm text-muted-foreground">{t("No projects found.")}</td>
-                    </tr>
-                  ) : (
-                    sorted.map((r) => (
-                      <tr key={r.id} className="border-b border-border transition last:border-0 hover:bg-hover/40">
-                        <td className="px-3 py-3">
-                          <span className="inline-flex items-center gap-2.5 font-medium">
-                            <span className="flex size-6 shrink-0 items-center justify-center rounded-md font-mono text-[9px] font-bold text-white" style={{ background: r.color }}>{r.key}</span>
-                            {r.name}
-                          </span>
-                        </td>
-                        <td className="tabular px-3 py-3">{r.testCases.toLocaleString()}</td>
-                        <td className="tabular px-3 py-3">{r.runs.toLocaleString()}</td>
-                        <td className="px-3 py-3">
-                          {r.passRate != null ? (
-                            <div className="flex items-center gap-2.5">
-                              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-elevated">
-                                <div className="h-full rounded-full" style={{ width: `${r.passRate}%`, background: r.passRate < 85 ? "var(--chart-fail)" : "var(--chart-pass)" }} />
-                              </div>
-                              <span className={cn("tabular text-xs", r.passRate < 85 && "text-fail")}>{r.passRate}%</span>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-faint">—</span>
-                          )}
-                        </td>
-                        <td className="px-3 py-3">
-                          <div className="flex items-center gap-2.5">
-                            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-elevated">
-                              <div className="h-full rounded-full" style={{ width: `${r.automationRate}%`, background: KIND_COLORS.ci }} />
-                            </div>
-                            <span className="tabular text-xs">{r.automationRate}%</span>
-                          </div>
-                        </td>
-                        <td className={cn("tabular px-3 py-3 text-xs", r.flakyRate > 3 && "text-flaky")}>{r.flakyRate}%</td>
-                        <td className="tabular px-3 py-3 text-xs text-muted-foreground">
-                          {r.avgDurationMs ? formatDuration(Math.round(r.avgDurationMs / 1000)) : "—"}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+          <TestRankings projectId={project?.id ?? null} flaky={data?.topFlaky ?? []} failing={quality?.topFailing ?? []} loading={loading} />
+          <SuiteQuality suites={quality?.suites ?? []} loading={loading} />
         </>
       )}
     </PageContainer>
