@@ -35,7 +35,7 @@ export function PaginationBar({
   onPageSizeChange?: (next: number) => void;
   pageSizeOptions?: number[];
   summaryExtra?: React.ReactNode;
-  /** one short row for a narrow list: "1–10 / 42" and previous / next; nothing while everything fits one page */
+  /** one short row for a narrow list: "1–10 / 42" and previous / next */
   compact?: boolean;
   className?: string;
 }) {
@@ -49,7 +49,6 @@ export function PaginationBar({
     "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground hover:shadow-xs disabled:pointer-events-none disabled:opacity-35";
 
   if (compact) {
-    if (pages === 1 && page === 1) return null;
     return (
       <nav aria-label={t("Pagination")} className={cn("flex items-center justify-between gap-2 border-t border-border bg-elevated/25 px-4 py-1.5 text-xs text-muted-foreground", className)}>
         <span className="tabular min-w-0 truncate">
