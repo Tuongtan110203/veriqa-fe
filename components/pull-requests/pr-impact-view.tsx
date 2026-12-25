@@ -371,8 +371,9 @@ export function PrImpactView() {
             ) : (
               <div className="grid gap-4">
                 <header className="rounded-xl border border-border bg-surface p-5">
-                  <div className="flex flex-col gap-3">
-                    <div className="min-w-0">
+                  {/* the actions sit beside the title and drop below it only when both do not fit */}
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+                    <div className="min-w-0 flex-[1_1_20rem]">
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <StateBadge state={pr.state} />
                         {pr.draft && pr.state === "open" && <DraftBadge />}
@@ -395,7 +396,7 @@ export function PrImpactView() {
                       </p>
                     </div>
                     {canEdit && (
-                      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!a ? (
                           <Button variant={ai.ready ? "ai" : "default"} disabled={!!busy || pr.analyzing} onClick={startAnalyze}>
                             {busy === "analyze" || pr.analyzing ? <Loader2 className="animate-spin" /> : <Sparkles />} {busy === "analyze" || pr.analyzing ? t("Analyzing…") : t("Analyze changes")}
