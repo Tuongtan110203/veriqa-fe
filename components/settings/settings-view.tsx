@@ -6,44 +6,33 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
 import {
-  Bell,
-  Building2,
   Check,
   Copy,
-  CreditCard,
   Eye,
+  Info,
   EyeOff,
   ExternalLink,
   KeyRound,
-  Plug,
   Loader2,
   Lock,
   Monitor,
   Moon,
   Plus,
-  SlidersHorizontal,
   Sun,
   Trash2,
-  User,
-  GitBranch as Github,
-  Sparkles,
-  BookOpenText,
-  GitBranch,
-  Globe,
-  Link2,
-  Tags,
-  ShieldCheck,
 } from "lucide-react";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
-import { Checkbox, Progress, Switch } from "@/components/ui/controls";
+import { Checkbox, Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssistantFeedback } from "@/components/settings/assistant-feedback";
 import { BillingPanel } from "@/components/settings/billing-panel";
-import { Avatar, PageHeader } from "@/components/shared/primitives";
+import { Avatar, ListSkeleton } from "@/components/shared/primitives";
+import { SettingsCard, SettingsPage, SettingsRow } from "./settings-section";
+import { SECTION_GROUPS, sectionOf, type SettingsPlanGate, type SettingsSectionItem } from "./sections";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { ZoomableAvatar } from "@/components/shared/image-viewer";
 import type { AssignableRole } from "@/lib/api/types";
@@ -55,8 +44,7 @@ import { type ApiWorkspaceNotionStatus, notionApi } from "@/lib/api/requirements
 import { PaginationBar } from "@/components/shared/pagination";
 import { inboxApi, type NotificationEvent, type Preferences } from "@/lib/api/inbox.api";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { PLAN_LABEL, ROLE_LABEL, atLeast, initials, useAuthed, useSession } from "@/lib/session";
-import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
+import { PLAN_LABEL, ROLE_LABEL, atLeast, useAuthed, useSession } from "@/lib/session";
 import { BRANDS } from "@/components/shared/brand-marks";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { cn } from "@/lib/utils";
@@ -75,9 +63,8 @@ import { squareImage, WorkspaceLogo } from "@/components/shared/workspace-logo";
 import type { WorkspaceSummary } from "@/lib/api/workspaces.api";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
-type PlanGate = "team" | "business";
 const PLAN_ORDER: Record<string, number> = { free: 0, team: 1, business: 2, enterprise: 3 };
-const GATE_NAME: Record<PlanGate, string> = { team: "Team", business: "Business" };
+const GATE_NAME: Record<SettingsPlanGate, string> = { team: "Team", business: "Business" };
 /** What a locked tab would give the workspace — shown on its upgrade screen. */
 const GATE_PITCH: Record<string, { title: string; points: string[] }> = {
   ci: {
@@ -93,40 +80,9 @@ const GATE_PITCH: Record<string, { title: string; points: string[] }> = {
     points: ["Claude, Cursor and other MCP clients", "Read cases and runs, trigger CI, file bugs", "Every call is logged and permission-checked"],
   },
 };
-const isLocked = (gate: PlanGate | undefined, plan: string | undefined) => !!gate && (PLAN_ORDER[plan ?? "free"] ?? 0) < PLAN_ORDER[gate];
-
-type SectionItem = { id: string; label: string; icon: typeof SlidersHorizontal; minPlan?: PlanGate };
-/** Who a setting is for: you on every device, the whole workspace, or the project chosen in the sidebar. */
-const SECTION_GROUPS: { label: string; items: SectionItem[] }[] = [
-  {
-    label: "Your account",
-    items: [
-      { id: "general", label: "General", icon: SlidersHorizontal },
-      { id: "profile", label: "Profile", icon: User },
-      { id: "notifications", label: "Notifications", icon: Bell },
-    ],
-  },
-  {
-    label: "Workspace",
-    items: [
-      { id: "workspace", label: "Workspace & members", icon: Building2 },
-      { id: "roles", label: "Roles", icon: ShieldCheck },
-      { id: "api", label: "API & integrations", icon: KeyRound },
-      { id: "mcp", label: "MCP Server", icon: Plug, minPlan: "team" },
-      { id: "billing", label: "Plan & billing", icon: CreditCard },
-    ],
-  },
-  {
-    label: "Project",
-    items: [
-      { id: "ci", label: "Continuous integration", icon: GitBranch, minPlan: "team" },
-      { id: "environments", label: "Environments", icon: Globe },
-      { id: "issues", label: "Jira & Linear", icon: Link2, minPlan: "team" },
-      { id: "statuses", label: "Custom statuses", icon: Tags },
-    ],
-  },
-];
-const SECTIONS = SECTION_GROUPS.flatMap((g) => g.items);
+/** Sections made of tables and plan cards. */
+const WIDE_SECTIONS = new Set(["roles", "mcp", "billing"]);
+const isLocked = (gate: SettingsPlanGate | undefined, plan: string | undefined) => !!gate && (PLAN_ORDER[plan ?? "free"] ?? 0) < PLAN_ORDER[gate];
 
 /** The upgrade screen of a tab the workspace's plan doesn't include. */
 function LockedSection({
@@ -134,7 +90,7 @@ function LockedSection({
   plan,
   onUpgrade,
 }: {
-  section: SectionItem;
+  section: SettingsSectionItem;
   plan: string;
   onUpgrade: () => void;
 }) {
@@ -181,35 +137,6 @@ function LockedSection({
   );
 }
 
-function Section({ title, description, actions, children, footer, flush }: { title: string; description?: string; actions?: React.ReactNode; children: React.ReactNode; footer?: React.ReactNode; /** The rows inside bring their own padding. */ flush?: boolean }) {
-  return (
-    <section className="rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4 sm:flex-nowrap sm:gap-6">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
-        </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-      </div>
-      <div className={cn(!flush && "p-5")}>{children}</div>
-      {footer && <div className="flex items-center justify-end gap-2 rounded-b-lg border-t border-border bg-elevated/30 px-5 py-3">{footer}</div>}
-    </section>
-  );
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[220px_1fr] sm:items-center sm:gap-6">
-      <div>
-        <div className="text-sm font-medium">{label}</div>
-        {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
-      </div>
-      <div>{children}</div>
-    </div>
-  );
-}
-
-
 export function SettingsView() {
   const { workspace } = useSession();
   const { project } = useTestProject();
@@ -235,81 +162,99 @@ export function SettingsView() {
     if (q) setTabState(q);
   }, [params]);
 
+  const section = sectionOf(tab);
+  const locked = isLocked(section.minPlan, workspace?.plan);
+
   return (
     <PageContainer>
-      <PageHeader title={t("Settings")} description={t("Manage your workspace, profile, integrations and subscription.")} />
       <ResizableSplit
         storageKey="settings"
         breakpoint="md"
-        gap={20}
+        gap={32}
+        quietDivider
         panes={[
-          { defaultWidth: 216, minWidth: 180, maxWidth: 360 },
+          { defaultWidth: 208, minWidth: 180, maxWidth: 320 },
           { minWidth: 320 },
         ]}
       >
-        <nav ref={navRef} aria-label={t("Settings")} className="relative flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] md:sticky md:top-5 md:flex-col md:gap-5 md:self-start md:overflow-visible md:pb-0">
+        <nav ref={navRef} aria-label={t("Settings")} className="relative flex gap-1 overflow-x-auto pb-4 [scrollbar-width:none] md:sticky md:top-5 md:flex-col md:gap-5 md:self-start md:overflow-visible md:pb-0">
+          <p className="hidden px-2.5 text-lg font-semibold leading-7 tracking-[-0.015em] md:-mb-2 md:block">{t("Settings")}</p>
           {SECTION_GROUPS.map((g) => (
-            <div key={g.label} className="flex shrink-0 gap-1 md:flex-col md:gap-0.5">
-              <p className="hidden px-2.5 pb-1 text-2xs font-semibold text-faint md:block">
+            <div key={g.label} className="flex shrink-0 gap-1 md:flex-col md:gap-px">
+              <p className="hidden truncate px-2.5 pb-1 text-2xs font-medium text-faint md:block">
                 {t(g.label)}
-                {g.label === "Project" && project && <span className="font-normal"> · {project.name}</span>}
+                {g.label === "Project" && project && <span> · {project.name}</span>}
               </p>
               {g.items.map((s) => {
-            const locked = isLocked(s.minPlan, workspace?.plan);
-            return (
-              <button
-                key={s.id}
-                type="button"
-                aria-current={tab === s.id ? "page" : undefined}
-                title={locked ? t("Requires {plan} plan", { plan: t(GATE_NAME[s.minPlan!]) }) : undefined}
-                onClick={() => setTab(s.id)}
-                className={cn(
-                  "group flex h-8 min-w-0 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-                  tab === s.id
-                    ? "bg-surface font-medium text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.06),0_0_0_1px_var(--border)] dark:bg-elevated"
-                    : locked
-                      ? "text-faint hover:bg-hover/60 hover:text-muted-foreground"
-                      : "text-muted-foreground hover:bg-hover/60 hover:text-foreground",
-                )}
-              >
-                <s.icon className={cn("size-4 shrink-0", tab === s.id && "text-primary dark:text-ring")} strokeWidth={1.75} />
-                <span className="min-w-0 flex-1 truncate text-left">{t(s.label)}</span>
-                {locked && <PlanBadge plan={s.minPlan!} />}
-                </button>
+                const itemLocked = isLocked(s.minPlan, workspace?.plan);
+                const active = section.id === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    title={itemLocked ? t("Requires {plan} plan", { plan: t(GATE_NAME[s.minPlan!]) }) : undefined}
+                    onClick={() => setTab(s.id)}
+                    className={cn(
+                      "group flex h-8 min-w-0 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                      active
+                        ? "bg-foreground/[0.07] font-medium text-foreground"
+                        : itemLocked
+                          ? "text-faint hover:bg-foreground/[0.04] hover:text-muted-foreground"
+                          : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+                    )}
+                  >
+                    <s.icon className={cn("size-4 shrink-0", active ? "text-primary dark:text-ring" : "text-faint group-hover:text-muted-foreground")} strokeWidth={1.75} />
+                    <span className="min-w-0 flex-1 truncate text-left">{t(s.label)}</span>
+                    {itemLocked && <Lock className="size-3.5 shrink-0 text-faint" aria-hidden />}
+                  </button>
                 );
               })}
             </div>
           ))}
         </nav>
-        <div className="min-w-0 space-y-4 animate-in fade-in-0" key={tab}>
-          {(() => {
-            const sec = SECTIONS.find((s) => s.id === tab);
-            return sec && isLocked(sec.minPlan, workspace?.plan) ? sec : null;
-          })() ? (
-            <LockedSection
-              section={SECTIONS.find((s) => s.id === tab)!}
-              plan={workspace?.plan ?? "free"}
-              onUpgrade={() => setTab("billing")}
-            />
+        {/* forms stay readable on wide screens; plans, roles and tools are tables and may use more */}
+        <div className={cn("min-w-0 space-y-4 animate-in fade-in-0", WIDE_SECTIONS.has(section.id) && !locked ? "max-w-[76rem]" : "max-w-[60rem]")} key={section.id}>
+          {locked ? (
+            <SettingsPage id={section.id}>
+              <LockedSection section={section} plan={workspace?.plan ?? "free"} onUpgrade={() => setTab("billing")} />
+            </SettingsPage>
           ) : (
             <>
-              {tab === "general" && <General />}
-              {tab === "workspace" && <><Workspace /><AssistantFeedback /></>}
-              {tab === "profile" && <Profile />}
-              {tab === "ci" && <ProjectCiPanel />}
-              {tab === "environments" && <ProjectEnvironmentsPanel />}
-              {tab === "issues" && <IssueIntegrationsPanel />}
-              {tab === "statuses" && <CustomStatusesPanel />}
-              {tab === "api" && <Api />}
-              {tab === "mcp" && <McpServerSettings />}
-              {tab === "notifications" && <Notifications />}
-              {tab === "roles" && <RolesPanel />}
-              {tab === "billing" && <Billing />}
+              {section.id === "general" && <SettingsPage id="general"><General /></SettingsPage>}
+              {section.id === "workspace" && <SettingsPage id="workspace"><Workspace /><AssistantFeedback /></SettingsPage>}
+              {section.id === "profile" && <SettingsPage id="profile"><Profile /></SettingsPage>}
+              {section.id === "ci" && <ProjectCiPanel />}
+              {section.id === "environments" && <ProjectEnvironmentsPanel />}
+              {section.id === "issues" && <IssueIntegrationsPanel />}
+              {section.id === "statuses" && <CustomStatusesPanel />}
+              {section.id === "api" && <SettingsPage id="api"><Api /></SettingsPage>}
+              {section.id === "mcp" && <McpServerSettings />}
+              {section.id === "notifications" && <SettingsPage id="notifications"><Notifications /></SettingsPage>}
+              {section.id === "roles" && <RolesPanel />}
+              {section.id === "billing" && <SettingsPage id="billing"><BillingPanel /></SettingsPage>}
             </>
           )}
         </div>
       </ResizableSplit>
     </PageContainer>
+  );
+}
+
+/** A small picture of the app in one theme; its colours are the theme's own tokens. */
+function ThemePreview({ theme }: { theme: "light" | "dark" }) {
+  return (
+    <span aria-hidden className={cn(theme, "flex min-w-0 flex-1 bg-background")}>
+      <span className="flex w-1/4 flex-col gap-1.5 border-r border-border bg-sidebar p-1.5">
+        <span className="h-1.5 w-3/4 rounded-xs bg-primary" />
+        <span className="h-1 rounded-xs bg-border-strong" />
+        <span className="h-1 w-2/3 rounded-xs bg-border-strong" />
+      </span>
+      <span className="flex flex-1 flex-col gap-1.5 p-2">
+        <span className="h-1.5 w-1/2 rounded-xs bg-muted-foreground/60" />
+        <span className="flex-1 rounded-sm border border-border bg-surface" />
+      </span>
+    </span>
   );
 }
 
@@ -319,36 +264,43 @@ function General() {
   React.useEffect(() => setMounted(true), []);
   return (
     <>
-      <Section title={t("Appearance")} description={t("Light is the default theme. Your choice is saved on this device and on your account.")}>
-        <div className="grid grid-cols-3 gap-3">
+      <SettingsCard title={t("Appearance")} description={t("Light is the default theme. Your choice is saved on this device and on your account.")}>
+        <div role="radiogroup" aria-label={t("Theme")} className="grid max-w-2xl grid-cols-3 gap-3">
           {[
-            { id: "dark", label: t("Dark"), icon: Moon },
             { id: "light", label: t("Light"), icon: Sun },
+            { id: "dark", label: t("Dark"), icon: Moon },
             { id: "system", label: t("System"), icon: Monitor },
-          ].map((th) => (
-            <button
-              key={th.id}
-              onClick={() => {
-                setTheme(th.id);
-                // Also remember it on the account.
-                profileApi.update({ theme: th.id as "dark" | "light" | "system" }).catch(() => undefined);
-              }}
-              className={cn("overflow-hidden rounded-lg border text-left transition", mounted && theme === th.id ? "border-primary ring-1 ring-primary" : "border-border hover:border-border-strong")}>
-              <div className={cn("flex h-20 gap-1.5 p-2", th.id === "light" ? "bg-[#f5f6f8]" : th.id === "dark" ? "bg-[#121419]" : "bg-gradient-to-r from-[#f5f6f8] from-50% to-[#121419] to-50%")}>
-                <div className={cn("w-1/4 rounded-md", th.id === "light" ? "bg-white" : "bg-[#181b21]")} />
-                <div className="flex flex-1 flex-col gap-1.5">
-                  <div className={cn("h-2 w-2/3 rounded-sm", th.id === "light" ? "bg-[#e6e8ec]" : "bg-[#272b33]")} />
-                  <div className={cn("flex-1 rounded-md", th.id === "light" ? "bg-white" : "bg-[#181b21]")} />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 border-t border-border px-3 py-2 text-sm">
-                <th.icon className="size-3.5 text-muted-foreground" /> {t(th.label)}
-                {mounted && theme === th.id && <Check className="ml-auto size-3.5" />}
-              </div>
-            </button>
-          ))}
+          ].map((th) => {
+            const active = mounted && theme === th.id;
+            return (
+              <button
+                key={th.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setTheme(th.id);
+                  // Also remember it on the account.
+                  profileApi.update({ theme: th.id as "dark" | "light" | "system" }).catch(() => undefined);
+                }}
+                className={cn(
+                  "group overflow-hidden rounded-lg border text-left outline-none transition focus-visible:ring-[3px] focus-visible:ring-ring/25",
+                  active ? "border-primary ring-1 ring-primary" : "border-border hover:border-border-strong",
+                )}
+              >
+                <span className="flex h-20 border-b border-border">
+                  {th.id !== "dark" && <ThemePreview theme="light" />}
+                  {th.id !== "light" && <ThemePreview theme="dark" />}
+                </span>
+                <span className="flex h-9 items-center gap-2 px-3 text-[13px] font-medium">
+                  <th.icon className="size-3.5 text-muted-foreground" /> <span className="truncate">{th.label}</span>
+                  {active && <Check className="ml-auto size-4 shrink-0 text-primary dark:text-ring" />}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </Section>
+      </SettingsCard>
       <RegionalSettings />
     </>
   );
@@ -409,7 +361,7 @@ function Workspace() {
   }, [workspace, load]);
 
   if (!workspace) {
-    return <Section title={t("Workspace")}><p className="text-sm text-muted-foreground">{t("You don't belong to a workspace yet. Create one from the workspace switcher in the sidebar.")}</p></Section>;
+    return <SettingsCard title={t("Workspace")}><p className="text-sm text-muted-foreground">{t("You don't belong to a workspace yet. Create one from the workspace switcher in the sidebar.")}</p></SettingsCard>;
   }
 
   /** Roles I may hand out: strictly below mine (owner → admin/member/viewer, admin → member/viewer). */
@@ -536,8 +488,9 @@ function Workspace() {
 
   return (
     <>
-      <Section
-        title={t("Workspace")}
+      <SettingsCard
+        flush
+        title={t("General")}
         description={isAdmin ? undefined : t("Only admins and the owner can change workspace settings.")}
         footer={
           isAdmin && (
@@ -548,27 +501,27 @@ function Workspace() {
         }
       >
         <div className="divide-y divide-border">
-          <Row label={t("Logo")} hint={t("Square image, shown in the sidebar and workspace switcher")}>
+          <SettingsRow label={t("Logo")} hint={t("Square image, shown in the sidebar and workspace switcher")}>
             <LogoPicker workspace={workspace} canEdit={isAdmin} onChanged={() => void refresh()} />
-          </Row>
-          <Row label={t("Workspace name")}>
-            <Input value={name} disabled={!isAdmin} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
+          </SettingsRow>
+          <SettingsRow label={t("Workspace name")} htmlFor="ws-settings-name">
+            <Input id="ws-settings-name" value={name} disabled={!isAdmin} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
             {err.name && <p className="mt-1 text-xs text-fail">{err.name}</p>}
-          </Row>
-          <Row label={t("Workspace slug")} hint={t("Set when the workspace is created")}>
-            <div className="flex max-w-sm items-center rounded-md border border-input bg-elevated/40">
-              <input value={workspace.slug} readOnly aria-label={t("Workspace slug")} className="h-8 min-w-0 flex-1 bg-transparent px-2.5 font-mono text-xs text-muted-foreground outline-none" />
+          </SettingsRow>
+          <SettingsRow label={t("Workspace slug")} hint={t("Set when the workspace is created")}>
+            <div className="flex max-w-sm items-center rounded-lg border border-input bg-elevated/50">
+              <input value={workspace.slug} readOnly aria-label={t("Workspace slug")} className="h-9 min-w-0 flex-1 bg-transparent px-3 font-mono text-xs text-muted-foreground outline-none" />
             </div>
-          </Row>
-          <Row label={t("Plan")}>
-            <span className="text-sm">{t(PLAN_LABEL[workspace.plan]!)}</span>
-          </Row>
+          </SettingsRow>
+          <SettingsRow label={t("Plan")}>
+            <PlanBadge plan={workspace.plan} size="md" lock={false} />
+          </SettingsRow>
         </div>
-      </Section>
+      </SettingsCard>
 
-      <Section title={t("Members")} description={members ? t(members.length === 1 ? "{n} member · you are {role}" : "{n} members · you are {role}", { n: members.length, role: t(ROLE_LABEL[workspace.role]!) }) : t("Loading…")}>
+      <SettingsCard flush title={t("Members")} description={members ? t(members.length === 1 ? "{n} member · you are {role}" : "{n} members · you are {role}", { n: members.length, role: t(ROLE_LABEL[workspace.role]!) }) : t("Loading…")}>
         {isAdmin && (
-          <form className="mb-4 flex flex-wrap gap-2" onSubmit={sendInvite} noValidate>
+          <form className="flex flex-wrap gap-2 border-b border-border px-5 py-4" onSubmit={sendInvite} noValidate>
             <div className="min-w-[200px] flex-1">
               <Input value={invite} onChange={(e) => { setInvite(e.target.value); setInviteErr(""); }} placeholder="name@company.com" aria-invalid={!!inviteErr} aria-label={t("Email to invite")} />
               {inviteErr && <p role="alert" className="mt-1 text-xs text-fail">{inviteErr}</p>}
@@ -583,7 +536,7 @@ function Workspace() {
           </form>
         )}
         {isAdmin && lastLink && (
-          <div className="mb-4 rounded-lg border border-border bg-elevated/40 p-3">
+          <div className="border-b border-border bg-elevated/50 px-5 py-4">
             <p className="text-xs text-muted-foreground">
               {t("Email sent to {email}. If it doesn't arrive (school and company mail often lands in Junk/Quarantine), send them this link another way:", { email: lastLink.email })}
             </p>
@@ -596,26 +549,26 @@ function Workspace() {
           </div>
         )}
         {loadErr ? (
-          <div className="flex items-center justify-between rounded-md border border-fail/30 bg-fail/10 px-3 py-2 text-sm text-fail">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 text-sm text-fail">
             {loadErr} <Button size="sm" variant="secondary" onClick={() => void load()}>{t("Retry")}</Button>
           </div>
         ) : !members ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> {t("Loading members…")}</div>
+          <ListSkeleton rows={4} />
         ) : (
-          <div className="divide-y divide-border rounded-md border border-border">
+          <div className="divide-y divide-border">
             {members.map((m) => (
-              <div key={m.userId} className="flex items-center gap-3 px-3 py-2.5">
+              <div key={m.userId} className="flex items-center gap-3 px-5 py-2.5">
                 <ZoomableAvatar src={m.avatarUrl} name={m.name} caption={m.email}>
-                  <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={28} className="ring-0" />
+                  <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={30} className="ring-0" />
                 </ZoomableAvatar>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">{t("(you)")}</span>}</div>
+                  <div className="truncate text-[13px] font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">{t("(you)")}</span>}</div>
                   <div className="truncate text-xs text-muted-foreground">{m.email}{m.title ? ` · ${m.title}` : ""}</div>
                 </div>
                 {canManage(m) ? (
                   <>
                     <Select value={m.role} onValueChange={(v) => void changeRole(m, v as AssignableRole)}>
-                      <SelectTrigger className="h-7 w-32 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-8 w-32 text-xs" aria-label={t("Role")}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {assignable.map((r) => <SelectItem key={r} value={r}>{t(ROLE_LABEL[r]!)}</SelectItem>)}
                       </SelectContent>
@@ -623,7 +576,7 @@ function Workspace() {
                     <Button size="icon-xs" variant="ghost" aria-label={t("Remove {name}", { name: m.name })} onClick={() => void removeMember(m)}><Trash2 /></Button>
                   </>
                 ) : (
-                  <span className="w-32 text-right text-xs text-muted-foreground">{t(ROLE_LABEL[m.role]!)}</span>
+                  <span className="pr-1 text-xs text-muted-foreground">{t(ROLE_LABEL[m.role]!)}</span>
                 )}
               </div>
             ))}
@@ -631,13 +584,13 @@ function Workspace() {
         )}
 
         {isAdmin && invites.length > 0 && (
-          <div className="mt-5">
-            <div className="mb-2 text-xs font-medium text-faint">{t("Pending invitations")}</div>
-            <div className="divide-y divide-border rounded-md border border-border">
+          <div className="border-t border-border">
+            <div className="bg-elevated/50 px-5 py-2 text-xs font-medium text-muted-foreground">{t("Pending invitations")}</div>
+            <div className="divide-y divide-border border-t border-border">
               {invites.map((inv) => (
-                <div key={inv.id} className="flex items-center gap-3 px-3 py-2.5">
+                <div key={inv.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">{inv.email}</div>
+                    <div className="truncate text-[13px] font-medium">{inv.email}</div>
                     <div className="text-xs text-muted-foreground">
                       {t(ROLE_LABEL[inv.role]!)} · {inv.invitedBy ? t("invited by {name}", { name: inv.invitedBy.name }) : t("invited")} · {t("expires {date}", { date: formatDate(inv.expiresAt) })}
                     </div>
@@ -649,30 +602,23 @@ function Workspace() {
             </div>
           </div>
         )}
-      </Section>
+      </SettingsCard>
 
       {!isOwner && (
-        <section className="rounded-lg border border-border">
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
-            <div className="flex-1">
-              <h2 className="text-sm font-semibold">{t("Leave workspace")}</h2>
-              <p className="text-xs text-muted-foreground">{t("You'll lose access to {workspace} until someone invites you again.", { workspace: workspace.name })}</p>
-            </div>
-            <Button variant="secondary" onClick={() => void leave()} disabled={workspaces.length <= 1}>{t("Leave {workspace}", { workspace: workspace.name })}</Button>
-          </div>
-        </section>
+        <DangerCard
+          title={t("Leave workspace")}
+          text={t("You'll lose access to {workspace} until someone invites you again.", { workspace: workspace.name })}
+          action={<Button variant="secondary" onClick={() => void leave()} disabled={workspaces.length <= 1}>{t("Leave {workspace}", { workspace: workspace.name })}</Button>}
+        />
       )}
 
       {isOwner && (
-        <section className="rounded-lg border border-fail/30">
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
-            <div className="flex-1">
-              <h2 className="text-sm font-semibold text-fail">{t("Delete workspace")}</h2>
-              <p className="text-xs text-muted-foreground">{t("Permanently removes all projects, test cases, scripts and execution history.")}</p>
-            </div>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}><Trash2 /> {t("Delete workspace")}</Button>
-          </div>
-        </section>
+        <DangerCard
+          danger
+          title={t("Delete workspace")}
+          text={t("Permanently removes all projects, test cases, scripts and execution history.")}
+          action={<Button variant="destructive" onClick={() => setDeleteOpen(true)}><Trash2 /> {t("Delete workspace")}</Button>}
+        />
       )}
       <Dialog open={deleteOpen} onOpenChange={(v) => { setDeleteOpen(v); setConfirm(""); }}>
         <DialogContent>
@@ -692,6 +638,18 @@ function Workspace() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function DangerCard({ title, text, action, danger }: { title: string; text: string; action: React.ReactNode; danger?: boolean }) {
+  return (
+    <section className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border bg-surface px-5 py-4", danger ? "border-fail/30" : "border-border")}>
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className={cn("text-sm font-semibold leading-5", danger && "text-fail")}>{title}</h2>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{text}</p>
+      </div>
+      {action}
+    </section>
   );
 }
 
@@ -752,7 +710,7 @@ function AvatarPicker() {
   return (
     <div className="flex items-center gap-3">
       <ZoomableAvatar src={user.avatarUrl} name={user.name} caption={t("Your profile photo")}>
-        <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={44} className="ring-0" />
+        <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={40} className="ring-0" />
       </ZoomableAvatar>
       <input
         ref={input}
@@ -834,8 +792,9 @@ function Profile() {
 
   return (
     <>
-      <Section
-        title={t("Profile")}
+      <SettingsCard
+        flush
+        title={t("Personal details")}
         footer={
           <Button disabled={profileSave.saving || name.trim() === user.name} onClick={saveProfile}>
             {profileSave.saving && <Loader2 className="animate-spin" />} {t("Save changes")}
@@ -843,24 +802,24 @@ function Profile() {
         }
       >
         <div className="divide-y divide-border">
-          <Row label={t("Avatar")} hint={t("PNG, JPEG or WebP. Resized to 256 px.")}>
+          <SettingsRow label={t("Avatar")} hint={t("PNG, JPEG or WebP. Resized to 256 px.")}>
             <AvatarPicker />
-          </Row>
-          <Row label={t("Full name")}>
-            <Input value={name} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
+          </SettingsRow>
+          <SettingsRow label={t("Full name")} htmlFor="profile-name">
+            <Input id="profile-name" value={name} onChange={(e) => { setName(e.target.value); setErr({}); }} aria-invalid={!!err.name} className="max-w-sm" />
             {err.name && <p className="mt-1 text-xs text-fail">{err.name}</p>}
-          </Row>
-          <Row label={t("Email")} hint={user.emailVerifiedAt ? t("Verified") : t("Not verified yet")}>
-            <Input value={user.email} disabled className="max-w-sm" />
-          </Row>
+          </SettingsRow>
+          <SettingsRow label={t("Email")} hint={user.emailVerifiedAt ? t("Verified") : t("Not verified yet")} htmlFor="profile-email">
+            <Input id="profile-email" value={user.email} disabled className="max-w-sm" />
+          </SettingsRow>
           {workspace && (
-            <Row label={t("Role")} hint={t("In {workspace}", { workspace: workspace.name })}>
+            <SettingsRow label={t("Role")} hint={t("In {workspace}", { workspace: workspace.name })}>
               <span className="text-sm">{t(ROLE_LABEL[workspace.role]!)}</span>
-            </Row>
+            </SettingsRow>
           )}
         </div>
-      </Section>
-      <Section
+      </SettingsCard>
+      <SettingsCard
         title={t("Password")}
         description={t("Changing it keeps this device signed in and signs out all others.")}
         footer={
@@ -887,7 +846,7 @@ function Profile() {
             </div>
             <div className="flex gap-1">
               {[0, 1, 2, 3].map((i) => (
-                <span key={i} className={cn("h-1 flex-1 rounded-full", i < strength ? (strength < 2 ? "bg-fail" : strength < 4 ? "bg-flaky" : "bg-pass") : "bg-elevated")} />
+                <span key={i} className={cn("h-1 flex-1 rounded-full", i < strength ? (strength < 2 ? "bg-chart-fail" : strength < 4 ? "bg-chart-warn" : "bg-chart-pass") : "bg-border")} />
               ))}
             </div>
             {err.pw && <p className="text-xs text-fail">{err.pw}</p>}
@@ -898,7 +857,7 @@ function Profile() {
             {err.pw2 && <p className="text-xs text-fail">{err.pw2}</p>}
           </div>
         </div>
-      </Section>
+      </SettingsCard>
     </>
   );
 }
@@ -1087,7 +1046,7 @@ function Api() {
 
   return (
     <>
-      <Section title={t("Project ID")} description={t("Use your active Project ID when configuring Playwright CI reporter, webhooks, or API scripts.")}>
+      <SettingsCard title={t("Project ID")} description={t("Use your active Project ID when configuring Playwright CI reporter, webhooks, or API scripts.")}>
         {activeProject ? (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex min-w-0 items-center gap-2">
@@ -1119,9 +1078,9 @@ function Api() {
         ) : (
           <p className="text-xs text-muted-foreground">{t("Select a project to view its Project ID.")}</p>
         )}
-      </Section>
+      </SettingsCard>
 
-      <Section
+      <SettingsCard
         flush
         title={t("API keys")}
         description={t("Use keys to upload test results from CI (results:write) or to connect AI assistants over MCP (mcp:*).")}
@@ -1129,12 +1088,12 @@ function Api() {
       >
         <div className="divide-y divide-border">
           {loading ? (
-            <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("Loading API keys…")}</p>
+            <ListSkeleton rows={2} />
           ) : keys.map((k) => (
             <div key={k.id} className="flex flex-wrap items-center gap-3.5 px-5 py-3.5">
-              <KeyRound className="size-4 text-muted-foreground" />
+              <KeyRound className="size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium">
+                <div className="text-[13px] font-medium">
                   {k.name}
                   {k.projectKey && <span className="ml-2 rounded bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{k.projectKey}</span>}
                 </div>
@@ -1143,19 +1102,21 @@ function Api() {
                   <span className="text-faint">·</span> {t("Created {0}", { 0: formatDate(k.createdAt) })}
                   <span className="text-faint">·</span> {k.lastUsedAt ? t("Last used {0}", { 0: formatDate(k.lastUsedAt) }) : t("Never used")}
                 </div>
-                <div className="mt-1 flex gap-1">{k.scopes.map((s) => <span key={s} className="rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{s}</span>)}</div>
+                <div className="mt-1.5 flex flex-wrap gap-1">{k.scopes.map((s) => <span key={s} className="rounded-sm bg-elevated px-1.5 py-0.5 font-mono text-2xs leading-4 text-muted-foreground">{s}</span>)}</div>
               </div>
               {canManage && (
                 <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void handleRevoke(k)}>{t("Revoke")}</Button>
               )}
             </div>
           ))}
-          {!loading && keys.length === 0 && <p className="px-3 py-8 text-center text-sm text-muted-foreground">{workspace && !atLeast(workspace.role, "member") ? t("Viewers can't see API keys.") : t("No API keys yet.")}</p>}
+          {!loading && keys.length === 0 && (
+            <p className="px-5 py-7 text-center text-[13px] text-muted-foreground">{workspace && !atLeast(workspace.role, "member") ? t("Viewers can't see API keys.") : t("No API keys yet.")}</p>
+          )}
           <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </div>
-      </Section>
+      </SettingsCard>
 
-      <Section title={t("Integrations")} description={t("Connect the tools your team already uses. Jira and Linear are set up per project.")} flush>
+      <SettingsCard title={t("Integrations")} description={t("Connect the tools your team already uses. Jira and Linear are set up per project.")} flush>
         <div className="divide-y divide-border">
           <div className="flex items-center gap-3.5 px-5 py-3.5">
             <BRANDS.github.Mark className="size-6 shrink-0" />
@@ -1224,7 +1185,7 @@ function Api() {
           {workspace && <SlackCard workspaceId={workspace.id} canManage={canManage} />}
           <IssueTrackerCards canManage={canManage} />
         </div>
-      </Section>
+      </SettingsCard>
 
       <Dialog open={ghDialogOpen} onOpenChange={setGhDialogOpen}>
         <DialogContent>
@@ -1234,7 +1195,8 @@ function Api() {
               {t("Authorize GitHub once for this workspace to auto-fill Owners, Repositories, Workflows, and Branches.")}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleGithubTokenSave} className="space-y-4 p-5">
+          <form onSubmit={handleGithubTokenSave}>
+            <div className="space-y-4 p-5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">{t("Authorize on GitHub and paste your token (repo + workflow scopes):")}</span>
               <a
@@ -1257,7 +1219,8 @@ function Api() {
                 autoFocus
               />
             </div>
-            <DialogFooter className="p-0">
+            </div>
+            <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setGhDialogOpen(false)}>{t("Cancel")}</Button>
               <Button type="submit" disabled={ghBusy || !ghToken.trim()}>
                 {ghBusy ? t("Connecting…") : t("Connect GitHub")}
@@ -1275,7 +1238,8 @@ function Api() {
               {t("Paste an Internal Integration Token so members can browse and import shared Notion spec pages.")}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleNotionTokenSave} className="space-y-4 p-5">
+          <form onSubmit={handleNotionTokenSave}>
+            <div className="space-y-4 p-5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">{t("Create an internal integration & share your spec pages:")}</span>
               <a
@@ -1298,7 +1262,8 @@ function Api() {
                 autoFocus
               />
             </div>
-            <DialogFooter className="p-0">
+            </div>
+            <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setNotionDialogOpen(false)}>{t("Cancel")}</Button>
               <Button type="submit" disabled={notionBusy || !notionToken.trim()}>
                 {notionBusy ? t("Connecting…") : t("Connect Notion")}
@@ -1401,29 +1366,33 @@ function Notifications() {
   };
 
   return (
-    <Section title={t("Notification preferences")} description={t("What you are told about in this workspace. Changes are saved at once. Slack messages for the whole team are set up under API & integrations.")}>
+    <SettingsCard flush title={t("Events")} description={t("Changes are saved at once. Slack messages for the whole team are set up under API & integrations.")}>
       {!prefs ? (
-        <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
+        <ListSkeleton rows={6} />
       ) : (
         <>
-          {!prefs.emailDelivers && <p className="mb-3 rounded-md border border-flaky/30 bg-flaky/10 px-3 py-2 text-xs">{t("This server has no mail set up yet, so emails do not arrive.")}</p>}
-          <table className="w-full text-sm">
+          {!prefs.emailDelivers && (
+            <p className="flex items-center gap-2 border-b border-border bg-elevated/50 px-5 py-2.5 text-xs text-muted-foreground">
+              <Info className="size-3.5 shrink-0 text-warn" /> {t("This server has no mail set up yet, so emails do not arrive.")}
+            </p>
+          )}
+          <table className="w-full table-fixed text-sm">
             <thead>
-              <tr className="text-2xs text-faint">
-                <th className="pb-2 text-left font-medium">{t("Event")}</th>
-                <th className="w-20 pb-2 text-center font-medium">{t("In-app")}</th>
-                <th className="w-20 pb-2 text-center font-medium">Email</th>
+              <tr className="border-b border-border bg-elevated/50 text-xs text-muted-foreground">
+                <th className="h-9 px-5 text-left font-medium">{t("Event")}</th>
+                <th className="h-9 w-20 text-center font-medium">{t("In-app")}</th>
+                <th className="h-9 w-24 pr-4 text-center font-medium">Email</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-border">
               {prefs.events.filter((e) => NOTIFY[e.event] && (!NOTIFY[e.event].adminOnly || (workspace && atLeast(workspace.role, "admin")))).map((e) => (
-                <tr key={e.event} className="border-t border-border">
-                  <td className="py-3">
-                    <div className="font-medium">{t(NOTIFY[e.event].label)}</div>
-                    <div className="text-xs text-muted-foreground">{t(NOTIFY[e.event].hint)}</div>
+                <tr key={e.event} className="transition-colors hover:bg-hover/50">
+                  <td className="px-5 py-3">
+                    <div className="text-[13px] font-medium leading-5">{t(NOTIFY[e.event].label)}</div>
+                    <div className="text-xs leading-5 text-muted-foreground">{t(NOTIFY[e.event].hint)}</div>
                   </td>
                   {(["app", "email"] as const).map((c) => (
-                    <td key={c} className="text-center">
+                    <td key={c} className={cn("text-center align-middle", c === "email" && "pr-4")}>
                       <Switch checked={e[c]} onCheckedChange={(v) => void change(e.event, c, v)} aria-label={`${t(NOTIFY[e.event].label)} — ${c === "app" ? t("In-app") : "Email"}`} />
                     </td>
                   ))}
@@ -1433,12 +1402,8 @@ function Notifications() {
           </table>
         </>
       )}
-    </Section>
+    </SettingsCard>
   );
-}
-
-function Billing() {
-  return <BillingPanel />;
 }
 
 /** Upload (cropped to 256 px) / remove the workspace logo — admins only. */
@@ -1479,7 +1444,7 @@ function LogoPicker({ workspace, canEdit, onChanged }: { workspace: WorkspaceSum
   return (
     <div className="flex items-center gap-3">
       <ZoomableAvatar src={logoSrc(workspace.logoUrl)} name={workspace.name} caption={workspace.name} className="rounded-xl">
-        <WorkspaceLogo ws={workspace} size={44} />
+        <WorkspaceLogo ws={workspace} size={40} />
       </ZoomableAvatar>
       {canEdit ? (
         <>
@@ -1519,9 +1484,9 @@ function RegionalSettings() {
     }
   };
   return (
-    <Section title={t("Regional & display")} description={t("Language and time zone are saved on your account; table density on this device.")}>
+    <SettingsCard flush title={t("Regional & display")} description={t("Language and time zone are saved on your account; table density on this device.")}>
       <div className="divide-y divide-border">
-        <Row label={t("Language")} hint={t("Interface language")}>
+        <SettingsRow label={t("Language")} hint={t("Interface language")}>
           <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
             <SelectTrigger className="w-60"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -1529,19 +1494,19 @@ function RegionalSettings() {
               <SelectItem value="vi">Tiếng Việt</SelectItem>
             </SelectContent>
           </Select>
-        </Row>
-        <Row label={t("Time zone")} hint={t("Dates and times in the app and in exported reports")}>
+        </SettingsRow>
+        <SettingsRow label={t("Time zone")} hint={t("Dates and times in the app and in exported reports")}>
           <TimeZonePicker automatic className="max-w-md" value={user.timezone} disabled={saving} onChange={(v) => void setZone(v ?? "auto")} />
-        </Row>
-        <Row label={t("Table density")} hint={t("Compact fits more rows on screen; Comfortable is easier to read")}>
+        </SettingsRow>
+        <SettingsRow label={t("Table density")} hint={t("Compact fits more rows on screen; Comfortable is easier to read")}>
           <Tabs value={density} onValueChange={(v) => setDensity(v as Density)}>
             <TabsList variant="segmented">
               <TabsTrigger value="compact">{t("Compact")}</TabsTrigger>
               <TabsTrigger value="comfortable">{t("Comfortable")}</TabsTrigger>
             </TabsList>
           </Tabs>
-        </Row>
+        </SettingsRow>
       </div>
-    </Section>
+    </SettingsCard>
   );
 }

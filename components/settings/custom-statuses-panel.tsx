@@ -7,8 +7,11 @@ import { type CustomStatusesMap, projectSettingsApi } from "@/lib/api/projects.a
 import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { SettingsSection } from "./settings-section";
+import { ListSkeleton } from "@/components/shared/primitives";
+import { badgeVariants } from "@/components/ui/badge";
+import { SettingsCard, SettingsNoProject, SettingsPage } from "./settings-section";
 import { Input } from "@/components/ui/input";
 
 type OutcomeKey = keyof CustomStatusesMap;
@@ -17,22 +20,22 @@ type OutcomeKey = keyof CustomStatusesMap;
 const OUTCOME_GROUPS: Array<{
   key: OutcomeKey;
   label: string;
-  pillClass: string;
+  variant: "pass" | "fail" | "default";
 }> = [
   {
     key: "passed",
     label: "Custom statuses when test is passed",
-    pillClass: "border border-pass/30 bg-pass/10 text-pass",
+    variant: "pass",
   },
   {
     key: "failed",
     label: "Custom statuses when test is failed",
-    pillClass: "border border-fail/30 bg-fail/10 text-fail",
+    variant: "fail",
   },
   {
     key: "skipped",
     label: "Custom statuses when test is skipped",
-    pillClass: "border border-border bg-elevated text-muted-foreground",
+    variant: "default",
   },
 ];
 
@@ -108,90 +111,70 @@ export function CustomStatusesPanel() {
   };
 
   if (!project) {
-    return (
-      <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-        {t("Select a project from the sidebar or Projects hub to configure custom statuses.")}
-      </div>
-    );
+    return <SettingsNoProject id="statuses" text={t("Select a project from the sidebar or Projects hub to configure custom statuses.")} />;
   }
 
   return (
-    <SettingsSection
-      title={t("Custom statuses")}
-      description={<>{t("On this page, you can configure custom status tags for")} <strong className="text-foreground">{project.name}</strong>.</>}
+    <SettingsPage
+      id="statuses"
+      scope={project.name}
       actions={
-        <Button size="sm" variant="outline" disabled={saving} onClick={() => void persist(DEFAULT_MAP)}>
-          <RotateCcw className="mr-1.5 size-3.5" />
-          {t("Reset defaults")}
+        <Button size="sm" variant="secondary" disabled={saving} onClick={() => void persist(DEFAULT_MAP)}>
+          <RotateCcw /> {t("Reset defaults")}
         </Button>
       }
     >
-      {loading ? (
-        <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-          {t("Loading custom statuses...")}
-        </div>
-      ) : (
-        <div className="space-y-5">
-          {OUTCOME_GROUPS.map((group) => (
-            <div key={group.key} className="space-y-2">
-              <div className="text-sm font-medium text-foreground">{t(group.label)}</div>
-              <div className="rounded-xl border border-border bg-elevated/40 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {statuses[group.key].map((tag) => (
-                    <span
-                      key={tag}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ${group.pillClass}`}
-                    >
-                      {tag}
-                      <button
-                        type="button"
-                        onClick={() => removeTag(group.key, tag)}
-                        disabled={saving}
-                        className="rounded-full p-0.5 hover:bg-foreground/10"
-                        title={t("Remove")}
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  ))}
-                  {statuses[group.key].length === 0 && (
-                    <span className="text-xs text-muted-foreground">
-                      {t("No custom statuses configured.")}
-                    </span>
-                  )}
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addTag(group.key);
-                  }}
-                  className="mt-3 flex max-w-sm items-center gap-2"
-                >
-                  <Input
-                    value={drafts[group.key]}
-                    onChange={(e) =>
-                      setDrafts((prev) => ({ ...prev, [group.key]: e.target.value }))
-                    }
-                    placeholder={t("Add status tag...")}
-                    className="h-8 bg-surface text-xs"
-                  />
-                  <Button
-                    type="submit"
-                    size="sm"
-                    variant="outline"
-                    className="h-8 shrink-0"
-                    disabled={saving || !drafts[group.key].trim()}
+      <SettingsCard flush>
+        {loading ? (
+          <ListSkeleton rows={3} />
+        ) : (
+          <div className="divide-y divide-border">
+            {OUTCOME_GROUPS.map((group) => (
+              <div key={group.key} className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
+                <div className="text-[13px] font-medium leading-[22px]">{t(group.label)}</div>
+                <div className="min-w-0 space-y-3">
+                  <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
+                    {statuses[group.key].map((tag) => (
+                      <span key={tag} className={cn(badgeVariants({ variant: group.variant }), "pr-0.5")}>
+                        {tag}
+                        <button
+                          type="button"
+                          onClick={() => removeTag(group.key, tag)}
+                          disabled={saving}
+                          className="grid size-4 place-items-center rounded-sm opacity-70 hover:bg-foreground/10 hover:opacity-100"
+                          title={t("Remove")}
+                          aria-label={t("Remove {name}", { name: tag })}
+                        >
+                          <X />
+                        </button>
+                      </span>
+                    ))}
+                    {statuses[group.key].length === 0 && <span className="text-xs text-muted-foreground">{t("No custom statuses configured.")}</span>}
+                  </div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addTag(group.key);
+                    }}
+                    className="flex max-w-sm items-center gap-2"
                   >
-                    <Plus className="mr-1 size-3.5" />
-                    {t("Add")}
-                  </Button>
-                </form>
+                    <Input
+                      value={drafts[group.key]}
+                      onChange={(e) => setDrafts((prev) => ({ ...prev, [group.key]: e.target.value }))}
+                      placeholder={t("Add status tag...")}
+                      aria-label={`${t(group.label)}: ${t("Add status tag...")}`}
+                      className="h-8"
+                    />
+                    <Button type="submit" size="sm" variant="secondary" disabled={saving || !drafts[group.key].trim()}>
+                      <Plus /> {t("Add")}
+                    </Button>
+                  </form>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </SettingsSection>
+            ))}
+          </div>
+        )}
+      </SettingsCard>
+    </SettingsPage>
   );
 }

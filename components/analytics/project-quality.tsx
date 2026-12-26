@@ -26,9 +26,9 @@ function Ranking({ title, description, empty, loading, children }: { title: stri
   return (
     <Panel title={title} description={description} className="h-full" bodyClassName="flex flex-col">
       {loading ? (
-        <div className="p-5"><ChartSkeleton height={120} /></div>
+        <div className="p-4"><ChartSkeleton height={120} /></div>
       ) : children.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-10 text-center text-sm text-muted-foreground">
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
           <CheckCircle2 className="size-5 text-faint" strokeWidth={1.75} />
           {empty}
         </div>
@@ -56,7 +56,7 @@ function RankRow({ code, title, count, of, rate, color, href }: { code: string |
       </span>
     </>
   );
-  const row = "flex min-h-14 items-center gap-4 px-5 py-2.5 text-sm";
+  const row = "flex min-h-14 items-center gap-4 px-4 py-2.5 text-sm";
   return <li>{href ? <Link href={href} className={cn(row, "transition-colors hover:bg-hover/60")}>{body}</Link> : <div className={row}>{body}</div>}</li>;
 }
 
@@ -125,27 +125,27 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
         <table className="w-full table-fixed sm:min-w-[720px] text-sm">
           <thead className="border-b border-border bg-elevated/40">
             <tr>
-              <SortHeader<Suite> label={t("Suite")} k="name" className="pl-5 sm:w-[34%]" {...th} />
+              <SortHeader<Suite> label={t("Suite")} k="name" className="pl-4 sm:w-[34%]" {...th} />
               <SortHeader<Suite> label={t("Test cases")} k="testCases" className="max-sm:hidden" {...th} />
               <SortHeader<Suite> label={t("Automation")} k="automationRate" className="w-[18%] max-sm:hidden" {...th} />
               <SortHeader<Suite> label={t("Results")} k="executed" className="max-sm:hidden" {...th} />
               <SortHeader<Suite> label={t("Failed")} k="failed" className="max-sm:w-20" {...th} />
-              <SortHeader<Suite> label={t("Pass rate")} k="passRate" className="pr-5 max-sm:w-28 sm:w-[18%]" {...th} />
+              <SortHeader<Suite> label={t("Pass rate")} k="passRate" className="pr-4 max-sm:w-28 sm:w-[18%]" {...th} />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="p-5"><ChartSkeleton height={120} /></td>
+                <td colSpan={6} className="p-4"><ChartSkeleton height={120} /></td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted-foreground">{t("No test cases yet")}</td>
+                <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">{t("No test cases yet")}</td>
               </tr>
             ) : (
               rows.map((s) => (
                 <tr key={s.suiteId ?? s.kind} className="border-b border-border transition last:border-0 hover:bg-hover/40">
-                  <td className="py-3 pl-5 pr-3">
+                  <td className="py-3 pl-4 pr-3">
                     <span className={cn("block truncate", s.kind === "suite" ? "font-medium" : "text-muted-foreground")} title={suiteLabel(s)}>
                       {s.kind === "suite" ? s.name : suiteLabel(s)}
                     </span>
@@ -164,7 +164,7 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
                   </td>
                   <td className="tabular px-3 py-3 max-sm:hidden">{s.executed.toLocaleString()}</td>
                   <td className={cn("tabular px-3 py-3", s.failed ? "text-fail" : "text-faint")}>{s.failed.toLocaleString()}</td>
-                  <td className="py-3 pl-3 pr-5">
+                  <td className="py-3 pl-3 pr-4">
                     {s.passRate === null ? (
                       <span className="text-xs text-faint">{t("No results")}</span>
                     ) : (
@@ -181,7 +181,7 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
         </table>
       </div>
       {!loading && sorted.length > SHOWN && (
-        <div className="border-t border-border px-5 py-2.5">
+        <div className="border-t border-border px-4 py-2.5">
           <Button variant="ghost" size="xs" onClick={() => setAll((v) => !v)}>
             {all ? t("Show fewer") : t("Show all {0} suites", { 0: sorted.length })}
           </Button>

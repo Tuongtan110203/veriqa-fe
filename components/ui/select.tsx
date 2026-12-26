@@ -12,7 +12,7 @@ function SelectTrigger({ className, children, ...props }: React.ComponentProps<t
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-10 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-surface px-3.5 text-sm text-foreground shadow-xs outline-none transition hover:border-border-strong focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/15 data-[placeholder]:text-faint aria-invalid:border-fail [&>span]:truncate [&_svg]:size-3.5",
+        "flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg border border-input bg-surface px-3 text-sm text-foreground shadow-xs outline-none transition hover:border-border-strong focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/15 data-[placeholder]:text-faint aria-invalid:border-fail [&>span]:truncate [&_svg]:size-3.5",
         className
       )}
       {...props}
@@ -31,7 +31,7 @@ function SelectContent({ className, children, position = "popper", ...props }: R
         position={position}
         sideOffset={4}
         className={cn(
-          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-xl border border-border bg-surface shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0",
+          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-lg border border-border bg-surface shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0",
           position === "popper" && "w-[var(--radix-select-trigger-width)]",
           className
         )}
@@ -46,7 +46,7 @@ function SelectItem({ className, children, ...props }: React.ComponentProps<type
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex h-8 cursor-pointer select-none items-center rounded-sm pl-2 pr-7 text-sm outline-none data-[highlighted]:bg-hover data-[disabled]:opacity-50",
+        "relative flex h-8 cursor-pointer select-none items-center rounded-md pl-2 pr-7 text-sm outline-none data-[highlighted]:bg-hover data-[disabled]:opacity-50",
         className
       )}
       {...props}

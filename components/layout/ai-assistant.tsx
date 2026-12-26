@@ -1,5 +1,5 @@
 "use client";
-import { confirmAction, confirmDelete } from "@/lib/confirm";
+import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -140,18 +140,18 @@ function ActionConfirmationCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground">{action.title}</span>
             {action.status === "executed" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-pass/10 px-2 py-0.5 text-[10px] font-medium text-pass">
+              <span className="inline-flex items-center gap-1 rounded-tag bg-pass/10 px-2 py-0.5 text-[10px] font-medium text-pass">
                 <Check className="size-2.5" />
                 {t("Done")}
               </span>
             )}
             {action.status === "cancelled" && (
-              <span className="rounded-full bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-tag bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 {t("Cancelled")}
               </span>
             )}
             {action.status === "failed" && (
-              <span className="rounded-full bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail">
+              <span className="rounded-tag bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail">
                 {t("Failed")}
               </span>
             )}
@@ -831,7 +831,7 @@ export function AIAssistant() {
                           <button
                             type="button"
                             onClick={() => setReasonOpenId(m.id)}
-                            className="ml-1 rounded-full bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail hover:bg-fail/15"
+                            className="ml-1 rounded-tag bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail hover:bg-fail/15"
                           >
                             {t(FEEDBACK_REASONS.find((x) => x.id === m.reason)?.label ?? m.reason)}
                           </button>
@@ -868,7 +868,7 @@ export function AIAssistant() {
                                   )
                                 }
                                 className={cn(
-                                  "rounded-full border px-2 py-0.5 text-[11px] transition",
+                                  "rounded-tag border px-2 py-0.5 text-[11px] transition",
                                   m.reason === opt.id
                                     ? "border-fail/40 bg-fail/10 text-fail"
                                     : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -934,7 +934,7 @@ export function AIAssistant() {
                   <button
                     key={f}
                     onClick={() => void send(f)}
-                    className="rounded-full border border-ai-border bg-ai-soft px-2.5 py-1 text-2xs text-ai transition hover:bg-ai/15"
+                    className="rounded-md border border-ai-border bg-ai-soft px-2.5 py-1 text-2xs text-ai transition hover:bg-ai/15"
                   >
                     {f}
                   </button>

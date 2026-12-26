@@ -193,7 +193,7 @@ export function RunGroupsTree({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-1 @[620px]:w-28 @[1000px]:w-60 @[1000px]:flex-row @[1000px]:items-center @[1000px]:justify-end @[1000px]:gap-1.5">
+        <div className="flex shrink-0 flex-col items-end gap-1 @[620px]:w-36 @[1000px]:w-68 @[1000px]:flex-row @[1000px]:items-center @[1000px]:justify-end @[1000px]:gap-1.5">
           <AiAnalyzedChip count={r.failureClusters} />
           {openRun && r.kind === "manual" ? (
             <Badge variant="run">

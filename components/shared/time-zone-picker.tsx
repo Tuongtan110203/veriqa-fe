@@ -61,7 +61,7 @@ export function TimeZonePicker({
           aria-expanded={open}
           aria-label={t("Time zone")}
           className={cn(
-            "flex h-10 w-full items-center gap-2 rounded-lg border border-input bg-surface px-3 text-left text-sm shadow-xs transition hover:border-border-strong disabled:opacity-60",
+            "flex h-9 w-full items-center gap-2 rounded-lg border border-input bg-surface px-3 text-left text-sm shadow-xs transition hover:border-border-strong disabled:opacity-60",
             className,
           )}
         >

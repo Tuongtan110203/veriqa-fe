@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Bug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { bugsApi, type BugItem } from "@/lib/api/bugs.api";
-import { atLeast, useSession } from "@/lib/session";
+import { atLeast } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { CreateBugDialog, type BugSource } from "./create-bug-dialog";
 import { STATUS_LABEL } from "./labels";
@@ -48,7 +48,7 @@ export function ReportBug({
         <Link
           key={b.id}
           href={`/bugs?project=${projectId}&bug=${b.id}`}
-          className="inline-flex h-6 items-center gap-1 rounded-full border border-border px-2 text-2xs hover:bg-hover"
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-2xs hover:bg-hover"
           title={b.title}
         >
           <Bug className="size-3" /> {b.code} · {t(STATUS_LABEL[b.status])}

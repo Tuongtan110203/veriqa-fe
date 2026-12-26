@@ -3,130 +3,138 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* ─────────────  Veriqa "Calm" tokens · UI/UX Pro Max: Vietnamese Friendly (Be Vietnam Pro) + Micro-SaaS indigo ─────────────
- * Rules applied: color-dark-mode (desaturated tonal dark, no pure black / pure white), color-accessible-pairs (text ≥ 4.5:1),
- * elevation-consistent (one card + one pop shadow), spacing-scale (4/8 pt), line-height 1.6 for body text.
+/* ─────────────  Veriqa design tokens  ─────────────
+ * White canvas, light neutral chrome, hairline borders, one professional blue. Colour means something:
+ * blue = action / selected / in progress, green = passed, red = failed, amber = needs a look. Nothing else is tinted.
+ * Text pairs are ≥ 4.5:1 on every surface they are used on.
  */
 
-:root {
-  /* Light — soft neutral canvas, white cards, slate text (not pure black) */
-  /* 2026 refresh: neutral zinc scale, chrome (sidebar) < canvas (panel) < surface (cards) */
-  --background: #fafafb;       /* the content panel */
-  --surface: #ffffff;
-  --elevated: #f4f4f6;
-  --foreground: #18181b;       /* 17:1 on white */
-  --muted-foreground: #52525b; /* 7.7:1 */
-  --faint: #6b6b74;            /* 5.3:1 on white */
-  --border: #e8e8ec;
-  --border-strong: #d7d7de;
-  --input: #dcdce2;
-  --ring: #6366f1;
+:root,
+.light {
+  --background: #ffffff;       /* the page */
+  --surface: #ffffff;          /* cards, menus, inputs */
+  --elevated: #f5f6f8;         /* table heads, wells, tracks */
+  --foreground: #1b1f27;       /* charcoal, 16:1 */
+  --muted-foreground: #555d6b; /* 6.7:1 */
+  --faint: #626a79;            /* 5.4:1 */
+  --border: #e6e8ec;
+  --border-strong: #d3d7de;
+  --input: #d8dbe2;
+  --ring: #4a72ee;
 
-  --primary: #4f46e5;          /* indigo — 6.3:1 with white text */
+  --primary: #2b57d9;          /* 6.1:1 with white text */
+  --primary-hover: #2249bd;
+  --link: #2b57d9;
   --primary-foreground: #ffffff;
-  --primary-soft: #eef0fe;
+  --primary-soft: #eef3fe;
   --secondary: #f1f3f6;
   --secondary-foreground: #1f2937;
-  --hover: #f1f1f4;
-  --sidebar: #f1f1f3;          /* app chrome around the panel */
+  --hover: #f3f4f7;
+  --sidebar: #f8f9fa;          /* navigation chrome */
 
-  /* AI accent — unified with primary Indigo for a calmer, cohesive palette */
-  --ai: #4f46e5;
-  --ai-solid: #4f46e5;
-  --ai-soft: #eef0fe;
-  --ai-border: #c7d2fe;
+  /* AI is a feature, not a colour: it shares the product blue */
+  --ai: #2b57d9;
+  --ai-solid: #2b57d9;
+  --ai-soft: #eef3fe;
+  --ai-border: #cbd9fb;
 
-  /* Status (semantic: Pass green, Fail red, Warn amber, Active indigo, Neutral slate) */
-  --pass: #15803d;
-  --fail: #dc2626;
-  --fail-solid: #dc2626;
-  --flaky: #b45309;
-  --run: #4f46e5;
-  --skip: #646b78;
-  --warn: #b45309;
+  --pass: #0f6e3b;
+  --fail: #b5202d;
+  --fail-solid: #cc2936;
+  --flaky: #924d07;
+  --run: #2b57d9;
+  --skip: #6a7282;
+  --warn: #924d07;
 
-  /* Cohesive chart slots — Indigo + Neutral + Semantic Pass/Warn/Fail */
-  --chart-1: #4f46e5;
-  --chart-2: #6366f1;
-  --chart-3: #818cf8;
+  --chart-1: #2b57d9;
+  --chart-2: #5b83ee;
+  --chart-3: #9db6f6;
   --chart-4: #64748b;
-  --chart-5: #94a3b8;
-  --chart-6: #16a34a;
-  --chart-7: #d97706;
-  --chart-8: #dc2626;
-  --chart-pass: #4caf7d;
-  --chart-fail: #e47676;
-  /* run kinds: validated pair (dataviz validator, light surface #fff, normal ΔE 21, CVD ΔE 16) */
-  --chart-ci: #4f46e5;
-  --chart-manual: #0891b2;
+  --chart-5: #a3acba;
+  --chart-6: #2f9e63;
+  --chart-7: #dd9a2b;
+  --chart-8: #dc4a55;
+  --chart-pass: #35a46b;
+  --chart-fail: #e0525d;
+  --chart-warn: #e5a53a;       /* flaky */
+  --chart-block: #8a94a6;      /* blocked */
+  --chart-skip: #cdd3dc;       /* skipped, not run */
+  --chart-ci: #2b57d9;
+  --chart-manual: #0d9aa8;
   --chart-grid: #eceef2;
-  --chart-axis: #646b78;
+  --chart-axis: #6a7282;
 
-  --code-bg: #f7f8fa;
+  --code-bg: #f8f9fb;
   --tok-kw: #a626a4;
   --tok-str: #2b7a3b;
-  --tok-fn: #3b5bc7;
+  --tok-fn: #2b57d9;
   --tok-num: #b35e00;
   --tok-com: #6b7280;
   --tok-type: #0f7c8c;
 
-  --shadow-card: 0 1px 2px rgb(24 24 27 / 0.04);
-  --shadow-panel: 0 0 0 1px rgb(24 24 27 / 0.06), 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px -6px rgb(24 24 27 / 0.06);
-  --shadow-pop: 0 12px 32px -8px rgb(24 24 27 / 0.18), 0 0 0 1px rgb(24 24 27 / 0.05);
-  --glow: rgb(99 102 241 / 0.07);
+  --tooltip: #1b1f27;
+  --overlay: rgb(11 15 25 / 0.42);
+
+  --shadow-xs: 0 1px 2px rgb(22 28 45 / 0.05);
+  --shadow-card: 0 1px 2px rgb(22 28 45 / 0.04);
+  --shadow-panel: 0 1px 3px rgb(22 28 45 / 0.06), 0 8px 24px -12px rgb(22 28 45 / 0.12);
+  --shadow-pop: 0 1px 3px rgb(22 28 45 / 0.08), 0 12px 32px -8px rgb(22 28 45 / 0.18);
 }
 
 .dark {
-  /* Dark — soft graphite (not navy-black), off-white text, desaturated status colours */
-  --background: #141518;       /* the content panel */
-  --surface: #1a1b1f;
-  --elevated: #222328;
-  --foreground: #ececef;       /* off-white, no halation */
-  --muted-foreground: #a6a6b0; /* ~7.6:1 */
-  --faint: #85858f;            /* ~4.9:1 on surface */
-  --border: #2a2b31;
-  --border-strong: #36373e;
-  --input: #36373e;
-  --ring: #818cf8;
+  --background: #111317;
+  --surface: #16181d;
+  --elevated: #1d2026;
+  --foreground: #e9ebef;
+  --muted-foreground: #a4abb8; /* 7.6:1 */
+  --faint: #848c9b;            /* 5.2:1 */
+  --border: #262a31;
+  --border-strong: #363b45;
+  --input: #343943;
+  --ring: #7d9cf8;
 
-  --primary: #5b5bd6;          /* 5.3:1 with white text, calmer than electric blue */
+  --primary: #3d66e0;          /* 5:1 with white text */
+  --primary-hover: #4f76ea;
+  --link: #8fabfa;
   --primary-foreground: #ffffff;
-  --primary-soft: #5b5bd622;
-  --secondary: #22262e;
+  --primary-soft: #3d66e026;
+  --secondary: #21252c;
   --secondary-foreground: #e4e7ec;
-  --hover: #222328;
-  --sidebar: #0f1012;          /* app chrome around the panel */
+  --hover: #1f2229;
+  --sidebar: #0c0e11;
 
-  --ai: #818cf8;
-  --ai-solid: #5b5bd6;
-  --ai-soft: #5b5bd622;
-  --ai-border: #818cf840;
+  --ai: #8fabfa;
+  --ai-solid: #3d66e0;
+  --ai-soft: #3d66e026;
+  --ai-border: #7d9cf840;
 
-  --pass: #6cc993;
-  --fail: #f08585;
-  --fail-solid: #d64545;
-  --flaky: #e3b65c;
-  --run: #818cf8;
-  --skip: #9aa1ad;
-  --warn: #e3b65c;
+  --pass: #5fc38d;
+  --fail: #f2858c;
+  --fail-solid: #cf3f4a;
+  --flaky: #e2b25a;
+  --run: #8fabfa;
+  --skip: #98a1b0;
+  --warn: #e2b25a;
 
-  --chart-1: #818cf8;
-  --chart-2: #6366f1;
-  --chart-3: #a5b4fc;
-  --chart-4: #64748b;
-  --chart-5: #94a3b8;
-  --chart-6: #57b583;
-  --chart-7: #e3b65c;
-  --chart-8: #d97373;
-  --chart-pass: #57b583;
-  --chart-fail: #d97373;
-  /* run kinds, dark surface #181b21: normal ΔE 18.7, CVD ΔE 11.4 */
-  --chart-ci: #8b7cf6;
-  --chart-manual: #0ea5b7;
+  --chart-1: #6b8ff5;
+  --chart-2: #4a72ee;
+  --chart-3: #a9bffa;
+  --chart-4: #7c889c;
+  --chart-5: #a3acba;
+  --chart-6: #4db380;
+  --chart-7: #dfa945;
+  --chart-8: #dd6a72;
+  --chart-pass: #47ad7a;
+  --chart-fail: #dd646d;
+  --chart-warn: #dfa945;
+  --chart-block: #7f899b;
+  --chart-skip: #3f4652;
+  --chart-ci: #6b8ff5;
+  --chart-manual: #22a9b7;
   --chart-grid: #22262d;
-  --chart-axis: #838b99;
+  --chart-axis: #8a92a1;
 
-  --code-bg: #14171c;
+  --code-bg: #13151a;
   --tok-kw: #c792ea;
   --tok-str: #a5d6a7;
   --tok-fn: #8fb0ff;
@@ -134,14 +142,17 @@
   --tok-com: #6f7787;
   --tok-type: #7fdbca;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
-  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.05), 0 4px 18px -6px rgb(0 0 0 / 0.5);
-  --shadow-pop: 0 16px 40px -8px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.05);
-  --glow: rgb(99 102 241 / 0.10);
+  --tooltip: #2b3038;
+  --overlay: rgb(0 0 0 / 0.6);
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card: none;
+  --shadow-panel: 0 0 0 1px rgb(255 255 255 / 0.04), 0 8px 24px -10px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 0 0 1px rgb(255 255 255 / 0.05), 0 16px 40px -8px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
   --color-background: var(--background);
@@ -155,6 +166,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-primary: var(--primary);
+  --text-color-primary: var(--link);     /* text-primary: links and active labels; lighter than the button in dark */
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -173,24 +186,34 @@
   --color-run: var(--run);
   --color-skip: var(--skip);
   --color-code: var(--code-bg);
+  --color-chart-pass: var(--chart-pass);
+  --color-chart-fail: var(--chart-fail);
+  --color-chart-warn: var(--chart-warn);
+  --color-chart-block: var(--chart-block);
+  --color-chart-skip: var(--chart-skip);
+  --color-tooltip: var(--tooltip);
+  --color-overlay: var(--overlay);
 
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
+  --radius-tag: 5px;           /* badges, tags and counts */
 
+  --shadow-xs: var(--shadow-xs);
   --shadow-pop: var(--shadow-pop);
   --shadow-card: var(--shadow-card);
   --shadow-panel: var(--shadow-panel);
 
   /* Type scale — scaled with root rem */
   --text-2xs: 0.75rem;
-  --text-2xs--line-height: 1.125rem;
+  --text-2xs--line-height: 1rem;
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.25rem;
+  --text-xs--line-height: 1.125rem;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.375rem;
+  --text-sm--line-height: 1.25rem;
   --text-base: 0.9375rem;
   --text-base--line-height: 1.5rem;
 
@@ -217,11 +240,14 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 0.875rem;
-    line-height: 1.6;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
+    font-feature-settings: "cv11", "ss03", "calt";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  h1, h2, h3 { letter-spacing: -0.015em; }
+  h1, h2, h3 { letter-spacing: -0.014em; }
+  code, kbd, pre, samp, .font-mono { letter-spacing: 0; }
   ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); }
   .tabular { font-variant-numeric: tabular-nums; }
 
@@ -404,7 +430,7 @@ html[data-density="compact"] table td {
 /* Logo strip that scrolls forever (the list is rendered twice); pauses on hover */
 @keyframes marquee { to { transform: translateX(-50%); } }
 .marquee { mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
-.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee-track { display: flex; width: max-content; animation: marquee 58s linear infinite; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 
 /* "How it works": the line draws itself, then each step lights up in turn */

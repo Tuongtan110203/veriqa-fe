@@ -90,7 +90,7 @@ function toProject(p: ApiProject): Project & { api: ApiProject; hasRuns: boolean
 type Row = ReturnType<typeof toProject>;
 
 function rateColor(r: number) {
-  return r === 0 ? "var(--faint)" : r >= 90 ? "var(--pass)" : r >= 80 ? "var(--flaky)" : "var(--fail)";
+  return r === 0 ? "var(--faint)" : r >= 90 ? "var(--chart-pass)" : r >= 80 ? "var(--chart-warn)" : "var(--chart-fail)";
 }
 
 export function ProjectsView() {
@@ -336,7 +336,7 @@ export function ProjectsView() {
               <Plus className="size-3.5" /> {t("New workspace")}
             </Button>
             {workspace && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-border bg-elevated px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              <span className="px-1 text-xs text-muted-foreground">
                 {t("{plan} plan", { plan: PLAN_LABEL[workspace.plan] })}
               </span>
             )}
@@ -372,7 +372,7 @@ export function ProjectsView() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="default">
               <SlidersHorizontal />{" "}{t("Environment")}
-              {envs.length > 0 && <span className="rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground">{envs.length}</span>}
+              {envs.length > 0 && <span className="rounded-tag bg-primary px-1.5 text-2xs font-semibold text-primary-foreground">{envs.length}</span>}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -538,10 +538,10 @@ export function ProjectsView() {
                   <div className="text-2xs text-faint">{t("Automated")}</div>
                   <div className="tabular mt-0.5 text-sm font-medium">{p.testCases ? Math.round((p.automated / p.testCases) * 100) : 0}%</div>
                 </div>
-                <div className="border-l border-border px-4 py-3">
-                  <div className="text-2xs text-faint">{t("Pass rate · 30 days")}</div>
+                <div className="min-w-0 border-l border-border px-4 py-3">
+                  <div className="truncate text-2xs text-faint" title={t("Pass rate · 30 days")}>{t("Pass rate · 30 days")}</div>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <span className="tabular text-sm font-medium" style={{ color: p.passRate < 90 && p.passRate > 0 ? rateColor(p.passRate) : undefined }}>
+                    <span className="tabular text-sm font-medium" style={{ color: p.passRate < 80 && p.passRate > 0 ? "var(--fail)" : p.passRate < 90 && p.passRate > 0 ? "var(--flaky)" : undefined }}>
                       {p.passRate ? `${p.passRate}%` : "—"}
                     </span>
                   </div>

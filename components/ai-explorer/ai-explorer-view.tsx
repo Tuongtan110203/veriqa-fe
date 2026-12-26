@@ -31,8 +31,10 @@ import {
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { Notice } from "@/components/shared/notice";
 
 const POLL_MS = 3000;
 const PAGE_SIZE = 10;
@@ -197,7 +199,7 @@ export function AiExplorerView() {
       />
 
       {!projectsLoading && !projects.length ? (
-        <EmptyState icon={<Compass />} title={t("Create a project first")} description={t("Explorations belong to a project.")} />
+        <NoProject description={t("Explorations belong to a project.")} />
       ) : (
         <ResizableSplit storageKey="ai-explorer" breakpoint="lg" gap={16} quietDivider className="max-lg:gap-4" panes={PANES}>
           <MasterList
@@ -348,7 +350,7 @@ export function AiExplorerView() {
   );
 }
 
-const Count = ({ n }: { n: number }) => <span className="tabular rounded-full bg-elevated px-1.5 text-2xs text-muted-foreground">{n}</span>;
+const Count = ({ n }: { n: number }) => <span className="tabular rounded-tag bg-elevated px-1.5 text-2xs text-muted-foreground">{n}</span>;
 
 function Findings({
   detail,
@@ -505,10 +507,7 @@ function NewExploration({
 
   return (
     <form onSubmit={(e) => void start(e)} className="space-y-4 rounded-xl border border-border bg-surface p-5">
-      <div className="flex items-start gap-2 rounded-md border border-flaky/30 bg-flaky/10 px-3 py-2 text-xs">
-        <ShieldAlert className="mt-px size-4 shrink-0 text-flaky" />
-        <span>{t("Use a test site with test data: the AI presses real buttons and submits real forms. It never presses delete, pay or log out, and stays on this website. Screen content and screenshots are sent to the AI provider.")}</span>
-      </div>
+      <Notice tone="warn" icon={<ShieldAlert />}>{t("Use a test site with test data: the AI presses real buttons and submits real forms. It never presses delete, pay or log out, and stays on this website. Screen content and screenshots are sent to the AI provider.")}</Notice>
       <div className="space-y-1.5">
         <Label htmlFor="ex-url">{t("Start address")}</Label>
         <Input id="ex-url" type="url" required maxLength={500} placeholder="https://staging.example.com" value={url} onChange={(e) => setUrl(e.target.value)} />

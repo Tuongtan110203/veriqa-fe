@@ -125,7 +125,7 @@ export function SharedRunReport({ token }: { token: string }) {
         <div className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <h2 className="px-2 text-sm font-semibold">{t("Test results")}</h2>
           {only && (
-            <button type="button" onClick={() => setOnly("")} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-soft px-2.5 text-xs font-medium text-primary dark:text-ring">
+            <button type="button" onClick={() => setOnly("")} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-primary-soft px-2.5 text-xs font-medium text-primary dark:text-ring">
               {only === "not_run" ? t("Untested") : t(resultLabel(only as ApiTestResult))} <X className="size-3" />
               <span className="sr-only">{t("Clear filters")}</span>
             </button>

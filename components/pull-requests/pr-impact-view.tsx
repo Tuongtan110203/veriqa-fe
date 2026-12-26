@@ -71,15 +71,17 @@ import {
 import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { Notice } from "@/components/shared/notice";
 
 const PANES = [{ defaultWidth: 340, minWidth: 260, maxWidth: 520 }, { minWidth: 360 }];
 
 const RISK: Record<RiskLevel, { label: string; text: string; soft: string; bar: string; Icon: typeof ShieldCheck }> = {
-  low: { label: "Low risk", text: "text-pass", soft: "bg-pass/10", bar: "bg-pass", Icon: ShieldCheck },
-  medium: { label: "Medium risk", text: "text-flaky", soft: "bg-flaky/10", bar: "bg-flaky", Icon: ShieldAlert },
-  high: { label: "High risk", text: "text-fail", soft: "bg-fail/10", bar: "bg-fail", Icon: ShieldX },
+  low: { label: "Low risk", text: "text-pass", soft: "bg-pass/10", bar: "bg-chart-pass", Icon: ShieldCheck },
+  medium: { label: "Medium risk", text: "text-flaky", soft: "bg-flaky/10", bar: "bg-chart-warn", Icon: ShieldAlert },
+  high: { label: "High risk", text: "text-fail", soft: "bg-fail/10", bar: "bg-chart-fail", Icon: ShieldX },
 };
 const STATE: Record<PrDetail["state"], { label: string; cls: string; Icon: typeof GitPullRequest }> = {
   open: { label: "Open", cls: "text-pass", Icon: GitPullRequest },
@@ -93,7 +95,7 @@ const shortRepo = (repo: string) => repo.split("/")[1] ?? repo;
 function RiskBadge({ level, score, size = "sm" }: { level: RiskLevel; score: number; size?: "sm" | "md" }) {
   const r = RISK[level];
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full font-medium", r.soft, r.text, size === "md" ? "h-7 px-2.5 text-xs" : "h-5 px-2 text-2xs")}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-tag font-medium", r.soft, r.text, size === "md" ? "h-7 px-2.5 text-xs" : "h-5 px-2 text-2xs")}>
       <r.Icon className={size === "md" ? "size-3.5" : "size-3"} /> {t(r.label)} · {score}
     </span>
   );
@@ -309,7 +311,7 @@ export function PrImpactView() {
       />
 
       {!projectsLoading && !projects.length ? (
-        <EmptyState icon={<GitPullRequest />} title={t("Create a project first")} description={t("Pull requests belong to a project.")} />
+        <NoProject description={t("Pull requests belong to a project.")} />
       ) : list && !list.connected ? (
         <EmptyState
           icon={<GitPullRequest />}
@@ -492,7 +494,7 @@ export function PrImpactView() {
                       </div>
                     ) : (
                       a.aiStatus !== "done" && (
-                        <Notice tone="muted" icon={<AlertTriangle />}>
+                        <Notice tone="info" icon={<AlertTriangle />}>
                           {t("The AI did not read this change, so the tests below are only a rough match by words.")}
                           {a.aiNote && <> {a.aiNote}</>}{" "}
                           {canEdit && !pr.analyzing && (
@@ -583,19 +585,10 @@ export function PrImpactView() {
   );
 }
 
-const Count = ({ n }: { n: number }) => <span className="ml-1 rounded-full bg-elevated px-1.5 text-2xs tabular text-muted-foreground">{n}</span>;
-
-function Notice({ tone, icon, children }: { tone: "warn" | "muted" | "ai"; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className={cn("flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0", tone === "warn" ? "border-warn/30 bg-warn/10 text-warn" : tone === "ai" ? "border-ai-border bg-ai-soft/40 text-foreground" : "border-border bg-elevated/50 text-muted-foreground")}>
-      {icon}
-      <div>{children}</div>
-    </div>
-  );
-}
+const Count = ({ n }: { n: number }) => <span className="ml-1 rounded-tag bg-elevated px-1.5 text-2xs tabular text-muted-foreground">{n}</span>;
 
 function DraftBadge() {
-  return <span className="rounded-full border border-dashed border-border px-1.5 text-2xs font-medium text-muted-foreground">{t("Draft")}</span>;
+  return <span className="rounded-tag border border-dashed border-border px-1.5 text-2xs font-medium text-muted-foreground">{t("Draft")}</span>;
 }
 
 function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolean; manyRepos: boolean; onOpen: () => void }) {
@@ -631,7 +624,7 @@ function PrRow({ p, active, manyRepos, onOpen }: { p: PrListItem; active: boolea
           )
         )}
         {p.changeSet && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 text-2xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2 text-2xs text-muted-foreground">
             <Link2 className="size-3" /> {t("{n} linked", { n: p.changeSet.size - 1 })}
           </span>
         )}
@@ -731,7 +724,7 @@ function Overview({ a, toRun }: { a: PrAnalysis; toRun: number }) {
 
 function Warnings({ warnings }: { warnings: PrDetail["warnings"] }) {
   return (
-    <div className="rounded-xl border border-warn/25 bg-warn/[0.06] p-4">
+    <div className="rounded-xl border border-warn/25 bg-warn/[0.05] px-4 py-3.5">
       <p className="flex items-center gap-2 text-sm font-semibold text-warn">
         <AlertTriangle className="size-4" /> {warnings.length === 1 ? t("One thing to watch") : t("{n} things to watch", { n: warnings.length })}
       </p>
@@ -802,7 +795,7 @@ function LinkDialog({ open, onOpenChange, candidates, onLink, busy }: { open: bo
           <DialogTitle>{t("Link a pull request")}</DialogTitle>
           <DialogDescription>{t("Pull requests made together are analyzed together: Veriqa checks that both sides agree and warns when one is merged without the other.")}</DialogDescription>
         </DialogHeader>
-        <div className="px-6 py-4">
+        <div className="px-5 py-4">
           <Select value={picked} onValueChange={setPicked}>
             <SelectTrigger aria-label={t("Pull request")}>
               <SelectValue placeholder={t("Pick a pull request")} />
@@ -817,7 +810,7 @@ function LinkDialog({ open, onOpenChange, candidates, onLink, busy }: { open: bo
           </Select>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("Cancel")}
           </Button>
           <Button disabled={!picked || busy} onClick={() => onLink(picked)}>
@@ -902,14 +895,14 @@ function RepositoriesPanel({ a, graph }: { a: PrAnalysis; graph: Graph | null })
       <ul className="grid gap-2 text-sm">
         {changed.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-fail/10 px-2 py-0.5 font-mono text-2xs font-medium text-fail">{x.name}</span>
+            <span className="rounded-tag bg-fail/10 px-2 py-0.5 font-mono text-2xs font-medium text-fail">{x.name}</span>
             <span className="text-muted-foreground">{t("changed in {n} files", { n: x.files })}</span>
             {!!x.contract?.length && <span className="text-xs text-warn">· {t("contract: {files}", { files: x.contract.map((p) => p.split("/").pop()).join(", ") })}</span>}
           </li>
         ))}
         {dependents.map((x) => (
           <li key={x.id} className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-flaky/10 px-2 py-0.5 font-mono text-2xs font-medium text-flaky">{x.name}</span>
+            <span className="rounded-tag bg-flaky/10 px-2 py-0.5 font-mono text-2xs font-medium text-flaky">{x.name}</span>
             <span className="text-muted-foreground">
               {x.depth === 1 ? t("depends on {target}", { target: x.via[1] }) : t("depends on it through {path}", { path: x.via.slice(1).join(" → ") })}
             </span>
@@ -1041,7 +1034,7 @@ function FilesSection({
               <span className="min-w-0 flex-1 break-all font-mono text-sm font-medium max-sm:min-w-[85%]">{f.path}</span>
               <span className="text-xs tabular"><span className="text-pass">+{f.additions}</span> <span className="text-fail">−{f.deletions}</span></span>
               <span className="text-2xs text-muted-foreground">{t("{n} existing tests", { n: tested })}</span>
-              {proposals.length > 0 && <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("{n} new", { n: proposals.length })}</span>}
+              {proposals.length > 0 && <span className="rounded-tag bg-primary-soft px-2 text-2xs font-medium text-primary">{t("{n} new", { n: proposals.length })}</span>}
               {f.kind !== "source" ? (
                 <span className="text-2xs text-faint">{t("No test needed")}</span>
               ) : f.covered ? (
@@ -1106,7 +1099,7 @@ function ChangeBlock({
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-faint">{c.id}</span>
         <h4 className="font-medium">{c.title}</h4>
-        <span className="rounded-full border border-border px-2 text-2xs text-muted-foreground">{t(KIND[c.kind] ?? "Behaviour change")}</span>
+        <span className="rounded-tag border border-border px-2 text-2xs text-muted-foreground">{t(KIND[c.kind] ?? "Behaviour change")}</span>
       </div>
       {c.description && <p className="mt-1 text-sm text-muted-foreground">{c.description}</p>}
       {c.files.length > 1 && <p className="mt-1 text-2xs text-faint">{t("Also in")}: {others.slice(1).join(", ")}</p>}
@@ -1135,7 +1128,7 @@ function ChangeBlock({
             {proposals.map((p) => (
               <li key={p.id} className="rounded-lg border border-border bg-surface p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-primary-soft px-2 text-2xs font-medium text-primary">{t("New")}</span>
+                  <span className="rounded-tag bg-primary-soft px-2 text-2xs font-medium text-primary">{t("New")}</span>
                   <span className="min-w-0 flex-1 font-medium max-sm:min-w-[75%]">{p.title}</span>
                   <SeverityBadge severity={p.priority as BugSeverity} />
                   {p.status === "accepted" ? (

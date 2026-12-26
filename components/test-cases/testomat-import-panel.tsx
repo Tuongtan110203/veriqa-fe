@@ -385,7 +385,7 @@ export function TestomatImportPanel({
               </div>
 
               <div className="grid gap-1.5">
-                <Label htmlFor="testomat-api-token">{t("API Token")}</Label>
+                <Label htmlFor="testomat-api-token">{t("API token")}</Label>
                 <Input
                   id="testomat-api-token"
                   type="password"

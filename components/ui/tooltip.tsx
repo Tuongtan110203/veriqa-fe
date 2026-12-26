@@ -26,7 +26,7 @@ function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            "z-[60] flex max-w-xs items-center gap-2 rounded-lg bg-foreground px-2.5 py-1.5 text-xs font-medium text-background shadow-pop data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
+            "z-[60] flex max-w-xs items-center gap-2 rounded-md bg-tooltip px-2 py-1 text-2xs font-medium text-white shadow-pop data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95",
             className
           )}
         >

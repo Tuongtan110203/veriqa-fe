@@ -10,19 +10,19 @@ const NAME: Record<PlanId, string> = { free: "Free", team: "Team", business: "Bu
 /** Side-by-side limits and features of every plan; the workspace's current plan is highlighted. */
 export function PlanComparison({ current }: { current: string }) {
   const head = (p: PlanId) =>
-    cn("w-[17%] px-2 py-3 text-center text-sm font-semibold", p === current ? "bg-primary-soft/70 text-primary" : "text-foreground");
-  const cell = (p: PlanId) => cn("px-2 py-2.5 text-center", p === current && "bg-primary-soft/40");
+    cn("w-[17%] px-2 py-2.5 text-center text-[13px] font-semibold", p === current ? "bg-primary-soft text-primary dark:text-ring" : "text-foreground");
+  const cell = (p: PlanId) => cn("px-2 py-2 text-center", p === current && "bg-primary-soft/40");
 
   return (
-    <section className="rounded-xl border border-border bg-surface">
-      <div className="border-b border-border px-5 py-4">
+    <section className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-5 py-3">
         <h2 className="text-sm font-semibold">{t("Compare plans")}</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {t("What each plan includes. Roles decide who may do something; the plan decides how much and which features exist.")}
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-sm">
+        <table className="w-full min-w-[720px] border-collapse text-[13px]">
           <thead>
             <tr className="border-b border-border">
               <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground" />
@@ -35,8 +35,8 @@ export function PlanComparison({ current }: { current: string }) {
             </tr>
           </thead>
           <tbody>
-            <tr className="bg-elevated/40">
-              <td colSpan={5} className="px-5 py-2 text-2xs font-semibold uppercase tracking-wider text-faint">{t("Limits")}</td>
+            <tr className="bg-elevated/50">
+              <td colSpan={5} className="px-5 py-2 text-xs font-medium text-muted-foreground">{t("Limits")}</td>
             </tr>
             {PLAN_LIMITS.map((row) => (
               <tr key={row.label} className="border-b border-border/50">
@@ -46,8 +46,8 @@ export function PlanComparison({ current }: { current: string }) {
                 ))}
               </tr>
             ))}
-            <tr className="bg-elevated/40">
-              <td colSpan={5} className="px-5 py-2 text-2xs font-semibold uppercase tracking-wider text-faint">{t("Features")}</td>
+            <tr className="bg-elevated/50">
+              <td colSpan={5} className="px-5 py-2 text-xs font-medium text-muted-foreground">{t("Features")}</td>
             </tr>
             {PLAN_FEATURES.map((f) => (
               <tr key={f.label} className="border-b border-border/50 last:border-0">
@@ -55,9 +55,7 @@ export function PlanComparison({ current }: { current: string }) {
                 {PLAN_IDS.map((p) => (
                   <td key={p} className={cell(p)}>
                     {f.plans.includes(p) ? (
-                      <span className="mx-auto grid size-5 place-items-center rounded-full bg-pass/15 text-pass" role="img" aria-label={t("Included")}>
-                        <Check className="size-3" strokeWidth={3} />
-                      </span>
+                      <Check className="mx-auto size-4 text-pass" strokeWidth={2.25} role="img" aria-label={t("Included")} />
                     ) : (
                       <Minus className="mx-auto size-4 text-faint" role="img" aria-label={t("Not included")} />
                     )}

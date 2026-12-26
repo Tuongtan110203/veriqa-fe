@@ -16,10 +16,10 @@ import { readinessBadge } from "@/components/test-plans/readiness";
 
 const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 const SEVERITY_BAR: Record<(typeof SEVERITIES)[number], string> = {
-  critical: "bg-fail",
-  high: "bg-fail/55",
-  medium: "bg-flaky",
-  low: "bg-skip",
+  critical: "bg-chart-fail",
+  high: "bg-chart-fail/55",
+  medium: "bg-chart-warn",
+  low: "bg-chart-skip",
 };
 
 type Data = {
@@ -32,7 +32,7 @@ type Data = {
  * The Overview's "what needs attention" panels for one project: open bugs, my work, release
  * readiness, the most failing tests, requirement coverage and (Team plan) risky pull requests.
  */
-export function AttentionPanels({ projectId, version }: { projectId: string; version: number }) {
+export function AttentionPanels({ projectId, version, children }: { projectId: string; version: number; /** Shown between "My work" and the lists. */ children?: React.ReactNode }) {
   const prAllowed = usePlanAllows("team");
   const [data, setData] = React.useState<Data | null>(null);
 
@@ -69,6 +69,7 @@ export function AttentionPanels({ projectId, version }: { projectId: string; ver
   return (
     <>
       <MyWork projectId={projectId} a={a} loading={loading} />
+      {children}
       {/* a wide list beside a narrow column, twice; the cards of one row are equally tall */}
       <div className="mb-4 grid gap-4 lg:grid-cols-3">
         <TopFailing projectId={projectId} a={a} loading={loading} className="lg:col-span-2" />
@@ -97,7 +98,7 @@ function ViewAll({ href }: { href: string }) {
 
 function Rows({ n = 3 }: { n?: number }) {
   return (
-    <div className="space-y-2.5 px-5 py-4">
+    <div className="space-y-2.5 px-4 py-4">
       {Array.from({ length: n }).map((_, i) => (
         <Skeleton key={i} className="h-4 w-full" />
       ))}
@@ -107,7 +108,7 @@ function Rows({ n = 3 }: { n?: number }) {
 
 function Empty({ icon: Icon, children }: { icon: typeof Bug; children: React.ReactNode }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 px-5 py-8 text-center text-sm text-muted-foreground">
+    <div className="flex h-full flex-col items-center justify-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
       <Icon className="size-5 text-faint" strokeWidth={1.75} />
       {children}
     </div>
@@ -131,7 +132,7 @@ function OpenBugs({ projectId, a, loading }: { projectId: string; a: ProjectAtte
         <Empty icon={CheckCircle2}>{t("No open bugs.")}</Empty>
       ) : (
         <>
-          <div className="px-5 pt-3">
+          <div className="px-4 pt-3">
             <div className="flex h-2 overflow-hidden rounded-full bg-elevated">
               {SEVERITIES.map((s) =>
                 b.bySeverity[s] ? (
@@ -153,11 +154,11 @@ function OpenBugs({ projectId, a, loading }: { projectId: string; a: ProjectAtte
               <li key={bug.id}>
                 <Link
                   href={`/bugs/${bug.id}?project=${projectId}`}
-                  className="flex h-full min-h-11 items-center gap-2 px-5 text-sm transition-colors hover:bg-hover/60"
+                  className="flex h-full min-h-11 items-center gap-2 px-4 text-sm transition-colors hover:bg-hover/60"
                 >
                   <span className="shrink-0 font-mono text-2xs text-faint">{bug.code}</span>
-                  <span className="min-w-0 flex-1 truncate">{bug.title}</span>
-                  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-full border px-2 text-2xs", SEVERITY_CLASS[bug.severity])}>
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{bug.title}</span>
+                  <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-tag border px-2 text-2xs", SEVERITY_CLASS[bug.severity])}>
                     {t(SEVERITY_LABEL[bug.severity])}
                   </span>
                 </Link>
@@ -186,28 +187,26 @@ function MyWork({ projectId, a, loading }: { projectId: string; a: ProjectAttent
   return (
     <section className="mb-4 overflow-hidden rounded-xl border border-border bg-surface">
       <div className="flex flex-col md:flex-row md:items-stretch">
-        <div className="min-w-40 flex-1 px-5 py-3">
-          <h2 className="text-[15px] font-semibold leading-6">{t("My work")}</h2>
-          <p className="text-xs text-muted-foreground">{t("Assigned to you in this project")}</p>
+        <div className="flex min-w-40 flex-1 flex-col justify-center px-4 py-3">
+          <h2 className="text-sm font-semibold leading-5">{t("My work")}</h2>
+          <p className="text-2xs text-muted-foreground">{t("Assigned to you in this project")}</p>
         </div>
         {loading ? (
-          <div className="flex items-center px-5 pb-3 md:pb-0">
+          <div className="flex items-center px-4 pb-3 md:pb-0">
             <Skeleton className="h-5 w-56" />
           </div>
         ) : nothing ? (
-          <p className="flex items-center gap-2 px-5 pb-3 text-sm text-muted-foreground md:pb-0">
+          <p className="flex items-center gap-2 px-4 pb-3 text-sm text-muted-foreground md:pb-0">
             <CheckCircle2 className="size-4 shrink-0 text-pass" /> {t("Nothing assigned to you right now.")}
           </p>
         ) : (
           <div className="grid grid-cols-3 divide-x divide-border border-t border-border md:border-l md:border-t-0">
             {counts.map((k) => (
-              <Link key={k.l} href={k.href} className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-hover/60 sm:px-5 xl:min-w-44">
-                <span className={cn("hidden size-8 shrink-0 place-items-center rounded-lg sm:grid", k.v ? "bg-primary-soft text-primary dark:text-ring" : "bg-elevated text-faint")}>
-                  <k.I className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={cn("tabular block text-lg font-semibold leading-6", !k.v && "text-faint")}>{k.v}</span>
-                  <span className="block text-2xs text-muted-foreground">{k.l}</span>
+              <Link key={k.l} href={k.href} className="group flex items-center gap-2.5 px-3 py-3 transition-colors hover:bg-hover/60 sm:px-4 xl:min-w-48">
+                <k.I className={cn("hidden size-4 shrink-0 sm:block", k.v ? "text-primary dark:text-ring" : "text-faint")} strokeWidth={1.75} />
+                <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-2">
+                  <span className={cn("tabular block text-lg font-semibold leading-6 tracking-[-0.02em]", !k.v && "text-faint")}>{k.v}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{k.l}</span>
                 </span>
                 <ChevronRight className="hidden size-4 shrink-0 text-faint transition group-hover:translate-x-0.5 lg:block" />
               </Link>
@@ -219,9 +218,9 @@ function MyWork({ projectId, a, loading }: { projectId: string; a: ProjectAttent
         <ul className="divide-y divide-border border-t border-border">
           {w.tests.items.map((i) => (
             <li key={i.resultId}>
-              <Link href={`/executions/${i.runId}?project=${projectId}`} className="flex items-center gap-3 px-5 py-2.5 text-sm transition-colors hover:bg-hover/60">
+              <Link href={`/executions/${i.runId}?project=${projectId}`} className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-hover/60">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{i.title}</span>
+                  <span className="block truncate text-[13px] font-medium leading-5">{i.title}</span>
                   <span className="block truncate text-2xs text-faint">
                     #{i.runNumber} {i.runName}
                     {i.caseCode && <span className="font-mono"> · {i.caseCode}</span>}
@@ -259,10 +258,10 @@ function Release({ plans, loading, className }: { plans: ApiTestPlan[] | null; l
             const badge = readinessBadge(p.stats);
             return (
               <li key={p.id}>
-                <Link href="/test-plans" className="flex h-full flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 transition-colors hover:bg-hover/60 sm:flex-nowrap">
+                <Link href="/test-plans" className="flex h-full flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 transition-colors hover:bg-hover/60 sm:flex-nowrap">
                   <span className="min-w-0 flex-1 basis-40">
                     <span className="flex items-baseline gap-1.5">
-                      <span className="truncate text-sm font-medium">{p.name}</span>
+                      <span className="truncate text-[13px] font-medium leading-5">{p.name}</span>
                       {p.targetVersion && <span className="shrink-0 font-mono text-2xs text-faint">{p.targetVersion}</span>}
                     </span>
                     <span className="mt-0.5 block truncate text-2xs text-muted-foreground">
@@ -284,7 +283,7 @@ function Release({ plans, loading, className }: { plans: ApiTestPlan[] | null; l
                     />
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1 sm:w-44">
-                    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium", badge.cls)}>
+                    <span className={cn("inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-tag px-1.5 text-2xs font-medium", badge.cls)}>
                       <badge.Icon className="size-3" /> {badge.label}
                     </span>
                     {badge.reason && <span className="max-w-full truncate text-2xs text-muted-foreground" title={badge.reason}>{badge.reason}</span>}
@@ -319,11 +318,11 @@ function TopFailing({ projectId, a, loading, className }: { projectId: string; a
             <li key={f.testCaseId}>
               <Link
                 href={`/test-cases?project=${projectId}&open=${f.testCaseId}&q=${encodeURIComponent(f.code)}`}
-                className="flex items-center gap-3 px-5 py-2.5 text-sm transition-colors hover:bg-hover/60"
+                className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-hover/60"
               >
                 <XCircle className={cn("size-4 shrink-0", f.lastResult === "failed" ? "text-fail" : "text-faint")} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{f.title}</span>
+                  <span className="block truncate text-[13px] font-medium leading-5">{f.title}</span>
                   <span className="block text-2xs text-faint">
                     <span className="font-mono">{f.code}</span>
                     {f.lastFailedAt && <> · {t("last failed {0}", { 0: timeAgo(f.lastFailedAt) })}</>}
@@ -331,7 +330,7 @@ function TopFailing({ projectId, a, loading, className }: { projectId: string; a
                 </span>
                 <span className="w-28 shrink-0">
                   <span className="flex h-1.5 overflow-hidden rounded-full bg-elevated">
-                    <span className="bg-fail" style={{ width: `${f.failRate}%` }} />
+                    <span className="rounded-full bg-chart-fail" style={{ width: `${f.failRate}%` }} />
                   </span>
                   <span className="tabular mt-1 block text-right text-2xs text-muted-foreground">
                     {f.executed === 1 ? t("failed in its only run") : t("{0} of {1} runs failed", { 0: f.failures, 1: f.executed })}
@@ -351,7 +350,7 @@ function TopFailing({ projectId, a, loading, className }: { projectId: string; a
 function Coverage({ a, loading, className }: { a: ProjectAttention | null; loading: boolean; className?: string }) {
   const c = a?.coverage;
   return (
-    <Panel className={className} title={t("Requirement coverage")} actions={<ViewAll href="/requirements" />} bodyClassName="px-5 py-4">
+    <Panel className={className} title={t("Requirement coverage")} actions={<ViewAll href="/requirements" />} bodyClassName="px-4 py-4">
       {loading ? (
         <Skeleton className="h-10 w-full" />
       ) : !c?.criteria ? (
@@ -367,11 +366,11 @@ function Coverage({ a, loading, className }: { a: ProjectAttention | null; loadi
       ) : (
         <div>
           <div className="flex items-baseline gap-2">
-            <span className="tabular text-2xl font-semibold">{c.percent}%</span>
+            <span className="tabular text-2xl font-semibold leading-7 tracking-[-0.025em]">{c.percent}%</span>
             <span className="text-xs text-muted-foreground">{t("{0} of {1} criteria have tests", { 0: c.covered, 1: c.criteria })}</span>
           </div>
           <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-elevated">
-            <span className="bg-pass" style={{ width: `${c.percent ?? 0}%` }} />
+            <span className="rounded-full bg-chart-pass" style={{ width: `${c.percent ?? 0}%` }} />
           </div>
           <div className="mt-2 text-2xs text-muted-foreground">
             {c.criteria - c.covered > 0 ? (
@@ -392,7 +391,7 @@ function Coverage({ a, loading, className }: { a: ProjectAttention | null; loadi
 
 /* ───────── 6. Risky pull requests (Team plan) ───────── */
 
-const RISK_CLS = { high: "bg-fail/15 text-fail", medium: "bg-flaky/15 text-flaky", low: "bg-pass/15 text-pass" } as const;
+const RISK_CLS = { high: "bg-fail/10 text-fail", medium: "bg-flaky/10 text-flaky", low: "bg-pass/10 text-pass" } as const;
 
 function RiskyPrs({ projectId, prs, loading, className }: { projectId: string; prs: PrListItem[] | null; loading: boolean; className?: string }) {
   return (
@@ -407,17 +406,17 @@ function RiskyPrs({ projectId, prs, loading, className }: { projectId: string; p
             <li key={p.id}>
               <Link
                 href={`/pull-requests?project=${projectId}&pr=${p.id}`}
-                className="flex items-center gap-2.5 px-5 py-2.5 text-sm transition-colors hover:bg-hover/60"
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-hover/60"
               >
                 <GitPullRequest className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{p.title}</span>
+                  <span className="block truncate text-[13px] font-medium leading-5">{p.title}</span>
                   <span className="block truncate text-2xs text-faint">
                     {p.repo.split("/").pop()} #{p.number} · {t("{0} tests to run", { 0: p.analysis?.selectedTests ?? 0 })}
                   </span>
                 </span>
                 {p.analysis && (
-                  <span className={cn("tabular rounded-full px-2 py-0.5 text-2xs font-medium", RISK_CLS[p.analysis.riskLevel])}>
+                  <span className={cn("tabular inline-flex h-[22px] items-center rounded-tag px-1.5 text-2xs font-medium", RISK_CLS[p.analysis.riskLevel])}>
                     {p.analysis.riskScore}
                   </span>
                 )}

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { EmptyState, PageHeader, SearchInput } from "@/components/shared/primitives";
+import { PageHeader, SearchInput } from "@/components/shared/primitives";
 import { ScriptStatusBadge } from "@/components/shared/status";
 import { useAiStatus, usePoll } from "@/lib/ai/use-ai-status";
 import { errorMessage, isApiError } from "@/lib/api/client";
@@ -20,9 +20,11 @@ import { atLeast, useSession } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { ScriptStatus } from "@/lib/types";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { GenerateScriptDialog } from "./generate-script-dialog";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { Notice } from "@/components/shared/notice";
 
 const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false });
 const RUN_STATUS = { queued: "Queued", running: "Running", passed: "Passed", failed: "Failed", cancelled: "Cancelled" } as const;
@@ -312,7 +314,7 @@ export function AutomationView() {
 
   return (
     // same header, margins and AI notice as the other pages; the editor fills the rest of the screen
-    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-4 sm:px-6 sm:pt-5 lg:px-8 xl:px-10">
+    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
       <PageHeader
         className="pb-4"
         title={t("Automation Scripts")}
@@ -326,17 +328,11 @@ export function AutomationView() {
         }
       />
       {canEdit && !ai.loading && !ai.ready && (
-        <div className="mb-4 flex items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
-          <Sparkles className="size-4 shrink-0 text-ai" />
-          <span className="min-w-0 flex-1">
-            <span className="font-medium">{t("AI is coming soon.")}</span>{" "}
-            <span className="text-muted-foreground">{t("Script generation will be ready as soon as AI is switched on.")}</span>
-          </span>
-        </div>
+        <Notice tone="ai" className="mb-4" title={t("AI is coming soon.")}>{t("Script generation will be ready as soon as AI is switched on.")}</Notice>
       )}
 
       {!projectsLoading && !projects.length ? (
-        <EmptyState icon={<FileCode2 />} title={t("Create a project first")} description={t("Scripts belong to a project.")} />
+        <NoProject description={t("Scripts belong to a project.")} />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[300px_1fr] md:grid-rows-1">
           <aside className="flex min-h-0 flex-col border-b border-border md:border-b-0 md:border-r">
@@ -501,7 +497,7 @@ export function AutomationView() {
                     <Link
                       href={`/executions/${script.lastRun.id}?project=${script.projectId}`}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-2xs font-medium transition hover:opacity-90",
+                        "inline-flex items-center gap-1.5 rounded-tag border px-2.5 py-0.5 text-2xs font-medium transition hover:opacity-90",
                         script.lastRun.status === "passed"
                           ? "border-pass/30 bg-pass/10 text-pass"
                           : script.lastRun.status === "failed"
@@ -520,7 +516,7 @@ export function AutomationView() {
                         {t("Run #{n}", { n: script.lastRun.number })} · {t(RUN_STATUS[script.lastRun.status])}
                       </span>
                       {(script.lastRun.passed > 0 || script.lastRun.failed > 0) && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-2 py-0.5 text-2xs font-medium text-foreground">
+                        <span className="inline-flex items-center gap-1.5 rounded-tag bg-background/80 px-2 py-0.5 text-2xs font-medium text-foreground">
                           <span className="text-pass">{t("{n} passed", { n: script.lastRun.passed })}</span>
                           <span className="text-faint">·</span>
                           <span className={script.lastRun.failed > 0 ? "text-fail" : "text-muted-foreground"}>
@@ -579,7 +575,7 @@ export function AutomationView() {
                           <span>{fileName(f.path)}</span>
                           <span
                             className={cn(
-                              "rounded-full border px-1.5 py-0.2 font-sans text-2xs font-medium",
+                              "rounded-tag border px-1.5 py-0.2 font-sans text-2xs font-medium",
                               f.spec
                                 ? "border-primary/30 bg-primary/10 text-primary"
                                 : f.isNew

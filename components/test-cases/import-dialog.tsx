@@ -260,7 +260,7 @@ export function ImportTestsDialog({
                 <span className={cn("flex size-5 items-center justify-center rounded-full border text-2xs", i < step || done ? "border-pass bg-pass text-white" : i === step ? "border-foreground" : "border-border-strong")}>
                   {i < step || done ? <Check className="size-3" /> : i + 1}
                 </span>
-                <span className="hidden sm:inline">{s}</span>
+                <span className="hidden sm:inline">{t(s)}</span>
               </div>
               {i < activeSteps.length - 1 && <span className="h-px flex-1 bg-border" />}
             </React.Fragment>

@@ -37,13 +37,14 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FilterChips, MasterList, MasterRow } from "@/components/shared/master-list";
 import { PaginationBar } from "@/components/shared/pagination";
-import { EmptyState, PageHeader } from "@/components/shared/primitives";
+import { PageHeader } from "@/components/shared/primitives";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage } from "@/lib/api/client";
 import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotRegion, type SnapshotStatus } from "@/lib/api/visual.api";
 import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { OverlayCompare, REGION_TONE, SnapshotCanvas } from "./snapshot-canvas";
 import { SitePanel } from "./site-panel";
@@ -73,7 +74,7 @@ await testInfo.attach('home.visual.png', {
 });`;
 
 const Pill = ({ className, children }: { className: string; children: React.ReactNode }) => (
-  <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-2xs font-medium", className)}>{children}</span>
+  <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-tag border px-2 text-2xs font-medium", className)}>{children}</span>
 );
 
 function StatusPill({ status }: { status: SnapshotStatus }) {
@@ -240,7 +241,7 @@ export function VisualRegressionView() {
         <TabsList>
           <TabsTrigger value="review">
             <ScanSearch /> {t("Review")}
-            {meta.pending > 0 && <span className="rounded-full bg-flaky/15 px-1.5 text-2xs tabular text-flaky">{meta.pending}</span>}
+            {meta.pending > 0 && <span className="rounded-tag bg-flaky/15 px-1.5 text-2xs tabular text-flaky">{meta.pending}</span>}
           </TabsTrigger>
           <TabsTrigger value="site"><Globe /> {t("Monitored website")}</TabsTrigger>
         </TabsList>
@@ -249,7 +250,7 @@ export function VisualRegressionView() {
       {tab === "site" && projectId ? (
         <SitePanel projectId={projectId} canEdit={canEdit} isAdmin={isAdmin} onReview={() => { setTab("review"); setFilter("review"); setVersion((n) => n + 1); }} />
       ) : !projectsLoading && !projects.length ? (
-        <EmptyState icon={<ImageIcon />} title={t("Create a project first")} description={t("Screenshots belong to a project.")} />
+        <NoProject description={t("Screenshots belong to a project.")} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* screenshot queue */}
@@ -499,7 +500,7 @@ function Changes({ shot, hot, onHot, action }: { shot: SnapshotDetail; hot: stri
     <section className="rounded-xl border border-border bg-surface">
       <header className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-3">
         <h3 className="text-sm font-semibold">{t("Changes")}</h3>
-        <span className="rounded-full bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground">{shot.regions.length}</span>
+        <span className="rounded-tag bg-muted px-1.5 text-2xs tabular-nums text-muted-foreground">{shot.regions.length}</span>
         {tally.map(([k, n]) => (
           <Pill key={k} className={KIND[k].cls}>{t(KIND[k].label)} · {n}</Pill>
         ))}

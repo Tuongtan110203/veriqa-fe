@@ -33,7 +33,7 @@ function KpiTile({
   loading: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col bg-surface px-5 py-4">
+    <div className="flex min-w-0 flex-col bg-surface px-4 py-4">
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">
         {icon}
         {label}
@@ -88,7 +88,7 @@ export function KpiRow({ data, loading }: { data: Data; loading: boolean }) {
         value={sum ? `${sum.flakyRate}%` : "—"}
         detail={t("{n} flaky results", { n: (dist?.flaky ?? 0).toLocaleString() })}
         spark={trends.map((d) => d.flaky)}
-        color="var(--flaky)"
+        color="var(--chart-warn)"
       />
       <KpiTile
         loading={loading}
@@ -132,7 +132,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
           </Button>
         </Tip>
       }
-      bodyClassName="p-5"
+      bodyClassName="p-4"
     >
       {loading ? (
         <ChartSkeleton height={280} />
@@ -187,8 +187,8 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
                     name={s.label}
                     stroke={s.color}
                     strokeWidth={2.25}
-                    dot={{ r: 3.5, strokeWidth: 2, stroke: "var(--surface)", fill: s.color }}
-                    activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--surface)" }}
+                    dot={{ r: 3, strokeWidth: 1.5, stroke: "var(--surface)", fill: s.color }}
+                    activeDot={{ r: 4.5, strokeWidth: 2, stroke: "var(--surface)" }}
                     connectNulls
                     isAnimationActive={false}
                   />
@@ -216,7 +216,7 @@ export function ResultBreakdown({ data, loading }: { data: Data; loading: boolea
   ];
 
   return (
-    <Panel title={t("Results")} description={t("{n} executed results", { n: total.toLocaleString() })} bodyClassName="p-5">
+    <Panel title={t("Results")} description={t("{n} executed results", { n: total.toLocaleString() })} bodyClassName="p-4">
       {loading ? (
         <ChartSkeleton height={280} />
       ) : total === 0 ? (

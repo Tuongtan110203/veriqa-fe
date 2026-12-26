@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 export type BannerTone = "info" | "warning" | "success";
 
 const TONE: Record<BannerTone, { box: string; icon: React.ComponentType<{ className?: string }>; iconColor: string }> = {
-  info: { box: "border-indigo-200/80 bg-indigo-50/90 text-indigo-950 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-100", icon: Info, iconColor: "text-indigo-600 dark:text-indigo-300" },
-  warning: { box: "border-amber-200/80 bg-amber-50/90 text-amber-950 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100", icon: TriangleAlert, iconColor: "text-amber-600 dark:text-amber-300" },
-  success: { box: "border-emerald-200/80 bg-emerald-50/90 text-emerald-950 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-100", icon: CircleCheck, iconColor: "text-emerald-600 dark:text-emerald-300" },
+  info: { box: "border-ai-border bg-ai-soft text-foreground", icon: Info, iconColor: "text-ai" },
+  warning: { box: "border-warn/30 bg-warn/10 text-foreground", icon: TriangleAlert, iconColor: "text-warn" },
+  success: { box: "border-pass/30 bg-pass/10 text-foreground", icon: CircleCheck, iconColor: "text-pass" },
 };
 
 /**

@@ -92,7 +92,7 @@ export const passwordScore = (p: string) => passwordRules.filter((r) => r.test(p
 export function PasswordStrength({ value }: { value: string }) {
   const score = passwordScore(value);
   const label = t(["Too weak", "Weak", "Fair", "Good", "Strong"][score]!);
-  const color = score <= 1 ? "bg-fail" : score === 2 ? "bg-flaky" : score === 3 ? "bg-run" : "bg-pass";
+  const color = score <= 1 ? "bg-chart-fail" : score === 2 ? "bg-chart-warn" : score === 3 ? "bg-primary" : "bg-chart-pass";
   return (
     <div className="space-y-2" aria-live="polite">
       <div className="flex items-center gap-2">

@@ -52,7 +52,7 @@ export function SchedulesDialog({
           <DialogDescription>{t("Run the automated tests while everybody sleeps, and read in the morning what broke.")}</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="schedules">
-          <TabsList className="px-6">
+          <TabsList className="px-5">
             <TabsTrigger value="schedules"><CalendarClock /> {t("Scheduled runs")}</TabsTrigger>
             <TabsTrigger value="report"><Mail /> {t("Test report")}</TabsTrigger>
           </TabsList>
@@ -156,7 +156,7 @@ function Schedules({
     <>
       <ul className="max-h-[min(420px,55vh)] divide-y divide-border overflow-y-auto">
         {list.map((s) => (
-          <li key={s.id} className="flex items-start gap-3 px-6 py-4">
+          <li key={s.id} className="flex items-start gap-3 px-5 py-4">
             <Switch
               className="mt-0.5"
               checked={s.enabled}
@@ -259,21 +259,21 @@ function ScheduleForm({
 
   return (
     <form onSubmit={(e) => void save(e)}>
-      <div className="space-y-4 px-6 py-5">
+      <div className="space-y-4 px-5 py-5">
         <div className="grid gap-1.5">
           <Label htmlFor="schedule-name">{t("Name")}</Label>
-          <Input id="schedule-name" autoFocus required maxLength={80} className="h-10" value={value.name} onChange={(e) => set({ name: e.target.value })} />
+          <Input id="schedule-name" autoFocus required maxLength={80} value={value.name} onChange={(e) => set({ name: e.target.value })} />
         </div>
         <WhenFields id="schedule" value={value} onChange={set} />
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid content-start gap-1.5">
             <Label htmlFor="schedule-branch">{t("Branch")}</Label>
-            <Input id="schedule-branch" maxLength={200} className="h-10" value={value.branch ?? ""} placeholder={defaultBranch} onChange={(e) => set({ branch: e.target.value || null })} />
+            <Input id="schedule-branch" maxLength={200} value={value.branch ?? ""} placeholder={defaultBranch} onChange={(e) => set({ branch: e.target.value || null })} />
             <p className="text-xs text-muted-foreground">{t("Empty = the default branch")}</p>
           </div>
           <div className="grid content-start gap-1.5">
             <Label htmlFor="schedule-grep">{t("Only tests matching")}</Label>
-            <Input id="schedule-grep" maxLength={200} className="h-10" value={value.grep ?? ""} placeholder="@smoke" onChange={(e) => set({ grep: e.target.value || null })} />
+            <Input id="schedule-grep" maxLength={200} value={value.grep ?? ""} placeholder="@smoke" onChange={(e) => set({ grep: e.target.value || null })} />
             <p className="text-xs text-muted-foreground">{t("Empty = all tests. Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
           </div>
         </div>

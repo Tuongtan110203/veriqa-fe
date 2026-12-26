@@ -20,7 +20,7 @@ const TIER_LABEL: Record<ApiSelectableAiModel["tier"], string> = {
 const TIER_CLASS: Record<ApiSelectableAiModel["tier"], string> = {
   fast: "bg-elevated text-muted-foreground",
   balanced: "bg-primary-soft text-primary dark:text-ring",
-  best: "bg-ai-soft text-ai ring-1 ring-ai-border",
+  best: "bg-foreground text-background",
 };
 
 export function AiModelCard({ planKey }: { planKey?: string }) {
@@ -68,21 +68,19 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-surface px-6 py-5">
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5 min-w-0">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ai-soft text-ai ring-1 ring-ai-border">
-            <Sparkles className="size-4.5" />
-          </span>
+          <Sparkles className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={1.75} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold tracking-tight">{t("AI Model")}</h3>
               {status?.plan === "enterprise" ? (
-                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-2xs font-semibold text-primary">
+                <span className="rounded-tag bg-primary-soft px-2 py-0.5 text-2xs font-medium text-primary dark:text-ring">
                   {t("All models unlocked · Unlimited")}
                 </span>
               ) : status?.plan ? (
-                <span className="rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-muted-foreground">
+                <span className="rounded-tag bg-elevated px-2 py-0.5 text-2xs font-medium text-muted-foreground">
                   {t(PLAN_LABEL[status.plan] ?? status.plan)}
                 </span>
               ) : null}
@@ -97,7 +95,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
 
         <div className="w-full sm:w-[320px] shrink-0">
           {!status ? (
-            <Skeleton className="h-10 rounded-lg" />
+            <Skeleton className="h-9 rounded-lg" />
           ) : (
             <div className="flex items-center gap-2">
               <Select
@@ -105,7 +103,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
                 onValueChange={(v) => void onChange(v)}
                 disabled={!canManage || saving}
               >
-                <SelectTrigger className="h-10 w-full rounded-lg bg-surface text-xs shadow-xs">
+                <SelectTrigger className="w-full">
                   <SelectValue placeholder={t("Select AI model")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-80 min-w-[340px]">
@@ -117,7 +115,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
                       <span className="flex w-full items-center gap-2 whitespace-nowrap text-xs">
                         {!m.allowed && <Lock className="size-3 shrink-0 text-faint" />}
                         <span className="font-medium">{m.label}</span>
-                        <span className={`shrink-0 rounded-full px-2 py-px text-2xs font-medium ${TIER_CLASS[m.tier]}`}>
+                        <span className={`shrink-0 rounded-tag px-2 py-px text-2xs font-medium ${TIER_CLASS[m.tier]}`}>
                           {TIER_LABEL[m.tier]}
                         </span>
                         {m.vision && (

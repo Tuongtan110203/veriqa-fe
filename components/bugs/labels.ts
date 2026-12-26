@@ -24,10 +24,10 @@ export const STATUS_CLASS: Record<BugStatus, string> = {
 };
 
 export const SEVERITY_CLASS: Record<BugSeverity, string> = {
-  critical: "border-transparent bg-fail/12 text-fail",
-  high: "border-fail/30 text-fail",
-  medium: "border-flaky/30 text-flaky",
-  low: "border-border text-muted-foreground",
+  critical: "border-transparent bg-fail/10 text-fail",
+  high: "border-border bg-surface text-fail",
+  medium: "border-border bg-surface text-flaky",
+  low: "border-border bg-surface text-muted-foreground",
 };
 
 export const BUG_STATUSES = Object.keys(STATUS_LABEL) as BugStatus[];

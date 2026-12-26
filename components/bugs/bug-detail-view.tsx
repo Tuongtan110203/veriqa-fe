@@ -323,9 +323,9 @@ export function BugDetailView({ bugId }: { bugId: string }) {
       {/* the details start beside the title, not below it */}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
-      <header className="pb-2">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-elevated px-2 py-1 font-mono text-xs font-semibold text-muted-foreground">{bug.code}</span>
+      <header className="pb-1">
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 font-mono text-xs text-muted-foreground">{bug.code}</span>
           <Pill icon={StatusIcon} className={cn(STATUS_CLASS[bug.status], STATUS_TINT[bug.status])}>
             {t(STATUS_LABEL[bug.status])}
           </Pill>
@@ -343,7 +343,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
           id="bug-page-title"
           rows={1}
           maxLength={300}
-          className="-ml-2 min-h-0 w-full resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-1 text-2xl font-semibold leading-snug tracking-tight text-foreground shadow-none outline-none transition hover:bg-hover/50 focus:bg-surface focus:ring-2 focus:ring-ring"
+          className="-ml-2 min-h-0 w-full resize-none overflow-hidden rounded-lg border-0 bg-transparent px-2 py-1 text-[1.375rem] font-semibold leading-8 tracking-[-0.02em] text-foreground shadow-none outline-none transition hover:bg-hover/50 focus:bg-surface focus:ring-2 focus:ring-ring"
           value={text.title}
           disabled={!canEdit}
           onChange={(e) => setText((cur) => (cur ? { ...cur, title: e.target.value } : cur))}
@@ -356,7 +356,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
           }}
         />
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-2">
             <Avatar name={bug.reporter?.name ?? "?"} size={20} />
             {t("Reported by {name} · {when}", { name: bug.reporter?.name ?? "—", when: formatDateTime(bug.createdAt) })}
@@ -378,6 +378,8 @@ export function BugDetailView({ bugId }: { bugId: string }) {
         </div>
       </header>
 
+          {/* the report itself is one card; its parts are divided by lines */}
+          <div className="divide-y divide-border rounded-xl border border-border bg-surface">
           {visible("stepsToReproduce") && (
           <EditableSection
             id="bug-page-steps"
@@ -399,10 +401,10 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 .map((l) => l.replace(/^(?:\d+[.)]\s*|[-*]\s*)/, ""));
               if (!lines.length) return <EmptyHint>{t("No steps recorded yet")}</EmptyHint>;
               return (
-                <ol className="space-y-3">
+                <ol className="space-y-2">
                   {lines.map((step, i) => (
                     <li key={i} className="flex gap-3">
-                      <span className="tabular mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-2xs font-semibold text-primary">
+                      <span className="tabular mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-tag bg-elevated text-2xs font-medium text-muted-foreground">
                         {i + 1}
                       </span>
                       <span className="min-w-0 whitespace-pre-wrap text-sm leading-6 wrap-anywhere">{step}</span>
@@ -415,14 +417,13 @@ export function BugDetailView({ bugId }: { bugId: string }) {
           )}
 
           {(visible("expectedResult") || visible("actualResult")) && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className={cn("grid divide-border", visible("expectedResult") && visible("actualResult") && "max-md:divide-y md:grid-cols-2 md:divide-x")}>
             {visible("expectedResult") && (
             <EditableSection
               id="bug-page-expected"
               autoEdit={!text.expectedResult.trim()}
               icon={CheckCircle2}
               iconClass="text-pass"
-              accent="border-l-pass"
               title={t("Expected result")}
               value={text.expectedResult}
               canEdit={canEdit}
@@ -441,7 +442,6 @@ export function BugDetailView({ bugId }: { bugId: string }) {
               autoEdit={!text.actualResult.trim()}
               icon={XCircle}
               iconClass="text-fail"
-              accent="border-l-fail"
               title={t("Actual result")}
               value={text.actualResult}
               canEdit={canEdit}
@@ -473,7 +473,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
             onSave={() => save("description")}
             renderView={(val) =>
               val.trim() ? (
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-elevated p-3.5 font-mono text-[12.5px] leading-6 text-foreground wrap-anywhere">
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/70 p-3 font-mono text-[12.5px] leading-6 text-foreground wrap-anywhere">
                   {val}
                 </pre>
               ) : (
@@ -485,7 +485,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
           {missing.length > 0 &&
             (canEdit ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border px-4 py-3">
+              <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                 <span className="text-xs text-muted-foreground">{t("Add details")}</span>
                 {missing.map((k) => (
                   <Button key={k} type="button" size="xs" variant="secondary" onClick={() => setRevealed((r) => [...r, k])}>
@@ -494,8 +494,9 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 ))}
               </div>
             ) : (
-              missing.length === 4 && <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">{t("No details recorded yet.")}</p>
+              missing.length === 4 && <p className="px-4 py-3 text-[13px] text-muted-foreground">{t("No details recorded yet.")}</p>
             ))}
+          </div>
 
           <SectionCard
             icon={ImageIcon}
@@ -539,7 +540,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0 truncate">
                           <span className="font-medium text-foreground">{c.author?.name ?? c.externalAuthor ?? "—"}</span>
-                          {c.externalAuthor && !c.author && <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-2xs font-medium text-primary">Jira</span>}
+                          {c.externalAuthor && !c.author && <span className="ml-1.5 rounded-tag bg-run/10 px-1.5 py-0.5 text-2xs font-medium text-run">Jira</span>}
                           <span className="ml-2 text-faint">{timeAgo(c.createdAt)}</span>
                         </div>
                         {canEdit && (c.author?.id === meId || isAdmin) && (
@@ -612,8 +613,8 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
         <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <section className="rounded-xl border border-border bg-surface">
-            <h2 className="px-5 pt-4 text-sm font-semibold">{t("Details")}</h2>
-            <div className="mt-2 divide-y divide-border">
+            <h2 className="flex h-12 items-center border-b border-border px-4 text-sm font-semibold">{t("Details")}</h2>
+            <div className="divide-y divide-border">
               <Group title={t("Workflow")}>
                 <Item label={t("Status")}>
                   <Select
@@ -675,7 +676,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
           </section>
 
           {(canEdit || bug.externalIssueKey) && (
-            <section className="rounded-xl border border-border bg-surface p-5">
+            <section className="rounded-xl border border-border bg-surface p-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Link2 className="size-4 text-muted-foreground" /> {t("External issue")}
               </h2>
@@ -776,8 +777,8 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
 function Pill({ icon: IconC, className, children }: { icon: Icon; className?: string; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium", className)}>
-      <IconC className="size-3.5" />
+    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-tag border px-1.5 text-2xs font-medium", className)}>
+      <IconC className="size-3" />
       {children}
     </span>
   );
@@ -787,7 +788,7 @@ function SourceLink({ href, children }: { href: string; children: React.ReactNod
   return (
     <Link
       href={href}
-      className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-xs font-medium text-primary transition hover:border-border-strong hover:bg-hover"
+      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-ring"
     >
       {children} <ExternalLink className="size-3" />
     </Link>
@@ -802,7 +803,7 @@ function EmptyHint({ children }: { children: React.ReactNode }) {
 function SectionCard({
   icon: IconC,
   iconClass,
-  accent,
+  bare,
   title,
   count,
   actions,
@@ -811,7 +812,8 @@ function SectionCard({
 }: {
   icon: Icon;
   iconClass?: string;
-  accent?: string;
+  /** Inside a card that already has a border. */
+  bare?: boolean;
   title: string;
   count?: number;
   actions?: React.ReactNode;
@@ -819,16 +821,16 @@ function SectionCard({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-xl border border-border bg-surface", accent && cn("border-l-[3px]", accent), className)}>
-      <header className="flex min-h-12 items-center justify-between gap-3 px-5 pt-4">
+    <section className={cn("min-w-0", !bare && "rounded-xl border border-border bg-surface", className)}>
+      <header className={cn("flex items-center justify-between gap-3 px-4", bare ? "min-h-8 pt-3" : "min-h-12 border-b border-border py-2")}>
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <IconC className={cn("size-4", iconClass ?? "text-muted-foreground")} />
           {title}
-          {count != null && <span className="tabular rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-muted-foreground">{count}</span>}
+          {count != null && <span className="tabular text-xs font-normal text-faint">{count}</span>}
         </h2>
         {actions && <div className="flex items-center gap-1">{actions}</div>}
       </header>
-      <div className="px-5 pb-5 pt-2">{children}</div>
+      <div className={cn("px-4", bare ? "pb-4 pt-1.5" : "py-4")}>{children}</div>
     </section>
   );
 }
@@ -836,8 +838,8 @@ function SectionCard({
 /** A group of rows in the Details card. */
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3 px-5 py-4">
-      <h3 className="text-xs font-medium text-faint">{title}</h3>
+    <div className="space-y-2 px-4 py-3.5">
+      <h3 className="pb-0.5 text-2xs font-medium text-faint">{title}</h3>
       {children}
     </div>
   );
@@ -847,7 +849,7 @@ function Item({ label, htmlFor, children }: { label: string; htmlFor?: string; c
   return (
     <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-2">
       <Label htmlFor={htmlFor} className="truncate text-xs text-muted-foreground">{label}</Label>
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 [&_button[role=combobox]]:h-8 [&_button[role=combobox]]:text-xs">{children}</div>
     </div>
   );
 }
@@ -856,7 +858,6 @@ function EditableSection({
   id,
   icon,
   iconClass,
-  accent,
   title,
   mono,
   copyable,
@@ -875,7 +876,6 @@ function EditableSection({
   autoEdit?: boolean;
   icon: Icon;
   iconClass?: string;
-  accent?: string;
   title: string;
   mono?: boolean;
   copyable?: boolean;
@@ -924,7 +924,7 @@ function EditableSection({
   );
 
   return (
-    <SectionCard icon={icon} iconClass={iconClass} accent={accent} title={title} actions={actions}>
+    <SectionCard bare icon={icon} iconClass={iconClass} title={title} actions={actions}>
       <Label htmlFor={id} className="sr-only">{title}</Label>
       {editing ? (
         mono ? (

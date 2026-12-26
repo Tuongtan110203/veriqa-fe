@@ -15,7 +15,7 @@ function DropdownMenuContent({ className, sideOffset = 6, ...props }: React.Comp
       <DM.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[180px] overflow-hidden rounded-md border border-border-strong bg-surface p-1 text-sm shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
+          "z-50 min-w-[180px] overflow-hidden rounded-lg border border-border bg-surface p-1 text-sm shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
           className
         )}
         {...props}
@@ -32,7 +32,7 @@ function DropdownMenuItem({
   return (
     <DM.Item
       className={cn(
-        "relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg px-2 text-sm text-foreground outline-none transition-colors data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-3.5 [&_svg]:text-muted-foreground",
+        "relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-md px-2 text-xs text-foreground outline-none transition-colors data-[highlighted]:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-3.5 [&_svg]:text-muted-foreground",
         inset && "pl-7",
         variant === "destructive" && "text-fail [&_svg]:text-fail",
         className
@@ -44,7 +44,7 @@ function DropdownMenuItem({
 function DropdownMenuCheckboxItem({ className, children, ...props }: React.ComponentProps<typeof DM.CheckboxItem>) {
   return (
     <DM.CheckboxItem
-      className={cn("relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
+      className={cn("relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-md pl-7 pr-2 text-xs outline-none data-[highlighted]:bg-hover", className)}
       {...props}
     >
       <span className="absolute left-2 flex size-3.5 items-center justify-center">
@@ -59,7 +59,7 @@ function DropdownMenuCheckboxItem({ className, children, ...props }: React.Compo
 function DropdownMenuRadioItem({ className, children, ...props }: React.ComponentProps<typeof DM.RadioItem>) {
   return (
     <DM.RadioItem
-      className={cn("relative flex h-9 cursor-pointer select-none items-center gap-2 rounded-lg pl-7 pr-2 text-sm outline-none data-[highlighted]:bg-hover", className)}
+      className={cn("relative flex h-8 cursor-pointer select-none items-center gap-2 rounded-md pl-7 pr-2 text-xs outline-none data-[highlighted]:bg-hover", className)}
       {...props}
     >
       <span className="absolute left-2 flex size-3.5 items-center justify-center">

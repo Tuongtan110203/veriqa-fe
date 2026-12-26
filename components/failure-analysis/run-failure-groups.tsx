@@ -93,14 +93,14 @@ export function AiAnalyzedChip({ count }: { count?: number }) {
   return (
     <span
       title={t("Failures grouped into {0} root causes (AI Failure Analysis)", { 0: String(count) })}
-      className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2 text-2xs font-medium text-primary"
+      className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-tag bg-primary/10 px-2 text-2xs font-medium text-primary"
     >
       <Sparkles className="size-3" /> {count === 1 ? t("1 root cause") : t("{0} root causes", { 0: String(count) })}
     </span>
   );
 }
 
-const FLAG = "inline-flex h-5 shrink-0 items-center rounded-full px-2 text-2xs font-medium";
+const FLAG = "inline-flex h-5 shrink-0 items-center rounded-tag px-2 text-2xs font-medium";
 
 /**
  * What a team needs to know at a glance: it failed again after being resolved, a bug is already open for it,

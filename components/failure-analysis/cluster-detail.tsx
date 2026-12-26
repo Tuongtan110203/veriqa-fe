@@ -145,7 +145,7 @@ function Header({
   ];
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-      <div className="flex flex-col gap-4 p-5 @6xl:flex-row @6xl:items-start @6xl:justify-between @6xl:gap-6">
+      <div className="flex flex-col gap-4 p-4 @6xl:flex-row @6xl:items-start @6xl:justify-between @6xl:gap-6">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <span className="font-mono">{c.code}</span>
@@ -221,7 +221,7 @@ function Header({
       {/* gap-px over a border-coloured background draws the dividers, however many columns fit */}
       <dl className="grid grid-cols-2 gap-px border-t border-border bg-border @lg:grid-cols-3 @3xl:grid-cols-[auto_auto_repeat(4,1fr)]">
         {facts.map(([label, value]) => (
-          <div key={label} className="bg-surface px-5 py-3">
+          <div key={label} className="bg-surface px-4 py-3">
             <dt className="text-2xs text-muted-foreground">{label}</dt>
             <dd className="tabular mt-1 flex h-[22px] items-center text-sm font-medium">{value}</dd>
           </div>
@@ -244,12 +244,12 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
       className="overflow-hidden border-ai-border shadow-card"
     >
       {!lead ? (
-        <p className="px-5 py-6 text-sm leading-6 text-muted-foreground">
+        <p className="px-4 py-6 text-sm leading-6 text-muted-foreground">
           {t("Not analyzed by AI yet. Press “Analyze with AI” to get likely causes and fix suggestions.")}
         </p>
       ) : (
         <div className={SPLIT}>
-          <div className={cn("bg-ai-soft/60 px-5 py-4", !beside && "@4xl:col-span-2")}>
+          <div className={cn("bg-ai-soft/60 px-4 py-4", !beside && "@4xl:col-span-2")}>
             <div className="flex h-5 items-center justify-between gap-3">
               <span className="text-2xs font-semibold text-ai">{t("Most likely cause")}</span>
               <Confidence value={percent(lead.confidence)} />
@@ -258,7 +258,7 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
             <p className="mt-1 max-w-[75ch] text-sm leading-6 text-muted-foreground">{lead.detail}</p>
           </div>
           {others.length > 0 && (
-            <div className={cn("border-t border-ai-border/60 px-5 py-4", beside ? "@4xl:border-l @4xl:border-t-0" : "@4xl:col-span-2")}>
+            <div className={cn("border-t border-ai-border/60 px-4 py-4", beside ? "@4xl:border-l @4xl:border-t-0" : "@4xl:col-span-2")}>
               <p className="text-2xs font-semibold leading-5 text-muted-foreground">{t("Other possibilities")}</p>
               <ul className={cn("mt-1.5 grid gap-x-10 gap-y-3", !beside && "@4xl:grid-cols-2")}>
                 {others.map((h, i) => (
@@ -276,7 +276,7 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
         </div>
       )}
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border px-4 py-2.5 text-xs text-muted-foreground">
           {c.classification && <ClassificationBadge c={CLASS_LABELS[c.classification]} />}
           <span className="mr-auto">
             {!c.classification ? t("Not classified yet") : c.classifiedBy === "user" ? t("Confirmed by your team") : t("Is this classification right?")}
@@ -331,12 +331,12 @@ function Evidence({ cluster: c }: { cluster: FailureClusterDetail }) {
           className={cn(!facts.length && "@4xl:col-span-2")}
         >
           {/* min-h-full: a long message uses the height of its cell before it scrolls */}
-          <pre className="max-h-80 min-h-full overflow-auto whitespace-pre-wrap px-5 py-3 font-mono text-xs leading-5 [overflow-wrap:anywhere]">{c.errorMessage}</pre>
+          <pre className="max-h-80 min-h-full overflow-auto whitespace-pre-wrap px-4 py-3 font-mono text-xs leading-5 [overflow-wrap:anywhere]">{c.errorMessage}</pre>
         </CodeBlock>
         {facts.length > 0 && (
           <ul className={cn("flex min-w-0 flex-col divide-y divide-border bg-surface", long && c.stackTrace && "@4xl:row-span-2")}>
             {facts.map((e, i) => (
-              <li key={`${e.label}-${i}`} className="flex grow flex-col justify-center px-5 py-3">
+              <li key={`${e.label}-${i}`} className="flex grow flex-col justify-center px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <span className="min-w-0 text-sm font-medium">{e.label}</span>
                   <span className="mt-0.5 max-w-[45%] shrink-0 truncate rounded-md bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground" title={e.source}>
@@ -378,7 +378,7 @@ function StackTrace({ trace, className }: { trace: string; className?: string })
         )
       }
     >
-      <pre className="overflow-x-auto px-5 py-3 font-mono text-xs leading-5">
+      <pre className="overflow-x-auto px-4 py-3 font-mono text-xs leading-5">
         {shown.map((line, i) => (
           <div
             key={i}
@@ -420,7 +420,7 @@ function InvestigationSteps({ cluster, canEdit }: { cluster: FailureClusterDetai
       className="overflow-hidden shadow-card"
     >
       {steps.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-muted-foreground">{t("No investigation steps yet.")}</p>
+        <p className="px-4 py-4 text-xs text-muted-foreground">{t("No investigation steps yet.")}</p>
       ) : (
         <ul className={cn(SPLIT, "gap-x-4 p-2")}>
           {steps.map((s, i) => (
@@ -439,7 +439,7 @@ function InvestigationSteps({ cluster, canEdit }: { cluster: FailureClusterDetai
         </ul>
       )}
       {done.length === steps.length && steps.length > 0 && (
-        <p className="flex items-center gap-2 border-t border-border bg-pass/10 px-5 py-2.5 text-xs font-medium text-pass">
+        <p className="flex items-center gap-2 border-t border-border bg-pass/10 px-4 py-2.5 text-xs font-medium text-pass">
           <Lightbulb className="size-3.5 shrink-0" /> {t("Investigation complete — update the status or reclassify.")}
         </p>
       )}
@@ -460,11 +460,11 @@ function Fixes({ fixes }: { fixes: FailureClusterDetail["fixes"] }) {
       className="overflow-hidden shadow-card"
     >
       {fixes.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-muted-foreground">{t("No fix suggestions yet.")}</p>
+        <p className="px-4 py-4 text-xs text-muted-foreground">{t("No fix suggestions yet.")}</p>
       ) : (
         <ol className="divide-y divide-border">
           {fixes.map((f, i) => (
-            <li key={`${f.title}-${i}`} className="flex gap-3 px-5 py-4">
+            <li key={`${f.title}-${i}`} className="flex gap-3 px-4 py-4">
               <span aria-hidden className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-elevated text-2xs font-semibold text-muted-foreground">
                 {i + 1}
               </span>
@@ -516,13 +516,13 @@ function RelatedRuns({ projectId, runs }: { projectId: string; runs: FailureClus
       className="overflow-hidden shadow-card"
     >
       {runs.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-muted-foreground">{t("No related runs found.")}</p>
+        <p className="px-4 py-4 text-xs text-muted-foreground">{t("No related runs found.")}</p>
       ) : (
         <ul className="divide-y divide-border">
           {runs.map((r, i) => (
             <li key={r.runId}>
               {isBoundary(runs, i) && (
-                <p className="flex items-center gap-2 border-b border-border bg-fail/[0.04] px-5 py-1.5 text-2xs font-medium text-fail">
+                <p className="flex items-center gap-2 border-b border-border bg-fail/[0.04] px-4 py-1.5 text-2xs font-medium text-fail">
                   <GitCommitHorizontal className="size-3.5 shrink-0" /> {t("Regression introduced between this run and the one above")}
                 </p>
               )}
@@ -530,7 +530,7 @@ function RelatedRuns({ projectId, runs }: { projectId: string; runs: FailureClus
                 href={`/executions/${r.runId}?project=${projectId}`}
                 title={t("Open execution")}
                 className={cn(
-                  "group flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-hover/60 focus-visible:-outline-offset-2",
+                  "group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hover/60 focus-visible:-outline-offset-2",
                   // wide enough: one line per run, in columns that line up
                   "@4xl:grid @4xl:grid-cols-[6rem_minmax(0,1fr)_9rem_minmax(0,16rem)_7.5rem_0.875rem] @4xl:gap-4",
                 )}

@@ -42,7 +42,7 @@ function ImpersonationBanner() {
       <span>
         {t("Viewing as {user}", { user: user.email })} · <span className="font-normal">{t("admin {admin}", { admin: impersonation.admin.email })}</span>
       </span>
-      <button onClick={() => void end()} disabled={ending} className="inline-flex items-center gap-1 rounded-full bg-amber-950 px-3 py-1 text-xs font-semibold text-amber-50 hover:bg-amber-900 disabled:opacity-60">
+      <button onClick={() => void end()} disabled={ending} className="inline-flex items-center gap-1 rounded-md bg-amber-950 px-3 py-1 text-xs font-semibold text-amber-50 hover:bg-amber-900 disabled:opacity-60">
         {ending ? <Loader2 className="size-3.5 animate-spin" /> : <LogOut className="size-3.5" />} {t("Stop viewing")}
       </button>
     </div>

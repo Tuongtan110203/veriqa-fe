@@ -43,7 +43,7 @@ export function MasterRow({ active, className, ...props }: React.ComponentProps<
       aria-current={active || undefined}
       className={cn(
         "block w-full border-b border-border px-4 py-3 text-left transition-colors last:border-0 focus-visible:-outline-offset-2",
-        active ? "bg-primary-soft shadow-[inset_3px_0_0_var(--primary)]" : "hover:bg-hover/60",
+        active ? "bg-primary-soft shadow-[inset_2px_0_0_var(--primary)]" : "hover:bg-hover/60",
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ export function MasterRow({ active, className, ...props }: React.ComponentProps<
 /** Filter chips over the list. */
 export function FilterChips<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: string; count?: number }[]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-0.5">
       {items.map((f) => (
         <button
           key={f.value}
@@ -62,8 +62,8 @@ export function FilterChips<T extends string>({ value, onChange, items, label }:
           aria-pressed={value === f.value}
           onClick={() => onChange(f.value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-full px-2 text-2xs font-medium transition-colors",
-            value === f.value ? "bg-primary-soft text-primary shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_22%,transparent)] dark:text-ring" : "text-muted-foreground hover:bg-hover hover:text-foreground",
+            "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-[7px] text-2xs font-medium transition-colors",
+            value === f.value ? "bg-elevated text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
           )}
         >
           {f.label}

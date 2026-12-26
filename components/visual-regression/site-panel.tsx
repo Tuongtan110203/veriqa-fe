@@ -104,7 +104,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
       <section className="rounded-xl border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-60 flex-1">
-            <h2 className="font-semibold">{t("Check now")}</h2>
+            <h2 className="font-semibold">{t("Website checks")}</h2>
             <p className="text-sm text-muted-foreground">{t("Veriqa opens your website, signs in, captures each page below and compares it with the approved one.")}</p>
           </div>
           {canEdit && (
@@ -129,7 +129,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-faint">{t("Last check")} · {timeAgo(check.finishedAt ?? check.startedAt)}</span>
               {check.status === "failed" ? (
-                <span className="rounded-full border border-fail/30 px-2 text-2xs text-fail">{t("Failed")}</span>
+                <span className="rounded-tag border border-fail/30 px-2 text-2xs text-fail">{t("Failed")}</span>
               ) : (
                 <>
                   <Chip n={o?.changed ?? 0} label={t("Changed")} cls="border-flaky/40 text-flaky" />
@@ -183,7 +183,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
                 {canEdit && (
                   <>
                     <Button size="icon-xs" variant="ghost" aria-label={t("Edit {name}", { name: p.name })} onClick={() => setEditing(p)}><Pencil /></Button>
-                    <Button size="icon-xs" variant="ghost" aria-label={t("Delete {name}", { name: p.name })} className="text-fail hover:text-fail" onClick={() => void confirmAction({ title: t("Stop watching {name}?", { name: p.name }), description: t("Its baselines and history are removed."), confirmLabel: t("Remove"), tone: "danger" }).then((ok) => ok && mutate(() => siteApi.removeTarget(projectId, p.id)))}><Trash2 /></Button>
+                    <Button size="icon-xs" variant="ghost" aria-label={t("Delete {name}", { name: p.name })} className="hover:text-fail" onClick={() => void confirmAction({ title: t("Stop watching {name}?", { name: p.name }), description: t("Its baselines and history are removed."), confirmLabel: t("Remove"), tone: "danger" }).then((ok) => ok && mutate(() => siteApi.removeTarget(projectId, p.id)))}><Trash2 /></Button>
                   </>
                 )}
               </li>
@@ -214,7 +214,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
 }
 
 const Chip = ({ n, label, cls }: { n: number; label: string; cls: string }) =>
-  n > 0 ? <span className={cn("inline-flex h-5 items-center rounded-full border px-2 text-2xs", cls)}>{n} {t(label)}</span> : null;
+  n > 0 ? <span className={cn("inline-flex h-5 items-center rounded-tag border px-2 text-2xs", cls)}>{n} {t(label)}</span> : null;
 
 function LoginCard({ projectId, site, isAdmin, onSaved }: { projectId: string; site: SiteSettings; isAdmin: boolean; onSaved: (s: SiteSettings) => void }) {
   const l = site.login;

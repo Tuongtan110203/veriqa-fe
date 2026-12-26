@@ -250,9 +250,10 @@ export function CreateBugDialog({
               <Textarea id="bug-details" rows={4} value={form.details} maxLength={20000} onChange={set("details")} className="font-mono text-xs" placeholder={t("Stack trace, console errors, anything else that helps")} />
             </Field>
 
-            {error && <p className="text-xs text-fail" role="alert">{error}</p>}
           </div>
           <DialogFooter>
+            {/* in the footer, so it is seen wherever the long form is scrolled to */}
+            {error && <p className="mr-auto min-w-0 text-xs text-fail" role="alert">{error}</p>}
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" disabled={busy || loadingDraft}>{busy && <Loader2 className="animate-spin" />} {t("Create bug")}</Button>
           </DialogFooter>

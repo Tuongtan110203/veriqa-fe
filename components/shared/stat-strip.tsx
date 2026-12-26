@@ -27,8 +27,8 @@ export function StatStrip({ items, className }: { items: Stat[]; className?: str
               {s.icon}
               {s.label}
             </span>
-            <span className={cn("tabular mt-1.5 block text-2xl font-semibold leading-7 tracking-[-0.02em]", s.tone)}>{s.value}</span>
-            {s.hint && <span className="mt-1 block text-2xs text-faint">{s.hint}</span>}
+            <span className={cn("tabular mt-1 block text-[1.375rem] font-semibold leading-7 tracking-[-0.02em]", s.tone)}>{s.value}</span>
+            {s.hint && <span className="mt-0.5 block text-2xs text-faint">{s.hint}</span>}
           </>
         );
         return s.onClick ? (
@@ -37,12 +37,12 @@ export function StatStrip({ items, className }: { items: Stat[]; className?: str
             type="button"
             onClick={s.onClick}
             aria-pressed={!!s.active}
-            className={cn("px-4 py-3.5 text-left transition-colors focus-visible:-outline-offset-2", s.active ? "bg-primary-soft shadow-[inset_0_-2px_0_var(--primary)] dark:bg-[color-mix(in_srgb,var(--primary)_16%,var(--surface))]" : "bg-surface hover:bg-hover")}
+            className={cn("px-4 py-3 text-left transition-colors focus-visible:-outline-offset-2", s.active ? "bg-primary-soft shadow-[inset_0_-2px_0_var(--primary)] dark:bg-[color-mix(in_srgb,var(--primary)_16%,var(--surface))]" : "bg-surface hover:bg-hover")}
           >
             {body}
           </button>
         ) : (
-          <div key={s.label} className="bg-surface px-4 py-3.5">
+          <div key={s.label} className="bg-surface px-4 py-3">
             {body}
           </div>
         );

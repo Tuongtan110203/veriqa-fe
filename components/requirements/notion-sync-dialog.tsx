@@ -423,7 +423,7 @@ export function NotionSyncDialog({
                   : approvedCriteria.length > 0
                     ? t("Sync and add {0} criteria", { 0: approvedCriteria.length })
                     : preview.hasChanges
-                      ? t("Apply Sync")
+                      ? t("Apply sync")
                       : t("Confirm Up to Date")}
               </Button>
             </DialogFooter>

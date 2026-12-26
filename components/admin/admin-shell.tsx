@@ -24,7 +24,7 @@ const AdminCtx = React.createContext<AdminUser | null>(null);
 /** The signed-in admin (inside the admin shell). */
 export const useAdmin = () => React.useContext(AdminCtx);
 
-/** The admin console's frame: a deep indigo sidebar in groups, a glass top bar, a soft glow behind the content. */
+/** The admin console's frame: a dark sidebar in groups and a top bar. */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -69,13 +69,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <AdminCtx.Provider value={admin}>
       <div className="flex h-dvh overflow-hidden bg-background">
-        <aside className="relative flex w-[264px] shrink-0 flex-col overflow-hidden bg-[#1b1a3a] text-indigo-100/75">
+        <aside className="relative flex w-[264px] shrink-0 flex-col overflow-hidden bg-[#101828] text-slate-300">
 
           <div className="relative flex items-center gap-3 px-5 pb-3 pt-4">
             <LogoMark className="size-9" />
             <div className="leading-tight">
               <p className="text-[15px] font-semibold text-white">Veriqa</p>
-              <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-200">
+              <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-blue-200">
                 <ShieldCheck className="size-3" /> {t("Admin console")}
               </p>
             </div>
@@ -84,7 +84,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <nav className="relative flex-1 overflow-y-auto px-3 py-2" aria-label={t("Admin")}>
             {GROUPS.map((g) => (
               <div key={g.label} className="mb-3">
-                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-indigo-200/45">{t(g.label)}</p>
+                <p className="mb-1 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-200/45">{t(g.label)}</p>
                 <ul className="grid gap-0.5">
                   {g.items.map(({ href, label, icon: Icon }) => {
                     const active = current?.href === href;
@@ -98,8 +98,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                             active ? "bg-white/[0.10] font-semibold text-white" : "hover:bg-white/[0.06] hover:text-white",
                           )}
                         >
-                          {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-300" />}
-                          <span className={cn("grid size-6 place-items-center rounded-md transition-colors", active ? "bg-primary text-white" : "text-indigo-200/75 group-hover:text-white")}>
+                          {active && <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-blue-300" />}
+                          <span className={cn("grid size-6 place-items-center rounded-md transition-colors", active ? "bg-primary text-white" : "text-blue-200/75 group-hover:text-white")}>
                             <Icon className="size-[15px]" />
                           </span>
                           <span className="flex-1">{t(label)}</span>
@@ -118,9 +118,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Avatar name={admin.name || admin.email} />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-white">{admin.name}</p>
-                <p className="truncate text-xs text-indigo-200/60">{admin.email}</p>
+                <p className="truncate text-xs text-blue-200/60">{admin.email}</p>
               </div>
-              <button onClick={() => void logout()} aria-label={t("Sign out")} title={t("Sign out")} className="grid size-8 place-items-center rounded-lg text-indigo-200/70 transition-colors hover:bg-white/10 hover:text-white">
+              <button onClick={() => void logout()} aria-label={t("Sign out")} title={t("Sign out")} className="grid size-8 place-items-center rounded-lg text-blue-200/70 transition-colors hover:bg-white/10 hover:text-white">
                 <LogOut className="size-4" />
               </button>
             </div>

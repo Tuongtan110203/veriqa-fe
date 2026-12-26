@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /** Height tells the result as well as colour: a pass is low, a failure is high. */
 const BAR: Record<FlakyOutcome, string> = {
   passed: "h-2 bg-[var(--chart-pass)]",
-  flaky: "h-3 bg-flaky",
+  flaky: "h-3 bg-chart-warn",
   failed: "h-4 bg-[var(--chart-fail)]",
 };
 
@@ -34,7 +34,7 @@ export function FlakyFlag({ test }: { test: Pick<FlakyTestItem, "quarantinedAt" 
   if (!test.quarantinedAt) return null;
   const Icon = test.readyToRelease ? BadgeCheck : ShieldAlert;
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-2xs font-medium", test.readyToRelease ? "bg-pass/10 text-pass" : "bg-flaky/10 text-flaky")}>
+    <span className={cn("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-tag px-2 text-2xs font-medium", test.readyToRelease ? "bg-pass/10 text-pass" : "bg-flaky/10 text-flaky")}>
       <Icon className="size-3" aria-hidden /> {test.readyToRelease ? t("Ready to release") : t("Quarantined")}
     </span>
   );

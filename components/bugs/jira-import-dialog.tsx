@@ -209,10 +209,10 @@ export function JiraImportDialog({
                         <a href={i.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-primary">
                           {i.key} <ExternalLink className="size-3" />
                         </a>
-                        <span className={cn("rounded-full px-2 py-0.5 text-2xs", CATEGORY_CLASS[i.statusCategory] ?? CATEGORY_CLASS.new)}>{i.status}</span>
+                        <span className={cn("rounded-tag px-2 py-0.5 text-2xs", CATEGORY_CLASS[i.statusCategory] ?? CATEGORY_CLASS.new)}>{i.status}</span>
                         {type === "all" && i.type && <span className="text-2xs text-faint">{i.type}</span>}
                         {i.bug && (
-                          <Link href={`/bugs?project=${projectId}&bug=${i.bug.id}`} className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary">
+                          <Link href={`/bugs?project=${projectId}&bug=${i.bug.id}`} className="rounded-tag bg-primary/10 px-2 py-0.5 text-2xs font-medium text-primary">
                             {t("Imported as {0}", { 0: i.bug.code })}
                           </Link>
                         )}

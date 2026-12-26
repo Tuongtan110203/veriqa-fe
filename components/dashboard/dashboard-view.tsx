@@ -29,7 +29,6 @@ import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
 import { AttentionPanels } from "./attention-panels";
-import { projectAvatarSrc } from "@/lib/api/projects.api";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
@@ -40,19 +39,28 @@ import { StatTile } from "./stat-tile";
 import { DistributionChart, ExecutionTrendChart } from "./charts";
 import { useUI } from "@/components/layout/ui-store";
 
+/** Thirty days as ten points: the small line shows the direction, not every weekend. */
+function bucketed(values: number[] | undefined, how: "sum" | "average") {
+  if (!values || values.length <= 12) return values;
+  const size = values.length / 10;
+  return Array.from({ length: 10 }, (_, i) => {
+    const part = values.slice(Math.round(i * size), Math.round((i + 1) * size));
+    const sum = part.reduce((a, v) => a + v, 0);
+    return how === "sum" ? sum : sum / (part.length || 1);
+  });
+}
+
 function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
   const pct = run.progress ?? 0;
   return (
     <Link
       href={`/executions/${run.id}?project=${run.projectId}`}
-      className="group flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 transition hover:border-border-strong sm:flex-row sm:items-center"
+      className="group flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-border-strong sm:flex-row sm:items-center"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="relative flex size-8 items-center justify-center rounded-md bg-run/10 text-run">
-          <Loader2 className="size-4 animate-spin" />
-        </span>
+        <Loader2 className="size-4 shrink-0 animate-spin text-run" />
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex items-center gap-2 text-[13px] leading-5">
             <span className="truncate font-medium">{run.name}</span>
             <span className="font-mono text-xs text-faint">#{run.number}</span>
           </div>
@@ -195,6 +203,13 @@ export function DashboardView() {
 
   const sum = overview?.summary;
 
+  const charts = (
+    <div className="mb-4 grid gap-4 lg:grid-cols-3">
+      <ExecutionTrendChart trends={overview?.trends} className="lg:col-span-2" />
+      <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
+    </div>
+  );
+
   return (
     <PageContainer>
       <PageHeader
@@ -233,21 +248,22 @@ export function DashboardView() {
         <StatTile
           loading={loading || projectsLoading}
           href="/automation"
-          label={t("Automation Rate")}
+          label={t("Automation rate")}
           value={String(sum?.automationRate ?? 0)}
           unit="%"
           deltaLabel={sum ? `${sum.automatedCases} / ${sum.totalCases}` : t("last 30 days")}
+          meter={sum?.automationRate ?? 0}
           icon={<Zap />}
         />
-        <StatTile loading={loading} href="/test-cases" label={t("Total Test Cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{0} failing · {1} flaky", { 0: sum.failingCases ?? 0, 1: sum.flakyCases ?? 0 }) : t("in workspace")} icon={<ListChecks />} />
+        <StatTile loading={loading} href="/test-cases" label={t("Total test cases")} value={(sum?.totalCases ?? 0).toLocaleString()} deltaLabel={sum ? t("{0} failing · {1} flaky", { 0: sum.failingCases ?? 0, 1: sum.flakyCases ?? 0 }) : t("in workspace")} icon={<ListChecks />} />
         <StatTile
           loading={loading}
           href="/analytics"
-          label={t("Test Pass Rate")}
+          label={t("Pass rate")}
           value={sum?.passRate != null ? String(sum.passRate) : "—"}
           unit={sum?.passRate != null ? "%" : undefined}
           deltaLabel={t("last 30 days")}
-          trend={overview?.trends.filter((t) => t.runs > 0).map((t) => t.passRate ?? 0)}
+          trend={bucketed(overview?.trends.filter((d) => d.runs > 0).map((d) => d.passRate ?? 0), "average")}
           icon={<CheckCircle2 />}
         />
         <StatTile
@@ -256,17 +272,17 @@ export function DashboardView() {
           label={t("Executions (30d)")}
           value={(sum?.totalRuns ?? 0).toLocaleString()}
           deltaLabel={sum ? t("{p} passed · {f} failed", { p: sum.passedRuns, f: sum.failedRuns }) : t("last 30 days")}
-          trend={overview?.trends.map((t) => t.runs)}
+          trend={bucketed(overview?.trends.map((d) => d.runs), "sum")}
           icon={<PlayCircle />}
         />
         <StatTile
           loading={loading}
           href="/failure-analysis"
-          label={t("Failed Results")}
+          label={t("Failed results")}
           value={(overview?.distribution.failed ?? 0).toLocaleString()}
           deltaLabel={t("last 30 days")}
           goodWhen="down"
-          trend={overview?.trends.map((t) => t.failed)}
+          trend={bucketed(overview?.trends.map((d) => d.failed), "sum")}
           icon={<XCircle />}
         />
       </div>
@@ -277,14 +293,8 @@ export function DashboardView() {
         </div>
       )}
 
-      {/* What needs attention first (bugs, my work, releases, failing tests, coverage), then the trends */}
-      {activeProject && <AttentionPanels projectId={activeProject.id} version={version} />}
-
-      {/* Charts */}
-      <div className="mb-4 grid gap-4 lg:grid-cols-3">
-        <ExecutionTrendChart trends={overview?.trends} className="lg:col-span-2" />
-        <DistributionChart distribution={overview?.distribution} projectName={activeProject?.name} />
-      </div>
+      {/* My work, how testing is going, then what needs attention (failing tests, bugs, releases, coverage) */}
+      {activeProject ? <AttentionPanels projectId={activeProject.id} version={version}>{charts}</AttentionPanels> : charts}
 
       {/* Executions beside highlights and quick actions, which together are as tall as the table */}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -304,11 +314,11 @@ export function DashboardView() {
             <table className={cn("w-full text-sm", (overview?.recentRuns.length ?? 0) >= 6 && "h-full")}>
               <thead className="border-b border-border">
                 <tr>
-                  <Th className="pl-5">{t("Run")}</Th>
+                  <Th className="pl-4">{t("Run")}</Th>
                   <Th>{t("Status")}</Th>
                   <Th className="hidden w-[32%] md:table-cell">{t("Results")}</Th>
                   <Th className="hidden 2xl:table-cell">{t("Env")}</Th>
-                  <Th className="pr-5 text-right">{t("Duration")}</Th>
+                  <Th className="pr-4 text-right">{t("Duration")}</Th>
                 </tr>
               </thead>
               <tbody>
@@ -335,12 +345,12 @@ export function DashboardView() {
                         onClick={() => router.push(`/executions/${e.id}?project=${e.projectId}`)}
                         className="cursor-pointer border-b border-border transition-colors last:border-0 hover:bg-hover/60"
                       >
-                        <td className="py-2.5 pl-5 pr-3">
+                        <td className="py-2.5 pl-4 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="size-1.5 shrink-0 rounded-full" style={{ background: pColor }} />
-                            <span className="truncate font-medium">{e.name}</span>
+                            <span className="truncate text-[13px] font-medium leading-5">{e.name}</span>
                           </div>
-                          <div className="mt-0.5 pl-3.5 text-xs text-faint">
+                          <div className="pl-3.5 text-2xs text-faint">
                             <span className="font-mono">{e.projectKey} #{e.number}</span> · {timeAgo(e.startedAt ?? e.createdAt)}
                           </div>
                         </td>
@@ -359,7 +369,7 @@ export function DashboardView() {
                         <td className="hidden px-3 py-2.5 2xl:table-cell">
                           <EnvBadge env={ENV_LABEL[e.environment]} />
                         </td>
-                        <td className="tabular whitespace-nowrap py-2.5 pl-3 pr-5 text-right text-xs text-muted-foreground">
+                        <td className="tabular whitespace-nowrap py-2.5 pl-3 pr-4 text-right text-xs text-muted-foreground">
                           {e.durationMs != null ? formatDuration(Math.round(e.durationMs / 1000)) : "—"}
                         </td>
                       </tr>
@@ -374,11 +384,7 @@ export function DashboardView() {
         <div className="flex min-w-0 flex-col gap-4">
         <Panel
           className="flex-1"
-          title={
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-ai" />{" "}{t("Quality Highlights")}
-            </span>
-          }
+          title={t("Quality highlights")}
           description={t((sum?.totalRuns ?? 0) === 1 ? "From {n} run in the last 30 days" : "From {n} runs in the last 30 days", { n: sum?.totalRuns ?? 0 })}
           actions={
             <Tooltip content={t("Ask AI about quality")}>
@@ -393,18 +399,11 @@ export function DashboardView() {
             {insights.map((i) => (
               <div key={i.id} className="group rounded-md p-2.5 transition hover:bg-hover/60">
                 <div className="flex items-start gap-2.5">
-                  <span
-                    className={cn(
-                      "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5",
-                      i.tone === "fail" && "bg-fail/10 text-fail",
-                      i.tone === "flaky" && "bg-flaky/10 text-flaky",
-                      i.tone === "ai" && "bg-ai-soft text-ai"
-                    )}
-                  >
+                  <span className={cn("mt-0.5 shrink-0 [&_svg]:size-4", i.tone === "fail" ? "text-fail" : i.tone === "flaky" ? "text-flaky" : "text-muted-foreground")}>
                     {i.tone === "fail" ? <XCircle /> : i.tone === "flaky" ? <AlertTriangle /> : <FlaskConical />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium leading-5">{i.title}</div>
+                    <div className="text-[13px] font-medium leading-5">{i.title}</div>
                     <p className="mt-0.5 text-xs leading-[18px] text-muted-foreground">{i.body}</p>
                     <div className="mt-2 flex items-center gap-1">
                       <Button size="xs" variant="secondary" onClick={() => router.push(i.href)}>
@@ -439,18 +438,11 @@ export function DashboardView() {
               onClick={q.onClick}
               disabled={q.disabled}
               className={cn(
-                "group flex items-start gap-2.5 bg-surface px-3.5 py-3 text-left transition",
-                q.disabled ? "cursor-not-allowed opacity-60" : "hover:bg-elevated/60"
+                "group flex items-start gap-2.5 bg-surface px-4 py-3 text-left transition-colors",
+                q.disabled ? "cursor-not-allowed opacity-60" : "hover:bg-hover/60"
               )}
             >
-              <span
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-lg border transition [&_svg]:size-4",
-                  q.ai ? "border-ai-border bg-ai-soft text-ai" : cn("border-border-strong bg-elevated text-muted-foreground", !q.disabled && "group-hover:text-foreground")
-                )}
-              >
-                <q.icon />
-              </span>
+              <q.icon className={cn("mt-0.5 size-4 shrink-0", q.ai ? "text-primary dark:text-ring" : "text-muted-foreground")} strokeWidth={1.75} />
               <span className="min-w-0">
                 <span className="block text-[13px] font-medium leading-5">{q.label}</span>
                 <span className="block text-2xs text-muted-foreground">{q.desc}</span>

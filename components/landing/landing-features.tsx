@@ -456,7 +456,7 @@ function ProtectVisual({ vi }: { vi: boolean }) {
         <span className="text-muted-foreground">— {vi ? "8 test cần chạy, 2 test đề xuất" : "8 tests to run, 2 proposed"}</span>
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[12px]">
-        <ScanEye className="size-4 text-violet-500" />
+        <ScanEye className="size-4 text-primary" />
         <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
           <span className="text-rose-500 line-through">locator(&apos;#pay-btn&apos;)</span> → <span className="text-emerald-600">getByRole(&apos;button&apos;, …)</span>
         </span>
@@ -489,7 +489,7 @@ function CollaborateVisual({ vi }: { vi: boolean }) {
       <div className="mt-3 grid gap-2">
         <div className="ml-8 rounded-2xl rounded-tr-sm bg-elevated px-3 py-2 text-[12.5px]">{vi ? "Test nào đang chập chờn trong project Payments?" : "Which tests are flaky in Payments?"}</div>
         <div className="mr-8 flex gap-2">
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-violet-500/15 text-violet-600">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
             <Bot className="size-3.5" />
           </span>
           <div className="rounded-2xl rounded-tl-sm border border-border px-3 py-2 text-[12.5px]">
@@ -511,9 +511,9 @@ const VISUALS = [PlanVisual, RunVisual, AnalyseVisual, ProtectVisual, Collaborat
 function Head({ eyebrow, title, subtitle, dark }: { eyebrow: string; title: string; subtitle?: string; dark?: boolean }) {
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
-      <p className={cn("text-sm font-semibold", dark ? "text-indigo-200" : "text-primary dark:text-ring")}>{eyebrow}</p>
+      <p className={cn("text-sm font-semibold", dark ? "text-blue-300" : "text-primary dark:text-ring")}>{eyebrow}</p>
       <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{title}</h2>
-      {subtitle && <p className={cn("mt-3 text-pretty text-[15px] leading-7", dark ? "text-indigo-100/75" : "text-muted-foreground")}>{subtitle}</p>}
+      {subtitle && <p className={cn("mt-3 text-pretty text-[15px] leading-7", dark ? "text-slate-200/75" : "text-muted-foreground")}>{subtitle}</p>}
     </div>
   );
 }
@@ -571,7 +571,7 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
 export function AiAgents({ locale }: { locale: Locale }) {
   const c = copyOf(locale).agents;
   return (
-    <section id="agents" className="scroll-mt-20 bg-[#1b1a3a] py-20 text-white sm:py-24">
+    <section id="agents" className="scroll-mt-20 bg-[#101828] py-20 text-white sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} subtitle={c.subtitle} dark />
         <div className="reveal-stagger mt-12 grid gap-4 lg:grid-cols-2">
@@ -581,13 +581,13 @@ export function AiAgents({ locale }: { locale: Locale }) {
               <article key={it.title} className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
                 <Scene vi={locale === "vi"} />
                 <div className="mt-5 flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-indigo-200">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-blue-300">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <h3 className="min-w-0 flex-1 text-[19px] font-semibold tracking-tight">{it.title}</h3>
-                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-100/80">{it.plan || (locale === "vi" ? "Mọi gói" : "Every plan")}</span>
+                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-slate-200/80">{it.plan || (locale === "vi" ? "Mọi gói" : "Every plan")}</span>
                 </div>
-                <p className="mt-3 text-[14px] leading-6 text-indigo-100/80">{it.text}</p>
+                <p className="mt-3 text-[14px] leading-6 text-slate-200/80">{it.text}</p>
                 <ul className="mt-4 grid gap-2">
                   {it.points.map((pt) => (
                     <li key={pt} className="flex items-start gap-2.5 text-[13.5px] leading-5">
@@ -599,20 +599,20 @@ export function AiAgents({ locale }: { locale: Locale }) {
             );
           })}
         </div>
-        <p className="mt-12 text-center text-[15px] font-semibold text-indigo-100">{c.more}</p>
+        <p className="mt-12 text-center text-[15px] font-semibold text-slate-200">{c.more}</p>
         <div className="reveal-stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = AGENT_ICONS[i];
             return (
               <div key={it.title} className="spotlight rounded-2xl border border-white/10 bg-white/[0.04] p-6 transition hover:border-white/20 hover:bg-white/[0.07]">
                 <span className="flex items-start justify-between">
-                  <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-indigo-200">
+                  <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-blue-300">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  {it.plan && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-indigo-100/80">{it.plan}</span>}
+                  {it.plan && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-slate-200/80">{it.plan}</span>}
                 </span>
                 <p className="mt-4 text-[16px] font-semibold">{it.title}</p>
-                <p className="mt-1.5 text-[13.5px] leading-6 text-indigo-100/70">{it.text}</p>
+                <p className="mt-1.5 text-[13.5px] leading-6 text-slate-200/70">{it.text}</p>
               </div>
             );
           })}

@@ -11,7 +11,6 @@ import {
   Filter,
   Flag,
   FolderInput,
-  FolderKanban,
   FolderTree,
   Import,
   ListChecks,
@@ -59,6 +58,7 @@ import { PRIORITY_LABEL, PRIORITY_VALUE, RESULT_LABEL, RESULT_VALUE, STATUS_LABE
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { CaseStatus, Priority, TestResult, TestType } from "@/lib/types";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { CaseDrawer } from "./case-drawer";
 import { CreateCaseDialog } from "./create-case-dialog";
@@ -226,24 +226,7 @@ export function TestCasesView() {
     return (
       <PageContainer wide>
         <PageHeader title={t("Test Cases")} description={t("The single source of truth for manual and automated tests.")} />
-        <div className="rounded-lg border border-dashed border-border-strong">
-          <EmptyState
-            icon={<FolderKanban />}
-            title={t("Create a project first")}
-            description={atLeast(workspace?.role, "admin") ? t("Test cases live inside a project. Create one, then come back to add or import tests.") : t("Ask a workspace admin to create a project.")}
-            action={
-              atLeast(workspace?.role, "member") ? (
-                <Button
-                  disabled={!atLeast(workspace?.role, "admin")}
-                  onClick={() => router.push("/projects?new=1")}
-                  title={!atLeast(workspace?.role, "admin") ? t("Only admins and owners can create projects.") : undefined}
-                >
-                  <Plus />{" "}{t("Create project")}
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
+        <NoProject description={t("Test cases live inside a project. Create one, then come back to add or import tests.")} />
       </PageContainer>
     );
   }

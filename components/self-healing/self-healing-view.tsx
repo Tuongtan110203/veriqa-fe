@@ -16,12 +16,14 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { errorMessage } from "@/lib/api/client";
 import { healingApi, type HealDetail, type HealList, type HealPolicy, type HealStatus } from "@/lib/api/healing.api";
-import { atLeast, useSession } from "@/lib/session";
+import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 import { HealingPolicy } from "./healing-policy";
+import { Notice } from "@/components/shared/notice";
 
 const STATUS: Record<HealStatus, { label: string; v: "flaky" | "ai" | "pass" | "skip"; icon: typeof Check }> = {
   pending_review: { label: "Pending review", v: "flaky", icon: Clock },
@@ -230,7 +232,7 @@ export function SelfHealingView() {
       />
 
       {!projectsLoading && !projects.length ? (
-        <EmptyState icon={<Bandage />} title={t("Create a project first")} description={t("Healing works on the CI results of a project.")} />
+        <NoProject description={t("Healing works on the CI results of a project.")} />
       ) : (
         <>
           {policy && projectId && <HealingPolicy projectId={projectId} policy={policy} canEdit={isAdmin} onChange={setPolicy} />}
@@ -379,7 +381,7 @@ export function SelfHealingView() {
                           <li key={i} className="flex items-start gap-2 text-sm"><Check className="mt-0.5 size-4 shrink-0 text-pass" /> <span>{e}</span></li>
                         ))}
                       </ul>
-                      {!heal.hasSnapshot && <p className="mt-4 rounded-lg bg-flaky/8 px-3 py-2.5 text-xs leading-5 text-muted-foreground">{t("This failure came without a page snapshot, so suggestions are less certain. Playwright 1.51+ attaches one (error-context.md) when the reporter uploads attachments.")}</p>}
+                      {!heal.hasSnapshot && <Notice className="mt-4">{t("This failure came without a page snapshot, so suggestions are less certain. Playwright 1.51+ attaches one (error-context.md) when the reporter uploads attachments.")}</Notice>}
                       {heal.error && (
                         <details className="group/d mt-3">
                           <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><ChevronRight className="size-3.5 shrink-0 text-faint transition-transform group-open/d:rotate-90" />{t("Error message")}</summary>

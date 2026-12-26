@@ -431,7 +431,7 @@ export function AutomatedRunDetail({
                           {r.quarantined && (
                             <span
                               title={t("This test is in quarantine: its result is saved but not counted in the run.")}
-                              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-flaky/10 px-2 text-2xs font-medium text-flaky"
+                              className="inline-flex h-5 shrink-0 items-center gap-1 rounded-tag bg-flaky/10 px-2 text-2xs font-medium text-flaky"
                             >
                               <ShieldAlert className="size-3" aria-hidden /> {t("Quarantined")}
                             </span>

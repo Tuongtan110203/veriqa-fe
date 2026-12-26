@@ -10,13 +10,16 @@ import {
   projectQaApi,
 } from "@/lib/api/projects.api";
 import { errorMessage } from "@/lib/api/client";
+import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { SettingsSection } from "./settings-section";
+import { EmptyState, ListSkeleton } from "@/components/shared/primitives";
+import { EnvBadge } from "@/components/shared/status";
+import { SettingsCard, SettingsNoProject, SettingsPage } from "./settings-section";
 
 type Draft = {
   name: string;
@@ -126,83 +129,59 @@ export function ProjectEnvironmentsPanel() {
   };
 
   if (!project) {
-    return (
-      <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-        {t("Select a project to manage environments and matrix presets.")}
-      </div>
-    );
+    return <SettingsNoProject id="environments" text={t("Select a project to manage environments and matrix presets.")} />;
   }
 
   return (
-    <SettingsSection
-      title={t("Environments & Matrix")}
-      description={`${project.name} · ${t("Define target browser, OS, and base URL presets for test runs.")}`}
+    <SettingsPage
+      id="environments"
+      scope={project.name}
       actions={
         <Button size="sm" onClick={openNew}>
-          <Plus className="mr-1.5 size-3.5" />
-          {t("New Environment")}
+          <Plus /> {t("New environment")}
         </Button>
       }
     >
-      {loading ? (
-        <div className="p-2 text-sm text-muted-foreground">{t("Loading environments...")}</div>
-      ) : items.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
-          <Globe className="mx-auto size-5 text-faint" />
-          <p className="mt-2 text-sm font-medium">{t("No environment presets yet")}</p>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-muted-foreground">
-            {t("Add Chrome Staging, Safari Production, or Mobile presets.")}
-          </p>
-        </div>
-      ) : (
-        <div className="divide-y divide-border rounded-lg border border-border">
-          {items.map((env) => (
-            <div key={env.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Globe className="size-3.5 text-muted-foreground" />
-                  <span>{env.name}</span>
-                  <span className="rounded bg-elevated px-2 py-0.5 font-mono text-2xs text-muted-foreground">
-                    {env.browser} · {env.os} · {env.environment}
-                  </span>
+      <SettingsCard flush>
+        {loading ? (
+          <ListSkeleton rows={3} />
+        ) : items.length === 0 ? (
+          <EmptyState icon={<Globe />} title={t("No environment presets yet")} description={t("Add Chrome Staging, Safari Production, or Mobile presets.")} />
+        ) : (
+          <ul className="divide-y divide-border">
+            {items.map((env) => (
+              <li key={env.id} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-hover/50">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-[13px] font-medium">{env.name}</span>
+                    <EnvBadge env={ENV_LABEL[env.environment]} />
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                    <span>{env.browser} · {env.os}</span>
+                    {env.baseUrl && <span className="truncate font-mono text-faint">{env.baseUrl}</span>}
+                  </div>
                 </div>
-                {env.baseUrl && (
-                  <div className="font-mono text-xs text-muted-foreground">{env.baseUrl}</div>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground"
-                  onClick={() => openEdit(env)}
-                  aria-label={t("Edit environment")}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-fail"
-                  disabled={deletingId === env.id}
-                  onClick={() => void remove(env.id)}
-                  aria-label={t("Delete environment")}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <Button size="icon-xs" variant="ghost" onClick={() => openEdit(env)} aria-label={t("Edit environment")}>
+                    <Pencil />
+                  </Button>
+                  <Button size="icon-xs" variant="ghost" className="hover:text-fail" disabled={deletingId === env.id} onClick={() => void remove(env.id)} aria-label={t("Delete environment")}>
+                    <Trash2 />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SettingsCard>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? t("Edit Environment Preset") : t("New Environment Preset")}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit environment preset") : t("New environment preset")}</DialogTitle>
           </DialogHeader>
           <form onSubmit={save}>
-            <div className="space-y-3.5 px-6 py-4">
+            <div className="space-y-3.5 px-5 py-4">
               <div className="space-y-1.5">
                 <Label>{t("Name")}</Label>
                 <Input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Chrome · Staging" required />
@@ -252,12 +231,12 @@ export function ProjectEnvironmentsPanel() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
               <Button type="submit" disabled={saving || !draft.name.trim()}>{saving ? t("Saving...") : t("Save")}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-    </SettingsSection>
+    </SettingsPage>
   );
 }

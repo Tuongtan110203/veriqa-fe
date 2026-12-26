@@ -23,7 +23,6 @@ export function WhenFields({ id, value, disabled, onChange }: { id: string; valu
             id={`${id}-time`}
             type="time"
             required
-            className="h-10"
             value={value.atTime}
             disabled={disabled}
             onChange={(e) => onChange({ ...value, atTime: e.target.value })}

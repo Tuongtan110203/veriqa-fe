@@ -45,7 +45,7 @@ function Attention({ a }: { a: Overview["attention"] }) {
         </p>
       </div>
     );
-  const tone = { rose: "bg-rose-500 text-white", amber: "bg-amber-500 text-white", indigo: "bg-indigo-500 text-white" };
+  const tone = { rose: "bg-rose-500 text-white", amber: "bg-amber-500 text-white", indigo: "bg-blue-500 text-white" };
   return (
     <div className="anim-fade-up rounded-2xl border border-border/80 bg-surface p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
       <p className="px-3.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{t("Needs you")}</p>
@@ -216,7 +216,7 @@ export default function AdminOverview() {
             {(actions.item ?? []).map((a: AdminActionRow) => (
               <li key={a.id} className="group relative flex gap-3 pb-4 pl-1 last:pb-0">
                 <span className="absolute bottom-0 left-[9px] top-5 w-px bg-border group-last:hidden" aria-hidden />
-                <span className={cn("relative mt-1.5 size-3 shrink-0 rounded-full ring-4 ring-surface", /delete|lock|suspend|revoke|refund|cancel/.test(a.action) ? "bg-rose-500" : "bg-indigo-500")} />
+                <span className={cn("relative mt-1.5 size-3 shrink-0 rounded-full ring-4 ring-surface", /delete|lock|suspend|revoke|refund|cancel/.test(a.action) ? "bg-rose-500" : "bg-blue-500")} />
                 <span className="min-w-0 text-[13px]">
                   <span className="block truncate font-medium">{actionName(a.action)}</span>
                   <span className="block truncate text-muted-foreground">

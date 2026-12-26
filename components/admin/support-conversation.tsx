@@ -27,7 +27,7 @@ function Bubble({ m, customer, first }: { m: SupportMessage; customer: string; f
           (m.role === "user" ? (
             <Avatar name={customer} size="sm" />
           ) : (
-            <span className={cn("grid size-7 place-items-center rounded-full", ai ? "bg-violet-100 text-violet-600 dark:bg-violet-500/15" : "bg-primary text-white")}>
+            <span className={cn("grid size-7 place-items-center rounded-full", ai ? "bg-blue-100 text-blue-600 dark:bg-blue-500/15" : "bg-primary text-white")}>
               {ai ? <Bot className="size-3.5" /> : <Headset className="size-3.5" />}
             </span>
           ))}
@@ -43,7 +43,7 @@ function Bubble({ m, customer, first }: { m: SupportMessage; customer: string; f
           className={cn(
             "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-6",
             m.role === "user" && "bg-elevated text-foreground",
-            ai && "border border-violet-200/70 bg-violet-50/50 text-foreground dark:border-violet-500/20 dark:bg-violet-500/5",
+            ai && "border border-blue-200/70 bg-blue-50/50 text-foreground dark:border-blue-500/20 dark:bg-blue-500/5",
             agent && "bg-primary text-white",
           )}
         >

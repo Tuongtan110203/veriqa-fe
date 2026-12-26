@@ -109,7 +109,7 @@ export function ClusterList({
   const chosen = Number(!!runId) + Number(cls !== "all") + Number(mine);
   return (
     <aside
-      aria-label={t("Failure Clusters")}
+      aria-label={t("Failure clusters")}
       className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6.5rem)]"
     >
       <div className="space-y-2 border-b border-border p-3">

@@ -84,7 +84,10 @@ const COPY = {
   },
 } as const;
 
-const TOOLS: Brand[] = [BRANDS.playwright, BRANDS.cypress, BRANDS.jest, BRANDS.pytest, BRANDS.junit, BRANDS.github, BRANDS.slack, BRANDS.jira, BRANDS.linear, BRANDS.notion, BRANDS.excel, { ...BRANDS.mcp, name: "MCP · Claude & Cursor" }];
+const TOOLS: Brand[] = [
+  BRANDS.playwright, BRANDS.github, BRANDS.cypress, BRANDS.slack, BRANDS.jest, BRANDS.jira, BRANDS.vitest, BRANDS.linear, BRANDS.pytest, BRANDS.notion,
+  BRANDS.junit, BRANDS.gitlab, BRANDS.robot, BRANDS.jenkins, BRANDS.dotnet, BRANDS.excel, BRANDS.go, BRANDS.php, { ...BRANDS.mcp, name: "MCP · Claude & Cursor" },
+];
 const TRUST_ICONS = [Lock, KeyRound, History, ShieldCheck];
 const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 const vnd = (n: number) => `${n.toLocaleString("vi-VN")} ₫`;

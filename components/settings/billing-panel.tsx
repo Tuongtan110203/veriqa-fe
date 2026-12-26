@@ -2,8 +2,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Database, FolderKanban, Info, ListChecks, Loader2, Sparkles, TicketPercent, Users, X } from "lucide-react";
+import { AlertTriangle, Check, Info, Loader2, Sparkles, TicketPercent, X } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/controls";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -243,21 +244,19 @@ export function BillingPanel() {
   return (
     <div className="space-y-4">
       {/* Current plan */}
-      <section className="relative overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-start justify-between gap-6 p-5">
+      <section className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-4">
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">{t("Current plan")}</div>
             <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
-              <h2 className="text-2xl font-semibold tracking-tight">{t(PLAN_LABEL[planId] ?? "Free")}</h2>
+              <h2 className="text-xl font-semibold leading-8 tracking-[-0.02em]">{t(PLAN_LABEL[planId] ?? "Free")}</h2>
               {data?.planCycle === "trial" ? (
-                <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-2xs font-semibold text-primary dark:text-ring">{t("14-day trial")}</span>
+                <Badge variant="run">{t("14-day trial")}</Badge>
               ) : data?.planCycle ? (
-                <span className="rounded-full bg-elevated px-2.5 py-0.5 text-2xs font-semibold text-muted-foreground">
-                  {t(data.planCycle === "annual" ? "Annual" : "Monthly")}
-                </span>
+                <Badge>{t(data.planCycle === "annual" ? "Annual" : "Monthly")}</Badge>
               ) : null}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-xs leading-5 text-muted-foreground">
               {PLAN_PITCH[planId]?.tagline ? t(PLAN_PITCH[planId].tagline) : null}
               {data?.planExpiresAt && (
                 <>
@@ -288,7 +287,7 @@ export function BillingPanel() {
 
         <div className="border-t border-border">
           {nearLimit && (
-            <div className="m-5 flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3.5 py-2.5 text-xs text-warn">
+            <div className="flex items-center gap-2 border-b border-border bg-warn/10 px-5 py-2.5 text-xs text-warn">
               <AlertTriangle className="size-4 shrink-0" />
               <span>{t("You're approaching your plan limits. Upgrade below to keep your team unblocked.")}</span>
             </div>
@@ -356,10 +355,10 @@ export function BillingPanel() {
       {/* Plans */}
       {data && (
         <section id="plans" className="scroll-mt-6 rounded-xl border border-border bg-surface">
-          <div className="flex flex-wrap items-end justify-between gap-3 px-6 pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
             <div>
-              <h2 className="text-lg font-semibold tracking-tight">{t("Choose a plan")}</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
+              <h2 className="text-sm font-semibold leading-5">{t("Choose a plan")}</h2>
+              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
                 {t("One price for the whole workspace. Paid plans include unlimited editors and viewers.")}
               </p>
             </div>
@@ -368,15 +367,15 @@ export function BillingPanel() {
                 <TabsTrigger value="monthly">{t("Monthly")}</TabsTrigger>
                 <TabsTrigger value="annual">
                   {t("Annual")}
-                  <span className="ml-1.5 rounded-full bg-pass/15 px-1.5 text-[10px] font-semibold text-pass">−17%</span>
+                  <span className="text-2xs font-medium text-pass">−17%</span>
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
           {canManage && (data.billingAvailable || data.sandboxAvailable) && (
-            <div className="px-6 pt-4">
+            <div className="px-5 pt-4">
               {code ? (
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-pass/30 bg-pass/[0.07] px-3 py-2 text-sm">
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-2 text-[13px]">
                   <TicketPercent className="size-4 text-pass" />
                   <span className="font-mono font-semibold tracking-wider">{code}</span>
                   <span className="text-muted-foreground">
@@ -415,20 +414,20 @@ export function BillingPanel() {
                     placeholder={t("Discount code")}
                     aria-label={t("Discount code")}
                     maxLength={32}
-                    className="h-9 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-sm uppercase tracking-wider outline-none focus:border-primary"
+                    className="h-8 flex-1 rounded-lg border border-input bg-surface px-3 font-mono text-xs uppercase tracking-wider outline-none transition focus:border-ring focus:ring-[3px] focus:ring-ring/15"
                   />
                   <Button type="submit" size="sm" variant="secondary" disabled={!codeText.trim() || checkingCode}>
                     {checkingCode && <Loader2 className="animate-spin" />} {t("Apply")}
                   </Button>
                 </form>
               ) : (
-                <button onClick={() => setCodeOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
+                <button onClick={() => setCodeOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline dark:text-ring">
                   <TicketPercent className="size-4" /> {t("Have a discount code?")}
                 </button>
               )}
             </div>
           )}
-          <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 p-5 md:grid-cols-2 xl:grid-cols-4">
             {data.plans.map((p, idx) => {
               const isCurrent = p.id === data.plan;
               const isLowerTier = (PLAN_RANK[p.id] ?? 0) < (PLAN_RANK[data.plan] ?? 0);
@@ -444,26 +443,18 @@ export function BillingPanel() {
                 <div
                   key={p.id}
                   className={cn(
-                    "relative flex flex-col rounded-2xl border p-5 transition",
-                    featured ? "border-primary shadow-lg shadow-primary/10" : "border-border",
-                    isCurrent && !featured && "border-foreground/30",
+                    "flex flex-col rounded-xl border p-4",
+                    featured ? "border-primary ring-1 ring-primary" : "border-border",
                   )}
                 >
-                  {featured && (
-                    <span className="absolute -top-2.5 left-5 rounded-full bg-primary px-2.5 py-0.5 text-2xs font-semibold text-primary-foreground">
-                      {t("Most popular")}
-                    </span>
-                  )}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-base font-semibold">{t(p.name)}</span>
-                    {isCurrent && (
-                      <span className="rounded-full bg-elevated px-2 py-0.5 text-2xs font-semibold text-foreground">{t("Current")}</span>
-                    )}
+                  <div className="flex min-h-[22px] items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">{t(p.name)}</span>
+                    {isCurrent ? <Badge>{t("Current")}</Badge> : featured ? <Badge variant="run">{t("Most popular")}</Badge> : null}
                   </div>
                   <p className="mt-1 min-h-10 text-xs leading-5 text-muted-foreground">{pitch ? t(pitch.tagline) : null}</p>
 
-                  <div className="mt-4 flex flex-wrap items-baseline gap-x-1">
-                    <span className={cn("tabular whitespace-nowrap font-bold leading-9 tracking-tight", price === null ? "text-2xl" : "text-3xl")}>{price === null ? t("Contact us") : fmtVnd(price)}</span>
+                  <div className="mt-3 flex flex-wrap items-baseline gap-x-1">
+                    <span className={cn("tabular whitespace-nowrap font-semibold leading-8 tracking-[-0.02em]", price === null ? "text-xl" : "text-2xl")}>{price === null ? t("Contact us") : fmtVnd(price)}</span>
                     {price !== null && price > 0 && <span className="whitespace-nowrap text-xs text-muted-foreground">{t("/ workspace / mo")}</span>}
                   </div>
                   {dealOk && (
@@ -502,14 +493,14 @@ export function BillingPanel() {
                     )}
                   </div>
 
-                  <div className="mt-5 border-t border-border pt-4">
+                  <div className="mt-4 border-t border-border pt-4">
                     <div className="mb-2.5 text-xs font-medium text-foreground">
                       {prev ? t("Everything in {plan}, plus:", { plan: t(prev.name) }) : t("Includes:")}
                     </div>
-                    <ul className="space-y-2 text-xs">
+                    <ul className="space-y-1.5 text-xs text-muted-foreground">
                       {(pitch?.plus ?? []).map((f) => (
                         <li key={f} className="flex items-start gap-2">
-                          <Check className="mt-0.5 size-3.5 shrink-0 text-pass" strokeWidth={2.5} />
+                          <Check className="mt-0.5 size-3.5 shrink-0 text-pass" strokeWidth={2.25} />
                           <span>{t(f)}</span>
                         </li>
                       ))}
@@ -526,8 +517,8 @@ export function BillingPanel() {
 
       {/* Payment history (completed transfers only) */}
       {paidOrders.length > 0 && (
-        <section className="rounded-xl border border-border bg-surface">
-          <div className="border-b border-border px-5 py-4">
+        <section className="overflow-hidden rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-5 py-3">
             <h2 className="text-sm font-semibold">{t("Payment history")}</h2>
           </div>
           <div className="divide-y divide-border">
@@ -543,9 +534,7 @@ export function BillingPanel() {
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="tabular font-semibold">{fmtVnd(o.amountVnd)}</span>
-                  <span className="rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-semibold text-pass">
-                    {t("Paid")}
-                  </span>
+                  <Badge variant="pass">{t("Paid")}</Badge>
                 </div>
               </div>
             ))}

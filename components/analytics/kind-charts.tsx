@@ -28,7 +28,7 @@ function KindCard({
   children: React.ReactNode;
 }) {
   return (
-    <Panel title={title} description={description} className="h-full" bodyClassName="flex flex-1 flex-col p-5">
+    <Panel title={title} description={description} className="h-full" bodyClassName="flex flex-1 flex-col p-4">
       <div className="flex items-end justify-between gap-4">
         <div>
           {loading ? (

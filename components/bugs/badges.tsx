@@ -4,7 +4,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SEVERITY_CLASS, SEVERITY_LABEL, STATUS_CLASS, STATUS_LABEL } from "./labels";
 
-const PILL = "inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-full border px-2 align-middle text-2xs font-medium";
+const PILL = "inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-tag border px-1.5 align-middle text-2xs font-medium";
 const STATUS_ICON: Record<BugStatus, typeof Clock> = { open: CircleDot, in_progress: Clock, resolved: CheckCircle2, closed: CircleSlash, rejected: Ban };
 
 export function BugStatusBadge({ status, className }: { status: BugStatus; className?: string }) {

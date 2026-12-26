@@ -46,11 +46,11 @@ export function PaginationBar({
   const end = Math.min(total, page * pageSize);
 
   const navBtn =
-    "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-surface hover:text-foreground hover:shadow-xs disabled:pointer-events-none disabled:opacity-35";
+    "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition hover:bg-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-35";
 
   if (compact) {
     return (
-      <nav aria-label={t("Pagination")} className={cn("flex items-center justify-between gap-2 border-t border-border bg-elevated/25 px-4 py-1.5 text-xs text-muted-foreground", className)}>
+      <nav aria-label={t("Pagination")} className={cn("flex items-center justify-between gap-2 border-t border-border px-4 py-1.5 text-xs text-muted-foreground", className)}>
         <span className="tabular min-w-0 truncate">
           <span className="font-semibold text-foreground">{start}–{end}</span> / {total.toLocaleString()}
         </span>
@@ -72,7 +72,7 @@ export function PaginationBar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-t border-border bg-elevated/25 px-4 py-2.5 text-xs text-muted-foreground",
+        "flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground",
         className,
       )}
     >
@@ -116,7 +116,7 @@ export function PaginationBar({
         </span>
         <nav
           aria-label={t("Pagination")}
-          className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-elevated/60 p-0.5"
+          className="inline-flex items-center gap-0.5"
         >
           {pages > 5 && (
             <button
@@ -153,8 +153,8 @@ export function PaginationBar({
                 className={cn(
                   "tabular inline-flex h-7 min-w-7 items-center justify-center rounded-md px-2 text-xs font-medium transition",
                   page === p
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:bg-surface hover:text-foreground",
+                    ? "bg-elevated text-foreground shadow-[inset_0_0_0_1px_var(--border)]"
+                    : "text-muted-foreground hover:bg-hover hover:text-foreground",
                 )}
               >
                 {p}

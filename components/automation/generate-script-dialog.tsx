@@ -151,12 +151,12 @@ export function GenerateScriptDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-2xl flex-col overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b border-border px-6 pb-3 pt-5">
+        <DialogHeader className="shrink-0 border-b border-border px-5 pb-3 pt-5">
           <DialogTitle>{t("Generate Playwright script")}</DialogTitle>
           <DialogDescription>{t("AI writes one spec file from the test cases you pick. Review it before it goes to your repository.")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between">
                 <Label>
@@ -353,9 +353,9 @@ export function GenerateScriptDialog({
                 {t("Leave blank to create a new spec file automatically, or enter an existing path (e.g. {example}) to update that file.", { example: pathPlaceholder })}
               </p>
             </div>
-            {error && <p className="text-xs text-fail" role="alert">{error}</p>}
           </div>
-          <DialogFooter className="shrink-0 bg-surface">
+          <DialogFooter className="shrink-0">
+            {error && <p className="mr-auto min-w-0 text-xs text-fail" role="alert">{error}</p>}
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("Cancel")}</Button>
             <Button type="submit" variant="ai" disabled={busy || (!repo && !repoError)}>
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("Generate")}

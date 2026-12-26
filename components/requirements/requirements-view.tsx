@@ -8,20 +8,16 @@ import { useRealtime } from "@/lib/realtime";
 import { getCached, setCached } from "@/lib/cache/swr-cache";
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   Circle,
   Download,
   ExternalLink,
   FileSearch,
   FileText,
-  FolderKanban,
   Link2,
   Loader2,
   MoreHorizontal,
-  Plus,
   RefreshCw,
-  ShieldAlert,
   Sparkles,
   Trash2,
   Unlink,
@@ -50,6 +46,7 @@ import { atLeast, useAuthed } from "@/lib/session";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import type { AnalysisStatus } from "@/lib/types";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { fmtSize, FormatIcon, UploadDialog } from "./upload-dialog";
 import { NotionImportDialog, NotionMark } from "./notion-import-dialog";
@@ -57,6 +54,7 @@ import { NotionSyncDialog } from "./notion-sync-dialog";
 import { t, t as tr } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
+import { Notice } from "@/components/shared/notice";
 
 const STATUS_LABEL: Record<AnalysisStatusApi, AnalysisStatus> = {
   pending: "Pending",
@@ -213,24 +211,7 @@ export function RequirementsView() {
     return (
       <PageContainer>
         <PageHeader title={t("Requirements")} description={t("Source documents that AI turns into acceptance criteria, risks and traceable test coverage.")} />
-        <div className="rounded-xl border border-dashed border-border-strong">
-          <EmptyState
-            icon={<FolderKanban />}
-            title={t("Create a project first")}
-            description={atLeast(workspace?.role, "admin") ? t("Requirements belong to a project.") : t("Ask a workspace admin to create a project.")}
-            action={
-              atLeast(workspace?.role, "member") ? (
-                <Button
-                  disabled={!atLeast(workspace?.role, "admin")}
-                  onClick={() => router.push("/projects?new=1")}
-                  title={!atLeast(workspace?.role, "admin") ? t("Only admins and owners can create projects.") : undefined}
-                >
-                  {t("Create project")}
-                </Button>
-              ) : undefined
-            }
-          />
-        </div>
+        <NoProject description={t("Requirements belong to a project.")} />
       </PageContainer>
     );
   }
@@ -263,13 +244,7 @@ export function RequirementsView() {
       />
 
       {!ai.loading && !ai.ready && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
-          <Sparkles className="size-4 shrink-0 text-ai" />
-          <span className="min-w-0 flex-1">
-            <span className="font-medium">{t("AI is coming soon.")}</span>{" "}
-            <span className="text-muted-foreground">{t("You can upload documents now — we’ll analyze them as soon as AI is switched on.")}</span>
-          </span>
-        </div>
+        <Notice tone="ai" className="mb-4" title={t("AI is coming soon.")}>{t("You can upload documents now — we’ll analyze them as soon as AI is switched on.")}</Notice>
       )}
 
       <StatStrip
@@ -346,7 +321,7 @@ export function RequirementsView() {
                     {r.status === "analyzed" && r.criteriaCount > 0 && (
                       <span className="mt-2 flex items-center gap-2">
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
-                          <span className={cn("block h-full rounded-full", coverage(r) === 100 ? "bg-pass" : "bg-primary")} style={{ width: `${coverage(r)}%` }} />
+                          <span className={cn("block h-full rounded-full", coverage(r) === 100 ? "bg-chart-pass" : "bg-primary")} style={{ width: `${coverage(r)}%` }} />
                         </span>
                         <span className="tabular text-2xs text-muted-foreground">{coverage(r)}{t("% covered")}</span>
                       </span>
@@ -519,7 +494,7 @@ function RequirementDetail({
             {r.fileName && <span className="font-mono">{r.fileName}</span>}
             {r.source === "notion" && (
               <>
-                <span className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
+                <span className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
                   <NotionMark className="size-3.5 text-[10px]" />
                   {r.notionPath ?? "Notion"}
                 </span>
@@ -705,7 +680,7 @@ function RequirementDetail({
                       <td className="max-w-[320px] border-b border-border py-2.5 pr-3">
                         <span className="mr-2 font-mono text-xs text-faint">{c.code}</span>
                         <span className="text-sm">{c.text}</span>
-                        {!c.covered && <span className="ml-1.5 inline-flex rounded-full bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">{t("No tests")}</span>}
+                        {!c.covered && <span className="ml-1.5 inline-flex rounded-tag bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">{t("No tests")}</span>}
                       </td>
                       {r.linkedCases.map((t) => (
                         <td key={t.id} className="border-b border-border px-2 text-center">

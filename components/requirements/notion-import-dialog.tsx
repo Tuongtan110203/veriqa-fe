@@ -13,7 +13,6 @@ import {
   Plug,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Unplug,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -415,7 +414,7 @@ export function NotionImportDialog({
                       {manualIds.map((id) => (
                         <span
                           key={id}
-                          className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-2xs font-medium text-primary"
+                          className="inline-flex items-center gap-1 rounded-tag bg-primary-soft px-2 py-0.5 text-2xs font-medium text-primary"
                         >
                           <span className="max-w-[180px] truncate">{id}</span>
                           <button
@@ -493,7 +492,7 @@ export function NotionImportDialog({
                               </span>
                             )}
                             {already && (
-                              <span className="shrink-0 rounded-full bg-pass/10 px-2 py-0.5 font-mono text-2xs text-pass">
+                              <span className="shrink-0 rounded-tag bg-pass/10 px-2 py-0.5 font-mono text-2xs text-pass">
                                 {p.importedRequirementCode}
                               </span>
                             )}

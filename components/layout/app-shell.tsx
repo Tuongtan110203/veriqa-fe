@@ -12,7 +12,7 @@ import { t } from "@/lib/i18n";
 import { RealtimeProvider } from "@/lib/realtime";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { isPlanAtLeast, requiredPlanForPath } from "./nav";
+import { isPlanAtLeast, requiredPlanForPath, titleFor } from "./nav";
 import { SidebarContent } from "./sidebar";
 import { Topbar, Notifications, ThemeSwitcher, AccountMenu } from "./topbar";
 import { CommandPalette } from "./command-palette";
@@ -120,27 +120,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RealtimeProvider>
       <InboxProvider>
       <div className="flex h-dvh flex-col overflow-hidden bg-background">
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link href="/projects" className="flex shrink-0 items-center">
               <Logo />
             </Link>
-            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm">
+            <nav className="flex min-w-0 items-center gap-1 overflow-x-auto text-xs">
               <Link
                 href="/projects"
-                className="shrink-0 whitespace-nowrap rounded-md bg-hover px-2.5 py-1.5 font-medium text-foreground sm:px-3"
+                className="shrink-0 whitespace-nowrap rounded-md bg-foreground/[0.07] px-2.5 py-1.5 font-medium text-foreground"
               >
                 {t("Projects")}
               </Link>
               <Link
                 href="/settings?tab=workspace"
-                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition hover:bg-hover/60 hover:text-foreground sm:px-3"
+                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {t("Settings")}
               </Link>
               <Link
                 href="/docs"
-                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground transition hover:bg-hover/60 hover:text-foreground sm:px-3"
+                className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.04] hover:text-foreground"
               >
                 {t("Documentation")}
               </Link>
@@ -179,8 +179,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="relative flex h-dvh overflow-clip bg-sidebar">
       <aside
         className={cn(
-          "hidden shrink-0 bg-sidebar transition-[width] duration-200 ease-out lg:block",
-          collapsed ? "w-[4.25rem]" : "w-[16rem]"
+          "hidden shrink-0 border-r border-border bg-sidebar transition-[width] duration-200 ease-out lg:block",
+          collapsed ? "w-14" : "w-[15rem]"
         )}
       >
         <SidebarContent collapsed={collapsed} onToggle={toggleCollapsed} />
@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:shadow-panel">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <AnnouncementsBar />
         <main id="main" tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden focus:outline-none">
@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 export function PageContainer({ children, className, wide: _wide }: { children: React.ReactNode; className?: string; wide?: boolean }) {
-  return <div className={cn("mx-auto w-full max-w-none px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5 lg:px-8 xl:px-10", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-[1680px] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-8", className)}>{children}</div>;
 }
 
 /** A suspended workspace, or a page the workspace's plan does not include: say so instead of the page. */
@@ -235,14 +235,14 @@ function PlanGate({
   const planLabel = t(PLAN_LABEL[neededPlan] ?? neededPlan);
   return (
     <div className="flex h-full items-center justify-center p-6">
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface px-8 py-10 text-center shadow-sm">
+      <div className="relative w-full max-w-md overflow-hidden rounded-xl border border-border bg-surface px-8 py-9 text-center">
         <div className="relative">
-          <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-border bg-surface text-primary shadow-sm dark:text-ring">
-            <Lock className="size-6" strokeWidth={1.75} />
+          <div className="mx-auto grid size-11 place-items-center rounded-xl border border-border bg-surface text-muted-foreground shadow-xs">
+            <Lock className="size-5" strokeWidth={1.75} />
           </div>
           <PlanBadge plan={neededPlan} size="md" className="mt-5" />
           <h1 className="mt-2 text-lg font-semibold tracking-tight">
-            {t("Requires {plan} plan", { plan: planLabel })}
+            {t("{feature} is part of the {plan} plan", { feature: t(titleFor(pathname)), plan: planLabel })}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
             {t("Upgrade your workspace plan to unlock this feature.")}

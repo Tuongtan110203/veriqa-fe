@@ -3,7 +3,6 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/lib/i18n";
@@ -65,15 +64,15 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
         </div>
 
         {/* Final Conversion CTA */}
-        <div className="reveal relative mt-20 overflow-hidden rounded-3xl bg-[#1b1a3a] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(27,26,58,0.55)] sm:px-12 sm:py-16">
+        <div className="reveal relative mt-20 overflow-hidden rounded-3xl bg-[#101828] px-6 py-12 text-center text-white shadow-[0_24px_60px_-24px_rgba(16,24,40,0.55)] sm:px-12 sm:py-16">
           <div className="relative mx-auto max-w-2xl">
-            <p className="text-sm font-semibold text-indigo-200">{social.cta.badge}</p>
+            <p className="text-sm font-semibold text-blue-300">{social.cta.badge}</p>
             <h2 className="mt-4 text-balance text-2xl font-bold tracking-[-0.025em] sm:text-4xl">
               {social.cta.title}
             </h2>
-            <p className="mt-3 text-sm leading-6 text-indigo-100/85 sm:text-base">{social.cta.desc}</p>
+            <p className="mt-3 text-sm leading-6 text-slate-200/85 sm:text-base">{social.cta.desc}</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="bg-white text-[#2b2870] hover:bg-indigo-50">
+              <Button asChild size="lg" className="bg-white text-[#101828] hover:bg-slate-100">
                 <Link href={signedIn ? "/dashboard" : "/register"}>
                   {signedIn ? social.cta.primaryAuthed : social.cta.primary}
                   <ArrowRight className="size-4" aria-hidden="true" />

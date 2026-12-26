@@ -44,14 +44,14 @@ export function ImportResultsDialog({
           </DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="upload">
-          <TabsList className="px-6">
+          <TabsList className="px-5">
             <TabsTrigger value="upload"><UploadCloud /> {t("Upload a file")}</TabsTrigger>
             <TabsTrigger value="ci"><FileCode2 /> {t("Send from CI")}</TabsTrigger>
           </TabsList>
           <TabsContent value="upload">
             <UploadForm project={project} onDone={() => onOpenChange(false)} />
           </TabsContent>
-          <TabsContent value="ci" className="space-y-5 px-6 py-5">
+          <TabsContent value="ci" className="space-y-5 px-5 py-5">
             <FromCi projectId={project.id} canManageKeys={canManageKeys} />
           </TabsContent>
         </Tabs>
@@ -108,7 +108,7 @@ function UploadForm({ project, onDone }: { project: Pick<ApiProject, "id" | "key
 
   return (
     <form onSubmit={(e) => void send(e)}>
-      <div className="space-y-4 px-6 py-5">
+      <div className="space-y-4 px-5 py-5">
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -121,7 +121,7 @@ function UploadForm({ project, onDone }: { project: Pick<ApiProject, "id" | "key
             add(e.dataTransfer.files);
           }}
           className={cn(
-            "flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors",
+            "flex flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center transition-colors",
             over ? "border-primary bg-primary-soft/60" : "border-border-strong bg-elevated/30",
           )}
         >
@@ -172,11 +172,11 @@ function UploadForm({ project, onDone }: { project: Pick<ApiProject, "id" | "key
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="grid gap-1.5">
             <Label htmlFor="junit-name">{t("Run name")}</Label>
-            <Input id="junit-name" className="h-10" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder={t("From the file")} />
+            <Input id="junit-name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder={t("From the file")} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="junit-branch">{t("Branch")}</Label>
-            <Input id="junit-branch" className="h-10" value={branch} maxLength={200} onChange={(e) => setBranch(e.target.value)} placeholder={t("Optional")} />
+            <Input id="junit-branch" value={branch} maxLength={200} onChange={(e) => setBranch(e.target.value)} placeholder={t("Optional")} />
           </div>
           <div className="grid gap-1.5">
             <Label>{t("Environment")}</Label>

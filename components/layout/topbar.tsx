@@ -1,13 +1,12 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
 import * as React from "react";
 import { toast } from "sonner";
 import {
   Bell,
   CheckCheck,
-  ChevronRight,
   CreditCard,
   Keyboard,
   Menu,
@@ -47,41 +46,58 @@ import { titleFor, allNav } from "./nav";
 import { useUI } from "./ui-store";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { t } from "@/lib/i18n";
+import { useModKey } from "@/lib/platform";
+import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { sectionOf } from "@/components/settings/sections";
+import { ProjectMark } from "./sidebar";
 
+/** The open Settings page; its id is only in the query string. */
+function SettingsCrumb() {
+  const params = useSearchParams();
+  return <span className="truncate font-medium">{t(sectionOf(params.get("tab")).label)}</span>;
+}
+
+/** Where you are: project / section / the open item. Settings belong to the workspace, not to a project. */
 function Breadcrumbs() {
   const pathname = usePathname();
-  const parts = pathname.split("/").filter(Boolean);
-  const section = titleFor(pathname);
-  const base = allNav.find((n) => pathname.startsWith(n.href))?.href ?? (pathname.startsWith("/settings") ? "/settings" : "/dashboard");
   const { workspace } = useAuthed();
+  const { project } = useTestProject();
+  const parts = pathname.split("/").filter(Boolean);
+  const inSettings = pathname.startsWith("/settings");
+  const base = allNav.find((n) => pathname === n.href || pathname.startsWith(n.href + "/"))?.href ?? (inSettings ? "/settings" : "/dashboard");
+  const last = parts.length > 1 ? decodeURIComponent(parts[parts.length - 1]) : null;
+  const isUuid = !!last && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(last);
+  const detail = !last
+    ? null
+    : isUuid
+      ? t(pathname.startsWith("/executions") ? "Run detail" : pathname.startsWith("/bugs") ? "Bug detail" : "Detail")
+      : last === "checkout"
+        ? t("Payment")
+        : last;
+  const slash = <span aria-hidden className="shrink-0 text-border-strong max-sm:hidden">/</span>;
+  const root = inSettings || !project ? (workspace?.name ?? "Veriqa") : project.name;
   return (
-    <nav className="flex min-w-0 items-center gap-1 text-sm" aria-label={t("Breadcrumb")}>
-      <Link href="/dashboard" className="hidden max-w-44 truncate text-muted-foreground transition hover:text-foreground xl:block">
-        {workspace?.name ?? "Veriqa"}
+    <nav className="flex min-w-0 items-center gap-2 text-xs" aria-label={t("Breadcrumb")}>
+      <Link href="/dashboard" className="flex min-w-0 max-w-52 shrink items-center gap-2 text-muted-foreground transition-colors hover:text-foreground max-sm:hidden">
+        {!inSettings && project && <ProjectMark project={project} className="size-[18px] rounded-sm text-[7px]" />}
+        <span className="truncate">{root}</span>
       </Link>
-      <ChevronRight className="hidden size-3.5 shrink-0 text-faint xl:block" />
-      <Link href={base} className={cn("truncate transition hover:text-foreground", parts.length > 1 ? "text-muted-foreground max-sm:hidden" : "font-medium text-foreground")}>
-        {t(section)}
+      {slash}
+      <Link href={base} className={cn("truncate transition-colors hover:text-foreground", detail || pathname === "/settings" ? "text-muted-foreground max-sm:hidden" : "font-medium text-foreground")}>
+        {t(titleFor(pathname))}
       </Link>
-      {parts.length > 1 && (() => {
-        const last = decodeURIComponent(parts[parts.length - 1]);
-        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(last);
-        const label = isUuid
-          ? pathname.startsWith("/executions")
-            ? t("Run detail")
-            : pathname.startsWith("/bugs")
-              ? t("Bug detail")
-              : t("Detail")
-          : last === "checkout"
-            ? t("Payment")
-            : last;
-        return (
-          <>
-            <ChevronRight className="size-3.5 shrink-0 text-faint max-sm:hidden" />
-            <span className={cn("truncate text-xs font-medium", !isUuid && last !== "checkout" && "font-mono")}>{label}</span>
-          </>
-        );
-      })()}
+      {pathname === "/settings" && (
+        <React.Suspense>
+          {slash}
+          <SettingsCrumb />
+        </React.Suspense>
+      )}
+      {detail && (
+        <>
+          {slash}
+          <span className={cn("truncate font-medium", !isUuid && last !== "checkout" && "font-mono")}>{detail}</span>
+        </>
+      )}
     </nav>
   );
 }
@@ -110,19 +126,19 @@ export function Notifications() {
           <Button variant="ghost" size="icon-sm" className="relative" aria-label={unread ? t("Notifications ({n} unread)", { n: unread }) : t("Notifications")}>
             <Bell className="size-4" />
             {unread > 0 && (
-              <span className="absolute right-2 top-2 size-2 rounded-full bg-fail ring-2 ring-surface" aria-hidden />
+              <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-fail ring-2 ring-background" aria-hidden />
             )}
           </Button>
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent className="w-[380px] overflow-hidden p-0">
-        <div className="flex items-center justify-between border-b border-border px-3 py-2">
+        <div className="flex h-11 items-center justify-between border-b border-border pl-3 pr-3.5">
           <div className="flex items-center gap-1">
             {(["all", "unread"] as const).map((k) => (
               <button
                 key={k}
                 onClick={() => setTab(k)}
-                className={cn("rounded-sm px-2 py-1 text-xs font-medium transition", tab === k ? "bg-hover text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn("h-7 rounded-md px-2 text-xs font-medium transition-colors", tab === k ? "bg-elevated text-foreground" : "text-muted-foreground hover:text-foreground")}
               >
                 {k === "all" ? t("All") : t("Unread")} {k === "unread" && unread > 0 && <span className="ml-0.5 text-faint">{unread}</span>}
               </button>
@@ -152,15 +168,15 @@ export function Notifications() {
                   setOpen(false);
                   if (n.href) router.push(n.href);
                 }}
-                className="flex w-full gap-3 border-b border-border px-3 py-3 text-left transition last:border-0 hover:bg-hover"
+                className="flex w-full gap-3 border-b border-border px-4 py-3 text-left transition-colors last:border-0 hover:bg-hover"
               >
                 <span className="mt-0.5">{icon(n.kind)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className={cn("truncate text-sm", n.readAt ? "text-muted-foreground" : "font-medium")}>{t(n.title)}</span>
+                    <span className={cn("truncate text-xs", n.readAt ? "text-muted-foreground" : "font-medium")}>{t(n.title)}</span>
                     {!n.readAt && <span className="size-1.5 shrink-0 rounded-full bg-ai" />}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 block text-xs text-muted-foreground">{n.body}</span>
+                  <span className="mt-0.5 line-clamp-2 block text-2xs text-muted-foreground">{n.body}</span>
                   <RelativeTime value={n.createdAt} className="mt-1 block text-2xs text-faint" />
                 </span>
               </button>
@@ -211,7 +227,7 @@ export function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button className="ml-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t("Account menu")}>
-          <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={32} className="ring-0" />
+          <Avatar name={user.name} src={user.avatarUrl} color={user.color} size={28} className="ring-0" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -243,9 +259,10 @@ export function AccountMenu() {
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { setCommandOpen, openAssistant } = useUI();
+  const mod = useModKey();
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur-md sm:px-6">
-      <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
+    <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-1.5 border-b border-border bg-background px-3 sm:px-6 lg:px-8">
+      <Button variant="ghost" size="icon-sm" className="-ml-1 lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
         <Menu className="size-4" />
       </Button>
       <div className="min-w-0 flex-1">
@@ -254,23 +271,24 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="hidden h-9 w-[320px] items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-sm text-faint shadow-xs transition hover:border-border-strong hover:text-muted-foreground md:flex lg:w-[380px]"
+        className="mr-1 hidden h-8 w-72 items-center gap-2 rounded-lg border border-input bg-surface px-2.5 text-xs text-faint transition-colors hover:border-border-strong hover:text-muted-foreground lg:flex"
       >
-        <Search className="size-4 shrink-0" />
+        <Search className="size-3.5 shrink-0" />
         <span className="flex-1 truncate whitespace-nowrap text-left">{t("Search tests, runs, projects…")}</span>
-        <Kbd className="shrink-0">⌘K</Kbd>
+        <Kbd className="shrink-0">{mod} K</Kbd>
       </button>
-      <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={() => setCommandOpen(true)} aria-label={t("Search")}>
+      <Button variant="ghost" size="icon-sm" className="lg:hidden" onClick={() => setCommandOpen(true)} aria-label={t("Search")}>
         <Search className="size-4" />
       </Button>
 
-      <Tooltip content={t("AI Assistant")} shortcut="⌘J">
-        <Button variant="ghost" size="sm" className="gap-1.5 bg-ai-soft text-ai hover:bg-ai-soft hover:text-ai hover:brightness-95" onClick={() => openAssistant()}>
-          <Sparkles className="size-3.5" />
+      <Tooltip content={t("AI Assistant")} shortcut={`${mod} J`}>
+        <Button variant="secondary" size="sm" className="gap-1.5" onClick={() => openAssistant()}>
+          <Sparkles className="size-3.5 text-primary dark:text-ring" />
           <span className="hidden sm:inline">{t("Ask AI")}</span>
         </Button>
       </Tooltip>
 
+      <span aria-hidden className="mx-1 hidden h-4 w-px bg-border sm:block" />
       <Notifications />
       <ThemeSwitcher />
       <AccountMenu />

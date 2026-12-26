@@ -12,10 +12,10 @@ import { formatDayShort, t } from "@/lib/i18n";
 // same colours as the pass / fail distribution donut
 const series = [
   { key: "passed", label: "Passed", color: "var(--chart-pass)" },
-  { key: "flaky", label: "Flaky", color: "var(--flaky)" },
+  { key: "flaky", label: "Flaky", color: "var(--chart-warn)" },
   { key: "failed", label: "Failed", color: "var(--chart-fail)" },
-  { key: "blocked", label: "Blocked", color: "var(--chart-3)" },
-  { key: "skipped", label: "Skipped", color: "var(--skip)" },
+  { key: "blocked", label: "Blocked", color: "var(--chart-block)" },
+  { key: "skipped", label: "Skipped", color: "var(--chart-skip)" },
 ];
 
 export function ExecutionTrendChart({ trends = [], className }: { trends?: AnalyticsOverview["trends"]; className?: string }) {
@@ -54,7 +54,7 @@ export function ExecutionTrendChart({ trends = [], className }: { trends?: Analy
       title={t("Test execution trends")}
       description={executed > 0 ? t("{0} tests executed · {1}% passed", { 0: String(formatNumber(executed)), 1: String(passPct) }) : t("No executions in this range")}
       actions={
-        <Tabs value={range} onValueChange={setRange}>
+        <Tabs value={range} onValueChange={setRange} className="max-sm:w-full">
           <TabsList variant="segmented">
             <TabsTrigger value="1">1D</TabsTrigger>
             <TabsTrigger value="3">3D</TabsTrigger>
@@ -65,10 +65,10 @@ export function ExecutionTrendChart({ trends = [], className }: { trends?: Analy
           </TabsList>
         </Tabs>
       }
-      bodyClassName="px-2 pb-3 pt-4"
+      bodyClassName="px-2 pb-2 pt-3"
     >
       <Legend
-        className="mb-2 px-3"
+        className="mb-1 px-2"
         items={series.map((s) => ({ ...s, label: t(s.label) }))}
         hidden={hidden}
         onToggle={(k) =>
@@ -81,11 +81,11 @@ export function ExecutionTrendChart({ trends = [], className }: { trends?: Analy
         }
       />
       {!data.some((d) => d.total > 0) ? (
-        <div className="flex h-[248px] items-center justify-center text-sm text-muted-foreground">
+        <div className="flex h-[276px] items-center justify-center text-sm text-muted-foreground">
           {t("Run manual tests or connect Playwright CI to see daily trends.")}
         </div>
       ) : (
-        <ChartFrame height={248}>
+        <ChartFrame height={276}>
           <ResponsiveContainer>
             <BarChart data={data} margin={{ top: 8, right: 24, left: -8, bottom: 0 }} barCategoryGap={range === "7" ? "32%" : "22%"}>
               <CartesianGrid {...gridProps} />
@@ -134,9 +134,9 @@ export function DistributionChart({
     () => [
       { name: "Passed", value: distribution?.passed ?? 0, color: "var(--chart-pass)" },
       { name: "Failed", value: distribution?.failed ?? 0, color: "var(--chart-fail)" },
-      { name: "Flaky", value: distribution?.flaky ?? 0, color: "var(--flaky)" },
-      { name: "Blocked", value: distribution?.blocked ?? 0, color: "var(--chart-3)" },
-      { name: "Skipped", value: distribution?.skipped ?? 0, color: "var(--skip)" },
+      { name: "Flaky", value: distribution?.flaky ?? 0, color: "var(--chart-warn)" },
+      { name: "Blocked", value: distribution?.blocked ?? 0, color: "var(--chart-block)" },
+      { name: "Skipped", value: distribution?.skipped ?? 0, color: "var(--chart-skip)" },
     ],
     [distribution],
   );
@@ -167,8 +167,8 @@ export function DistributionChart({
                   <Pie
                     data={dist}
                     dataKey="value"
-                    innerRadius={54}
-                    outerRadius={75}
+                    innerRadius={57}
+                    outerRadius={74}
                     paddingAngle={1.5}
                     stroke="var(--surface)"
                     strokeWidth={2}
@@ -186,7 +186,7 @@ export function DistributionChart({
               </ResponsiveContainer>
             </ChartFrame>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="tabular text-2xl font-semibold tracking-tight">{centre.pct.toFixed(1)}%</span>
+              <span className="tabular text-xl font-semibold tracking-[-0.02em]">{centre.pct.toFixed(1)}%</span>
               <span className="text-2xs text-muted-foreground">{centre.name}</span>
             </div>
           </div>
@@ -196,7 +196,7 @@ export function DistributionChart({
                 key={d.name}
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive(null)}
-                className="flex w-full items-center justify-between rounded-md px-2 py-0.5 text-sm transition hover:bg-hover"
+                className="flex w-full items-center justify-between rounded-md px-2 py-0.5 text-[13px] leading-5 transition-colors hover:bg-hover"
               >
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <span className="size-2 rounded-[2px]" style={{ background: d.color }} />

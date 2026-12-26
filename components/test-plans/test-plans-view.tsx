@@ -31,17 +31,21 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
 import { formatDate, t } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
+import type { ApiEnvironment } from "@/lib/api/projects.api";
+import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { cn } from "@/lib/utils";
+import { confirmPlanStatus, PLAN_STATUS, PLAN_STATUS_KEYS, type PlanStatus, PlanStatusMenu } from "./plan-status";
 import { readinessBadge } from "./readiness";
 
-type PlanStatusFilter = "all" | "active" | "completed" | "archived";
+type PlanStatusFilter = "all" | PlanStatus;
 type ReadinessFilter = "all" | "ready" | "at_risk" | "blocked";
 type PlanSort = "recent" | "name" | "due_date";
 
 export function TestPlansView() {
   const { workspace } = useAuthed();
   const canEdit = atLeast(workspace?.role, "member");
-  const { project } = useTestProject();
+  const { project, loading: projectsLoading } = useTestProject();
 
   const [plans, setPlans] = React.useState<ApiTestPlan[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -67,7 +71,8 @@ export function TestPlansView() {
   const [name, setName] = React.useState("");
   const [targetVersion, setTargetVersion] = React.useState("");
   const [dueDate, setDueDate] = React.useState("");
-  const [status, setStatus] = React.useState<"active" | "completed" | "archived">("active");
+  const [status, setStatus] = React.useState<PlanStatus>("active");
+  const [statusBusy, setStatusBusy] = React.useState<string | null>(null);
   const [description, setDescription] = React.useState("");
   const [saving, setSaving] = React.useState(false);
 
@@ -176,6 +181,7 @@ export function TestPlansView() {
   const savePlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!project?.id || !name.trim()) return;
+    if (editing && !(await confirmPlanStatus(editing, status))) return;
     setSaving(true);
     try {
       if (editing) {
@@ -202,6 +208,20 @@ export function TestPlansView() {
       toast.error(errorMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const changeStatus = async (plan: ApiTestPlan, next: PlanStatus) => {
+    if (!project?.id || next === plan.status || !(await confirmPlanStatus(plan, next))) return;
+    setStatusBusy(plan.id);
+    try {
+      await projectQaApi.updatePlan(project.id, plan.id, { status: next });
+      toast.success(t("{0}: {1}", { 0: plan.name, 1: t(PLAN_STATUS[next].label) }));
+      await load();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setStatusBusy(null);
     }
   };
 
@@ -249,18 +269,14 @@ export function TestPlansView() {
         actions={
           project && canEdit ? (
             <Button onClick={openCreate}>
-              <Plus /> {t("New Test Plan")}
+              <Plus /> {t("New test plan")}
             </Button>
           ) : undefined
         }
       />
 
       {!project ? (
-        <EmptyState
-          icon={<Flag />}
-          title={t("No project selected")}
-          description={t("Select a project to manage test plans and release milestones.")}
-        />
+        projectsLoading ? <ListSkeleton className="rounded-xl border border-border bg-surface" /> : <NoProject description={t("Test plans belong to a project.")} />
       ) : (
         <section className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
@@ -314,7 +330,7 @@ export function TestPlansView() {
                 action={
                   canEdit ? (
                     <Button onClick={openCreate}>
-                      <Plus /> {t("New Test Plan")}
+                      <Plus /> {t("New test plan")}
                     </Button>
                   ) : undefined
                 }
@@ -356,7 +372,7 @@ export function TestPlansView() {
                             )}
                           </div>
                         </div>
-                        <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-2xs font-medium ${badge.cls}`}>
+                        <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-tag px-2 py-0.5 text-2xs font-medium ${badge.cls}`}>
                           <badge.Icon className="size-3" />
                           {badge.label}
                         </span>
@@ -372,6 +388,7 @@ export function TestPlansView() {
                         />
                       )}
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-2xs text-muted-foreground">
+                        <PlanStatusMenu plan={plan} canEdit={canEdit} busy={statusBusy === plan.id} onChange={(next) => void changeStatus(plan, next)} />
                         <span>
                           {t("Pass rate")} <span className="tabular font-medium text-foreground">{plan.stats.passRate === null ? "—" : `${plan.stats.passRate}%`}</span>
                         </span>
@@ -399,7 +416,7 @@ export function TestPlansView() {
                 <table className="w-full min-w-[860px] table-fixed text-sm">
                   <thead className="border-b border-border bg-elevated/40">
                     <tr>
-                      <Th className="pl-5">{t("Test Plan / Release")}</Th>
+                      <Th className="pl-5">{t("Test plan / release")}</Th>
                       <Th className="w-48 xl:w-60">{t("Readiness")}</Th>
                       <Th className="w-44 xl:w-56">{t("Results")}</Th>
                       <Th className="w-36">{t("Status")}</Th>
@@ -444,7 +461,7 @@ export function TestPlansView() {
                               </div>
                             </td>
                             <td className="px-3 py-3.5">
-                              <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.cls}`}>
+                              <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-tag px-2.5 py-0.5 text-xs font-medium ${badge.cls}`}>
                                 <badge.Icon className="size-3.5 shrink-0" />
                                 {badge.label}
                               </span>
@@ -466,17 +483,7 @@ export function TestPlansView() {
                               </div>
                             </td>
                             <td className="px-3 py-3.5">
-                              <span
-                                className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-2xs font-medium ${
-                                  plan.status === "completed"
-                                    ? "bg-pass/15 text-pass"
-                                    : plan.status === "archived"
-                                      ? "bg-elevated text-muted-foreground"
-                                      : "bg-primary/10 text-primary"
-                                }`}
-                              >
-                                {t(plan.status === "active" ? "Active" : plan.status === "completed" ? "Completed" : "Archived")}
-                              </span>
+                              <PlanStatusMenu plan={plan} canEdit={canEdit} busy={statusBusy === plan.id} onChange={(next) => void changeStatus(plan, next)} />
                               {plan.dueDate && <div className="mt-1 whitespace-nowrap text-2xs text-muted-foreground">{t("Due {0}", { 0: formatDate(plan.dueDate) })}</div>}
                             </td>
                             {canEdit && (
@@ -532,7 +539,7 @@ export function TestPlansView() {
                                   <table className="w-full text-xs">
                                     <thead className="border-b border-border bg-elevated/50 text-muted-foreground">
                                       <tr>
-                                        <th className="py-2 pl-9 pr-3 text-left font-medium">{t("Linked Run")}</th>
+                                        <th className="py-2 pl-9 pr-3 text-left font-medium">{t("Linked run")}</th>
                                         <th className="px-3 py-2 text-left font-medium">{t("Environment")}</th>
                                         <th className="px-3 py-2 text-left font-medium">{t("Results")}</th>
                                         {canEdit && <th className="w-16 px-3 py-2 text-right font-medium" />}
@@ -549,8 +556,8 @@ export function TestPlansView() {
                                               #{run.number} · {run.name}
                                             </Link>
                                           </td>
-                                          <td className="px-3 py-2 capitalize text-muted-foreground">
-                                            {run.environment}
+                                          <td className="px-3 py-2 text-muted-foreground">
+                                            {ENV_LABEL[run.environment as ApiEnvironment] ?? run.environment}
                                           </td>
                                           <td className="px-3 py-2">
                                             <span className="flex items-center gap-2 whitespace-nowrap">
@@ -594,10 +601,10 @@ export function TestPlansView() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editing ? t("Edit Test Plan") : t("New Test Plan")}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit test plan") : t("New test plan")}</DialogTitle>
           </DialogHeader>
           <form onSubmit={savePlan}>
-            <div className="space-y-3.5 px-6 py-4">
+            <div className="space-y-3.5 px-5 py-4">
               <div className="space-y-1.5">
                 <Label>{t("Name")}</Label>
                 <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Release v2.4.0" required />
@@ -615,12 +622,10 @@ export function TestPlansView() {
               {editing && (
                 <div className="space-y-1.5">
                   <Label>{t("Status")}</Label>
-                  <Select value={status} onValueChange={(v) => setStatus(v as "active" | "completed" | "archived")}>
+                  <Select value={status} onValueChange={(v) => setStatus(v as PlanStatus)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="active">{t("Active")}</SelectItem>
-                      <SelectItem value="completed">{t("Completed")}</SelectItem>
-                      <SelectItem value="archived">{t("Archived")}</SelectItem>
+                      {PLAN_STATUS_KEYS.map((x) => <SelectItem key={x} value={x}>{t(PLAN_STATUS[x].label)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -631,7 +636,7 @@ export function TestPlansView() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+              <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
                 {t("Cancel")}
               </Button>
               <Button type="submit" disabled={saving || !name.trim()}>
@@ -657,7 +662,7 @@ export function TestPlansView() {
           <DialogHeader>
             <DialogTitle>{t("Attach runs to")} {attachPlan?.name}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2.5 border-b border-border px-6 pt-3 pb-3">
+          <div className="space-y-2.5 border-b border-border px-5 pt-3 pb-3">
             <SearchInput
               value={attachSearch}
               onChange={setAttachSearch}
@@ -683,7 +688,7 @@ export function TestPlansView() {
               )}
             </div>
           </div>
-          <div className="max-h-80 space-y-1.5 overflow-y-auto px-6 py-4">
+          <div className="max-h-80 space-y-1.5 overflow-y-auto px-5 py-4">
             {(() => {
               const groupById = new Map(runGroups.map((g) => [g.id, g]));
               const groupPath = (id: string | null | undefined): string => {
@@ -738,7 +743,7 @@ export function TestPlansView() {
             })()}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAttachPlan(null)}>{t("Cancel")}</Button>
+            <Button variant="ghost" onClick={() => setAttachPlan(null)}>{t("Cancel")}</Button>
             <Button onClick={() => void handleAttach()} disabled={selectedRuns.length === 0}>
               {t("Attach selected")}
             </Button>

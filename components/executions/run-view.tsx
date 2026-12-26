@@ -24,7 +24,7 @@ import {
 import { RunActivityDialog } from "./run-activity-dialog";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Progress, Skeleton } from "@/components/ui/controls";
+import { Checkbox, Skeleton } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -56,6 +56,7 @@ import { AutomatedRunDetail } from "./automated-run-detail";
 import { RunFact, RunHeader, RunSummary } from "./run-summary";
 import { formatDateTime, t } from "@/lib/i18n";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { FilterChips } from "@/components/shared/master-list";
 
 type Filter = "all" | ApiManualResult;
 const FILTERS: Filter[] = ["all", "not_run", "failed", "blocked", "retest", "passed", "skipped"];
@@ -284,7 +285,7 @@ export function RunView({ runId }: { runId: string }) {
         title={run.name}
         badge={
           open && run.kind === "manual" ? (
-            <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
+            <span className="inline-flex h-[22px] items-center gap-1 rounded-tag bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
           ) : (
             <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
           )
@@ -357,7 +358,8 @@ export function RunView({ runId }: { runId: string }) {
       <ResizableSplit
         storageKey="manual-runner"
         breakpoint="lg"
-        gap={12}
+        gap={16}
+        quietDivider
         className="min-h-[60vh]"
         panes={[
           { defaultWidth: 380, minWidth: 260, maxWidth: 620 },
@@ -367,18 +369,7 @@ export function RunView({ runId }: { runId: string }) {
         <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-180px)]">
           <div className="grid gap-2 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder={t("Search tests…")} />
-            <div className="flex flex-wrap gap-1">
-              {FILTERS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  onClick={() => setFilter(f)}
-                  className={cn("rounded-full border px-2 py-0.5 text-2xs transition", filter === f ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-hover")}
-                >
-                  {f === "all" ? t("All") : MANUAL_LABEL[f]} <span className="text-faint">{countOf(f)}</span>
-                </button>
-              ))}
-            </div>
+            <FilterChips label={t("Status")} value={filter} onChange={setFilter} items={FILTERS.map((f) => ({ value: f, label: f === "all" ? t("All") : MANUAL_LABEL[f], count: countOf(f) }))} />
             <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-muted-foreground">
               {editable && (
                 <label className="inline-flex cursor-pointer items-center gap-1.5" title={t("Select every test in the list below (with the current filter)")}>
@@ -442,7 +433,7 @@ export function RunView({ runId }: { runId: string }) {
                         {r.caseCode && <span className="font-mono">{r.caseCode}</span>}
                         {r.suiteName && <span className="truncate">{r.suiteName}</span>}
                         {r.customStatus && (
-                          <span className="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
+                          <span className="shrink-0 rounded-tag bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
                             {r.customStatus}
                           </span>
                         )}

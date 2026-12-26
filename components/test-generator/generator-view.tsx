@@ -46,9 +46,12 @@ import { atLeast, useAuthed } from "@/lib/session";
 import { PRIORITY_LABEL, TYPE_LABEL } from "@/lib/test-cases/labels";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
+import { useModKey } from "@/lib/platform";
 import { useProjectRole } from "@/lib/projects/use-project-role";
+import { Notice } from "@/components/shared/notice";
 
 const KIND_LABEL: Record<ScenarioKind, string> = {
   positive: "Positive",
@@ -89,10 +92,11 @@ const NO_SUITE = "none";
 const pct = (n: number) => Math.round(n * 100);
 
 export function GeneratorView() {
+  const mod = useModKey();
   const params = useSearchParams();
   const router = useRouter();
   const { workspace } = useAuthed();
-  const { project } = useTestProject(params.get("project"));
+  const { project, projects, loading: projectsLoading } = useTestProject(params.get("project"));
   const ai = useAiStatus();
   const projectId = project?.id ?? null;
   const role = useProjectRole(projectId);
@@ -256,6 +260,15 @@ export function GeneratorView() {
     />
   );
 
+  if (!projectsLoading && !projects.length) {
+    return (
+      <PageContainer wide>
+        <PageHeader title={t("AI Test Generator")} description={t("Turn requirements into structured scenarios and review-ready test cases. You stay in control: nothing reaches Test Cases until you accept it.")} />
+        <NoProject description={t("Test cases are written from the requirements of a project.")} />
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer wide>
       <PageHeader
@@ -264,10 +277,7 @@ export function GeneratorView() {
       />
 
       {!ai.loading && !ai.ready && (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-ai-border bg-ai-soft px-4 py-3 text-sm">
-          <Sparkles className="size-4 shrink-0 text-ai" />
-          <span className="min-w-0 flex-1"><span className="font-medium">{t("AI is coming soon.")}</span> <span className="text-muted-foreground">{t("Test generation will be ready as soon as AI is switched on.")}</span></span>
-        </div>
+        <Notice tone="ai" className="mb-4" title={t("AI is coming soon.")}>{t("Test generation will be ready as soon as AI is switched on.")}</Notice>
       )}
 
       <ResizableSplit
@@ -308,7 +318,7 @@ export function GeneratorView() {
                   <div className="flex flex-wrap gap-1">
                     {req.criteria.map((c) => (
                       <Tooltip key={c.id} content={c.text}>
-                        <span className={cn("cursor-default rounded-full px-2 py-px font-mono text-2xs", c.covered ? "bg-surface text-muted-foreground" : "bg-flaky/10 text-flaky")}>{c.code}</span>
+                        <span className={cn("cursor-default rounded-tag px-2 py-px font-mono text-2xs", c.covered ? "bg-surface text-muted-foreground" : "bg-flaky/10 text-flaky")}>{c.code}</span>
                       </Tooltip>
                     ))}
                   </div>
@@ -336,7 +346,7 @@ export function GeneratorView() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setKinds((xs) => (on ? xs.filter((x) => x !== k) : [...xs, k]))}
-                        className={cn("inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition", on ? "border-primary/40 bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
+                        className={cn("inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition", on ? "border-primary/40 bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
                       >
                         {on && <Check className="size-3" />}
                         {KIND_LABEL[k]}
@@ -384,7 +394,7 @@ export function GeneratorView() {
             <Button variant="ai" size="lg" className="w-full" onClick={generate} disabled={running || starting || !req || !ai.ready || !canEdit}>
               {running || starting ? <Loader2 className="animate-spin" /> : <Wand2 />}
               {running || starting ? t("Generating…") : gen ? t("Generate again") : t("Generate test cases")}
-              {!running && !starting && <Kbd className="ml-1 border-white/20 bg-white/10 text-white/80">⌘↵</Kbd>}
+              {!running && !starting && <Kbd className="ml-1 border-white/20 bg-white/10 text-white/80">{mod} ↵</Kbd>}
             </Button>
             {!canEdit && <p className="text-center text-2xs text-faint">{t("Viewers can see generations but not start them.")}</p>}
           </div>
@@ -485,7 +495,7 @@ export function GeneratorView() {
                       <TabsTrigger value="scenarios">{t("Scenarios")}{" "}<span className="text-faint">{scenarios.length}</span></TabsTrigger>
                     </TabsList>
                     {scenarioFilter && (
-                      <button onClick={() => setScenarioFilter(null)} className="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+                      <button onClick={() => setScenarioFilter(null)} className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground">
                         {scenarioCode(scenarioFilter)} <X className="size-3" />
                       </button>
                     )}
@@ -503,13 +513,13 @@ export function GeneratorView() {
                         >
                           <div className="mb-1.5 flex items-center gap-2">
                             <span className="font-mono text-2xs text-faint">{s.code}</span>
-                            <span className={cn("rounded-full px-2 py-px text-2xs font-medium", KIND_CLASS[s.kind])}>{KIND_LABEL[s.kind]}</span>
+                            <span className={cn("rounded-tag px-2 py-px text-2xs font-medium", KIND_CLASS[s.kind])}>{KIND_LABEL[s.kind]}</span>
                             <span className="ml-auto text-xs text-muted-foreground">{n}{" "}{t("cases")}</span>
                           </div>
                           <div className="text-sm font-medium">{s.title}</div>
                           {s.description && <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>}
                           <div className="mt-2 flex gap-1">
-                            {s.criteriaCodes.map((c) => <span key={c} className="rounded-full bg-elevated px-2 font-mono text-2xs text-muted-foreground">{c}</span>)}
+                            {s.criteriaCodes.map((c) => <span key={c} className="rounded-tag bg-elevated px-2 font-mono text-2xs text-muted-foreground">{c}</span>)}
                           </div>
                         </button>
                       );
@@ -648,7 +658,7 @@ function CasePreview({
       <div className="flex items-center justify-between border-b border-border px-5 py-2.5">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">{scenario}</span>
-          <span className="rounded-full bg-ai-soft px-2 py-px text-2xs font-medium text-ai">{t("AI draft ·")}{" "}{pct(c.confidence)}%</span>
+          <span className="rounded-tag bg-ai-soft px-2 py-px text-2xs font-medium text-ai">{t("AI draft ·")}{" "}{pct(c.confidence)}%</span>
         </div>
         <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label={t("Close preview")}><X /></Button>
       </div>
@@ -657,7 +667,7 @@ function CasePreview({
         <div className="flex flex-wrap items-center gap-2">
           <PriorityIndicator priority={PRIORITY_LABEL[c.priority]} />
           <TypeTag type={TYPE_LABEL[c.type]} />
-          {c.criteriaCodes.map((a) => <span key={a} className="rounded-full bg-elevated px-2 font-mono text-2xs text-muted-foreground">{a}</span>)}
+          {c.criteriaCodes.map((a) => <span key={a} className="rounded-tag bg-elevated px-2 font-mono text-2xs text-muted-foreground">{a}</span>)}
         </div>
         {c.preconditions && (
           <div>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
     <CommandPrimitive
-      className={cn("flex h-full w-full flex-col overflow-hidden rounded-2xl bg-surface text-foreground", className)}
+      className={cn("flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface text-foreground", className)}
       {...props}
     />
   );
@@ -17,7 +17,7 @@ function CommandInput({ className, ...props }: React.ComponentProps<typeof Comma
     <div className="flex items-center gap-2 border-b border-border px-4">
       <Search className="size-4 shrink-0 text-muted-foreground" />
       <CommandPrimitive.Input
-        className={cn("flex h-14 w-full bg-transparent text-sm outline-none placeholder:text-faint", className)}
+        className={cn("flex h-12 w-full bg-transparent text-sm outline-none placeholder:text-faint", className)}
         {...props}
       />
     </div>
@@ -27,7 +27,7 @@ function CommandList({ className, ...props }: React.ComponentProps<typeof Comman
   return <CommandPrimitive.List className={cn("max-h-[380px] overflow-y-auto overflow-x-hidden p-1.5", className)} {...props} />;
 }
 function CommandEmpty(props: React.ComponentProps<typeof CommandPrimitive.Empty>) {
-  return <CommandPrimitive.Empty className="py-10 text-center text-sm text-muted-foreground" {...props} />;
+  return <CommandPrimitive.Empty className="py-10 text-center text-xs text-muted-foreground" {...props} />;
 }
 function CommandGroup({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Group>) {
   return (
@@ -44,7 +44,7 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   return (
     <CommandPrimitive.Item
       className={cn(
-        "relative flex h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none data-[selected=true]:bg-hover [&_svg]:size-4 [&_svg]:text-muted-foreground",
+        "relative flex h-9 cursor-pointer select-none items-center gap-2.5 rounded-md px-2.5 text-xs outline-none data-[selected=true]:bg-hover [&_svg]:size-4 [&_svg]:text-muted-foreground",
         className
       )}
       {...props}

@@ -24,12 +24,21 @@ Next.js 16 app for Veriqa (port 3000); calls the Veriqa API in `D:\Veriqa-BE` (p
 Use it for any change to how a screen looks, moves or is interacted with. Its `scripts/search.py` needs Python 3;
 without Python, read `references/quick-reference.md` (all rules) and the CSVs in `data/` directly.
 
-The design system lives in `app/globals.css` ("Calm" tokens for light + dark, redesigned 2026-11-28 because the old
-navy-black + neon look strained the eyes). Font: **Be Vietnam Pro** (`--font-be-vietnam`, set on `<html>` so `--font-sans`
-resolves). **Light is the default theme**; dark is soft graphite with off-white text and desaturated status colours.
-Look: neutral canvas + white cards (`rounded-xl`), indigo primary (`bg-primary`, `bg-primary-soft` for selected/active),
-pill badges/tags (`rounded-full`), sentence-case labels (no `uppercase tracking-*`), inputs/buttons 40 px (`h-10`).
-Charts use `--chart-pass` / `--chart-fail` (calmer than the text status colours). Keep to it:
+The design system lives in `app/globals.css` (redesigned 2026-12-26 after the user's brief: an enterprise tool in the manner of
+Linear, Vercel or GitHub). Font: **Inter** (`--font-inter`). **Light is the default theme**; dark is neutral graphite.
+
+- White page, light neutral sidebar, hairline borders, white cards (`rounded-xl border border-border bg-surface`), almost no shadow.
+  No gradients, glow, purple or decorative tints. Colour means something: blue = action / selected / in progress (AI too),
+  green = passed, red = failed, amber = needs a look. `text-primary` is the link colour (`--link`), lighter than the button in dark.
+  One exception, on purpose: the 3D stage beside the sign-in forms (`auth/tool-stage*`). Logos of other tools come from `BRANDS` (`shared/brand-marks`).
+- Badges and tags are `rounded-tag`, 22 px high; labels are sentence case ("New test run").
+- Heights: 36 px for buttons and inputs, 32 px (`size="sm"`, `h-8`) inside cards and toolbars, 28 px (`xs`) inside rows. Page title 22 px, card title 14 px.
+- Charts and bars use `bg-chart-pass` / `-fail` / `-warn` / `-block` / `-skip`; text uses `text-pass` / `text-fail` / `text-flaky` (≥ 4.5:1 measured).
+- Reuse before writing: `PageContainer`, `PageHeader`, `EmptyState`, `ListSkeleton` (`shared/primitives`), `StatStrip`, `MasterList` + `FilterChips`,
+  `Notice` (messages on a page), `NoProject` (project pages in an empty workspace), `SettingsPage` / `SettingsCard` / `SettingsRow` (Settings;
+  the list of sections is `settings/sections.ts`).
+- Dialogs: header and body `px-5`; `DialogFooter` is sticky, Cancel is `variant="ghost"`, and the error of a long form goes into the footer.
+- Tables: columns that do not fit a tablet are hidden with container queries (`@[980px]:table-cell`), phones get cards.
 
 - Colors only through tokens (`bg-surface`, `text-muted-foreground`, `text-pass` …) — no raw hex in components
   (exception: illustrative mocks). No `bg-foreground text-background` blocks for selection — use `bg-primary`.

@@ -42,7 +42,7 @@ export function ShortcutsDialog() {
             {t("Keyboard shortcuts")}
           </DialogTitle>
         </DialogHeader>
-        <div className="divide-y divide-border px-6 pb-5 pt-2">
+        <div className="divide-y divide-border px-5 pb-5 pt-2">
           {SHORTCUTS.map((item) => (
             <div key={item.desc} className="flex items-center justify-between gap-4 py-2.5 text-sm">
               <span className="text-muted-foreground">{t(item.desc)}</span>

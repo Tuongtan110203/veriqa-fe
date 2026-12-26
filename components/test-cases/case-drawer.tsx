@@ -473,7 +473,7 @@ export function CaseDrawer({
                               {r.criteria.length > 0 && (
                                 <span className="mt-1.5 flex flex-wrap gap-1.5">
                                   {r.criteria.map((c) => (
-                                    <span key={c.id} title={c.text} className="inline-flex items-center gap-1 rounded-full bg-elevated px-2 py-0.5 text-2xs text-muted-foreground">
+                                    <span key={c.id} title={c.text} className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2 py-0.5 text-2xs text-muted-foreground">
                                       <span className="font-mono font-medium text-foreground">{c.code}</span>
                                       <span className="max-w-[200px] truncate">{c.text}</span>
                                     </span>

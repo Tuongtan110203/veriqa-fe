@@ -13,6 +13,9 @@ type TsDefaults = { setDiagnosticsOptions: (o: { noSemanticValidation: boolean }
 function configure(monaco: Monaco) {
   // the TypeScript API moved from `languages.typescript` to `typescript` in newer Monaco
   const m = monaco as unknown as { typescript?: { typescriptDefaults?: TsDefaults }; languages: { typescript?: { typescriptDefaults?: TsDefaults } } };
+  // the editor sits in a card: same background as the card
+  monaco.editor.defineTheme("veriqa-dark", { base: "vs-dark", inherit: true, rules: [], colors: { "editor.background": "#16181d", "editorGutter.background": "#16181d", "editor.lineHighlightBorder": "#262a31" } });
+  monaco.editor.defineTheme("veriqa-light", { base: "vs", inherit: true, rules: [], colors: { "editor.background": "#ffffff", "editor.lineHighlightBorder": "#eceef2" } });
   (m.typescript?.typescriptDefaults ?? m.languages.typescript?.typescriptDefaults)?.setDiagnosticsOptions({ noSemanticValidation: true });
 }
 
@@ -37,7 +40,7 @@ export default function CodeEditor({
       path={path}
       language={/\.(m|c)?js$/.test(path) ? "javascript" : "typescript"}
       value={value}
-      theme={resolvedTheme === "dark" ? "vs-dark" : "vs"}
+      theme={resolvedTheme === "dark" ? "veriqa-dark" : "veriqa-light"}
       beforeMount={configure}
       onChange={(v) => onChange(v ?? "")}
       loading={<Loader2 className="size-5 animate-spin text-muted-foreground" />}

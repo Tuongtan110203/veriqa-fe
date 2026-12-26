@@ -16,6 +16,7 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useAuthed } from "@/lib/session";
 import { t, timeAgo } from "@/lib/i18n";
+import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 
 const blank = (): SharedStepItem => ({ action: "", data: "", expected: "" });
@@ -24,7 +25,7 @@ type SortBy = "recent" | "name" | "steps";
 export function SharedStepsView() {
   const { workspace } = useAuthed();
   const canEdit = atLeast(workspace?.role, "member");
-  const { project } = useTestProject();
+  const { project, loading: projectsLoading } = useTestProject();
 
   const [items, setItems] = React.useState<ApiSharedStep[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -160,14 +161,14 @@ export function SharedStepsView() {
         actions={
           project && canEdit ? (
             <Button onClick={openCreate}>
-              <Plus /> {t("New Shared Step")}
+              <Plus /> {t("New shared step")}
             </Button>
           ) : undefined
         }
       />
 
       {!project ? (
-        <EmptyState icon={<Layers />} title={t("No project selected")} description={t("Select a project to manage shared steps.")} />
+        projectsLoading ? <ListSkeleton className="rounded-xl border border-border bg-surface" /> : <NoProject description={t("Shared steps belong to a project.")} />
       ) : (
         <section className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
@@ -205,7 +206,7 @@ export function SharedStepsView() {
               action={
                 canEdit ? (
                   <Button onClick={openCreate}>
-                    <Plus /> {t("New Shared Step")}
+                    <Plus /> {t("New shared step")}
                   </Button>
                 ) : undefined
               }
@@ -238,10 +239,10 @@ export function SharedStepsView() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{editing ? t("Edit Shared Step") : t("New Shared Step")}</DialogTitle>
+            <DialogTitle>{editing ? t("Edit shared step") : t("New shared step")}</DialogTitle>
           </DialogHeader>
           <form onSubmit={save}>
-            <div className="space-y-4 px-6 py-4">
+            <div className="space-y-4 px-5 py-4">
               <div className="space-y-1.5">
                 <Label>{t("Title")}</Label>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Login as Admin" required />
@@ -287,7 +288,7 @@ export function SharedStepsView() {
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
               <Button type="submit" disabled={saving || !title.trim()}>{saving ? t("Saving...") : t("Save")}</Button>
             </DialogFooter>
           </form>
@@ -305,14 +306,14 @@ function SharedStepRow({ item, open, onToggle, onEdit, onDelete }: { item: ApiSh
       <div className="flex items-center gap-1 pr-3 transition-colors hover:bg-hover/60 sm:pr-4">
         <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 pr-2 text-left focus-visible:-outline-offset-2 sm:pl-4">
           <ChevronRight className={cn("size-4 shrink-0 text-faint transition-transform", open && "rotate-90")} />
-          <span className="hidden size-8 shrink-0 place-items-center sm:grid rounded-lg bg-primary-soft text-primary dark:text-ring">
+          <span className="hidden size-8 shrink-0 place-items-center sm:grid rounded-lg border border-border bg-surface text-muted-foreground">
             <Layers className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium max-sm:whitespace-normal">{item.title}</span>
             {!open && <span className="block truncate text-xs text-muted-foreground">{item.steps.map((s) => s.action).join(" → ")}</span>}
           </span>
-          <span className="shrink-0 rounded-full bg-elevated px-2.5 py-0.5 text-2xs font-medium text-muted-foreground">
+          <span className="shrink-0 rounded-tag bg-elevated px-2.5 py-0.5 text-2xs font-medium text-muted-foreground">
             {item.steps.length === 1 ? t("1 step") : t("{0} steps", { 0: item.steps.length })}
           </span>
           <span className="hidden w-28 shrink-0 text-right text-xs text-muted-foreground md:block">{timeAgo(item.updatedAt)}</span>

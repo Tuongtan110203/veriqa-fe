@@ -55,9 +55,9 @@ const TONE: Record<
     labelEn: "Degraded",
     labelVi: "Hiệu năng suy giảm",
     text: "text-flaky",
-    dot: "bg-flaky",
+    dot: "bg-chart-warn",
     banner: "border-flaky/25 bg-flaky/8",
-    bar: "bg-flaky",
+    bar: "bg-chart-warn",
     Icon: AlertTriangle,
   },
   down: {

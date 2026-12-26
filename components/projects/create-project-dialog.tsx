@@ -170,10 +170,10 @@ export function CreateProjectDialog({
   const field = (label: string, err?: string, hint?: string, children?: React.ReactNode, required?: boolean) => (
     <div className="grid gap-1.5">
       <Label>
-        {label} {required && <span className="text-fail">*</span>}
+        {t(label)} {required && <span className="text-fail">*</span>}
       </Label>
       {children}
-      {err ? <p className="text-xs text-fail">{err}</p> : hint ? <p className="text-xs text-faint">{hint}</p> : null}
+      {err ? <p className="text-xs text-fail">{err}</p> : hint ? <p className="text-xs text-faint">{t(hint)}</p> : null}
     </div>
   );
 

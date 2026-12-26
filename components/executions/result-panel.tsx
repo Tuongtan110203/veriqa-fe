@@ -391,7 +391,7 @@ export function ResultPanel({
               : (
                 <>
                   {t("Marked")} <b className="font-medium text-muted-foreground">{MANUAL_LABEL[r.status as ApiManualResult] ?? r.status}</b>
-                  {r.customStatus && <span className="ml-1.5 rounded-full bg-sky-500/15 px-2 py-0.5 text-2xs font-medium text-sky-600 dark:text-sky-400">{r.customStatus}</span>}
+                  {r.customStatus && <span className="ml-1.5 rounded-tag bg-sky-500/15 px-2 py-0.5 text-2xs font-medium text-sky-600 dark:text-sky-400">{r.customStatus}</span>}
                   {executor && <> {t("by {name}", { name: executor.name })}</>} · {timeAgo(r.executedAt)}
                 </>
               )}

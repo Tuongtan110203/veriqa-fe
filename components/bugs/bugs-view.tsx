@@ -2,6 +2,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Bug, Download, Plus } from "lucide-react";
+import { NoProject } from "@/components/shared/no-project";
 import { useRealtime } from "@/lib/realtime";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ export function BugsView() {
       />
 
       {!projectsLoading && !projects.length ? (
-        <EmptyState icon={<Bug />} title={t("Create a project first")} description={t("Bugs belong to a project.")} />
+        <NoProject description={t("Bugs belong to a project.")} />
       ) : (
         <section className="overflow-hidden rounded-xl border border-border bg-surface">
           <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
@@ -225,17 +226,18 @@ export function BugsView() {
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[860px] table-fixed text-sm">
+            {/* tablets: priority and last update stay on the bug itself, so the title keeps its room */}
+            <div className="hidden overflow-x-auto @container md:block">
+              <table className="w-full min-w-[680px] table-fixed text-sm">
                 <thead className="border-b border-border bg-elevated/40">
                   <tr>
                     <Th className="pl-5">{t("Bug")}</Th>
-                    <Th className="w-28">{t("Severity")}</Th>
-                    <Th className="w-28">{t("Priority")}</Th>
-                    <Th className="w-34">{t("Status")}</Th>
+                    <Th className="w-32">{t("Severity")}</Th>
+                    <Th className="hidden w-32 @[980px]:table-cell">{t("Priority")}</Th>
+                    <Th className="w-36">{t("Status")}</Th>
                     <Th className="w-36">{t("Developer")}</Th>
                     <Th className="w-14">{t("QA")}</Th>
-                    <Th className="w-28 pr-5 text-right">{t("Updated")}</Th>
+                    <Th className="hidden w-28 pr-5 text-right @[980px]:table-cell">{t("Updated")}</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -250,14 +252,14 @@ export function BugsView() {
                         </div>
                       </td>
                       <td className="px-3 py-3"><SeverityBadge severity={b.severity} /></td>
-                      <td className="px-3 py-3"><PriorityIndicator priority={SEVERITY_LABEL[b.priority] as Priority} /></td>
+                      <td className="hidden px-3 py-3 @[980px]:table-cell"><PriorityIndicator priority={SEVERITY_LABEL[b.priority] as Priority} /></td>
                       <td className="px-3 py-3">
                         <BugStatusBadge status={b.status} />
                         {b.resolution && <div className="mt-1 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</div>}
                       </td>
                       <td className="px-3 py-3 text-[13px]"><Person p={b.assignee} /></td>
                       <td className="px-3 py-3">{b.qaAssignee ? <Tooltip content={b.qaAssignee.name}><span className="inline-flex"><Avatar name={b.qaAssignee.name} color={b.qaAssignee.color} size={22} /></span></Tooltip> : <span className="text-faint">–</span>}</td>
-                      <td className="whitespace-nowrap py-3 pl-3 pr-5 text-right text-xs text-muted-foreground">{timeAgo(b.updatedAt)}</td>
+                      <td className="hidden whitespace-nowrap py-3 pl-3 pr-5 text-right text-xs text-muted-foreground @[980px]:table-cell">{timeAgo(b.updatedAt)}</td>
                     </tr>
                   ))}
                 </tbody>

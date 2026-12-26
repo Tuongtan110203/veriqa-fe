@@ -138,7 +138,7 @@ export function BugDrawer({
           </SheetDescription>
         </SheetHeader>
         {bug && text && (
-          <div className="grid gap-5 overflow-y-auto px-6 pb-6">
+          <div className="grid gap-5 overflow-y-auto px-5 pb-6">
             <div className="grid gap-1.5">
               <Label htmlFor="bug-drawer-title">{t("Title")}</Label>
               <Input id="bug-drawer-title" maxLength={300} {...textProps("title")} />

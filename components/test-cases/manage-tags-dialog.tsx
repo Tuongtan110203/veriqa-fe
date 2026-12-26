@@ -125,7 +125,7 @@ export function ManageTagsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 px-6 pb-4">
+        <div className="space-y-4 px-5 pb-4">
           <form onSubmit={(e) => void create(e)} className="space-y-3 rounded-lg border border-border bg-elevated/40 p-3">
             <div className="flex items-end gap-2">
               <div className="grid flex-1 gap-1.5">

@@ -68,7 +68,7 @@ export function ProjectAccessDialog({ project, onClose }: { project: ApiProject 
                   <div className="flex items-center gap-1.5 truncate text-sm">
                     <span className="truncate">{m.name}</span>
                     {m.role === "none" && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-tag bg-elevated px-1.5 py-0.5 text-2xs text-muted-foreground">
                         <EyeOff className="size-3" /> {t("Hidden")}
                       </span>
                     )}

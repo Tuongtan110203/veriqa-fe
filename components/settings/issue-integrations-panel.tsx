@@ -2,7 +2,7 @@
 
 import { confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
-import { CheckCircle2, Trash2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   type ApiIssueIntegration,
@@ -13,7 +13,9 @@ import { errorMessage } from "@/lib/api/client";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { SettingsSection } from "./settings-section";
+import { Badge } from "@/components/ui/badge";
+import { BRANDS } from "@/components/shared/brand-marks";
+import { SettingsCard, SettingsNoProject, SettingsPage } from "./settings-section";
 import { Input, Label } from "@/components/ui/input";
 
 export function IssueIntegrationsPanel() {
@@ -98,55 +100,50 @@ export function IssueIntegrationsPanel() {
   };
 
   if (!project) {
-    return (
-      <div className="rounded-xl border border-border bg-surface p-6 text-sm text-muted-foreground">
-        {t("Select a project to configure Jira or Linear issue tracking.")}
-      </div>
-    );
+    return <SettingsNoProject id="issues" text={t("Select a project to configure Jira or Linear issue tracking.")} />;
   }
 
   const jiraCfg = items.find((i) => i.provider === "jira");
   const linearCfg = items.find((i) => i.provider === "linear");
 
   return (
-    <SettingsSection
-      title={t("Jira & Linear Integrations")}
-      description={`${project.name} · ${t("Push bugs directly from Veriqa to Jira or Linear and track linked issue keys.")}`}
-      className="space-y-6"
-    >
-
+    <SettingsPage id="issues" scope={project.name}>
       {/* Jira */}
-      <div className="rounded-lg border border-border bg-elevated/30 p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold">Jira Cloud</h3>
-            {jiraCfg?.hasToken && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
-                <CheckCircle2 className="size-3" /> {t("Connected")}
-              </span>
-            )}
-          </div>
-          {jiraCfg && (
-            <Button size="icon-xs" variant="ghost" onClick={() => void removeProvider("jira")}>
-              <Trash2 className="size-3.5 text-muted-foreground hover:text-fail" />
+      <SettingsCard
+        title={
+          <>
+            <BRANDS.jira.Mark className="size-5" /> Jira Cloud
+            {jiraCfg?.hasToken && <Badge variant="pass"><CheckCircle2 /> {t("Connected")}</Badge>}
+          </>
+        }
+        actions={
+          jiraCfg && (
+            <Button size="sm" variant="ghost" onClick={() => void removeProvider("jira")}>
+              {t("Disconnect")}
             </Button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+          )
+        }
+        footer={
+          <Button size="sm" disabled={saving === "jira" || !jiraUrl.trim() || !jiraKey.trim()} onClick={() => void saveProvider("jira")}>
+            {saving === "jira" ? t("Saving...") : t("Save Jira")}
+          </Button>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>{t("Jira Site URL")}</Label>
+            <Label>{t("Jira site URL")}</Label>
             <Input value={jiraUrl} onChange={(e) => setJiraUrl(e.target.value)} placeholder="https://company.atlassian.net" />
           </div>
           <div className="space-y-1.5">
-            <Label>{t("Project Key")}</Label>
+            <Label>{t("Project key")}</Label>
             <Input value={jiraKey} onChange={(e) => setJiraKey(e.target.value)} placeholder="QA" />
           </div>
           <div className="space-y-1.5">
-            <Label>{t("Atlassian Email")}</Label>
+            <Label>{t("Atlassian email")}</Label>
             <Input value={jiraEmail} onChange={(e) => setJiraEmail(e.target.value)} placeholder="qa@company.com" />
           </div>
           <div className="space-y-1.5">
-            <Label>{t("API Token")}</Label>
+            <Label>{t("API token")}</Label>
             <Input
               type="password"
               value={jiraToken}
@@ -155,40 +152,35 @@ export function IssueIntegrationsPanel() {
             />
           </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
+        <p className="mt-4 text-xs leading-5 text-muted-foreground">
           {t("Make sure your Jira project has the Bug issue type enabled (Project settings → Work types / Issue types → Add → Bug) before pushing bugs.")}
         </p>
-        <div className="mt-4 flex justify-end">
-          <Button
-            size="sm"
-            disabled={saving === "jira" || !jiraUrl.trim() || !jiraKey.trim()}
-            onClick={() => void saveProvider("jira")}
-          >
-            {saving === "jira" ? t("Saving...") : t("Save Jira")}
-          </Button>
-        </div>
-      </div>
+      </SettingsCard>
 
       {/* Linear */}
-      <div className="rounded-lg border border-border bg-elevated/30 p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold">Linear</h3>
-            {linearCfg?.hasToken && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
-                <CheckCircle2 className="size-3" /> {t("Connected")}
-              </span>
-            )}
-          </div>
-          {linearCfg && (
-            <Button size="icon-xs" variant="ghost" onClick={() => void removeProvider("linear")}>
-              <Trash2 className="size-3.5 text-muted-foreground hover:text-fail" />
+      <SettingsCard
+        title={
+          <>
+            <BRANDS.linear.Mark className="size-5" /> Linear
+            {linearCfg?.hasToken && <Badge variant="pass"><CheckCircle2 /> {t("Connected")}</Badge>}
+          </>
+        }
+        actions={
+          linearCfg && (
+            <Button size="sm" variant="ghost" onClick={() => void removeProvider("linear")}>
+              {t("Disconnect")}
             </Button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+          )
+        }
+        footer={
+          <Button size="sm" disabled={saving === "linear" || !linearTeam.trim()} onClick={() => void saveProvider("linear")}>
+            {saving === "linear" ? t("Saving...") : t("Save Linear")}
+          </Button>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>{t("Linear Team ID")}</Label>
+            <Label>{t("Linear team ID")}</Label>
             <Input value={linearTeam} onChange={(e) => setLinearTeam(e.target.value)} placeholder="team_uuid_or_key" />
           </div>
           <div className="space-y-1.5">
@@ -201,16 +193,7 @@ export function IssueIntegrationsPanel() {
             />
           </div>
         </div>
-        <div className="mt-4 flex justify-end">
-          <Button
-            size="sm"
-            disabled={saving === "linear" || !linearTeam.trim()}
-            onClick={() => void saveProvider("linear")}
-          >
-            {saving === "linear" ? t("Saving...") : t("Save Linear")}
-          </Button>
-        </div>
-      </div>
-    </SettingsSection>
+      </SettingsCard>
+    </SettingsPage>
   );
 }

@@ -80,7 +80,7 @@ function Header({ projectId, test: x, members, canEdit, analyzing, onAssign, onQ
   ];
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-      <div className="flex flex-col gap-4 p-5 @6xl:flex-row @6xl:items-start @6xl:justify-between @6xl:gap-6">
+      <div className="flex flex-col gap-4 p-4 @6xl:flex-row @6xl:items-start @6xl:justify-between @6xl:gap-6">
         <div className="min-w-0 flex-1">
           <p className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             <Link href={`/test-cases?project=${projectId}&open=${x.id}`} className="font-mono font-medium text-primary hover:underline dark:text-ring">
@@ -92,7 +92,7 @@ function Header({ projectId, test: x, members, canEdit, analyzing, onAssign, onQ
                 key={b.id}
                 href={`/bugs?project=${projectId}&bug=${b.id}`}
                 title={b.title}
-                className="inline-flex h-5 items-center gap-1 rounded-full border border-border px-2 text-2xs hover:bg-hover"
+                className="inline-flex h-5 items-center gap-1 rounded-tag border border-border px-2 text-2xs hover:bg-hover"
               >
                 <Bug className="size-3" /> {b.code} · {t(BUG_STATUS[b.status])}
               </Link>
@@ -128,7 +128,7 @@ function Header({ projectId, test: x, members, canEdit, analyzing, onAssign, onQ
       </div>
 
       {quarantined && (
-        <p className={cn("flex items-start gap-2 border-t border-border px-5 py-3 text-sm", x.readyToRelease ? "bg-pass/[0.06]" : "bg-flaky/[0.06]")}>
+        <p className={cn("flex items-start gap-2 border-t border-border px-4 py-3 text-sm", x.readyToRelease ? "bg-pass/[0.06]" : "bg-flaky/[0.06]")}>
           {x.readyToRelease ? <BadgeCheck className="mt-0.5 size-4 shrink-0 text-pass" /> : <ShieldAlert className="mt-0.5 size-4 shrink-0 text-flaky" />}
           <span className="min-w-0">
             {x.readyToRelease
@@ -146,7 +146,7 @@ function Header({ projectId, test: x, members, canEdit, analyzing, onAssign, onQ
       {/* gap-px over a border-coloured background draws the dividers, however many columns fit */}
       <dl className="grid grid-cols-2 gap-px border-t border-border bg-border @3xl:grid-cols-4">
         {facts.map(([label, value]) => (
-          <div key={label} className="bg-surface px-5 py-3">
+          <div key={label} className="bg-surface px-4 py-3">
             <dt className="text-2xs text-muted-foreground">{label}</dt>
             <dd className="tabular mt-1 flex h-[22px] items-center text-sm font-medium">{value}</dd>
           </div>
@@ -161,7 +161,7 @@ function Streak({ n, of }: { n: number; of: number }) {
   return (
     <span className="inline-flex items-center gap-2">
       <span aria-hidden className="h-1.5 w-14 overflow-hidden rounded-full bg-pass/15">
-        <span className="block h-full rounded-full bg-pass" style={{ width: `${Math.min(100, (n / of) * 100)}%` }} />
+        <span className="block h-full rounded-full bg-chart-pass" style={{ width: `${Math.min(100, (n / of) * 100)}%` }} />
       </span>
       {Math.min(n, of)} / {of}
     </span>
@@ -179,11 +179,11 @@ function Why({ test, analyzing, canEdit }: { test: FlakyTestDetail; analyzing: b
       className="overflow-hidden border-ai-border shadow-card"
     >
       {analyzing ? (
-        <p role="status" className="flex items-center gap-2 px-5 py-6 text-sm text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 px-4 py-6 text-sm text-muted-foreground">
           <Sparkles className="size-4 animate-pulse text-ai" /> {t("Comparing its runs, errors and steps…")}
         </p>
       ) : !a ? (
-        <p className="px-5 py-6 text-sm leading-6 text-muted-foreground">
+        <p className="px-4 py-6 text-sm leading-6 text-muted-foreground">
           {!test.history.length
             ? t("It has no results yet, so there is nothing to compare.")
             : canEdit
@@ -193,7 +193,7 @@ function Why({ test, analyzing, canEdit }: { test: FlakyTestDetail; analyzing: b
       ) : (
         <>
           <div className={cn(SPLIT)}>
-            <div className={cn("bg-ai-soft/60 px-5 py-4", !a.evidence.length && "@4xl:col-span-2")}>
+            <div className={cn("bg-ai-soft/60 px-4 py-4", !a.evidence.length && "@4xl:col-span-2")}>
               <div className="flex h-5 items-center justify-between gap-3">
                 <span className="text-2xs font-semibold text-ai">{t("Most likely cause")}</span>
                 <Confidence value={percent(a.confidence)} />
@@ -202,7 +202,7 @@ function Why({ test, analyzing, canEdit }: { test: FlakyTestDetail; analyzing: b
               <p className="mt-1 max-w-[75ch] text-sm leading-6 text-muted-foreground">{a.summary}</p>
             </div>
             {a.evidence.length > 0 && (
-              <div className="border-t border-ai-border/60 px-5 py-4 @4xl:border-l @4xl:border-t-0">
+              <div className="border-t border-ai-border/60 px-4 py-4 @4xl:border-l @4xl:border-t-0">
                 <p className="text-2xs font-semibold leading-5 text-muted-foreground">{t("What it is based on")}</p>
                 <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-sm leading-6 marker:text-faint">
                   {a.evidence.map((e, i) => (
@@ -214,12 +214,12 @@ function Why({ test, analyzing, canEdit }: { test: FlakyTestDetail; analyzing: b
           </div>
           {a.fixes.length > 0 && (
             <div className="border-t border-border">
-              <h3 className="flex items-center gap-2 px-5 pt-4 text-sm font-semibold">
+              <h3 className="flex items-center gap-2 px-4 pt-4 text-sm font-semibold">
                 <Wrench className="size-4 text-muted-foreground" /> {t("How to fix it")}
               </h3>
               <ol className="divide-y divide-border">
                 {a.fixes.map((f, i) => (
-                  <li key={i} className="flex gap-3 px-5 py-4">
+                  <li key={i} className="flex gap-3 px-4 py-4">
                     <span aria-hidden className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-elevated text-2xs font-semibold text-muted-foreground">
                       {i + 1}
                     </span>
@@ -262,7 +262,7 @@ function Runs({ projectId, test }: { projectId: string; test: FlakyTestDetail })
       className="overflow-hidden shadow-card"
     >
       {!rows.length ? (
-        <p className="px-5 py-4 text-sm text-muted-foreground">{t("No runs yet")}</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground">{t("No runs yet")}</p>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((h) => (
@@ -271,7 +271,7 @@ function Runs({ projectId, test }: { projectId: string; test: FlakyTestDetail })
         </ul>
       )}
       {test.history.length > HISTORY_PREVIEW && (
-        <div className="border-t border-border px-5 py-2 text-center">
+        <div className="border-t border-border px-4 py-2 text-center">
           <Button size="xs" variant="ghost" aria-expanded={all} onClick={() => setAll((v) => !v)}>
             {all ? t("Show fewer") : t("Show all {n} runs", { n: test.history.length })}
           </Button>
@@ -289,7 +289,7 @@ function differsOnSameCommit(history: FlakyHistoryItem[], h: FlakyHistoryItem) {
 
 function RunRow({ projectId, h, sameCommitAs }: { projectId: string; h: FlakyHistoryItem; sameCommitAs: number | null }) {
   return (
-    <li className="px-5 py-3">
+    <li className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
         <ResultBadge result={RESULT_LABELS[h.status] ?? "Not run"} />
         <Link href={`/executions/${h.runId}?project=${projectId}`} title={h.runName} className="font-medium text-primary hover:underline dark:text-ring">

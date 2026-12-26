@@ -97,7 +97,7 @@ export function TestReportSettings({ projectId, canEdit }: { projectId: string; 
 
   return (
     <form onSubmit={(e) => void save(e)}>
-      <div className="max-h-[min(560px,62vh)] space-y-5 overflow-y-auto px-6 py-5">
+      <div className="max-h-[min(560px,62vh)] space-y-5 overflow-y-auto px-5 py-5">
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium" id="report-on">{t("Send a report of the automated tests")}</p>
@@ -157,7 +157,7 @@ export function TestReportSettings({ projectId, canEdit }: { projectId: string; 
 
         <div className="grid gap-1.5 sm:w-1/2 sm:pr-2">
           <Label htmlFor="report-branch">{t("Branch")}</Label>
-          <Input id="report-branch" maxLength={200} className="h-10" disabled={locked} value={value.branch ?? ""} placeholder={t("All branches")} onChange={(e) => set({ branch: e.target.value || null })} />
+          <Input id="report-branch" maxLength={200} disabled={locked} value={value.branch ?? ""} placeholder={t("All branches")} onChange={(e) => set({ branch: e.target.value || null })} />
         </div>
 
         {nobody && <p role="alert" className="text-sm text-fail">{t("Choose at least one person or Slack to send the report to.")}</p>}

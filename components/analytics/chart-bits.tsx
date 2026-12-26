@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 export const RESULT_COLORS = {
   passed: "var(--chart-pass)",
   failed: "var(--chart-fail)",
-  flaky: "var(--flaky)",
-  blocked: "var(--chart-3)",
+  flaky: "var(--chart-warn)",
+  blocked: "var(--chart-block)",
   retest: "var(--chart-4)",
-  skipped: "var(--skip)",
+  skipped: "var(--chart-skip)",
 } as const;
 
 /** Run kinds: a validated indigo / cyan pair, distinct from the status colours. */

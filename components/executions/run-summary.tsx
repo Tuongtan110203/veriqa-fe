@@ -68,10 +68,10 @@ const name = (k: ApiTestResult) => (k === "not_run" ? t("Untested") : t(resultLa
 const PART: { key: ApiTestResult; of: (r: RunNumbers) => number; bar: string; tone: string }[] = [
   { key: "passed", of: (r) => r.passed, bar: "bg-[var(--chart-pass)]", tone: "text-pass" },
   { key: "failed", of: (r) => r.failed, bar: "bg-[var(--chart-fail)]", tone: "text-fail" },
-  { key: "flaky", of: (r) => r.flaky, bar: "bg-flaky", tone: "text-flaky" },
+  { key: "flaky", of: (r) => r.flaky, bar: "bg-chart-warn", tone: "text-flaky" },
   { key: "blocked", of: (r) => r.blocked, bar: "bg-flaky/60", tone: "text-flaky" },
   { key: "retest", of: (r) => r.retest, bar: "bg-run", tone: "text-run" },
-  { key: "skipped", of: (r) => r.skipped, bar: "bg-skip/60", tone: "" },
+  { key: "skipped", of: (r) => r.skipped, bar: "bg-chart-skip", tone: "" },
   { key: "not_run", of: (r) => r.untested, bar: "bg-border-strong", tone: "" },
 ];
 

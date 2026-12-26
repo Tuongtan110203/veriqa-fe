@@ -10,7 +10,7 @@ export function LogoMark({ className }: { className?: string }) {
   // one gradient id per mark: a hidden copy of the logo must not own the gradient the visible one points to
   const id = `vq-bg-${React.useId().replace(/:/g, "")}`;
   return (
-    <svg viewBox="0 0 32 32" fill="none" className={cn("size-7", className)} role="img" aria-label="Veriqa">
+    <svg viewBox="0 0 32 32" fill="none" className={cn("size-6", className)} role="img" aria-label="Veriqa">
       <defs>
         <linearGradient id={id} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
           <stop stopColor="#2563eb" />
@@ -31,12 +31,10 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-2">
       <LogoMark />
       {!collapsed && (
-        <span className="text-[16px] font-semibold leading-none tracking-[-0.02em]">
-          Veri<span className="bg-gradient-to-r from-[#3b82f6] to-[#a78bfa] bg-clip-text text-transparent">qa</span>
-        </span>
+        <span className="text-[15px] font-semibold leading-none tracking-[-0.02em] text-foreground">Veriqa</span>
       )}
     </div>
   );

@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** One palette for every admin chart: the product's indigo/violet first, then calm contrasting hues. */
-export const PALETTE = ["#6366f1", "#8b5cf6", "#0ea5e9", "#10b981", "#f59e0b", "#f43f5e", "#64748b", "#14b8a6"];
+export const PALETTE = ["#2b57d9", "#0e8ea0", "#93b0f5", "#10b981", "#f59e0b", "#f43f5e", "#64748b", "#b45309"];
 const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "2-digit", month: "short" });
 
 type Series = { key: string; label: string; color: string };

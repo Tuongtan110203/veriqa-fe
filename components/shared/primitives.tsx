@@ -19,11 +19,11 @@ export function PageHeader({
 }) {
   // The buttons stay on the right while title and description keep a comfortable width; otherwise they move below both.
   return (
-    <header className={cn("pb-6", className)}>
+    <header className={cn("pb-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 flex-1 basis-full sm:basis-[25rem]">
-          <h1 className="text-[1.625rem] font-semibold leading-9 tracking-[-0.025em]">{title}</h1>
-          {description && <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>}
+          <h1 className="text-[1.375rem] font-semibold leading-8 tracking-[-0.02em]">{title}</h1>
+          {description && <p className="mt-0.5 max-w-4xl text-xs leading-5 text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex max-w-full flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_[data-slot=button]:not([data-size^=icon])]:grow">{actions}</div>}
       </div>
@@ -52,12 +52,12 @@ export function Panel({
   return (
     <section className={cn("flex min-w-0 flex-col rounded-xl border border-border bg-surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-border px-5 py-3 max-sm:flex-wrap">
+        <header className="flex min-h-12 items-center justify-between gap-3 border-b border-border px-4 py-2.5 max-sm:flex-wrap">
           <div className="flex min-w-0 items-center gap-2">
             {icon}
             <div className="min-w-0">
-              <h2 className="truncate text-[15px] font-semibold leading-6">{title}</h2>
-              {description && <p className="truncate text-xs text-muted-foreground">{description}</p>}
+              <h2 className="truncate text-sm font-semibold leading-5">{title}</h2>
+              {description && <p className="truncate text-2xs leading-4 text-muted-foreground">{description}</p>}
             </div>
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
@@ -115,7 +115,7 @@ export function Avatar({
   );
 }
 
-const AVATAR_COLORS = ["#8b7cf6", "#3987e5", "#d55181", "#199e70", "#c98500", "#d95926"];
+const AVATAR_COLORS = ["#4a63c9", "#2f7fb8", "#b0547c", "#2b8a66", "#a8741a", "#b85a3a"];
 const colorOf = (name: string) => AVATAR_COLORS[[...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % AVATAR_COLORS.length]!;
 
 export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number }) {
@@ -159,7 +159,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-10 w-full rounded-lg border border-input bg-surface pl-9 pr-8 text-sm shadow-xs outline-none transition placeholder:text-faint hover:border-border-strong focus:border-ring focus:ring-4 focus:ring-ring/15"
+        className="h-9 w-full rounded-lg border border-input bg-surface pl-8.5 pr-8 text-sm shadow-xs outline-none transition placeholder:text-faint hover:border-border-strong focus:border-ring focus:ring-[3px] focus:ring-ring/15"
       />
       {value && (
         <button
@@ -189,13 +189,13 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center justify-center px-6 py-16 text-center", className)}>
-      <div className="relative mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary dark:text-ring [&_svg]:size-5">
+    <div className={cn("flex flex-col items-center justify-center px-6 py-14 text-center", className)}>
+      <div className="relative mb-3.5 flex size-11 items-center justify-center rounded-xl border border-border bg-surface text-muted-foreground shadow-xs [&_svg]:size-5 [&_svg]:stroke-[1.75]">
         {icon}
       </div>
-      <h3 className="text-[15px] font-semibold">{title}</h3>
-      {description && <p className="mt-1.5 max-w-sm text-[13px] leading-5 text-muted-foreground">{description}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {description && <p className="mt-1 max-w-sm text-xs leading-5 text-muted-foreground">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
@@ -267,14 +267,14 @@ export function ResultMeter({
   const total = passed + failed + skipped + flaky + blocked + quarantined || 1;
   const seg = [
     { v: passed, c: "bg-[var(--chart-pass)]", l: t("Passed") },
-    { v: flaky, c: "bg-flaky", l: t("Flaky") },
+    { v: flaky, c: "bg-[var(--chart-warn)]", l: t("Flaky") },
     { v: failed, c: "bg-[var(--chart-fail)]", l: t("Failed") },
-    { v: blocked, c: "bg-flaky/50", l: t("Blocked") },
-    { v: skipped, c: "bg-skip/60", l: t("Skipped") },
+    { v: blocked, c: "bg-[var(--chart-block)]", l: t("Blocked") },
+    { v: skipped, c: "bg-[var(--chart-skip)]", l: t("Skipped") },
     { v: quarantined, c: "bg-ai/40", l: t("Quarantined") },
   ].filter((s) => s.v > 0);
   return (
-    <div className={cn("flex h-2 w-full gap-[2px] overflow-hidden rounded-full", className)}>
+    <div className={cn("flex h-1.5 w-full gap-[2px] overflow-hidden rounded-full", className)}>
       {seg.map((s) => (
         <span key={s.l} className={cn("h-full first:rounded-l-full last:rounded-r-full", s.c)} style={{ width: `${(s.v / total) * 100}%` }} title={`${s.l}: ${s.v}`} />
       ))}
@@ -321,10 +321,10 @@ export function SortHeader<T>({
 }) {
   const active = sort.key === k;
   return (
-    <th className={cn("h-11 whitespace-nowrap px-3 text-left align-middle font-medium", className)}>
+    <th className={cn("h-9 whitespace-nowrap bg-elevated/60 px-3 text-left align-middle font-medium", className)}>
       <button
         onClick={() => onSort(k)}
-        className={cn("group inline-flex items-center gap-1 text-xs font-medium transition-colors hover:text-foreground", active ? "text-foreground" : "text-muted-foreground")}
+        className={cn("group inline-flex items-center gap-1 text-2xs font-medium transition-colors hover:text-foreground", active ? "text-foreground" : "text-muted-foreground")}
       >
         {label}
         <svg viewBox="0 0 8 12" className="h-2.5 w-2" aria-hidden>
@@ -337,7 +337,7 @@ export function SortHeader<T>({
 }
 
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
-  return <th className={cn("h-11 whitespace-nowrap px-3 text-left align-middle text-xs font-medium text-muted-foreground", className)}>{children}</th>;
+  return <th className={cn("h-9 whitespace-nowrap bg-elevated/60 px-3 text-left align-middle text-2xs font-medium text-muted-foreground", className)}>{children}</th>;
 }
 
 /* ───────── Simulated loading ───────── */

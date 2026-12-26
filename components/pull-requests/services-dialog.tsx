@@ -133,11 +133,11 @@ export function ServicesDialog({
         </DialogHeader>
 
         {!graph ? (
-          <div className="flex items-center gap-2 px-6 py-8 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 px-5 py-8 text-xs text-muted-foreground">
             <Loader2 className="size-3.5 animate-spin" /> {t("Loading…")}
           </div>
         ) : (
-          <div className="grid gap-6 px-6 py-4">
+          <div className="grid gap-6 px-5 py-4">
             {/* ── services ── */}
             <section className="grid gap-2">
               <div className="flex items-center justify-between gap-2">
@@ -230,7 +230,7 @@ export function ServicesDialog({
                     manualHint={t("Leave the token empty to use the CI connection's token or your workspace's GitHub account.")}
                   />
                   <div className="flex justify-end gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => setAdding(false)}>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>
                       {t("Cancel")}
                     </Button>
                     <Button type="submit" size="sm" disabled={busy === "add" || !validName || !repo.owner.trim() || !repo.name.trim()}>
@@ -414,7 +414,7 @@ function EditRepository({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-2xs text-faint">{t("Start from")}:</span>
           {Object.entries(presets).map(([k, list]) => (
-            <button key={k} type="button" onClick={() => addPreset(list)} className="rounded-full border border-border px-2 py-0.5 text-2xs text-muted-foreground hover:bg-hover hover:text-foreground">
+            <button key={k} type="button" onClick={() => addPreset(list)} className="rounded-tag border border-border px-2 py-0.5 text-2xs text-muted-foreground hover:bg-hover hover:text-foreground">
               {PRESET_LABEL[k] ?? k}
             </button>
           ))}
@@ -422,7 +422,7 @@ function EditRepository({
         <p className="text-2xs text-faint">{t("One pattern per line, inside the folder. When a pull request changes one of these files, the tests of the repositories that depend on this one are run. OpenAPI, proto and GraphQL files always count.")}</p>
       </div>
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           {t("Cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={busy || !valid}>

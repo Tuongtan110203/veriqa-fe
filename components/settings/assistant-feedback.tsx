@@ -65,7 +65,7 @@ export function AssistantFeedback() {
 
   return (
     <section className="rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
         <div>
           <h2 className="text-sm font-semibold">{t("Assistant feedback")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -73,7 +73,7 @@ export function AssistantFeedback() {
           </p>
         </div>
         <Tabs value={filter} onValueChange={(v) => { setFilter(v as Filter); setPage(1); }}>
-          <TabsList>
+          <TabsList variant="segmented">
             <TabsTrigger value="all">{t("All")}</TabsTrigger>
             <TabsTrigger value="up">{t("Helpful")}</TabsTrigger>
             <TabsTrigger value="down">{t("Not helpful")}</TabsTrigger>
@@ -84,33 +84,33 @@ export function AssistantFeedback() {
       {summary && (summary.total > 0 || (summary.topReasons?.length ?? 0) > 0) && (
         <div className="grid grid-cols-2 gap-3 border-b border-border bg-elevated/30 px-5 py-3.5">
           <div>
-            <div className="text-[11px] text-faint">{t("Helpful rate")}</div>
+            <div className="text-2xs text-faint">{t("Helpful rate")}</div>
             <div className="mt-0.5 text-base font-semibold tabular-nums">
               {summary.helpfulRate !== null ? `${summary.helpfulRate}%` : "—"}
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-2xs text-muted-foreground">
               {summary.total} {t("ratings total")}
             </div>
           </div>
           <div>
-            <div className="text-[11px] text-faint">{t("Last 30 days")}</div>
+            <div className="text-2xs text-faint">{t("Last 30 days")}</div>
             <div className="mt-0.5 text-base font-semibold tabular-nums">
               {summary.last30Days.up}↑ / {summary.last30Days.down}↓
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-2xs text-muted-foreground">
               {summary.last30Days.total} {t("rated answers")}
             </div>
           </div>
           {summary.topReasons && summary.topReasons.length > 0 && (
             <div className="col-span-2 flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2.5">
-              <span className="mr-1 text-[11px] text-faint">{t("Top issues")}:</span>
+              <span className="mr-1 text-2xs text-faint">{t("Top issues")}:</span>
               {summary.topReasons.map((tr) => (
                 <span
                   key={tr.reason}
-                  className="inline-flex items-center gap-1 rounded-full bg-fail/10 px-2 py-0.5 text-[11px] font-medium text-fail"
+                  className="inline-flex items-center gap-1 rounded-tag bg-fail/10 px-2 py-0.5 text-2xs font-medium text-fail"
                 >
                   {t(REASON_LABELS[tr.reason] ?? tr.reason)}
-                  <span className="font-mono text-[10px] opacity-80">{tr.count}</span>
+                  <span className="font-mono text-2xs opacity-80">{tr.count}</span>
                 </span>
               ))}
             </div>
@@ -127,7 +127,7 @@ export function AssistantFeedback() {
         ) : !data ? (
           <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
         ) : data.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("No rated answers yet.")}</p>
+          <p className="py-2 text-center text-[13px] text-muted-foreground">{t("No rated answers yet.")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {data.data.map((r) => (
@@ -139,7 +139,7 @@ export function AssistantFeedback() {
                   <summary className="cursor-pointer text-sm">
                     <span className="break-words font-medium">{r.question ?? t("(question not kept)")}</span>
                     {r.rating === "down" && r.reason && (
-                      <span className="ml-2 inline-flex rounded-full bg-fail/10 px-2 py-0.5 align-middle text-[10px] font-medium text-fail">
+                      <span className="ml-2 inline-flex rounded-tag bg-fail/10 px-2 py-0.5 align-middle text-2xs font-medium text-fail">
                         {t(REASON_LABELS[r.reason] ?? r.reason)}
                       </span>
                     )}

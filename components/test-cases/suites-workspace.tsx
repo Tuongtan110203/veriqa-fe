@@ -9,7 +9,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  Code2,
   Copy,
   ExternalLink,
   Eye,
@@ -946,7 +945,7 @@ export function SuitesWorkspace({
                       <div className={cn("line-clamp-2 text-sm font-medium leading-5", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
                       <div className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
                         <span className="shrink-0 font-mono text-2xs text-faint">@{r.code}</span>
-                        {r.tags.slice(0, 2).map((tg) => <span key={tg} className="max-w-[104px] truncate rounded-full bg-elevated px-2 text-2xs leading-5 text-muted-foreground" title={tg}>{tg}</span>)}
+                        {r.tags.slice(0, 2).map((tg) => <span key={tg} className="max-w-[104px] truncate rounded-tag bg-elevated px-2 text-2xs leading-5 text-muted-foreground" title={tg}>{tg}</span>)}
                         {r.tags.length > 2 && <span className="shrink-0 text-2xs text-faint">+{r.tags.length - 2}</span>}
                         <Tooltip content={t("Open details")}>
                           <button

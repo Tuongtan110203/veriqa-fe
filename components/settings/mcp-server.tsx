@@ -2,9 +2,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronRight, Copy, Eye, KeyRound, Lock, Play, Plug, Sparkles, Wrench, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Copy, Eye, Lock, Play, Plug, Wrench, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState, ListSkeleton } from "@/components/shared/primitives";
+import { SettingsCard, SettingsPage, SettingsRow } from "./settings-section";
 import { Switch } from "@/components/ui/controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,9 +22,9 @@ const RANK: Record<McpPermission, number> = { read: 0, run: 1, write: 2 };
 const PAGE_SIZE = 10;
 
 const accessStyle = {
-  read: { cls: "border-pass/30 text-pass", I: Eye, label: "Read" },
-  run: { cls: "border-flaky/30 text-flaky", I: Play, label: "Run" },
-  write: { cls: "border-fail/30 text-fail", I: Wrench, label: "Write" },
+  read: { I: Eye, label: "Read" },
+  run: { I: Play, label: "Run" },
+  write: { I: Wrench, label: "Write" },
 } as const;
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
@@ -96,12 +98,13 @@ export function McpServerSettings() {
 
   if (error)
     return (
-      <section className="rounded-xl border border-border bg-surface px-5 py-8 text-center text-sm">
-        <p className="text-fail">{error}</p>
-        <Button className="mt-3" variant="secondary" size="sm" onClick={() => void load()}>{t("Try again")}</Button>
-      </section>
+      <SettingsPage id="mcp">
+        <SettingsCard flush>
+          <EmptyState icon={<Plug />} title={error} action={<Button variant="secondary" size="sm" onClick={() => void load()}>{t("Try again")}</Button>} />
+        </SettingsCard>
+      </SettingsPage>
     );
-  if (!settings) return <p className="px-1 py-8 text-sm text-muted-foreground">{t("Loading…")}</p>;
+  if (!settings) return <SettingsPage id="mcp"><SettingsCard flush><ListSkeleton rows={6} /></SettingsCard></SettingsPage>;
 
   const { enabled, permission, disabledTools, tools } = settings;
   const allCommands = tools.flatMap((tool) => tool.commands.map((c) => ({ tool, c })));
@@ -110,54 +113,41 @@ export function McpServerSettings() {
     void save({ disabledTools: on ? disabledTools.filter((x) => x !== name) : [...disabledTools, name] });
 
   return (
-    <>
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-start gap-4 border-b border-border px-5 py-4">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-primary/12 text-primary"><Plug className="size-5" /></span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold">Veriqa MCP Server</h2>
-            <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
-              {t("Let AI coding assistants (Claude Code, Cursor, VS Code…) use your test cases, runs and failure analyses.")}
-            </p>
+    <SettingsPage
+      id="mcp"
+      actions={
+        <label className="flex h-8 items-center gap-2.5 text-[13px] font-medium">
+          {enabled ? t("Enabled") : t("Disabled")}
+          <Switch checked={enabled} disabled={!canManage || saving} onCheckedChange={(v) => void save({ enabled: v })} aria-label={t("Enable MCP server")} />
+        </label>
+      }
+    >
+      <SettingsCard flush className={cn("divide-y divide-border", !enabled && "opacity-60")}>
+        <SettingsRow label={t("Server URL")} hint={t("Streamable HTTP · authenticated with an API key")}>
+          <div className="flex max-w-lg gap-2">
+            <code className="flex h-9 min-w-0 flex-1 items-center truncate rounded-lg border border-input bg-elevated/50 px-3 font-mono text-xs">{MCP_ENDPOINT}</code>
+            <Button variant="secondary" size="icon" onClick={() => copy(MCP_ENDPOINT)} aria-label={t("Copy server URL")}><Copy /></Button>
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            {enabled ? t("Enabled") : t("Disabled")}
-            <Switch checked={enabled} disabled={!canManage || saving} onCheckedChange={(v) => void save({ enabled: v })} aria-label={t("Enable MCP server")} />
-          </label>
-        </div>
-        <div className={cn("grid gap-5 p-5 lg:grid-cols-2", !enabled && "opacity-60")}>
-          <div className="grid content-start gap-1.5">
-            <Label>{t("Server URL")}</Label>
-            <div className="flex gap-2">
-              <code className="flex h-9 min-w-0 flex-1 items-center truncate rounded-md border border-input bg-code px-3 font-mono text-[13px]">{MCP_ENDPOINT}</code>
-              <Button variant="secondary" size="icon" onClick={() => copy(MCP_ENDPOINT)} aria-label={t("Copy server URL")}><Copy /></Button>
-            </div>
-            <p className="text-xs text-faint">{t("Streamable HTTP · authenticated with an API key")}</p>
-          </div>
-          <div className="grid content-start gap-1.5">
-            <Label>{t("Permission level for connected assistants")}</Label>
-            <Select value={permission} disabled={!canManage || saving} onValueChange={(v) => void save({ permission: v as McpPermission })}>
-              <SelectTrigger aria-label={t("Permission level for connected assistants")}><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="read">{t("Read only")}</SelectItem>
-                <SelectItem value="run">{t("Read + run tests (recommended)")}</SelectItem>
-                <SelectItem value="write">{t("Full (read, run, create and edit)")}</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-faint">{t("A key never gets more than its own scopes and its creator's role allow. Tool runs and blocked calls are logged.")}</p>
-          </div>
-        </div>
-      </section>
+        </SettingsRow>
+        <SettingsRow label={t("Permission level for connected assistants")} hint={t("A key never gets more than its own scopes and its creator's role allow. Tool runs and blocked calls are logged.")}>
+          <Select value={permission} disabled={!canManage || saving} onValueChange={(v) => void save({ permission: v as McpPermission })}>
+            <SelectTrigger className="max-w-lg" aria-label={t("Permission level for connected assistants")}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="read">{t("Read only")}</SelectItem>
+              <SelectItem value="run">{t("Read + run tests (recommended)")}</SelectItem>
+              <SelectItem value="write">{t("Full (read, run, create and edit)")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+      </SettingsCard>
 
-      <div className="grid gap-5 xl:grid-cols-[1.1fr_1fr]">
-        <section className="rounded-xl border border-border bg-surface">
-          <header className="border-b border-border px-5 py-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">{t("Exposed tools")}</h3>
-              <span className="text-xs text-muted-foreground">{t("{n} of {total} commands on", { n: active.length, total: allCommands.length })}</span>
-            </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">{t("Each tool covers one kind of data; switch off a whole tool or single commands.")}</p>
-          </header>
+      <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <SettingsCard
+          flush
+          title={t("Exposed tools")}
+          description={t("Each tool covers one kind of data; switch off a whole tool or single commands.")}
+          actions={<span className="tabular text-xs text-muted-foreground">{t("{n} of {total} commands on", { n: active.length, total: allCommands.length })}</span>}
+        >
           <ul className="divide-y divide-border">
             {tools.map((tool) => (
               <McpToolRow
@@ -170,12 +160,12 @@ export function McpServerSettings() {
               />
             ))}
           </ul>
-        </section>
+        </SettingsCard>
 
-        <div className="space-y-5">
-          <section className="rounded-xl border border-border bg-surface">
-            <h3 className="border-b border-border px-5 py-3 text-sm font-semibold">{t("Connect your assistant")}</h3>
-            <Tabs defaultValue="claude" className="p-4">
+        {/* first on narrow screens: connecting comes before fine-tuning */}
+        <div className="min-w-0 space-y-4 max-2xl:order-first">
+          <SettingsCard title={t("Connect your assistant")}>
+            <Tabs defaultValue="claude">
               <TabsList variant="segmented">
                 {SNIPPETS.map((s) => <TabsTrigger key={s.id} value={s.id}>{s.label}</TabsTrigger>)}
               </TabsList>
@@ -191,30 +181,28 @@ export function McpServerSettings() {
                   {s.note && <p className="mt-2 text-xs text-muted-foreground">{t(s.note)}</p>}
                 </TabsContent>
               ))}
-              <p className="mt-3 flex items-start gap-1.5 text-xs text-muted-foreground">
-                <KeyRound className="mt-0.5 size-3.5 shrink-0" />
-                <span>
+              <div className="mt-3 space-y-1.5 text-xs leading-5 text-muted-foreground">
+                <p>
                   {t("Replace YOUR_KEY with an API key that has an mcp:* scope. Do not commit the key.")}{" "}
-                  <Link href="/settings?tab=api" className="font-medium text-primary hover:underline">{t("Create key")}</Link>
-                </span>
-              </p>
-              <p className="mt-1.5 text-xs text-muted-foreground">{t("Or leave the header out: clients that support OAuth open a sign-in page and you approve them there (admins only).")}</p>
+                  <Link href="/settings?tab=api" className="font-medium text-primary hover:underline dark:text-ring">{t("Create key")}</Link>
+                </p>
+                <p>{t("Or leave the header out: clients that support OAuth open a sign-in page and you approve them there (admins only).")}</p>
+              </div>
             </Tabs>
-            <div className="ai-dashed mx-4 mb-4 rounded-md p-3 text-xs">
-              <div className="mb-1 flex items-center gap-1.5 font-medium text-ai"><Sparkles className="size-3.5" /> {t("Try asking your assistant")}</div>
-              <ul className="space-y-0.5 text-muted-foreground">
-                <li>{t("“Which Veriqa test cases cover the top-up flow?”")}</li>
-                <li>{t("“Why did the latest run fail?”")}</li>
-                <li>{t("“Create a manual run of the smoke suite on staging and mark PAY-12 passed.”")}</li>
-                <li>{t("“How many open bugs do we have per severity?”")}</li>
+            <div className="mt-5 border-t border-border pt-4 text-xs">
+              <div className="mb-2 font-medium">{t("Try asking your assistant")}</div>
+              <ul className="space-y-1.5 leading-5 text-muted-foreground">
+                {["“Which Veriqa test cases cover the top-up flow?”", "“Why did the latest run fail?”", "“Create a manual run of the smoke suite on staging and mark PAY-12 passed.”", "“How many open bugs do we have per severity?”"].map((q) => (
+                  <li key={q}>{t(q)}</li>
+                ))}
               </ul>
             </div>
-          </section>
+          </SettingsCard>
 
           {canManage && workspace && <McpActivityList workspaceId={workspace.id} />}
         </div>
       </div>
-    </>
+    </SettingsPage>
   );
 }
 
@@ -227,9 +215,9 @@ function isOn(tool: string, command: string, access: McpPermission, permission: 
 function AccessBadge({ access }: { access: McpPermission }) {
   const a = accessStyle[access];
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 rounded-md border px-1.5 text-2xs", a.cls)}>
-      <a.I className="size-3" /> {t(a.label)}
-    </span>
+    <Badge variant={access === "read" ? "skip" : access === "run" ? "run" : "flaky"} className="h-5">
+      <a.I /> {t(a.label)}
+    </Badge>
   );
 }
 
@@ -259,7 +247,7 @@ function McpToolRow({
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <code className="font-mono text-[13px] font-medium">{tool.name}</code>
+            <code className="font-mono text-xs font-medium">{tool.name}</code>
             {levels.map((l) => <AccessBadge key={l} access={l} />)}
             {!single && (
               <button
@@ -339,8 +327,7 @@ function McpActivityList({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId, page]);
 
   return (
-    <section className="rounded-xl border border-border bg-surface">
-      <h3 className="border-b border-border px-5 py-3 text-sm font-semibold">{t("Recent MCP activity")}</h3>
+    <SettingsCard flush title={t("Recent MCP activity")}>
       {rows && rows.length === 0 ? (
         <p className="px-5 py-8 text-center text-sm text-muted-foreground">{t("No assistant has called Veriqa yet.")}</p>
       ) : (
@@ -362,6 +349,6 @@ function McpActivityList({ workspaceId }: { workspaceId: string }) {
         </ul>
       )}
       <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
-    </section>
+    </SettingsCard>
   );
 }

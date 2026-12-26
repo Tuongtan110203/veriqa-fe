@@ -1,4 +1,5 @@
 "use client";
+import { NoProject } from "@/components/shared/no-project";
 import { confirmDelete, confirmDisconnect } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
@@ -497,7 +498,7 @@ jobs:
                   <div>
                     <div className="flex items-center gap-1.5 text-sm font-medium">
                       <span>@{ghStatus.connection.githubLogin}</span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
+                      <span className="inline-flex items-center gap-1 rounded-tag bg-pass/15 px-2 py-0.5 text-2xs font-medium text-pass">
                         <span className="size-1.5 rounded-full bg-pass" />
                         {t("Connected")}
                       </span>
@@ -623,7 +624,7 @@ jobs:
                         )}
                       </div>
                       <div className="grid gap-1.5">
-                        <Label>{t("Repository Name")}</Label>
+                        <Label>{t("Repository name")}</Label>
                         {ownerRepos.length > 0 ? (
                           <Select value={repo} onValueChange={handleRepoChange} disabled={!canAdmin}>
                             <SelectTrigger>
@@ -681,7 +682,7 @@ jobs:
                         )}
                       </div>
                       <div className="grid gap-1.5">
-                        <Label>{t("Default Branch")}</Label>
+                        <Label>{t("Default branch")}</Label>
                         {branches.length > 0 ? (
                           <Select value={branch} onValueChange={setBranch} disabled={!canAdmin}>
                             <SelectTrigger>
@@ -859,7 +860,7 @@ export function ExecutionsView() {
   const params = useSearchParams();
   const { workspace } = useSession();
   const canAdmin = atLeast(workspace?.role, "admin");
-  const { project } = useTestProject(params.get("project"));
+  const { project, projects, loading: projectsLoading } = useTestProject(params.get("project"));
   const role = useProjectRole(project?.id);
   const canRun = atLeast(role, "member");
 
@@ -1089,6 +1090,15 @@ export function ExecutionsView() {
   const nextRun = schedules.filter((s) => s.enabled).sort((a, b) => a.nextRunAt.localeCompare(b.nextRunAt))[0];
   const flakyTotal = (runs ?? []).reduce((a, r) => a + r.flaky, 0);
 
+  if (!projectsLoading && !projects.length) {
+    return (
+      <PageContainer wide>
+        <PageHeader title={t("Test Executions")} description={t("Manual test runs and automated runs from CI — progress, evidence and history.")} />
+        <NoProject description={t("Test runs belong to a project.")} />
+      </PageContainer>
+    );
+  }
+
   return (
     <PageContainer wide>
       <PageHeader
@@ -1209,7 +1219,7 @@ export function ExecutionsView() {
         className="mb-4"
         items={[
           {
-            label: kind === "automated" ? t("CI Runs") : kind === "manual" ? t("Manual Runs") : t("Runs"),
+            label: kind === "automated" ? t("CI Runs") : kind === "manual" ? t("Manual runs") : t("Runs"),
             value: meta ? String(meta.total) : "—",
             hint: tab === "all" ? t("in this project") : t("matching the filter"),
             icon: <PlayCircle />,
@@ -1228,23 +1238,23 @@ export function ExecutionsView() {
       />
 
       <div className="overflow-hidden rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+        <div className="@container flex flex-wrap items-center gap-2 border-b border-border p-3">
           <Tabs value={tab} onValueChange={(v) => setTab(v as StatusTab)}>
-            <TabsList variant="segmented" aria-label={t("Status")} className="h-10 p-1">
+            <TabsList variant="segmented" aria-label={t("Status")}>
               {STATUS_TABS.map((x) => <TabsTrigger key={x.v} value={x.v}>{t(x.l)}</TabsTrigger>)}
             </TabsList>
           </Tabs>
-          <div className="ml-auto flex flex-wrap gap-2">
-            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-full sm:w-72" />
+          <div className="flex w-full flex-wrap items-center gap-2 @[1020px]:ml-auto @[1020px]:w-auto">
+            <SearchInput value={q} onChange={setQ} placeholder={t("#number, name, build, branch…")} className="w-full sm:w-auto sm:flex-1 @[1020px]:w-72 @[1020px]:flex-none" />
             <Select value={env} onValueChange={setEnv}>
-              <SelectTrigger className="w-44" aria-label={t("Environment")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-36 flex-1 sm:w-44 sm:flex-none" aria-label={t("Environment")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All environments")}</SelectItem>
                 {(Object.keys(ENV_LABEL) as ApiEnvironment[]).map((e) => <SelectItem key={e} value={e}>{t(ENV_LABEL[e])}</SelectItem>)}
               </SelectContent>
             </Select>
             <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as typeof viewMode)}>
-              <TabsList variant="segmented" aria-label={t("View")} className="h-10 p-1">
+              <TabsList variant="segmented" aria-label={t("View")}>
                 <TabsTrigger value="tree"><FolderTree /> {t("Groups")}</TabsTrigger>
                 <TabsTrigger value="table"><List /> {t("Table")}</TabsTrigger>
               </TabsList>

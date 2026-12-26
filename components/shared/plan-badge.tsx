@@ -8,8 +8,8 @@ export function PlanBadge({ plan, size = "sm", lock = true, className }: { plan:
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full bg-primary-soft font-semibold text-primary dark:text-ring",
-        size === "sm" ? "h-[18px] px-1.5 text-[10px]" : "h-6 px-2.5 text-2xs",
+        "inline-flex shrink-0 items-center gap-1 rounded-tag bg-primary-soft font-medium text-primary dark:text-ring",
+        size === "sm" ? "h-[18px] px-1.5 text-[11px]" : "h-6 px-2.5 text-2xs",
         className,
       )}
     >

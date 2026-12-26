@@ -2,6 +2,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Download, RotateCcw } from "lucide-react";
+import { NoProject } from "@/components/shared/no-project";
 import { PageContainer } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,7 +19,7 @@ import { SuiteQuality, TestRankings, suiteLabel } from "./project-quality";
 export function AnalyticsView() {
   const { workspace } = useSession();
   // the project chosen in the sidebar, as on every other project page
-  const { project, loading: projectsLoading } = useTestProject();
+  const { project, projects, loading: projectsLoading } = useTestProject();
   const projectId = project?.id;
   const [range, setRange] = React.useState("30");
   const [data, setData] = React.useState<AnalyticsOverview | null>(null);
@@ -87,6 +88,15 @@ export function AnalyticsView() {
     URL.revokeObjectURL(url);
     toast.success(t("Analytics CSV downloaded"));
   };
+
+  if (!projectsLoading && !projects.length) {
+    return (
+      <PageContainer wide>
+        <PageHeader title={t("Reports & Analytics")} description={t("Quality trends, automation coverage and weak spots of this project.")} />
+        <NoProject description={t("Reports are made from the runs of a project.")} />
+      </PageContainer>
+    );
+  }
 
   return (
     <PageContainer wide>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Layers, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { NoProject } from "@/components/shared/no-project";
 import { PageContainer } from "@/components/layout/app-shell";
 import { GettingStarted } from "@/components/shared/getting-started";
 import { EmptyState, PageHeader } from "@/components/shared/primitives";
@@ -227,8 +228,8 @@ export function FailureAnalysisView() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="mb-4">
         <TabsList aria-label={t("AI Failure Analysis")}>
           <TabsTrigger value="clusters">
-            <Layers /> {t("Failure Clusters")}
-            {!!facets?.status.open && <span className="tabular rounded-full bg-fail/10 px-1.5 text-2xs text-fail">{facets.status.open}</span>}
+            <Layers /> {t("Failure clusters")}
+            {!!facets?.status.open && <span className="tabular rounded-tag bg-fail/10 px-1.5 text-2xs text-fail">{facets.status.open}</span>}
           </TabsTrigger>
           <TabsTrigger value="flaky">
             <AlertTriangle /> {t("Flaky & Quarantine")}
@@ -239,9 +240,7 @@ export function FailureAnalysisView() {
       {projLoading ? (
         <Skeleton className="h-64 rounded-xl" />
       ) : !projectId ? (
-        <div className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-muted-foreground">
-          {t("Create a project first to analyze failures and track flaky tests.")}
-        </div>
+        <NoProject description={t("Failures and flaky tests belong to a project.")} />
       ) : tab === "flaky" ? (
         <FlakyTests key={projectId} projectId={projectId} members={members} canEdit={canEdit} wanted={searchParams.get("case")} />
       ) : (

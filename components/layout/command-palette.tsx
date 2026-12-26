@@ -17,6 +17,7 @@ import { allNav, isPlanAtLeast } from "./nav";
 import { useUI } from "./ui-store";
 import { atLeast, useSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
+import { useModKey } from "@/lib/platform";
 
 /** Test cases matching the palette query, across the workspace's projects (first 6, 5 hits each). */
 function useCaseSearch(query: string, projectIds: string[]) {
@@ -71,6 +72,7 @@ export function CommandPalette() {
   const canManageProjects = atLeast(workspace?.role, "admin");
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
+  const mod = useModKey();
   const { projects } = useWorkspaceProjects(commandOpen);
   const { project } = useTestProject(null);
   const recent = useRecent(commandOpen, project?.id ?? null);
@@ -87,8 +89,8 @@ export function CommandPalette() {
   return (
     <DialogPrimitive.Root open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-border-strong bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
           <DialogPrimitive.Title className="sr-only">{t("Search")}</DialogPrimitive.Title>
           <Command loop>
             <CommandInput placeholder={t("Search or type a command…")} autoFocus value={query} onValueChange={setQuery} />
@@ -100,7 +102,7 @@ export function CommandPalette() {
                   <>{t("No results. Try a project name or key, a test case title or id like \"VPW-1043\".")}</>
                 )}
               </CommandEmpty>
-              <CommandGroup heading="Actions">
+              <CommandGroup heading={t("Actions")}>
                 <CommandItem onSelect={() => go("/test-generator")} value="generate tests ai">
                   <Sparkles className="!text-ai" />{" "}{t("Generate test cases with AI")}
                 </CommandItem>
@@ -126,7 +128,7 @@ export function CommandPalette() {
                     openAssistant();
                   }}
                 >
-                  <Sparkles />{" "}{t("Ask AI Assistant")}{" "}<span className="ml-auto"><Kbd>⌘J</Kbd></span>
+                  <Sparkles />{" "}{t("Ask AI Assistant")}{" "}<span className="ml-auto"><Kbd>{mod} J</Kbd></span>
                 </CommandItem>
                 <CommandItem
                   value="toggle theme dark light"
@@ -138,12 +140,12 @@ export function CommandPalette() {
                   <Moon />{" "}{t("Toggle theme")}
                 </CommandItem>
               </CommandGroup>
-              <CommandGroup heading="Navigate">
+              <CommandGroup heading={t("Navigate")}>
                 {allNav
                   .filter((n) => isPlanAtLeast(workspace?.plan, n.minPlan))
                   .map((n) => (
-                    <CommandItem key={n.href} onSelect={() => go(n.href)} value={`go ${n.label}`}>
-                      <n.icon /> {n.label}
+                    <CommandItem key={n.href} onSelect={() => go(n.href)} value={`go ${n.label} ${t(n.label)}`}>
+                      <n.icon /> {t(n.label)}
                     </CommandItem>
                   ))}
                 <CommandItem onSelect={() => go("/settings")} value="go settings">
@@ -151,7 +153,7 @@ export function CommandPalette() {
                 </CommandItem>
               </CommandGroup>
               {!!projects?.length && (
-                <CommandGroup heading="Projects">
+                <CommandGroup heading={t("Projects")}>
                   {projects.map((p) => (
                     <CommandItem key={p.id} onSelect={() => go(`/projects?focus=${p.id}`)} value={`${p.name} ${p.key} ${p.id}`}>
                       <FolderKanban /> {p.name}
@@ -161,17 +163,17 @@ export function CommandPalette() {
                 </CommandGroup>
               )}
               {hits.length > 0 && (
-                <CommandGroup heading="Test cases">
-                  {hits.map((t) => (
+                <CommandGroup heading={t("Test cases")}>
+                  {hits.map((c) => (
                     // value includes what the API matched on, so cmdk's own filter keeps the row
                     <CommandItem
-                      key={t.id}
-                      onSelect={() => go(`/test-cases?project=${t.projectId}&open=${t.id}`)}
-                      value={`${t.code} ${t.title} ${t.module ?? ""} ${t.id}`}
+                      key={c.id}
+                      onSelect={() => go(`/test-cases?project=${c.projectId}&open=${c.id}`)}
+                      value={`${c.code} ${c.title} ${c.module ?? ""} ${c.id}`}
                     >
-                      <ListChecks /> <span className="font-mono text-xs text-muted-foreground">{t.code}</span>
-                      <span className="truncate">{t.title}</span>
-                      <span className="ml-auto"><ResultIcon result={RESULT_LABEL[t.lastResult]} /></span>
+                      <ListChecks /> <span className="font-mono text-xs text-muted-foreground">{c.code}</span>
+                      <span className="truncate">{c.title}</span>
+                      <span className="ml-auto"><ResultIcon result={RESULT_LABEL[c.lastResult]} /></span>
                     </CommandItem>
                   ))}
                 </CommandGroup>

@@ -355,7 +355,7 @@ const SRC: SrcArticle[] = [
       h2("Shared steps", "Shared steps"),
       p("A shared step is a reusable block of steps (for example *Sign in as customer*). Write it once and insert it into new cases instead of typing it again.", "Shared step là khối bước dùng lại được (ví dụ *Đăng nhập bằng tài khoản khách*). Viết một lần rồi chèn vào các case mới, không phải gõ lại."),
       steps(
-        [["Create the block", "Tạo khối bước"], ["Shared Steps → **New Shared Step**: a name and its steps, each with test data and an expected result.", "Shared Steps → **New Shared Step**: đặt tên và nhập các bước, mỗi bước có dữ liệu test và kết quả mong đợi."]],
+        [["Create the block", "Tạo khối bước"], ["Shared Steps → **New shared step**: a name and its steps, each with test data and an expected result.", "Shared Steps → **New Shared Step**: đặt tên và nhập các bước, mỗi bước có dữ liệu test và kết quả mong đợi."]],
         [["Insert it", "Chèn vào case"], ["Test Cases → **New test case** → **Insert shared step**. Its steps are added to the case, where you can still adjust them.", "Test Cases → **New test case** → **Insert shared step**. Các bước được thêm vào case và bạn vẫn chỉnh lại được."]],
         [["Keep it up to date", "Giữ cho luôn đúng"], ["Edit the shared step when the flow changes. New cases get the new version; the steps already copied into existing cases do not change.", "Sửa shared step khi luồng thay đổi. Case mới dùng bản mới; các bước đã chép vào case cũ không tự đổi."]],
       ),
@@ -369,6 +369,7 @@ const SRC: SrcArticle[] = [
         [["**No-Go · Blocked**", "**No-Go · Blocked**"], ["More than two tests failed, or a critical / high bug found by this plan is still open.", "Hơn hai test fail, hoặc còn bug critical / high do plan này tìm ra chưa đóng."]],
       ),
       p("The reason is written under the badge. Active plans with their state also appear on the Overview page.", "Lý do được ghi ngay dưới nhãn. Các plan đang chạy cùng trạng thái cũng hiện ở trang Overview."),
+      p("Released? Click the **Active** badge in the Status column and pick **Completed** (or **Archived**). A plan that is not ready asks you to confirm first; pick **Active** to open it again.", "Đã phát hành? Bấm nhãn **Active** ở cột Status rồi chọn **Completed** (hoặc **Archived**). Plan chưa sẵn sàng sẽ hỏi lại trước; chọn **Active** để mở lại."),
       img("test-plans", ["Test Plans.", "Test Plans."], ["create", ["New test plan", "Tạo test plan"]]),
     ],
   },
