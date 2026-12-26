@@ -13,9 +13,10 @@ import type { ToolStage as Stage } from "./tool-stage-gl";
  */
 const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver;
 
-/** The Veriqa mark on its stage, the tools it works with around it (three.js, tool-stage-gl.ts). Drag to turn them. */
-export function ToolStage() {
+/** The Veriqa mark on its stage, the tools it works with around it (three.js, tool-stage-gl.ts), below the words. Drag to turn them. */
+export function ToolStage({ children }: { children: React.ReactNode }) {
   const host = React.useRef<HTMLDivElement>(null);
+  const words = React.useRef<HTMLDivElement>(null);
   const label = React.useRef<HTMLSpanElement>(null);
   const stage = React.useRef<Stage | null>(null);
   const grabbed = React.useRef<number | null>(null);
@@ -34,7 +35,7 @@ export function ToolStage() {
         if (gone) return;
         const canvas = document.createElement("canvas");
         canvas.className = "block size-full";
-        const made = await createToolStage(canvas, label.current!, theme === "dark");
+        const made = await createToolStage(canvas, words.current!, label.current!, theme === "dark");
         if (gone) return made?.dispose();
         if (!made) return setState("still");
         el.replaceChildren(canvas);
@@ -84,11 +85,14 @@ export function ToolStage() {
         onPointerLeave={() => stage.current?.point(null)}
       >
         <div ref={host} aria-hidden className={cn("absolute inset-0 transition-opacity duration-500", state === "moving" ? "opacity-100" : "opacity-0")} />
+        <span ref={label} aria-hidden className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-md bg-[#101828] px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150" />
+      </div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col">
+        <div ref={words}>{children}</div>
         {state === "still" && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/auth/stage-${theme === "dark" ? "dark" : "light"}.webp`} alt="" draggable={false} className="absolute inset-0 size-full object-cover object-top" />
+          <img src={`/auth/stage-${theme === "dark" ? "dark" : "light"}.webp`} alt="" className="min-h-0 w-full flex-1 object-contain" />
         )}
-        <span ref={label} aria-hidden className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-md bg-[#101828] px-2 py-1 text-xs font-medium text-white opacity-0 shadow-sm transition-opacity duration-150" />
       </div>
       {state === "moving" && (
         <button

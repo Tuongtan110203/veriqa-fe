@@ -30,19 +30,20 @@ const RESULTS: Tool[] = [
   { name: "Excel / CSV", logo: logos.excel },
 ];
 
-const LIGHT = { floor: "#d9e5ff", steps: ["#e0eaff", "#ebf2ff", "#ffffff"], sky: "#a9c4ff", skyPower: 0.8, sun: "#fffaf2", sunPower: 1.25, rough: 0.5, line: "#5b8cff" };
-const DARK = { floor: "#050d33", steps: ["#081648", "#0c2060", "#16358f"], sky: "#2a4596", skyPower: 0.85, sun: "#dfe8ff", sunPower: 2, rough: 0.9, line: "#6f9cff" };
+const LIGHT = { floor: "#d9e5ff", steps: ["#e0eaff", "#ebf2ff", "#ffffff"], sky: "#a9c4ff", skyPower: 0.8, sun: "#fffaf2", sunPower: 1.25, air: "#c7d3fa", line: "#5b8cff" };
+const DARK = { floor: "#050d33", steps: ["#081648", "#0c2060", "#16358f"], sky: "#2a4596", skyPower: 0.85, sun: "#dfe8ff", sunPower: 2, air: "#7f98ea", line: "#6f9cff" };
 const PASS = new THREE.Color("#19b36b");
 const FAIL = new THREE.Color("#f0484f");
 
 /** radius and height of the steps, from the widest to the one that carries the mark */
-const STEPS = [[5.1, -0.33], [3.4, 0], [1.7, 0.33]] as const;
-const TILT = 0.72;
+const STEPS = [[4.72, -0.33], [3.2, 0], [1.6, 0.33]] as const;
+/** the outer circle of tools: distance from the middle, height, size */
+const OUTER = [4, -0.33, 0.88] as const;
 const FOV = 26;
-/** the words above the stage take this many pixels */
-const WORDS = 150;
-const SHARP = [1.75, 1.4, 1.1, 0.85];
-const BEAD_LIFE = 1.5;
+/** room around the stage, in pixels */
+const MARGIN = 22;
+const SHARP = [1.75, 1.25, 1, 0.8];
+const BEAD_LIFE = 1.7;
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 /** 0 → 1 with a small overshoot, like something heavy coming to rest */
@@ -83,13 +84,16 @@ function pillow(depth: number, corner: number, edge: number, rings: number, arou
 function step(radius: number, above: number) {
   const soft = 0.09;
   const line: [number, number][] = [];
-  for (let i = 0; i <= 48; i++) line.push([(i / 48) * (radius - soft), 0]);
-  for (let i = 1; i <= 10; i++) {
-    const a = ((i / 10) * Math.PI) / 2;
+  // points close together where the shade changes: around the step above
+  const inner = Math.min(above * 0.96, radius);
+  line.push([0, 0], [inner * 0.99, 0]);
+  for (let i = 0; i <= 16; i++) line.push([inner + (i / 16) ** 1.6 * (radius - soft - inner), 0]);
+  for (let i = 1; i <= 7; i++) {
+    const a = ((i / 7) * Math.PI) / 2;
     line.push([radius - soft + Math.sin(a) * soft, Math.cos(a) * soft - soft]);
   }
   line.push([radius, -1.2]);
-  const g = new THREE.LatheGeometry(line.reverse().map(([x, y]) => new THREE.Vector2(x, y)), 160);
+  const g = new THREE.LatheGeometry(line.reverse().map(([x, y]) => new THREE.Vector2(x, y)), 144);
   const p = g.getAttribute("position");
   const colors = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
@@ -151,7 +155,7 @@ function veriqaMark() {
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 256);
   });
-  const body = add(pillow(0.3, 5, 9, 40, 128), new THREE.MeshPhysicalMaterial({ map: blue, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }));
+  const body = add(pillow(0.3, 5, 9, 28, 104), new THREE.MeshPhysicalMaterial({ map: blue, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 }));
   body.scale.setScalar(size);
   const white = new THREE.MeshPhysicalMaterial({ map: plain(), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06 });
   // the solid arm
@@ -191,9 +195,9 @@ function drawnByProcessor(gl: WebGLRenderingContext | WebGL2RenderingContext) {
 /** Lets the page answer the keyboard between two pieces of preparation. */
 const breathe = () => new Promise((done) => setTimeout(done, 30));
 
-/** Builds the scene in `canvas`. `label` is moved to the tool under the pointer and gets its name. Null when
+/** Builds the scene in `canvas`, below `words`. `label` is moved to the tool under the pointer and gets its name. Null when
     the computer has no graphics card. */
-export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElement, dark: boolean): Promise<ToolStage | null> {
+export async function createToolStage(canvas: HTMLCanvasElement, words: HTMLElement, label: HTMLElement, dark: boolean): Promise<ToolStage | null> {
   const look = dark ? DARK : LIGHT;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   if (drawnByProcessor(renderer.getContext())) {
@@ -222,33 +226,37 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
   const mirror = new THREE.PMREMGenerator(renderer);
   const surroundings = mirror.fromScene(room);
   await breathe();
-  scene.environment = surroundings.texture;
-  scene.environmentIntensity = look.skyPower;
 
   const sun = new THREE.DirectionalLight(look.sun, look.sunPower);
   sun.position.set(-5, 9, 8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.radius = 5;
-  sun.shadow.blurSamples = 12;
+  sun.shadow.mapSize.set(512, 512);
+  sun.shadow.radius = 3;
+  sun.shadow.blurSamples = 8;
   sun.shadow.bias = -0.0005;
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
+  Object.assign(sun.shadow.camera, { left: -5.6, right: 5.6, top: 5.6, bottom: -5.6, near: 3, far: 22 });
   scene.add(sun);
 
   const stage = new THREE.Group();
-  stage.rotation.x = -TILT;
   scene.add(stage);
-  const ground = (g: THREE.BufferGeometry, color: string) => {
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: look.rough }));
+  const ground = (g: THREE.BufferGeometry, color: string, order: number) => {
+    // most of the picture is ground, so it gets the cheapest shading: the sun, plus the light of the room as a constant
+    const own = new THREE.Color(color);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, vertexColors: true, emissive: own.clone().multiply(new THREE.Color(look.air)) }));
+    m.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace("vec3 totalEmissiveRadiance = emissive;", "vec3 totalEmissiveRadiance = emissive * vColor.rgb;");
+    };
     m.castShadow = m.receiveShadow = true;
+    // drawn from the top down, after the tools: what they cover is not painted at all
+    m.renderOrder = order;
     stage.add(m);
     return m;
   };
-  ground(step(16, STEPS[0][0]), look.floor).position.z = -0.66;
-  const steps = STEPS.map(([radius], i) => ground(step(radius, STEPS[i + 1]?.[0] ?? 0), look.steps[i]!));
+  ground(step(16, STEPS[0][0]), look.floor, 4).position.z = -0.66;
+  const steps = STEPS.map(([radius], i) => ground(step(radius, STEPS[i + 1]?.[0] ?? 0), look.steps[i]!, 3 - i));
   const lineColor = new THREE.Color(look.line);
   const lines = STEPS.map(([radius, z]) => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.03, 0.022, 8, 180), new THREE.MeshBasicMaterial({ color: lineColor }));
+    const m = new THREE.Mesh(new THREE.TorusGeometry(radius + 0.03, 0.022, 6, 160), new THREE.MeshBasicMaterial({ color: lineColor }));
     m.position.z = z - 0.3;
     stage.add(m);
     return m;
@@ -257,7 +265,7 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
   const mark = veriqaMark();
   stage.add(mark);
 
-  const shape = pillow(0.34, 4.6, 7, 18, 72);
+  const shape = pillow(0.34, 4.6, 7, 13, 64);
   const ring = (tools: Tool[], first: number, radius: number, height: number, size: number, way: number) =>
     tools.map((tool, i) => {
       const mesh = new THREE.Mesh(shape, new THREE.MeshPhysicalMaterial({ map: pictures[first + i]!, roughness: 0.6, clearcoat: 0.45, clearcoatRoughness: 0.12 }));
@@ -265,7 +273,7 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
       stage.add(mesh);
       return { tool, mesh, radius, height, size, way, turn: (i / tools.length) * Math.PI * 2 + (way < 0 ? 0.26 : 0.1), hop: -9, lift: 0 };
     });
-  const tiles = [...ring(CONNECTED, 0, 2.62, 0, 0.98, 1), ...ring(RESULTS, CONNECTED.length, 4.3, -0.33, 0.84, -0.7)];
+  const tiles = [...ring(CONNECTED, 0, 2.48, 0, 0.98, 1), ...ring(RESULTS, CONNECTED.length, ...OUTER, -0.7)];
   const senders = tiles.filter((t) => t.tool.sends);
 
   const ball = new THREE.SphereGeometry(0.12, 28, 20);
@@ -290,24 +298,73 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
   let pointer: [number, number] | null = null;
   let turned = 0;
   let push = 0;
+  let speed = 0.1;
   const eye = { x: 0, y: 0 };
-  let size = { w: 0, h: 0 };
+  let size = { w: 0, h: 0, top: 0 };
+  /** measured by the observer below: asking the page in every frame would make it lay itself out again */
+  let panel = size;
+  /** how far the stage leans back: more on a wide panel, so that it fills the height as well as the width */
+  let tilt = 0.72;
 
-  const resize = () => {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return false;
-    // at most ~2 million pixels, whatever the screen
-    const sharp = Math.min(SHARP[level]!, Math.sqrt(2e6 / (w * h)), Math.max(1, window.devicePixelRatio * 1.5));
-    if (size.w === w && size.h === h && renderer.getPixelRatio() === sharp) return true;
-    size = { w, h };
-    renderer.setPixelRatio(sharp);
-    renderer.setSize(w, h, false);
-    // pixels per unit: the stage fills the width, and still fits below the words
-    const unit = Math.min(w / 2 / 4.15, (h - WORDS) / 7.7);
-    camera.aspect = w / h;
+  const corner = new THREE.Vector3();
+  /** Where the stage and its outer circle of tools end on the screen when one unit is `unit` pixels. */
+  const frameOf = (unit: number) => {
+    const { w, h } = size;
     const far = h / (2 * Math.tan((FOV * Math.PI) / 360) * unit);
     camera.userData.far = far;
-    camera.setViewOffset(w, h, 0, -WORDS / 2, w, h);
+    camera.clearViewOffset();
+    camera.position.set(0, far * 0.03, far);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const seen = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    const include = () => {
+      corner.project(camera);
+      const x = ((corner.x + 1) * w) / 2, y = ((1 - corner.y) * h) / 2;
+      seen.left = Math.min(seen.left, x);
+      seen.right = Math.max(seen.right, x);
+      seen.top = Math.min(seen.top, y);
+      seen.bottom = Math.max(seen.bottom, y);
+    };
+    const [radius, height, tile] = OUTER;
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      stage.localToWorld(corner.set(c * STEPS[0][0], s * STEPS[0][0], -0.7));
+      include();
+      for (const side of [-1, 1]) {
+        stage.localToWorld(corner.set(c * radius, s * radius, height + tile * 0.5 + 0.15));
+        corner.x += side * tile * 0.55;
+        corner.y += side * tile * 0.6;
+        include();
+      }
+    }
+    return seen;
+  };
+
+  const resize = () => {
+    const { w, h, top } = panel;
+    if (!w || !h) return false;
+    // at most ~1.5 million pixels, whatever the screen
+    const sharp = Math.min(SHARP[level]!, Math.sqrt(1.5e6 / (w * h)), Math.max(1, window.devicePixelRatio * 1.25));
+    if (size.w === w && size.h === h && size.top === top && renderer.getPixelRatio() === sharp) return true;
+    size = { w, h, top };
+    renderer.setPixelRatio(sharp);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const roomX = w - 2 * MARGIN, roomY = h - top - 2 * MARGIN;
+    tilt = Math.acos(Math.min(0.88, Math.max(0.66, roomY / roomX - 0.14)));
+    stage.rotation.x = -tilt;
+    stage.updateMatrixWorld();
+    // the largest picture in which the whole stage and every tool on it are visible
+    let small = 5, large = 400;
+    for (let i = 0; i < 18; i++) {
+      const unit = (small + large) / 2;
+      const seen = frameOf(unit);
+      if (seen.right - seen.left <= roomX && seen.bottom - seen.top <= roomY) small = unit;
+      else large = unit;
+    }
+    const seen = frameOf(small);
+    const middleY = top + MARGIN + roomY / 2;
+    camera.setViewOffset(w, h, (seen.left + seen.right) / 2 - w / 2, (seen.top + seen.bottom) / 2 - middleY, w, h);
     return true;
   };
 
@@ -340,17 +397,21 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
   const draw = (dt: number) => {
     if (!resize()) return;
     const over = pointer ? hover() : (label.style.opacity = "0", null);
-    turned += dt * (over ? 0.012 : 0.05) + push * dt;
+    speed += ((over ? 0.02 : 0.1) - speed) * Math.min(1, dt * 4);
+    turned += dt * (speed + push);
     push *= Math.exp(-dt * 2.2);
     eye.x += ((pointer?.[0] ?? 0) - eye.x) * Math.min(1, dt * 3);
     eye.y += ((pointer?.[1] ?? 0) - eye.y) * Math.min(1, dt * 3);
 
     // a result arrived: a wave of light runs from the mark to the edge
     const since = time - wave.at;
-    const pulse = (delay: number) => (since < delay ? 0 : Math.exp(-(since - delay) * 3.2));
+    const pulse = (delay: number) => {
+      const x = Math.max(0, since - delay) * 3.4;
+      return x * Math.exp(1 - x);
+    };
     steps.forEach((m, i) => {
       const [, z] = STEPS[i]!;
-      m.position.z = z - 2.2 * (1 - settle(time - 0.1 - i * 0.14)) - 0.05 * Math.sin(Math.PI * clamp((since - (2 - i) * 0.12) * 2.5));
+      m.position.z = z - 2.2 * (1 - settle(time - 0.1 - i * 0.14));
       const line = lines[2 - i]!;
       const glow = pulse(i * 0.13);
       line.material.color.copy(lineColor).lerp(wave.fail ? FAIL : PASS, Math.min(1, glow * 1.6));
@@ -359,22 +420,22 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
     });
 
     const landed = settle(time - 0.55);
-    const bump = pulse(0) * Math.sin(since * 16) * 0.035;
+    const bump = 0.035 * Math.sin(Math.PI * easeOut(since / 0.9)) ** 2;
     mark.position.set(0, 0, 1.65 + Math.sin(time * 1.1) * 0.05 + 7 * (1 - landed) * (time < 1.6 ? 1 : 0.4));
     mark.scale.setScalar((0.6 + 0.4 * easeOut((time - 0.4) * 1.6)) * (1 + bump));
     mark.visible = time > 0.4;
-    mark.rotation.set(TILT - 0.2 - eye.y * 0.16, 0, 0);
+    mark.rotation.set(tilt - 0.2 - eye.y * 0.16, 0, 0);
     mark.rotateY(-0.2 + Math.sin(time * 0.5) * 0.2 + eye.x * 0.35 - Math.PI * 2 * (1 - easeOut((time - 0.4) / 1.7)));
 
     tiles.forEach((t, i) => {
       const a = t.turn + turned * t.way;
       const pop = settle((time - 1 - i * 0.055) * 1.2);
       t.lift += ((t === over ? 1 : 0) - t.lift) * Math.min(1, dt * 10);
-      const jump = Math.sin(Math.PI * clamp((time - t.hop) * 2.6)) * 0.22;
+      const jump = Math.sin(Math.PI * clamp((time - t.hop) / 0.8)) ** 2 * 0.24;
       t.mesh.position.set(Math.cos(a) * t.radius, Math.sin(a) * t.radius, t.height + t.size * 0.5 + 0.1 + Math.sin(time * 0.9 + t.turn * 3) * 0.05 + jump + t.lift * 0.22 - (1 - pop) * 0.5);
       t.mesh.scale.setScalar(Math.max(0.001, t.size * pop * (1 + t.lift * 0.12)));
       const sway = (1 - t.lift) * (Math.sin(time * 0.7 + t.turn * 2) * 0.12 + 0.1 * Math.cos(a));
-      t.mesh.rotation.set(TILT - 0.3 * (1 - t.lift * 0.5) - eye.y * 0.12, 0, 0);
+      t.mesh.rotation.set(tilt - 0.3 * (1 - t.lift * 0.5) - eye.y * 0.12, 0, 0);
       t.mesh.rotateY(sway + eye.x * 0.2 + (1 - clamp(pop)) * -1.4);
     });
 
@@ -383,7 +444,7 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
       // the third of every seven fails
       const from = senders[(sent * 5 + 3) % senders.length]!;
       if (bead) {
-        Object.assign(bead, { start: time + 0.16, fail: sent % 7 === 2, busy: true });
+        Object.assign(bead, { start: time + 0.3, fail: sent % 7 === 2, busy: true });
         bead.mesh.material.color.copy(bead.fail ? FAIL : PASS);
         bead.from.copy(from.mesh.position);
         from.hop = time;
@@ -416,9 +477,9 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
     if (gone || !playing) return;
     const gap = last ? (now - last) / 1000 : 0;
     last = now;
-    // seconds spent on frames slower than 40 a second, minus the quick ones: too many = draw fewer pixels
-    if (gap < 0.4) slow = Math.max(0, slow + (gap > 0.025 ? gap : -gap * 1.5));
-    if (slow > 0.8 && level < SHARP.length - 1) {
+    // seconds spent on frames slower than 48 a second, minus the quick ones: too many = draw fewer pixels
+    if (gap < 0.4) slow = Math.max(0, slow + (gap > 0.021 ? gap : -gap * 1.5));
+    if (slow > 0.5 && level < SHARP.length - 1) {
       level++;
       slow = 0;
     }
@@ -432,14 +493,20 @@ export async function createToolStage(canvas: HTMLCanvasElement, label: HTMLElem
     if (!frame && playing && !gone) frame = requestAnimationFrame(tick);
   };
   const watch = new ResizeObserver(() => {
+    panel = { w: canvas.clientWidth, h: canvas.clientHeight, top: words.offsetHeight };
     if (!playing && !gone) draw(0);
   });
   watch.observe(canvas);
+  watch.observe(words);
   // everything is prepared and drawn once, very small, before the first real frame: otherwise the scene stops for a
   // second whenever something appears for the first time
   for (const b of beads) b.mesh.visible = true;
   camera.position.z = 40;
   renderer.setSize(64, 64, false);
+  // only the shiny things mirror the room
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshPhysicalMaterial) Object.assign(o.material, { envMap: surroundings.texture, envMapIntensity: look.skyPower });
+  });
   await renderer.compileAsync(scene, camera);
   await breathe();
   renderer.render(scene, camera);
