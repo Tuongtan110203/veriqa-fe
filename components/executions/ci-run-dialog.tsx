@@ -16,9 +16,9 @@ import { automatedTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
-type Scope = "suites" | "workflow";
+type Scope = "tag" | "suites" | "workflow";
 
-/** Start the project's GitHub workflow: for chosen suites or folders, or as it is. */
+/** Start the project's GitHub workflow: for a tag, for chosen suites or folders, or as it is. */
 export function CiRunDialog({
   open,
   onOpenChange,
@@ -41,17 +41,19 @@ type FormProps = {
   projectId: string;
   /** Suites ticked to begin with. */
   suiteIds?: string[];
+  /** Offer every automated test with this tag, chosen to begin with. */
+  tag?: { name: string; automatedCount: number };
   onStarted?: () => void;
 };
 
-function CiRunForm({ projectId, suiteIds, onStarted, onClose }: FormProps & { onClose: () => void }) {
+function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps & { onClose: () => void }) {
   const router = useRouter();
   // undefined: loading; null: no repository connected
   const [connection, setConnection] = React.useState<ApiCiConnection | null>();
   const [tree, setTree] = React.useState<SuiteNode[]>([]);
   const [error, setError] = React.useState("");
   const [picked, setPicked] = React.useState(() => new Set(suiteIds));
-  const [scope, setScope] = React.useState<Scope>("suites");
+  const [scope, setScope] = React.useState<Scope>(tag ? "tag" : "suites");
   const [branch, setBranch] = React.useState("");
   const [starting, setStarting] = React.useState(false);
 
@@ -62,7 +64,7 @@ function CiRunForm({ projectId, suiteIds, onStarted, onClose }: FormProps & { on
         if (!alive) return;
         const automated = automatedTree(suites);
         setTree(automated);
-        if (!automated.length) setScope("workflow");
+        if (!automated.length) setScope((s) => (s === "suites" ? "workflow" : s));
         setBranch(conn?.defaultBranch ?? "");
         setConnection(conn);
       })
@@ -81,6 +83,7 @@ function CiRunForm({ projectId, suiteIds, onStarted, onClose }: FormProps & { on
       const res = await ciConnectionApi.trigger(projectId, {
         branch: branch.trim() || undefined,
         suiteIds: scope === "suites" ? chosen.map((s) => s.id) : undefined,
+        tags: scope === "tag" && tag ? [tag.name] : undefined,
       });
       toast.success(t("GitHub Actions workflow dispatched"), {
         description: [
@@ -129,7 +132,7 @@ function CiRunForm({ projectId, suiteIds, onStarted, onClose }: FormProps & { on
       <div className="grid max-h-[65vh] gap-4 overflow-y-auto p-5">
         <div className="grid gap-2" role="radiogroup" aria-label={t("What to run")}>
           <div className="flex flex-wrap gap-2">
-            {([["suites", t("Choose suites")], ["workflow", t("Workflow default")]] as [Scope, string][]).map(([v, label]) => (
+            {([...(tag ? [["tag", `@${tag.name}`]] : []), ["suites", t("Choose suites")], ["workflow", t("Workflow default")]] as [Scope, string][]).map(([v, label]) => (
               <button
                 key={v}
                 type="button"
@@ -145,7 +148,11 @@ function CiRunForm({ projectId, suiteIds, onStarted, onClose }: FormProps & { on
               </button>
             ))}
           </div>
-          {scope === "suites" ? (
+          {scope === "tag" && tag ? (
+            <p className="text-xs text-muted-foreground">
+              {tag.automatedCount === 1 ? t("1 automated test with this tag, in any suite.") : t("{0} automated tests with this tag, in any suite.", { 0: tag.automatedCount })}
+            </p>
+          ) : scope === "suites" ? (
             <>
               <SuiteChecklist tree={tree} picked={picked} onChange={setPicked} empty={t("No suite has automated test cases yet.")} />
               <p className="text-xs text-muted-foreground" aria-live="polite">

@@ -1,8 +1,7 @@
 "use client";
-import { confirmDelete } from "@/lib/confirm";
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowUp,
@@ -15,12 +14,11 @@ import {
   Headset,
   History,
   Loader2,
-  RotateCcw,
+  Plus,
   Sparkles,
   Tag,
   ThumbsDown,
   ThumbsUp,
-  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -29,25 +27,26 @@ import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/shared/primitives";
 import {
   type AssistantActionItem,
-  type AssistantConversationSummary,
+  type AssistantChannel,
   type AssistantFeedbackReason,
   assistantApi,
   type SupportStatus,
 } from "@/lib/api/failure-analysis.api";
 import { ApiError, errorMessage } from "@/lib/api/client";
-import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { rem, rootScale } from "@/lib/root-scale";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip } from "@/components/ui/tooltip";
+import { ChatBox, ConversationHistory, renderRich } from "./chat-parts";
+import { ExpertChat } from "./expert-chat";
 import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
 import { t } from "@/lib/i18n";
 
 type Msg = {
   id: string;
-  role: "user" | "assistant" | "agent";
-  /** the Veriqa expert who answered (role agent) */
-  author?: string | null;
+  role: "user" | "assistant";
   text: string;
   rating?: "up" | "down" | null;
   reason?: AssistantFeedbackReason | null;
@@ -67,19 +66,6 @@ const ratingOf = (feedback: number | null | undefined): Msg["rating"] => (feedba
 
 /** The open conversation is remembered per workspace, so a reload brings it back. */
 const storageKey = (workspaceId: string) => `veriqa.assistant.conversation.${workspaceId}`;
-
-function renderRich(text: string) {
-  return text.split("\n").map((line, i) => {
-    const html = line
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 py-px font-mono text-[0.75rem]">$1</code>')
-      .replace(/\*(.+?)\*/g, "<em>$1</em>");
-    return line.trim() === "" ? <div key={i} className="h-2" /> : <p key={i} dangerouslySetInnerHTML={{ __html: html }} />;
-  });
-}
 
 function actionIcon(tool: string) {
   switch (tool) {
@@ -314,10 +300,10 @@ export function AIAssistant() {
   const [input, setInput] = React.useState("");
   const [thinking, setThinking] = React.useState(false);
   const [view, setView] = React.useState<"chat" | "history">("chat");
-  const [history, setHistory] = React.useState<AssistantConversationSummary[] | null>(null);
-  const [opening, setOpening] = React.useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = React.useState<string | null>(null);
-  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  /** Two sides that never mix: the AI, and the people of the Veriqa team. */
+  const [side, setSide] = React.useState<AssistantChannel>("ai");
+  // undefined: their latest; null: a new one
+  const [expertId, setExpertId] = React.useState<string | null | undefined>(undefined);
   const endRef = React.useRef<HTMLDivElement>(null);
 
   // asking costs the workspace AI budget: members only
@@ -358,7 +344,7 @@ export function AIAssistant() {
           setConversationId(kept.conversationId);
           localStorage.setItem(storageKey(workspace.id), kept.conversationId);
           setSupport(kept.support ?? "waiting");
-          toast.info(t("The assistant could not answer right now"), { description: t("A Veriqa expert has been asked; their answer will appear in this chat.") });
+          toast.info(t("The assistant could not answer right now"), { description: t("A Veriqa expert has been asked. Their answer will appear under “Veriqa experts”.") });
         } else toast.error(e instanceof Error ? e.message : t("Assistant request failed"));
       } finally {
         setThinking(false);
@@ -369,6 +355,7 @@ export function AIAssistant() {
 
   React.useEffect(() => {
     if (assistantOpen && assistantSeed) {
+      setSide("ai");
       void send(assistantSeed);
       clearSeed();
     }
@@ -384,6 +371,15 @@ export function AIAssistant() {
     setActions([]);
     setConversationId(undefined);
     setFollowUps([]);
+    setSupport(null);
+  };
+
+  /** A conversation that is with people now: it leaves the AI side for theirs. */
+  const goToExperts = (id: string) => {
+    if (id === conversationId) resetChat();
+    setExpertId(id);
+    setView("chat");
+    setSide("expert");
   };
 
   const handleAction = async (actionId: string, mode: "confirm" | "cancel") => {
@@ -413,60 +409,21 @@ export function AIAssistant() {
     }
   };
 
-  /** Deletes one of the caller's conversations. If it is the open one, the chat is cleared too. */
-  const removeConversation = async (id: string) => {
-    if (!workspace?.id) return;
-    if (!(await confirmDelete(t("this conversation")))) return;
-    const wsId = workspace.id;
-    setDeletingId(id);
-    try {
-      await assistantApi.deleteConversation(wsId, id);
-      setHistory((list) => (list ? list.filter((c) => c.id !== id) : list));
-      if (conversationId === id) {
-        localStorage.removeItem(storageKey(wsId));
-        setMsgs([]);
-        setConversationId(undefined);
-        setFollowUps([]);
-      }
-      toast.success(t("Conversation deleted"));
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setDeletingId(null);
-      setConfirmDeleteId(null);
-    }
-  };
-
-  /** The caller's own saved conversations, newest first. */
-  const openHistory = async () => {
-    if (!workspace?.id) return;
-    setView("history");
-    setHistory(null);
-    try {
-      setHistory(await assistantApi.listConversations(workspace.id));
-    } catch (e) {
-      setHistory([]);
-      toast.error(errorMessage(e));
-    }
-  };
-
-  // a Veriqa expert was asked or is answering: follow the conversation so their reply shows up
+  // the AI passed the question on: when an expert has answered, go to where the answer is
+  const follow = React.useRef(goToExperts);
   React.useEffect(() => {
-    if (!assistantOpen || !workspace?.id || !conversationId || (support !== "waiting" && support !== "active")) return;
+    follow.current = goToExperts;
+  });
+  React.useEffect(() => {
+    if (!assistantOpen || !workspace?.id || !conversationId || support !== "waiting") return;
     const wsId = workspace.id;
     const timer = window.setInterval(() => {
       void assistantApi
         .getConversation(wsId, conversationId)
-        .then(({ conversation, messages }) => {
-          setSupport(conversation.supportStatus ?? null);
-          setMsgs((prev) =>
-            messages.length === prev.length
-              ? prev
-              : messages.map((m) => {
-                  const old = prev.find((x) => x.id === m.id);
-                  return old ?? { id: m.id, role: m.role, author: m.authorName ?? null, text: m.content };
-                }),
-          );
+        .then(({ conversation }) => {
+          if (conversation.channel !== "expert") return;
+          follow.current(conversation.id);
+          toast.success(t("A Veriqa expert answered your question"));
         })
         .catch(() => undefined);
     }, 8000);
@@ -474,22 +431,21 @@ export function AIAssistant() {
   }, [assistantOpen, workspace?.id, conversationId, support]);
 
   // opened from a notification: /…?assistant=<conversation>
+  React.useEffect(() => setExpertId(undefined), [workspace?.id]);
+  const linked = useSearchParams().get("assistant");
   React.useEffect(() => {
-    if (!workspace?.id || typeof window === "undefined") return;
-    const id = new URLSearchParams(window.location.search).get("assistant");
-    if (!id) return;
+    if (!workspace?.id || !linked) return;
     openAssistant();
-    void openConversation(id);
+    void openConversation(linked);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace?.id]);
+  }, [workspace?.id, linked]);
 
   const askHuman = async () => {
     if (!workspace?.id || !conversationId) return;
     setAsking(true);
     try {
-      const r = await assistantApi.askHuman(workspace.id, conversationId);
-      setSupport(r.conversation.supportStatus ?? "waiting");
-      toast.success(t("A Veriqa expert has been asked"), { description: t("Their answer will appear in this chat.") });
+      await assistantApi.askHuman(workspace.id, conversationId);
+      goToExperts(conversationId);
     } catch (e) {
       toast.error(errorMessage(e));
     } finally {
@@ -501,17 +457,22 @@ export function AIAssistant() {
   const openConversation = async (id: string, silent = false) => {
     if (!workspace?.id) return;
     const wsId = workspace.id;
-    setOpening(id);
     try {
       const { conversation, messages, actions: convActions } = await assistantApi.getConversation(wsId, id);
+      if (conversation.channel === "expert") {
+        // remembered from before it went to the experts: the AI side starts afresh
+        if (silent) localStorage.removeItem(storageKey(wsId));
+        else goToExperts(id);
+        return;
+      }
+      setSide("ai");
       setSupport(conversation.supportStatus ?? null);
       setConversationId(id);
       localStorage.setItem(storageKey(wsId), id);
       setMsgs(
         messages.map((m) => ({
           id: m.id,
-          role: m.role,
-          author: m.authorName ?? null,
+          role: m.role === "user" ? ("user" as const) : ("assistant" as const),
           text: m.content,
           rating: ratingOf(m.feedback),
           reason: m.feedbackReason ?? null,
@@ -526,8 +487,6 @@ export function AIAssistant() {
       // a remembered conversation that no longer loads (deleted, other account) is just forgotten
       if (silent) localStorage.removeItem(storageKey(wsId));
       else toast.error(errorMessage(e));
-    } finally {
-      setOpening(null);
     }
   };
 
@@ -659,82 +618,54 @@ export function AIAssistant() {
             }
           />
         </div>
-        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 pr-12">
-          <span className="flex size-7 items-center justify-center rounded-md bg-ai-soft text-ai ring-1 ring-ai-border">
-            <Sparkles className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <SheetTitle className="text-sm">{t("Veriqa Assistant")}</SheetTitle>
-            <SheetDescription className="text-2xs">
-              {t("Context:")}{" "}<span className="text-foreground">{titleFor(pathname)}</span>
-              {workspace ? ` · ${workspace.name}` : ""}
-            </SheetDescription>
+        <div className="border-b border-border px-4 pb-2.5 pt-3">
+          <SheetTitle className="sr-only">{t("Veriqa Assistant")}</SheetTitle>
+          <div className="flex items-center gap-1 pr-8">
+            <Tabs value={side} onValueChange={(v) => { setSide(v as AssistantChannel); setView("chat"); }} className="flex-1">
+              <TabsList variant="segmented">
+                <TabsTrigger value="ai"><Sparkles /> {t("Ask AI")}</TabsTrigger>
+                <TabsTrigger value="expert"><Headset /> {t("Veriqa experts")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {(side === "ai" ? msgs.length > 0 : !!expertId) && (
+              <Tooltip content={t("New chat")} side="bottom">
+                <Button variant="ghost" size="icon-xs" onClick={() => { setView("chat"); if (side === "ai") resetChat(); else setExpertId(null); }} aria-label={t("New chat")}>
+                  <Plus />
+                </Button>
+              </Tooltip>
+            )}
+            <Tooltip content={t("Past conversations")} side="bottom">
+              <Button variant="ghost" size="icon-xs" aria-pressed={view === "history"} onClick={() => setView(view === "history" ? "chat" : "history")} aria-label={t("Past conversations")}>
+                <History />
+              </Button>
+            </Tooltip>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-pressed={view === "history"}
-            onClick={() => (view === "history" ? setView("chat") : void openHistory())}
-            aria-label={t("Past conversations")}
-          >
-            <History />
-          </Button>
-          {msgs.length > 0 && (
-            <Button variant="ghost" size="icon-xs" onClick={resetChat} aria-label={t("New chat")}>
-              <RotateCcw />
-            </Button>
-          )}
+          <SheetDescription className="mt-2 truncate text-2xs">
+            {side === "ai" ? (
+              <>{t("Context:")}{" "}<span className="text-foreground">{titleFor(pathname)}</span>{workspace ? ` · ${workspace.name}` : ""}</>
+            ) : (
+              t("Questions about Veriqa, your account or your plan")
+            )}
+          </SheetDescription>
         </div>
 
+        {side === "expert" ? (
+          view === "history" ? (
+            <div className="flex-1 overflow-y-auto px-4 py-4">
+              <ConversationHistory
+                channel="expert"
+                workspaceId={workspace?.id}
+                onOpen={(id) => { setExpertId(id); setView("chat"); }}
+                onDeleted={(id) => id === expertId && setExpertId(null)}
+              />
+            </div>
+          ) : (
+            <ExpertChat key={workspace?.id} conversationId={expertId} onConversation={setExpertId} />
+          )
+        ) : (<>
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {view === "history" ? (
-            <div className="space-y-1.5">
-              {history === null ? (
-                <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
-              ) : history.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("No past conversations yet.")}</p>
-              ) : (
-                history.map((c) => (
-                  <div key={c.id} className="flex items-center gap-1.5 rounded-md border border-border transition hover:border-border-strong hover:bg-hover">
-                    <button
-                      onClick={() => void openConversation(c.id)}
-                      disabled={opening !== null || deletingId !== null}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-left text-sm disabled:opacity-60"
-                    >
-                      <span className="min-w-0 flex-1 truncate">{c.title || t("Untitled conversation")}</span>
-                      <span className="shrink-0 text-2xs text-faint">{timeAgo(c.updatedAt)}</span>
-                    </button>
-                    {confirmDeleteId === c.id ? (
-                      <div className="flex shrink-0 items-center gap-1 pr-2 text-2xs">
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          className="text-fail hover:text-fail"
-                          disabled={deletingId !== null}
-                          onClick={() => void removeConversation(c.id)}
-                        >
-                          {deletingId === c.id ? t("Deleting…") : t("Delete")}
-                        </Button>
-                        <Button size="xs" variant="ghost" disabled={deletingId !== null} onClick={() => setConfirmDeleteId(null)}>
-                          {t("Cancel")}
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        className="mr-2 shrink-0 text-faint hover:text-fail"
-                        disabled={deletingId !== null}
-                        onClick={() => setConfirmDeleteId(c.id)}
-                        aria-label={t("Delete conversation")}
-                      >
-                        <Trash2 />
-                      </Button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
+            <ConversationHistory channel="ai" workspaceId={workspace?.id} onOpen={(id) => void openConversation(id)} onDeleted={(id) => id === conversationId && resetChat()} />
           ) : (<>
           {msgs.length === 0 && (
             <div className="flex h-full flex-col justify-end">
@@ -769,19 +700,12 @@ export function AIAssistant() {
               <div key={m.id} className={cn("flex gap-2.5", m.role === "user" && "flex-row-reverse")}>
                 {m.role === "user" ? (
                   <Avatar name={user?.name ?? "User"} size={24} className="ring-0" />
-                ) : m.role === "agent" ? (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-600 ring-1 ring-emerald-500/30 dark:text-emerald-300">
-                    <Headset className="size-3.5" />
-                  </span>
                 ) : (
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-ai-soft text-ai ring-1 ring-ai-border">
                     <Sparkles className="size-3.5" />
                   </span>
                 )}
-                <div className={cn("max-w-[85%] text-sm", m.role === "user" ? "rounded-lg rounded-tr-sm bg-elevated px-3 py-2" : m.role === "agent" ? "rounded-lg rounded-tl-sm border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2" : "space-y-1 pt-0.5")}>
-                  {m.role === "agent" && (
-                    <p className="mb-1 text-2xs font-semibold text-emerald-700 dark:text-emerald-300">{t("Veriqa expert")}{m.author ? ` · ${m.author}` : ""}</p>
-                  )}
+                <div className={cn("max-w-[85%] text-sm", m.role === "user" ? "rounded-lg rounded-tr-sm bg-elevated px-3 py-2" : "space-y-1 pt-0.5")}>
                   {m.role === "user" ? m.text : renderRich(m.text)}
                   {m.role === "assistant" &&
                     actions
@@ -969,42 +893,21 @@ export function AIAssistant() {
           className="border-t border-border p-3"
         >
           {support === "waiting" && (
-            <p className="mb-2 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-              <Headset className="mt-0.5 size-3.5 shrink-0" /> {t("A Veriqa expert has been asked. Their answer will appear here; you can keep chatting with the assistant meanwhile.")}
+            <p className="mb-2 flex items-start gap-2 rounded-lg border border-border bg-elevated/60 px-3 py-2 text-xs text-muted-foreground">
+              <Headset className="mt-0.5 size-3.5 shrink-0 text-primary dark:text-ring" /> {t("A Veriqa expert has been asked. Their answer will appear under “Veriqa experts”; you can keep asking the AI meanwhile.")}
             </p>
           )}
-          {support === "active" && (
-            <p className="mb-2 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200">
-              <Headset className="mt-0.5 size-3.5 shrink-0" /> {t("A Veriqa expert is answering you in this chat. The assistant is paused until they finish.")}
-            </p>
-          )}
-          {conversationId && support !== "waiting" && support !== "active" && msgs.length > 0 && (
+          {conversationId && support !== "waiting" && msgs.length > 0 && (
             <div className="mb-2 flex justify-end">
               <button type="button" disabled={asking} onClick={() => void askHuman()} className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition hover:text-primary disabled:opacity-50">
                 {asking ? <Loader2 className="size-3.5 animate-spin" /> : <Headset className="size-3.5" />} {t("Not what you need? Ask a Veriqa expert")}
               </button>
             </div>
           )}
-          <div className="flex items-end gap-2 rounded-lg border border-input bg-surface p-1.5 pl-3 transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20">
-            <textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send(input);
-                }
-              }}
-              rows={1}
-              placeholder={t("Ask about tests, failures, coverage…")}
-              className="max-h-32 min-h-7 flex-1 resize-none bg-transparent py-1 text-sm outline-none placeholder:text-faint"
-            />
-            <Button type="submit" size="icon-sm" variant="ai" disabled={!input.trim() || thinking || !workspace?.id} aria-label={t("Send")}>
-              <ArrowUp className="size-4" />
-            </Button>
-          </div>
+          <ChatBox value={input} onChange={setInput} onSend={() => void send(input)} placeholder={t("Ask about tests, failures, coverage…")} disabled={thinking || !workspace?.id} />
           <p className="mt-1.5 text-center text-2xs text-faint">{t("AI responses may be inaccurate. Verify against evidence before acting.")} {t("Rated answers are visible to workspace admins.")}</p>
         </form>}
+        </>)}
       </SheetContent>
     </Sheet>
   );

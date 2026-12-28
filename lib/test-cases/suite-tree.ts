@@ -30,3 +30,30 @@ export function automatedTree(suites: ApiSuite[]): SuiteNode[] {
 export function flattenTree(nodes: SuiteNode[]): SuiteNode[] {
   return nodes.flatMap((n) => [n, ...flattenTree(n.children)]);
 }
+
+/** A suite as the test tree shows it: `own` = tests listed in it, `total` = with those of its sub-suites. */
+export type ShownSuite = Omit<SuiteNode, "children"> & {
+  children: ShownSuite[];
+  own: number;
+  /** All its tests are listed: nothing is filtered, or the search found the suite by its name. */
+  whole: boolean;
+};
+
+/** The tree without a filter. */
+export const wholeTree = (nodes: SuiteNode[]): ShownSuite[] =>
+  nodes.map((n) => ({ ...n, own: n.caseCount, whole: true, children: wholeTree(n.children) }));
+
+/**
+ * What a filter leaves of the tree: suites that hold matching tests (`counts`, by suite id), counted as such, with
+ * the folders on the way to them. A suite whose name has the `words` stays with everything in it.
+ */
+export function matchingTree(nodes: SuiteNode[], counts: Map<string, number>, words = ""): ShownSuite[] {
+  const needle = words.trim().toLowerCase();
+  return nodes.flatMap((n): ShownSuite[] => {
+    if (needle && n.name.toLowerCase().includes(needle)) return wholeTree([n]);
+    const children = matchingTree(n.children, counts, words);
+    const own = counts.get(n.id) ?? 0;
+    if (!own && !children.length) return [];
+    return [{ ...n, children, own, whole: false, total: own + children.reduce((sum, c) => sum + c.total, 0) }];
+  });
+}

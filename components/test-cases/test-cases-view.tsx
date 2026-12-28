@@ -48,7 +48,8 @@ import { errorMessage } from "@/lib/api/client";
 import { membersApi, type WorkspaceMember } from "@/lib/api/workspaces.api";
 import type { ApiProject } from "@/lib/api/projects.api";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { ManageTagsDialog } from "./manage-tags-dialog";
+import { CiRunDialog } from "@/components/executions/ci-run-dialog";
+import { type TagRun, TagsPanel } from "./tags-panel";
 import { type ApiSuite, type BulkPatch, type CaseSort, type ListCasesQuery, suitesApi, testCasesApi } from "@/lib/api/test-management.api";
 import { atLeast, useAuthed } from "@/lib/session";
 import { timeAgo } from "@/lib/format";
@@ -114,7 +115,8 @@ export function TestCasesView() {
   const canEdit = atLeast(role, "member");
 
   const [view, setView] = React.useState<"suites" | "table">("suites");
-  const [suites, setSuites] = React.useState<ApiSuite[]>([]);
+  /** null while they load */
+  const [suites, setSuites] = React.useState<ApiSuite[] | null>(null);
   const [members, setMembers] = React.useState<WorkspaceMember[]>([]);
   /** Bumped after every change so lists, counts and the tree reload. */
   const [version, setVersion] = React.useState(0);
@@ -126,6 +128,9 @@ export function TestCasesView() {
   const [createSuite, setCreateSuite] = React.useState<string | null>(null);
   const [importOpen, setImportOpen] = React.useState(false);
   const [tagsOpen, setTagsOpen] = React.useState(false);
+  /** The Suites view shows only tests with this tag. */
+  const [tag, setTag] = React.useState<string | null>(null);
+  const [tagRun, setTagRun] = React.useState<TagRun | null>(null);
   const [exportingHeader, setExportingHeader] = React.useState(false);
 
   const exportFromHeader = async (format: "csv" | "xlsx" | "md") => {
@@ -187,13 +192,23 @@ export function TestCasesView() {
   }, [linked, project, select]);
 
   // Suites of the project (tree, dialogs, "move to suite").
+  const suitesOf = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!project) return;
     let alive = true;
+    if (suitesOf.current !== project.id) {
+      suitesOf.current = project.id;
+      setSuites(null);
+      setTag(null);
+    }
     suitesApi
       .list(project.id)
       .then((s) => alive && setSuites(s))
-      .catch((e) => alive && toast.error(t("Couldn't load suites"), { description: errorMessage(e) }));
+      .catch((e) => {
+        if (!alive) return;
+        setSuites((s) => s ?? []);
+        toast.error(t("Couldn't load suites"), { description: errorMessage(e) });
+      });
     return () => {
       alive = false;
     };
@@ -247,11 +262,9 @@ export function TestCasesView() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {canEdit && (
-                  <DropdownMenuItem onSelect={() => setTagsOpen(true)}>
-                    <Tag className="size-3.5" /> {t("Tags")}
-                  </DropdownMenuItem>
-                )}
+                <DropdownMenuItem onSelect={() => setTagsOpen(true)}>
+                  <Tag className="size-3.5" /> {t("Tags")}
+                </DropdownMenuItem>
                 {canEdit && (
                   <DropdownMenuItem onSelect={() => setImportOpen(true)}>
                     <Import className="size-3.5" /> {t("Import")}
@@ -270,7 +283,8 @@ export function TestCasesView() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {canEdit && (
+            {/* the tree has its own, beside the search */}
+            {view === "table" && (
               <Button variant="secondary" className="hidden md:inline-flex" onClick={() => setTagsOpen(true)} disabled={!project}>
                 <Tag />{" "}{t("Tags")}
               </Button>
@@ -350,6 +364,9 @@ export function TestCasesView() {
           suites={suites}
           canEdit={canEdit}
           version={version}
+          tag={tag}
+          onTag={setTag}
+          onOpenTags={() => setTagsOpen(true)}
           onChanged={changed}
           onOpenDetails={setOpenId}
         />
@@ -357,7 +374,7 @@ export function TestCasesView() {
         <CasesTable
           key={project.id}
           project={project}
-          suites={suites}
+          suites={suites ?? []}
           members={members}
           canEdit={canEdit}
           version={version}
@@ -373,12 +390,12 @@ export function TestCasesView() {
 
       {project && (
         <>
-          <ImportTestsDialog open={importOpen} onOpenChange={setImportOpen} project={project} suites={suites} onImported={changed} />
+          <ImportTestsDialog open={importOpen} onOpenChange={setImportOpen} project={project} suites={suites ?? []} onImported={changed} />
           <CaseDrawer
             projectId={project.id}
             caseId={openId}
             canEdit={canEdit}
-            suites={suites}
+            suites={suites ?? []}
             members={members}
             onOpenChange={(v) => !v && setOpenId(null)}
             onChanged={changed}
@@ -388,20 +405,40 @@ export function TestCasesView() {
             open={createOpen}
             onOpenChange={setCreateOpen}
             project={project}
-            suites={suites}
+            suites={suites ?? []}
             defaultSuiteId={createSuite}
             onCreated={(c) => {
               changed();
               toast.success(t("{0} created", { 0: String(c.code) }), { description: c.title, action: { label: t("Open"), onClick: () => setOpenId(c.id) } });
             }}
           />
-          <ManageTagsDialog
+          <TagsPanel
             open={tagsOpen}
             onOpenChange={setTagsOpen}
             projectId={project.id}
-            projectName={project.name}
+            canEdit={canEdit}
+            version={version}
+            selected={tag}
+            onSelect={(name) => {
+              setTag(name);
+              if (!name) return;
+              setView("suites");
+              setTagsOpen(false);
+            }}
+            onRun={(run) => {
+              setTagsOpen(false);
+              setTagRun(run);
+            }}
             onChanged={changed}
           />
+          <RunSuiteDialog
+            open={tagRun?.how === "manual"}
+            onOpenChange={(v) => !v && setTagRun(null)}
+            defaultProject={project.id}
+            tag={tagRun?.tag}
+            defaultName={tagRun ? t("Tag @{0}", { 0: tagRun.tag.name }) : undefined}
+          />
+          <CiRunDialog open={tagRun?.how === "ci"} onOpenChange={(v) => !v && setTagRun(null)} projectId={project.id} tag={tagRun?.tag} />
         </>
       )}
     </PageContainer>

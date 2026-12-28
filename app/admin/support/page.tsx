@@ -12,7 +12,7 @@ export default function AdminSupport() {
       </span>
       <p className="text-[0.9375rem] font-semibold">{t("Choose a conversation")}</p>
       <p className="max-w-sm text-[0.8125rem] leading-5 text-muted-foreground">
-        {t("Pick one on the left to read it and answer. While you are in a chat the AI stays quiet; hand it back when you are done.")}
+        {t("Pick one on the left to read it and answer. Close it when the question is dealt with.")}
       </p>
       <Link href="/admin/knowledge" className="mt-1 inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline">
         <GraduationCap className="size-4" /> {t("See what the assistant was taught")}

@@ -135,6 +135,8 @@ export interface ListCasesQuery {
   q?: string;
   /** A suite id (includes sub-suites) or "none" for cases without a suite. */
   suiteId?: string;
+  /** With suiteId: only the cases of that suite itself. */
+  direct?: boolean;
   status?: ApiCaseStatus[];
   priority?: ApiPriority[];
   type?: ApiTestType[];
@@ -176,6 +178,8 @@ export interface ApiTag {
   color: string | null;
   enabled: boolean;
   caseCount: number;
+  /** Those of caseCount that are automated. */
+  automatedCount: number;
 }
 
 /** Live cases of a project, counted in one query. */
@@ -212,6 +216,11 @@ export const testCasesApi = {
         lastResult: csv(q.lastResult),
         tags: csv(q.tags),
       },
+    }),
+  /** Where the cases that match are: how many each suite holds itself (suites without any are left out). */
+  perSuite: (projectId: string, q: Pick<ListCasesQuery, "q" | "tags"> = {}) =>
+    api<{ total: number; noSuite: number; suites: { id: string; count: number }[] }>(`/projects/${projectId}/test-cases/per-suite`, {
+      query: { q: q.q, tags: csv(q.tags) },
     }),
   get: (projectId: string, caseId: string) => api<ApiTestCaseDetail>(`/projects/${projectId}/test-cases/${caseId}`),
   create: (projectId: string, body: TestCaseInput) =>

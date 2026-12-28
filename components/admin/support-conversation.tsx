@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Bot, ExternalLink, GraduationCap, Headset, Info, Loader2, PanelRightClose, PanelRightOpen, RotateCcw, Send } from "lucide-react";
+import { ArrowLeft, Bot, Check, ExternalLink, GraduationCap, Headset, Info, Loader2, PanelRightClose, PanelRightOpen, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supportChanged } from "@/components/admin/support-inbox";
 import { SUPPORT_REASON, SUPPORT_STATUS } from "@/components/admin/support-meta";
@@ -146,11 +146,11 @@ export function SupportConversation({ id }: { id: string }) {
     }
   };
   const handBack = async () => {
-    if (!(await confirmAction({ title: t("Hand the conversation back to the AI?"), description: t("The assistant answers this customer again. You can join again any time."), confirmLabel: t("Hand back"), tone: "default" }))) return;
+    if (!(await confirmAction({ title: t("Close this conversation?"), description: t("It leaves your list. If the customer writes again, it comes back as waiting and you are emailed."), confirmLabel: t("Close conversation"), tone: "default" }))) return;
     setBusy("resolve");
     try {
       setItem(await adminApi.supportResolve(c.id));
-      toast.success(t("The assistant answers again"));
+      toast.success(t("Conversation closed"));
       supportChanged();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -197,8 +197,8 @@ export function SupportConversation({ id }: { id: string }) {
           </div>
           <Pill color={status.color}>{t(status.label)}</Pill>
           {c.status === "active" && (
-            <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => void handBack()}>
-              {busy === "resolve" ? <Loader2 className="animate-spin" /> : <RotateCcw />} <span className="hidden sm:inline">{t("Hand back to the AI")}</span>
+            <Button size="sm" variant="secondary" className="shrink-0" disabled={!!busy} onClick={() => void handBack()} aria-label={t("Close conversation")} title={t("Close conversation")}>
+              {busy === "resolve" ? <Loader2 className="animate-spin" /> : <Check />} <span className="hidden 2xl:inline">{t("Close conversation")}</span>
             </Button>
           )}
           <button
@@ -216,8 +216,8 @@ export function SupportConversation({ id }: { id: string }) {
           <div className={cn("flex items-start gap-2.5 border-b px-5 py-2.5 text-[0.8125rem]", c.status === "waiting" ? "border-amber-200/70 bg-amber-50/70 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300" : "border-border/80 bg-elevated/40 text-muted-foreground")}>
             <Info className="mt-0.5 size-4 shrink-0" />
             {c.status === "waiting"
-              ? t("{name} is waiting for a person. Your first message joins the chat, and the AI stays quiet until you hand it back.", { name })
-              : t("The AI answers this customer again. Write to join the chat once more.")}
+              ? t("{name} is waiting for a person. They see your answer in their chat and are notified; the AI no longer answers here.", { name })
+              : t("This conversation is closed. Write to open it again.")}
           </div>
         )}
 

@@ -169,11 +169,14 @@ export interface AssistantMessageItem {
 }
 
 export type SupportStatus = "waiting" | "active" | "resolved";
+/** Who a conversation is with: the AI, or only the people of the Veriqa team. */
+export type AssistantChannel = "ai" | "expert";
 
 export interface AssistantConversationSummary {
   id: string;
   title: string | null;
-  /** waiting = a Veriqa expert was asked; active = one is answering (the AI is quiet); resolved = back to the AI */
+  channel: AssistantChannel;
+  /** waiting = a Veriqa expert was asked; active = one is answering; resolved = closed until the person writes again */
   supportStatus?: SupportStatus | null;
   createdAt: string;
   updatedAt: string;
@@ -196,7 +199,7 @@ export interface AssistantActionItem {
 export interface AssistantChatResponse {
   conversationId: string;
   userMessage: AssistantMessageItem;
-  /** null while a Veriqa expert is in the conversation: they answer instead */
+  /** null in a conversation with the Veriqa experts: people answer later */
   assistantMessage: AssistantMessageItem | null;
   proposedActions?: AssistantActionItem[];
   followUps: string[];
@@ -392,10 +395,8 @@ export const assistantApi = {
       body: { rating, ...(detail ?? {}) },
     }),
 
-  listConversations: (workspaceId: string) =>
-    api<AssistantConversationSummary[]>(
-      `/workspaces/${workspaceId}/assistant/conversations`,
-    ),
+  listConversations: (workspaceId: string, channel: AssistantChannel) =>
+    api<AssistantConversationSummary[]>(`/workspaces/${workspaceId}/assistant/conversations`, { query: { channel } }),
 
   getConversation: (workspaceId: string, conversationId: string) =>
     api<{
@@ -404,7 +405,7 @@ export const assistantApi = {
       actions?: AssistantActionItem[];
     }>(`/workspaces/${workspaceId}/assistant/conversations/${conversationId}`),
 
-  /** Ask a Veriqa expert to answer in this conversation. */
+  /** Hand this conversation to the Veriqa experts: its channel becomes "expert". */
   askHuman: (workspaceId: string, conversationId: string) =>
     api<{ conversation: AssistantConversationSummary; messages: AssistantMessageItem[]; actions?: AssistantActionItem[] }>(
       `/workspaces/${workspaceId}/assistant/conversations/${conversationId}/human`,
@@ -416,7 +417,7 @@ export const assistantApi = {
 
   chat: (
     workspaceId: string,
-    body: { message: string; conversationId?: string; pathname?: string },
+    body: { message: string; conversationId?: string; channel?: AssistantChannel; pathname?: string },
   ) =>
     api<AssistantChatResponse>(`/workspaces/${workspaceId}/assistant/chat`, {
       method: "POST",

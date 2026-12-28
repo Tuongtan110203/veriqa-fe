@@ -20,7 +20,7 @@ import { buildSuiteTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
-type Scope = "all" | "suites" | "selected";
+type Scope = "all" | "suites" | "selected" | "tag";
 const ENVS = Object.keys(ENV_LABEL) as ApiEnvironment[];
 const today = () => new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
 
@@ -33,6 +33,7 @@ export function RunSuiteDialog({
   onOpenChange,
   defaultProject,
   caseIds,
+  tag,
   defaultName,
   defaultGroupId,
 }: {
@@ -41,6 +42,8 @@ export function RunSuiteDialog({
   defaultProject?: string;
   /** Cases picked on the Test Cases screen ("Run selected"). */
   caseIds?: string[];
+  /** Every test case with this tag ("Run" in the tags panel). */
+  tag?: { name: string; caseCount: number };
   /** Name the run starts with (e.g. the pull request it checks). */
   defaultName?: string;
   /** Pre-selected run group / subgroup when starting a run from a group folder. */
@@ -55,7 +58,8 @@ export function RunSuiteDialog({
   const [name, setName] = React.useState("");
   const [build, setBuild] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [scope, setScope] = React.useState<Scope>(caseIds?.length ? "selected" : "all");
+  const firstScope: Scope = tag ? "tag" : caseIds?.length ? "selected" : "all";
+  const [scope, setScope] = React.useState<Scope>(firstScope);
   const [suites, setSuites] = React.useState<ApiSuite[] | null>(null);
   const [picked, setPicked] = React.useState<string[]>([]);
   const [pickedCases, setPickedCases] = React.useState<string[]>([]);
@@ -73,7 +77,7 @@ export function RunSuiteDialog({
 
   React.useEffect(() => {
     if (open) {
-      setScope(caseIds?.length ? "selected" : "all");
+      setScope(firstScope);
       setFieldErrors({});
       setName(defaultName ?? "");
       setRunGroupId(defaultGroupId ?? "none");
@@ -257,6 +261,7 @@ export function RunSuiteDialog({
         all: scope === "all" || undefined,
         suiteIds: scope === "suites" && picked.length ? picked : undefined,
         caseIds: scope === "selected" ? caseIds : scope === "suites" && pickedCases.length ? pickedCases : undefined,
+        tags: scope === "tag" && tag ? [tag.name] : undefined,
         assigneeId: assignee === "none" ? null : assignee,
         runGroupId: runGroupId === "none" ? null : runGroupId,
       });
@@ -372,6 +377,7 @@ export function RunSuiteDialog({
             <Label>{t("Test cases")}</Label>
             <div className="flex flex-wrap gap-2">
               {([
+                ...(tag ? [["tag", tag.caseCount === 1 ? t("@{0} · 1 test", { 0: tag.name }) : t("@{0} · {1} tests", { 0: tag.name, 1: tag.caseCount })]] : []),
                 ["all", t("All active cases")],
                 ["suites", t("Choose suites")],
                 ...(caseIds?.length ? [["selected", t("{n} selected case(s)", { n: caseIds.length })]] : []),

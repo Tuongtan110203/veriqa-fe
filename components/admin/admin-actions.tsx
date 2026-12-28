@@ -48,7 +48,7 @@ const NAMES: Record<string, string> = {
   "ops.digest_sent": "Sent the digest",
   "support.reply": "Answered a customer",
   "support.reply_and_teach": "Answered and taught the assistant",
-  "support.resolve": "Handed a chat back to the AI",
+  "support.resolve": "Closed a support chat",
   "knowledge.add": "Taught the assistant",
   "knowledge.delete": "Removed a taught answer",
 };

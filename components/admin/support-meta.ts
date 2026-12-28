@@ -5,7 +5,7 @@ import type { SupportReason, SupportStatus } from "@/lib/api/admin.api";
 export const SUPPORT_STATUS: Record<SupportStatus, { label: string; color: PillColor }> = {
   waiting: { label: "Waiting for an answer", color: "amber" },
   active: { label: "Expert answering", color: "green" },
-  resolved: { label: "Back to the AI", color: "gray" },
+  resolved: { label: "Closed", color: "gray" },
 };
 export const SUPPORT_REASON: Record<SupportReason, string> = {
   ai_unanswered: "AI could not answer",
