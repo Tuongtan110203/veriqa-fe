@@ -411,6 +411,7 @@ export default defineConfig({
 });`;
 
   const ghAction = `name: Playwright Tests
+run-name: \${{ inputs.run_name }}
 on:
   push:
     branches: [main]
@@ -427,6 +428,10 @@ on:
         default: ""
       project:
         description: Run only this Playwright project (browser)
+        required: false
+        default: ""
+      run_name:
+        description: Name of the run
         required: false
         default: ""
 jobs:
