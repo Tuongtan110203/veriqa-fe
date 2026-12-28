@@ -4152,6 +4152,7 @@ export const vi: Record<string, string> = {
   "Export PDF": "Xuất PDF",
   "Export Excel (.xlsx)": "Xuất Excel (.xlsx)",
   "CI pipeline": "Pipeline CI",
+  "Allure report": "Báo cáo Allure",
   "Test results": "Kết quả test",
   "Logs & errors": "Log & lỗi",
   "Artifacts": "File đính kèm",

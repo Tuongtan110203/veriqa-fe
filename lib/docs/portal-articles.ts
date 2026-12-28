@@ -466,6 +466,11 @@ VERIQA_PROJECT_ID=<project id>`),
         ["A test that passes only after a retry is reported as **Flaky**, not as passed.", "Test chỉ pass sau khi chạy lại được báo là **Flaky**, không phải passed."],
       ),
       p("When the run finishes, failed tests are grouped by cause, the last result of every linked case is updated and Slack is told if you connected it.", "Khi run kết thúc, test lỗi được gom theo nguyên nhân, kết quả gần nhất của mọi case liên kết được cập nhật và Slack được báo nếu bạn đã kết nối."),
+      h2("Optional: link your Allure report", "Tuỳ chọn: gắn link báo cáo Allure"),
+      p("When your workflow publishes an Allure report, send its address after the tests. The run then shows an **Allure report** link next to **CI pipeline**. Veriqa stores only the address: who can open the report is decided where it is published.", "Nếu workflow của bạn đăng báo cáo Allure, hãy gửi địa chỉ của nó sau khi chạy test. Lần chạy sẽ có link **Allure report** cạnh **CI pipeline**. Veriqa chỉ lưu địa chỉ: ai mở được báo cáo là do nơi đăng quyết định."),
+      code("GitHub Actions step", "bash", `curl --fail-with-body -X PUT "$VERIQA_API_URL/ingest/projects/$VERIQA_PROJECT_ID/runs/report" \\
+  -H "Authorization: Bearer $VERIQA_API_TOKEN" -H "Content-Type: application/json" \\
+  -d "{\\"ciUrl\\":\\"$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\\",\\"reportUrl\\":\\"$REPORT_URL\\"}"`),
       h2("If nothing arrives", "Nếu không thấy kết quả"),
       table(
         [["You see", "Bạn thấy"], ["Check", "Kiểm tra"]],

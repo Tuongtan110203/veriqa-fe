@@ -35,6 +35,8 @@ export interface ApiRun {
   commitSha: string | null;
   ciProvider: string | null;
   ciUrl: string | null;
+  /** the Allure report the CI job published */
+  reportUrl: string | null;
   browsers: string[];
   rerunOfId: string | null;
   runGroupId: string | null;

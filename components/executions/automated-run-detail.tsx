@@ -284,6 +284,11 @@ export function AutomatedRunDetail({
                 {t("CI pipeline")} <ExternalLink />
               </a>
             )}
+            {run.reportUrl && (
+              <a href={run.reportUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline dark:text-ring">
+                {t("Allure report")} <ExternalLink />
+              </a>
+            )}
           </>
         }
         actions={
