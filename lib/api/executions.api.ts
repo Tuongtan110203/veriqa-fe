@@ -427,6 +427,12 @@ export const workspaceGithubApi = {
     ),
 };
 
+/** Details of the WORKFLOW_EXISTS error: what the workflow lacks, as lines to add by hand. */
+export type ApiWorkflowExists = {
+  path: string;
+  missing: { part: "inputs" | "command" | "secrets"; code: string }[];
+};
+
 export const ciConnectionApi = {
   get: (projectId: string) =>
     api<ApiCiConnection | null>(`/projects/${projectId}/ci-connection`),
@@ -455,6 +461,7 @@ export const ciConnectionApi = {
       `/projects/${projectId}/ci-connection/trigger`,
       { method: "POST", body },
     ),
+  /** Refused with WORKFLOW_EXISTS (details: ApiWorkflowExists) when the repository already has the file. */
   setupWorkflow: (projectId: string) =>
     api<{ number: number; url: string; branch: string; path: string }>(
       `/projects/${projectId}/ci-connection/setup-workflow`,

@@ -47,7 +47,7 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { AiAnalyzedChip } from "@/components/failure-analysis/run-failure-groups";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
-import { API_URL, errorMessage } from "@/lib/api/client";
+import { ApiError, API_URL, errorMessage } from "@/lib/api/client";
 import {
   type ApiCiConnection,
   type ApiGithubBranch,
@@ -57,6 +57,7 @@ import {
   type ApiRun,
   type ApiRunGroup,
   type ApiRunKind,
+  type ApiWorkflowExists,
   type ApiWorkspaceGithubStatus,
   ciConnectionApi,
   runGroupsApi,
@@ -82,6 +83,7 @@ import { type ApiTestSchedule, testSchedulesApi } from "@/lib/api/test-schedules
 import { timeUntil } from "@/lib/executions/when";
 import { ImportResultsDialog } from "./import-results-dialog";
 import { SchedulesDialog } from "./schedules-dialog";
+import { WorkflowLinesDialog } from "./workflow-lines-dialog";
 
 const KIND_TABS = [
   { v: "all", l: "All runs", I: Layers },
@@ -96,6 +98,7 @@ const STATUS_TABS = [
   { v: "running", l: "In progress" },
   { v: "failed", l: "Failed" },
   { v: "passed", l: "Passed" },
+  { v: "cancelled", l: "Cancelled" },
 ] as const;
 type StatusTab = (typeof STATUS_TABS)[number]["v"];
 
@@ -133,6 +136,7 @@ function ConnectCiDialog({
   const [showPatFallback, setShowPatFallback] = React.useState(false);
   const [ghBusy, setGhBusy] = React.useState(false);
   const [settingUpWorkflow, setSettingUpWorkflow] = React.useState(false);
+  const [existingWorkflow, setExistingWorkflow] = React.useState<ApiWorkflowExists | null>(null);
 
   const handleSetupWorkflow = async () => {
     setSettingUpWorkflow(true);
@@ -143,7 +147,8 @@ function ConnectCiDialog({
         action: { label: t("Open PR"), onClick: () => window.open(pr.url, "_blank", "noopener") },
       });
     } catch (e) {
-      toast.error(errorMessage(e));
+      if (e instanceof ApiError && e.code === "WORKFLOW_EXISTS") setExistingWorkflow(e.details as ApiWorkflowExists);
+      else toast.error(errorMessage(e));
     } finally {
       setSettingUpWorkflow(false);
     }
@@ -850,6 +855,7 @@ jobs:
             {t("Done")}
           </Button>
         </DialogFooter>
+        <WorkflowLinesDialog workflow={existingWorkflow} onClose={() => setExistingWorkflow(null)} />
       </DialogContent>
     </Dialog>
   );
