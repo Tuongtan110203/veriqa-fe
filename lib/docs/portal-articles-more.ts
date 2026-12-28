@@ -119,7 +119,7 @@ export const IMPORT_EXPORT: SrcArticle = {
     h2("Import from Testomat.io (Team)", "Import từ Testomat.io (Team)"),
     steps(
       [["Connect", "Kết nối"], ["In the Import dialog choose **Testomat.io**, enter the API token and the project ID from your project's URL. The token is saved encrypted for this project, so you enter it once.", "Trong hộp thoại Import chọn **Testomat.io**, nhập API token và project ID lấy từ URL project. Token được lưu mã hoá cho project này nên chỉ cần nhập một lần."]],
-      [["Pick suites", "Chọn suite"], ["Veriqa shows the suite tree with the number of cases in each. Tick what you want.", "Veriqa hiện cây suite kèm số case trong mỗi suite. Tích chọn phần bạn cần."]],
+      [["Pick suites", "Chọn suite"], ["Veriqa shows the suite tree with the number of cases in each. Tick what you want. Suites you imported before are ticked already, and only cases that are not here yet come in.", "Veriqa hiện cây suite kèm số case trong mỗi suite. Tích chọn phần bạn cần. Suite đã import được tích sẵn, và chỉ những case chưa có mới được import."]],
       [["Import", "Import"], ["Folders, preconditions, steps, expected results, priorities, tags and the automated / manual state come along.", "Thư mục, điều kiện tiên quyết, các bước, kết quả mong đợi, độ ưu tiên, tag và trạng thái tự động / thủ công đều được giữ."]],
     ),
     h2("Export", "Export"),

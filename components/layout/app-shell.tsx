@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 export function PageContainer({ children, className, wide: _wide }: { children: React.ReactNode; className?: string; wide?: boolean }) {
-  return <div className={cn("mx-auto w-full max-w-[1680px] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-8", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-[2080px] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-8", className)}>{children}</div>;
 }
 
 /** A suspended workspace, or a page the workspace's plan does not include: say so instead of the page. */

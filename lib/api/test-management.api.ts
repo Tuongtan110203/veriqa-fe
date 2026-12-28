@@ -279,6 +279,8 @@ export interface TestomatSuiteNode {
   fileType: "folder" | "file";
   parentId: string | null;
   testCount: number;
+  /** How many of them are in this project already; sub-suites included, like testCount. */
+  importedCount: number;
   file: string | null;
   children: TestomatSuiteNode[];
 }
@@ -314,6 +316,8 @@ export interface TestomatImportInput extends TestomatConnectionInput {
 export interface TestomatImportResult {
   suitesCreated: number;
   casesCreated: number;
+  /** Tests that were imported before. */
+  casesSkipped: number;
   suiteIds: string[];
   caseIds: string[];
 }

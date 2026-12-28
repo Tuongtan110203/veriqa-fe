@@ -45,9 +45,14 @@ function filterTree(nodes: TestomatSuiteNode[], q: string): TestomatSuiteNode[] 
   return out;
 }
 
+/** Every test of the suite (and of the suites below it) is in Veriqa already. */
+const isImported = (n: TestomatSuiteNode) => n.testCount > 0 && n.importedCount >= n.testCount;
+
+/** Everything there is still something to import from. */
 function collectIds(nodes: TestomatSuiteNode[]): string[] {
   const ids: string[] = [];
   for (const n of nodes) {
+    if (isImported(n)) continue;
     ids.push(n.id);
     if (n.children.length > 0) ids.push(...collectIds(n.children));
   }
@@ -65,9 +70,9 @@ function estimateSelectedTests(
     const isSel = selected.has(n.id) || (includeChildren && parentSelected);
     if (n.children.length > 0) {
       total += estimateSelectedTests(n.children, selected, includeChildren, isSel);
-      if (n.fileType === "file" && isSel) total += n.testCount;
+      if (n.fileType === "file" && isSel) total += Math.max(0, n.testCount - n.importedCount);
     } else if (isSel) {
-      total += n.testCount;
+      total += n.testCount - n.importedCount;
     }
   }
   return total;
@@ -120,6 +125,8 @@ export function TestomatImportPanel({
     () => (remoteSuites ? collectIds(remoteSuites) : []),
     [remoteSuites],
   );
+  const importedTests = (remoteSuites ?? []).reduce((sum, n) => sum + n.importedCount, 0);
+  const allImported = remoteSuites !== null && remoteSuites.length > 0 && remoteSuites.every(isImported);
   const estimatedTests = React.useMemo(
     () =>
       remoteSuites
@@ -283,6 +290,8 @@ export function TestomatImportPanel({
     const isExpanded = expanded.has(node.id) || search.trim().length > 0;
     const isDirect = selected.has(node.id);
     const isInherited = !isDirect && includeChildSuites && ancestorSelected;
+    const imported = isImported(node);
+    const checked = imported || isDirect || isInherited;
 
     return (
       <React.Fragment key={node.id}>
@@ -307,8 +316,9 @@ export function TestomatImportPanel({
           )}
 
           <Checkbox
-            checked={isDirect || isInherited}
-            disabled={isInherited || importing}
+            checked={checked || (node.importedCount > 0 ? "indeterminate" : false)}
+            disabled={imported || isInherited || importing}
+            className="disabled:opacity-50"
             onCheckedChange={() => toggleSelect(node.id)}
             aria-label={node.title}
           />
@@ -319,10 +329,16 @@ export function TestomatImportPanel({
             <FileText className="size-3.5 shrink-0 text-muted-foreground" />
           )}
 
-          <span className="min-w-0 flex-1 truncate text-xs font-medium">
+          <span className={cn("min-w-0 flex-1 truncate text-xs font-medium", imported && "text-muted-foreground")}>
             {node.title}
           </span>
 
+          {node.importedCount > 0 && (
+            <span className={cn("flex shrink-0 items-center gap-1 text-2xs", imported ? "text-pass" : "text-muted-foreground")}>
+              {imported && <CheckCircle2 className="size-3" />}
+              {imported ? t("Imported") : t("{0} imported", { 0: String(node.importedCount) })}
+            </span>
+          )}
           <span className="shrink-0 rounded bg-elevated px-1.5 py-0.5 font-mono text-2xs text-muted-foreground">
             {node.testCount}
           </span>
@@ -359,6 +375,7 @@ export function TestomatImportPanel({
                   0: String(done.suitesCreated),
                   1: done.suitesCreated === 1 ? "" : "s",
                 })}
+              {done.casesSkipped > 0 && t("{0} already imported, skipped · ", { 0: String(done.casesSkipped) })}
               {t("Source:")} {remoteProject?.title ?? testomatProjectId}
             </p>
           </div>
@@ -496,10 +513,12 @@ export function TestomatImportPanel({
               </div>
 
               <p className="text-2xs text-muted-foreground">
-                {t("{0} suite(s) selected · ~{1} test case(s)", {
-                  0: String(selected.size),
-                  1: String(estimatedTests),
-                })}
+                {allImported
+                  ? t("Every test case is already imported.")
+                  : t("{0} new test case(s) to import · {1} already imported", {
+                      0: String(estimatedTests),
+                      1: String(importedTests),
+                    })}
               </p>
             </div>
 
@@ -607,7 +626,7 @@ export function TestomatImportPanel({
               disabled={importing || selected.size === 0}
             >
               {importing && <Loader2 className="animate-spin" />}
-              {t("Import")} {selected.size} {selected.size === 1 ? t("suite") : t("suites")}
+              {estimatedTests > 0 ? t("Import {0} test case(s)", { 0: String(estimatedTests) }) : t("Import")}
             </Button>
           </>
         )}
