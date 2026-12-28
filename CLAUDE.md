@@ -33,7 +33,7 @@ Linear, Vercel or GitHub). Font: **Inter** (`--font-inter`). **Light is the defa
   One exception, on purpose: the 3D stage beside the sign-in forms (`auth/tool-stage*`). Logos of other tools come from `BRANDS` (`shared/brand-marks`).
 - Badges and tags are `rounded-tag`, 22 px high; labels are sentence case ("New test run").
 - Heights: 36 px for buttons and inputs, 32 px (`size="sm"`, `h-8`) inside cards and toolbars, 28 px (`xs`) inside rows. Page title 22 px, card title 14 px.
-- Windows from 1680 px show everything at 110 % (root font size in `globals.css`): write sizes in rem, also in brackets (`text-[0.8125rem]`, not `text-[13px]`); for inline styles use `rem()` from `lib/root-scale.ts`. The px in this file are at the normal size.
+- One size on every screen (root font 100 %, `globals.css`). Write sizes in rem, also in brackets (`text-[0.8125rem]`, not `text-[13px]`); for inline styles use `rem()` from `lib/root-scale.ts`. The px in this file are at the normal size.
 - Charts and bars use `bg-chart-pass` / `-fail` / `-warn` / `-block` / `-skip`; text uses `text-pass` / `text-fail` / `text-flaky` (≥ 4.5:1 measured).
 - Reuse before writing: `PageContainer`, `PageHeader`, `EmptyState`, `ListSkeleton` (`shared/primitives`), `StatStrip`, `MasterList` + `FilterChips`,
   `Notice` (messages on a page), `NoProject` (project pages in an empty workspace), `SettingsPage` / `SettingsCard` / `SettingsRow` (Settings;

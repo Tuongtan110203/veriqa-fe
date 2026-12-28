@@ -233,8 +233,7 @@
 @layer base {
   * { border-color: var(--border); }
   html { color-scheme: light; overflow: hidden; height: 100%; font-size: 100%; }
-  /* Wide screens: everything 10 % larger. Sizes are in rem (also in brackets: text-[0.8125rem], not text-[13px]) so that they follow. */
-  @media (min-width: 1680px) { html { font-size: 110%; } }
+  /* One size on every screen (110 % on wide ones was tried in 2026-12 and dropped). Sizes stay in rem, so that this line can change them all. */
   body { height: 100%; overflow: hidden; }
   html.dark { color-scheme: dark; }
   body {
