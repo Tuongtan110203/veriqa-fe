@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, GitBranch, Loader2, Mail, MoreHorizontal, Pencil, Play, Plug, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { BranchPicker } from "@/components/shared/branch-picker";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { EmptyState, ListSkeleton } from "@/components/shared/primitives";
 import { RunStatusBadge } from "@/components/shared/status";
@@ -60,7 +61,7 @@ export function SchedulesDialog({
             <Schedules projectId={projectId} connection={connection} canEdit={canEdit} onConnectCi={onConnectCi} onChanged={onChanged} />
           </TabsContent>
           <TabsContent value="report">
-            <TestReportSettings projectId={projectId} canEdit={canEdit} />
+            <TestReportSettings projectId={projectId} connection={connection} canEdit={canEdit} />
           </TabsContent>
         </Tabs>
       </DialogContent>
@@ -268,8 +269,7 @@ function ScheduleForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid content-start gap-1.5">
             <Label htmlFor="schedule-branch">{t("Branch")}</Label>
-            <Input id="schedule-branch" maxLength={200} value={value.branch ?? ""} placeholder={defaultBranch} onChange={(e) => set({ branch: e.target.value || null })} />
-            <p className="text-xs text-muted-foreground">{t("Empty = the default branch")}</p>
+            <BranchPicker id="schedule-branch" projectId={projectId} value={value.branch ?? ""} defaultBranch={defaultBranch} onChange={(branch) => set({ branch: branch || null })} />
           </div>
           <div className="grid content-start gap-1.5">
             <Label htmlFor="schedule-grep">{t("Only tests matching")}</Label>

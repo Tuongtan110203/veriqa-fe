@@ -66,7 +66,6 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
         const automated = automatedTree(suites);
         setTree(automated);
         if (!automated.length) setScope((s) => (s === "suites" ? "workflow" : s));
-        setBranch(conn?.defaultBranch ?? "");
         setConnection(conn);
       })
       .catch((e) => alive && setError(errorMessage(e)));

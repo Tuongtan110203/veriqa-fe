@@ -4096,7 +4096,6 @@ export const vi: Record<string, string> = {
   "Run now": "Chạy ngay",
   "Nightly regression": "Test hồi quy mỗi đêm",
   "Schedule saved": "Đã lưu lịch",
-  "Empty = the default branch": "Để trống = nhánh mặc định",
   "Only tests matching": "Chỉ chạy test khớp với",
   "Empty = all tests. Needs the grep input in your workflow; the one Veriqa sets up has it.": "Để trống = mọi test. Workflow cần có input grep; workflow do Veriqa tạo đã có sẵn.",
   "Save schedule": "Lưu lịch",

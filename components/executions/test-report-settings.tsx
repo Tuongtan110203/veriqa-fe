@@ -3,6 +3,7 @@ import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Eye, Loader2, Hash, Send } from "lucide-react";
 import { toast } from "sonner";
+import { BranchPicker } from "@/components/shared/branch-picker";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { Avatar, EmptyState, ListSkeleton } from "@/components/shared/primitives";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Checkbox, Switch } from "@/components/ui/controls";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { errorMessage } from "@/lib/api/client";
+import type { ApiCiConnection } from "@/lib/api/executions.api";
 import { projectMembersApi, type ProjectMember } from "@/lib/api/projects.api";
 import { type ApiReportTest, type ApiTestReport, type ApiTestReportSettings, testReportApi, type TestReportInput } from "@/lib/api/test-schedules.api";
 import { timeUntil, WEEKDAYS } from "@/lib/executions/when";
@@ -19,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { WhenFields } from "./when-fields";
 
 /** Who gets the report of the automated tests, when, and what it would say now. */
-export function TestReportSettings({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
+export function TestReportSettings({ projectId, connection, canEdit }: { projectId: string; connection: ApiCiConnection | null; canEdit: boolean }) {
   const { user } = useSession();
   const allowed = usePlanAllows("team");
   const [saved, setSaved] = React.useState<ApiTestReportSettings | null>(null);
@@ -157,7 +159,12 @@ export function TestReportSettings({ projectId, canEdit }: { projectId: string; 
 
         <div className="grid gap-1.5 sm:w-1/2 sm:pr-2">
           <Label htmlFor="report-branch">{t("Branch")}</Label>
-          <Input id="report-branch" maxLength={200} disabled={locked} value={value.branch ?? ""} placeholder={t("All branches")} onChange={(e) => set({ branch: e.target.value || null })} />
+          {connection ? (
+            <BranchPicker id="report-branch" projectId={projectId} disabled={locked} value={value.branch ?? ""} defaultBranch={connection.defaultBranch} allLabel={t("All branches")} onChange={(branch) => set({ branch: branch || null })} />
+          ) : (
+            // results can also come from another CI, whose branches Veriqa cannot list
+            <Input id="report-branch" maxLength={200} disabled={locked} value={value.branch ?? ""} placeholder={t("All branches")} onChange={(e) => set({ branch: e.target.value || null })} />
+          )}
         </div>
 
         {nobody && <p role="alert" className="text-sm text-fail">{t("Choose at least one person or Slack to send the report to.")}</p>}
