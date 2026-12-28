@@ -11,6 +11,7 @@ import {
   Filter,
   Flag,
   FolderInput,
+  Hand,
   FolderTree,
   Import,
   ListChecks,
@@ -718,6 +719,13 @@ function CasesTable({
                   {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map((s) => (
                     <DropdownMenuItem key={s} onSelect={() => void bulk({ status: s }, t("Status set to {0}", { 0: String(STATUS_LABEL[s]) }))}><CaseStatusBadge status={STATUS_LABEL[s]} /></DropdownMenuItem>
                   ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button size="xs" variant="secondary" disabled={busy}><Zap />{" "}{t("Automation")}</Button></DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onSelect={() => void bulk({ automated: true }, t("Marked as automated"))}><Zap /> {t("Automated")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void bulk({ automated: false }, t("Marked as manual"))}><Hand /> {t("Manual")}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button size="xs" variant="secondary" disabled={busy} onClick={() => setMoveOpen(true)}>

@@ -177,6 +177,19 @@ export function CaseDetail({
     }
   };
 
+  const setAutomated = async (automated: boolean) => {
+    if (!active || active.automated === automated) return;
+    try {
+      setActive(await testCasesApi.update(project.id, active.id, { automated }));
+      onChanged();
+      toast.success(automated ? t("Marked as automated") : t("Marked as manual"), {
+        description: automated ? undefined : t("Runs on GitHub CI for its suite or tags leave it out."),
+      });
+    } catch (e) {
+      toast.error(t("Couldn't save"), { description: errorMessage(e) });
+    }
+  };
+
   const duplicate = async (c: ApiTestCaseDetail) => {
     try {
       const copy = await testCasesApi.create(project.id, {
@@ -301,9 +314,21 @@ export function CaseDetail({
                   <PriorityIndicator priority={PRIORITY_LABEL[active.priority]} />
                 )}
                 <TypeTag type={TYPE_LABEL[active.type]} />
-                <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", active.automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
-                  {active.automated ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />} {active.automated ? t("Automated") : t("Manual")}
-                </span>
+                {canEdit ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="rounded-sm transition hover:bg-hover" aria-label={t("Change to automated or manual, now {0}", { 0: active.automated ? t("Automated") : t("Manual") })}>
+                        <HowTag automated={active.automated} menu />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent>
+                      <DropdownMenuItem onSelect={() => void setAutomated(true)}><Zap /> {t("Automated")}{active.automated && <Check className="ml-auto" />}</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void setAutomated(false)}><Hand /> {t("Manual")}{!active.automated && <Check className="ml-auto" />}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <HowTag automated={active.automated} />
+                )}
                 <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground"><Avatar name={active.owner?.name ?? t("Unassigned")} size={18} /> {active.owner?.name ?? t("Unassigned")}</span>
               </div>
             </div>
@@ -435,5 +460,14 @@ export function CaseDetail({
       </section>
       {active && <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} caseIds={[active.id]} />}
     </>
+  );
+}
+
+function HowTag({ automated, menu }: { automated: boolean; menu?: boolean }) {
+  return (
+    <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm border px-1.5 text-2xs", automated ? "border-run/30 text-run" : "border-border text-muted-foreground")}>
+      {automated ? <Zap className="size-3 text-primary" /> : <Hand className="size-3" />} {automated ? t("Automated") : t("Manual")}
+      {menu && <ChevronDown className="size-3 text-faint" />}
+    </span>
   );
 }
