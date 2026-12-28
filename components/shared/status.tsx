@@ -121,7 +121,7 @@ const typeDot: Record<TestType, string> = {
 
 export function TypeTag({ type }: { type: TestType }) {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1.5 rounded-tag border border-border bg-surface px-1.5 text-2xs font-medium text-muted-foreground">
+    <span className="inline-flex h-[1.375rem] items-center gap-1.5 rounded-tag border border-border bg-surface px-1.5 text-2xs font-medium text-muted-foreground">
       <span className="size-1.5 rounded-full" style={{ background: typeDot[type] }} />
       {type}
     </span>
@@ -206,7 +206,7 @@ const envDot: Record<Environment, string> = {
 };
 export function EnvBadge({ env, className }: { env: Environment; className?: string }) {
   return (
-    <span className={cn("inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-tag border border-border bg-surface px-1.5 text-2xs font-medium text-muted-foreground", className)}>
+    <span className={cn("inline-flex h-[1.375rem] items-center gap-1.5 whitespace-nowrap rounded-tag border border-border bg-surface px-1.5 text-2xs font-medium text-muted-foreground", className)}>
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", envDot[env])} />
       {env === "Development" ? t("Dev") : t(env)}
     </span>
@@ -223,7 +223,7 @@ export function ClassificationBadge({ c }: { c: FailureClass }) {
   };
   const { I, cls } = map[c];
   return (
-    <span className={cn("inline-flex h-[22px] max-w-full items-center gap-1 rounded-tag border px-1.5 text-2xs font-medium", cls)} title={t(c)}>
+    <span className={cn("inline-flex h-[1.375rem] max-w-full items-center gap-1 rounded-tag border px-1.5 text-2xs font-medium", cls)} title={t(c)}>
       <I className="size-3 shrink-0" />
       <span className="truncate">{t(c)}</span>
     </span>

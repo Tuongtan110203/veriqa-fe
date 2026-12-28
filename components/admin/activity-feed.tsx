@@ -154,7 +154,7 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
         <ChevronDown className={cn("mt-1 size-4 shrink-0 text-faint transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div className="grid gap-3 px-5 pb-4 pl-[68px] text-xs">
+        <div className="grid gap-3 px-5 pb-4 pl-[4.25rem] text-xs">
           <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {(
               [
@@ -183,7 +183,7 @@ function Row({ a, showWorkspace }: { a: ActivityRow; showWorkspace: boolean }) {
             return (
               <div>
                 <p className="mb-1 text-faint">{m.body !== undefined ? t("What was sent (secrets hidden)") : t("Details")}</p>
-                <pre className="max-h-64 overflow-auto rounded-xl border border-border bg-elevated/60 p-3 font-mono text-[11px] leading-5 text-foreground">{text}</pre>
+                <pre className="max-h-64 overflow-auto rounded-xl border border-border bg-elevated/60 p-3 font-mono text-[0.6875rem] leading-5 text-foreground">{text}</pre>
               </div>
             );
           })()}
@@ -219,7 +219,7 @@ export function ActivityFeed({ workspaceId, actorUserId, pageSize }: { workspace
         <FilterSelect label={t("Kind")} value={list.filters.group} onChange={(v) => list.set("group", v)} options={[["", t("Everything")], ...ACTIVITY_GROUPS.map((g): [string, string] => [g.key, t(g.label)])]} />
         <FilterSelect label={t("Period")} value={list.filters.days} onChange={(v) => list.set("days", v)} options={[["1", t("Last 24 hours")], ["7", t("Last 7 days")], ["30", t("Last 30 days")], ["90", t("Last 90 days")], ["0", t("All time")]]} />
         <label
-          className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-muted-foreground"
+          className="ml-auto inline-flex cursor-pointer items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground"
           title={t("Wrong passwords and changes the server refused: no permission, invalid input, a limit reached")}
         >
           <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={list.filters.failed === "true"} onChange={(e) => list.set("failed", e.target.checked ? "true" : "")} />

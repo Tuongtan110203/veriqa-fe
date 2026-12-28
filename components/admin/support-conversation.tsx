@@ -34,14 +34,14 @@ function Bubble({ m, customer, first }: { m: SupportMessage; customer: string; f
       </span>
       <div className={cn("flex max-w-[72%] flex-col", agent ? "items-end" : "items-start")}>
         {first && (
-          <p className="mb-1 px-1 text-[11px] text-muted-foreground">
+          <p className="mb-1 px-1 text-[0.6875rem] text-muted-foreground">
             <span className="font-semibold text-foreground">{m.role === "user" ? customer : ai ? t("Veriqa Assistant (AI)") : `${t("Veriqa expert")} · ${m.authorName ?? ""}`}</span>
           </p>
         )}
         <div
           title={fmtDate(m.createdAt)}
           className={cn(
-            "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[14px] leading-6",
+            "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[0.875rem] leading-6",
             m.role === "user" && "bg-elevated text-foreground",
             ai && "border border-blue-200/70 bg-blue-50/50 text-foreground dark:border-blue-500/20 dark:bg-blue-500/5",
             agent && "bg-primary text-white",
@@ -49,7 +49,7 @@ function Bubble({ m, customer, first }: { m: SupportMessage; customer: string; f
         >
           {m.content}
         </div>
-        <p className="mt-0.5 px-1 text-[10.5px] text-faint">
+        <p className="mt-0.5 px-1 text-[0.65625rem] text-faint">
           {clock(m.createdAt)}
           {m.feedback === -1 && <span className="ml-1.5 font-medium text-rose-600">· {t("rated not helpful")}</span>}
         </p>
@@ -73,15 +73,15 @@ function Details({ c }: { c: SupportDetail }) {
         <Avatar name={c.userName || c.userEmail} size="lg" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{c.userName}</p>
-          <p className="truncate text-[13px] text-muted-foreground">{c.userEmail}</p>
+          <p className="truncate text-[0.8125rem] text-muted-foreground">{c.userEmail}</p>
         </div>
-        <Link href={`/admin/users/${c.userId}`} className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+        <Link href={`/admin/users/${c.userId}`} className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline">
           {t("Open profile")} <ExternalLink className="size-3" />
         </Link>
       </div>
       <dl className="px-5 py-3">
         {rows.map(([k, v]) => (
-          <div key={k} className="flex items-center justify-between gap-3 border-b border-dashed border-border/80 py-2.5 text-[13px] last:border-0">
+          <div key={k} className="flex items-center justify-between gap-3 border-b border-dashed border-border/80 py-2.5 text-[0.8125rem] last:border-0">
             <dt className="text-muted-foreground">{k}</dt>
             <dd className="min-w-0 truncate text-right">{v}</dd>
           </div>
@@ -89,8 +89,8 @@ function Details({ c }: { c: SupportDetail }) {
       </dl>
       {c.question && (
         <div className="mx-4 mb-4 rounded-xl border border-border bg-surface p-3.5">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">{t("What they asked")}</p>
-          <p className="text-[13px] leading-5">{c.question}</p>
+          <p className="mb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-faint">{t("What they asked")}</p>
+          <p className="text-[0.8125rem] leading-5">{c.question}</p>
         </div>
       )}
     </aside>
@@ -168,7 +168,7 @@ export function SupportConversation({ id }: { id: string }) {
     const newDay = !prev || day(prev.createdAt) !== day(m.createdAt);
     if (newDay)
       items.push(
-        <div key={`d-${m.id}`} className="my-4 flex items-center gap-3 text-[11px] font-medium text-faint">
+        <div key={`d-${m.id}`} className="my-4 flex items-center gap-3 text-[0.6875rem] font-medium text-faint">
           <span className="h-px flex-1 bg-border" /> {day(m.createdAt)} <span className="h-px flex-1 bg-border" />
         </div>,
       );
@@ -213,7 +213,7 @@ export function SupportConversation({ id }: { id: string }) {
 
         {/* state */}
         {c.status !== "active" && (
-          <div className={cn("flex items-start gap-2.5 border-b px-5 py-2.5 text-[13px]", c.status === "waiting" ? "border-amber-200/70 bg-amber-50/70 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300" : "border-border/80 bg-elevated/40 text-muted-foreground")}>
+          <div className={cn("flex items-start gap-2.5 border-b px-5 py-2.5 text-[0.8125rem]", c.status === "waiting" ? "border-amber-200/70 bg-amber-50/70 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300" : "border-border/80 bg-elevated/40 text-muted-foreground")}>
             <Info className="mt-0.5 size-4 shrink-0" />
             {c.status === "waiting"
               ? t("{name} is waiting for a person. Your first message joins the chat, and the AI stays quiet until you hand it back.", { name })
@@ -239,10 +239,10 @@ export function SupportConversation({ id }: { id: string }) {
               maxLength={5000}
               placeholder={t("Write to {name}… (Ctrl+Enter to send)", { name })}
               aria-label={t("Your answer")}
-              className="block w-full resize-none bg-transparent px-3.5 pt-3 text-[14px] leading-6 outline-none placeholder:text-faint"
+              className="block w-full resize-none bg-transparent px-3.5 pt-3 text-[0.875rem] leading-6 outline-none placeholder:text-faint"
             />
             <div className="flex flex-wrap items-center gap-2 px-2.5 pb-2.5">
-              <label className={cn("inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-medium transition-colors", teach ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-elevated")}>
+              <label className={cn("inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-[0.78125rem] font-medium transition-colors", teach ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-elevated")}>
                 <input type="checkbox" className="sr-only" checked={teach} onChange={(e) => setTeach(e.target.checked)} />
                 <GraduationCap className="size-4" /> {t("Teach the assistant this answer")}
               </label>
@@ -252,7 +252,7 @@ export function SupportConversation({ id }: { id: string }) {
             </div>
           </div>
           {teach && (
-            <label className="mt-2 flex items-center gap-2 px-1 text-[12px] text-muted-foreground">
+            <label className="mt-2 flex items-center gap-2 px-1 text-[0.75rem] text-muted-foreground">
               <span className="shrink-0">{t("Remember it as")}</span>
               <input
                 value={rememberAs}
@@ -260,7 +260,7 @@ export function SupportConversation({ id }: { id: string }) {
                 maxLength={2000}
                 placeholder={t("The question to remember it under")}
                 aria-label={t("The question to remember it under")}
-                className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background/60 px-2.5 text-[13px] text-foreground outline-none focus:border-primary"
+                className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background/60 px-2.5 text-[0.8125rem] text-foreground outline-none focus:border-primary"
               />
             </label>
           )}

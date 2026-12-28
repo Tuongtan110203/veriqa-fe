@@ -92,7 +92,7 @@ export function PaginationBar({
             <div className="flex items-center gap-2">
               <span className="text-faint">{t("Rows")}</span>
               <Select value={String(pageSize)} onValueChange={(v) => onPageSizeChange(Number(v))}>
-                <SelectTrigger className="h-7 w-[68px] rounded-md border-border bg-surface px-2 text-xs font-medium text-foreground shadow-2xs" aria-label={t("Rows per page")}>
+                <SelectTrigger className="h-7 w-[4.25rem] rounded-md border-border bg-surface px-2 text-xs font-medium text-foreground shadow-2xs" aria-label={t("Rows per page")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

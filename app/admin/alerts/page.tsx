@@ -22,7 +22,7 @@ const ALERT_ICON: Record<string, { icon: React.ComponentType<{ className?: strin
 
 function NumberBox({ value, onChange, step = 1, min, suffix, prefix, label }: { value: number; onChange: (n: number) => void; step?: number; min: number; suffix?: string; prefix?: string; label: string }) {
   return (
-    <label className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 text-[13px] transition focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgb(79_70_229/0.12)]">
+    <label className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background/60 px-2.5 text-[0.8125rem] transition focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgb(79_70_229/0.12)]">
       {prefix && <span className="text-faint">{prefix}</span>}
       <input
         type="number"
@@ -42,11 +42,11 @@ function AlertSetting({ icon: Icon, chip, title, description, on, onToggle, chil
   return (
     <div className={cn("flex flex-wrap items-center gap-4 border-b border-border/60 px-5 py-4 last:border-0 transition-opacity", !on && "opacity-60")}>
       <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", chip)}>
-        <Icon className="size-[18px]" />
+        <Icon className="size-[1.125rem]" />
       </span>
-      <div className="min-w-[200px] flex-1">
-        <p className="text-[14px] font-semibold">{title}</p>
-        <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{description}</p>
+      <div className="min-w-[12.5rem] flex-1">
+        <p className="text-[0.875rem] font-semibold">{title}</p>
+        <p className="mt-0.5 text-[0.8125rem] leading-5 text-muted-foreground">{description}</p>
       </div>
       {children}
       <Switch checked={on} onCheckedChange={onToggle} aria-label={title} />
@@ -117,7 +117,7 @@ export default function AdminAlerts() {
         </Button>
       }
     >
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="grid content-start gap-4">
           {/* digest */}
           <Card
@@ -126,13 +126,13 @@ export default function AdminAlerts() {
             actions={d && <Switch checked={d.digest.enabled} onCheckedChange={(v) => edit((x) => (x.digest.enabled = v))} aria-label={t("Daily digest")} />}
           >
             <div className="flex flex-wrap items-center gap-3 border-t border-border/60 bg-elevated/30 px-5 py-3.5">
-              <span className="text-[13px] text-muted-foreground">{t("Send every day at")}</span>
+              <span className="text-[0.8125rem] text-muted-foreground">{t("Send every day at")}</span>
               <select
                 aria-label={t("Hour")}
                 disabled={!d?.digest.enabled}
                 value={d?.digest.hour ?? 8}
                 onChange={(e) => edit((x) => (x.digest.hour = Number(e.target.value)))}
-                className="h-9 rounded-lg border border-border bg-surface px-2.5 text-[13px] font-semibold outline-none focus:border-primary disabled:opacity-50"
+                className="h-9 rounded-lg border border-border bg-surface px-2.5 text-[0.8125rem] font-semibold outline-none focus:border-primary disabled:opacity-50"
               >
                 {hours.map((h) => (
                   <option key={h} value={h}>{`${String(h).padStart(2, "0")}:00`}</option>
@@ -150,12 +150,12 @@ export default function AdminAlerts() {
             </div>
             {/* preview */}
             <div className="border-t border-border/60 px-5 py-5">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-faint">{t("Preview · what it would say now")}</p>
+              <p className="mb-3 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-faint">{t("Preview · what it would say now")}</p>
               {!digest.item ? (
                 <div className="grid gap-2">{[0, 1].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-elevated/70" />)}</div>
               ) : (
                 <>
-                  <p className="text-[15px] font-medium leading-6">{digest.item.headline}</p>
+                  <p className="text-[0.9375rem] font-medium leading-6">{digest.item.headline}</p>
                   <div className="mt-4 grid gap-4 lg:grid-cols-2">
                     {digest.item.sections.map((s) => (
                       <div key={s.title}>
@@ -163,8 +163,8 @@ export default function AdminAlerts() {
                         <div className="grid grid-cols-2 gap-2">
                           {s.items.map((i) => (
                             <div key={i.label} className="rounded-xl border border-border/80 bg-elevated/30 px-3 py-2">
-                              <p className="truncate text-[11.5px] text-muted-foreground">{t(i.label)}</p>
-                              <p className={cn("text-[17px] font-bold tabular", i.flag && "text-rose-600")}>{i.value}</p>
+                              <p className="truncate text-[0.71875rem] text-muted-foreground">{t(i.label)}</p>
+                              <p className={cn("text-[1.0625rem] font-bold tabular", i.flag && "text-rose-600")}>{i.value}</p>
                             </div>
                           ))}
                         </div>
@@ -174,7 +174,7 @@ export default function AdminAlerts() {
                   {digest.item.notes.length > 0 && (
                     <div className="mt-4 rounded-xl border border-amber-200/70 bg-amber-50/60 px-4 py-3 dark:border-amber-500/20 dark:bg-amber-500/10">
                       <p className="mb-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">{t("To look at")}</p>
-                      <ul className="list-disc space-y-1 pl-4 text-[13px] text-amber-900 dark:text-amber-200">
+                      <ul className="list-disc space-y-1 pl-4 text-[0.8125rem] text-amber-900 dark:text-amber-200">
                         {digest.item.notes.map((n) => (
                           <li key={n}>{n}</li>
                         ))}
@@ -223,23 +223,23 @@ export default function AdminAlerts() {
               <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
                 <BellRing className="size-5" />
               </span>
-              <p className="text-[13px] font-semibold">{t("Nothing sent yet")}</p>
+              <p className="text-[0.8125rem] font-semibold">{t("Nothing sent yet")}</p>
               <p className="text-xs text-muted-foreground">{t("When something needs you, it shows up here and in your inbox.")}</p>
             </div>
           ) : (
-            <ol className="relative max-h-[calc(100dvh-220px)] overflow-y-auto px-5 pb-4">
+            <ol className="relative max-h-[calc(100dvh-13.75rem)] overflow-y-auto px-5 pb-4">
               {recent.map((a) => {
                 const ic = ALERT_ICON[a.kind] ?? ALERT_ICON.digest;
                 return (
                   <li key={a.id} className="group relative flex gap-3 pb-4 last:pb-0">
-                    <span className="absolute bottom-0 left-[15px] top-9 w-px bg-border group-last:hidden" />
+                    <span className="absolute bottom-0 left-[0.9375rem] top-9 w-px bg-border group-last:hidden" />
                     <span className={cn("relative grid size-8 shrink-0 place-items-center rounded-lg", ic.chip)}>
                       <ic.icon className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1 pt-0.5">
-                      <span className="block text-[13px] font-semibold leading-5">{a.title}</span>
+                      <span className="block text-[0.8125rem] font-semibold leading-5">{a.title}</span>
                       {a.body && <span className="mt-0.5 line-clamp-3 block whitespace-pre-line text-xs leading-5 text-muted-foreground">{a.body}</span>}
-                      <span className="mt-0.5 block text-[11px] text-faint" title={fmtDate(a.createdAt)}>
+                      <span className="mt-0.5 block text-[0.6875rem] text-faint" title={fmtDate(a.createdAt)}>
                         {fmtAgo(a.createdAt)}
                       </span>
                     </span>
@@ -254,7 +254,7 @@ export default function AdminAlerts() {
       {/* save bar */}
       <div className={cn("pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center transition-all duration-200", dirty ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0")}>
         <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-surface/95 py-2 pl-4 pr-2 shadow-pop backdrop-blur">
-          <span className="text-[13px] font-medium">{t("You have unsaved changes")}</span>
+          <span className="text-[0.8125rem] font-medium">{t("You have unsaved changes")}</span>
           <Button size="sm" variant="ghost" onClick={() => ops.item && setDraft(structuredClone(ops.item.settings))}>
             {t("Discard")}
           </Button>

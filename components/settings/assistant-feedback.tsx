@@ -127,7 +127,7 @@ export function AssistantFeedback() {
         ) : !data ? (
           <p className="text-sm text-muted-foreground">{t("Loading…")}</p>
         ) : data.data.length === 0 ? (
-          <p className="py-2 text-center text-[13px] text-muted-foreground">{t("No rated answers yet.")}</p>
+          <p className="py-2 text-center text-[0.8125rem] text-muted-foreground">{t("No rated answers yet.")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {data.data.map((r) => (

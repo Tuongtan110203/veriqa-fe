@@ -61,7 +61,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[440px]">
+      <DialogContent className="max-w-[27.5rem]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>{t("Create workspace")}</DialogTitle>
@@ -90,7 +90,7 @@ export function ProjectMark({ project, className }: { project: ApiProject | null
   return (
     <span
       aria-hidden
-      className={cn("flex shrink-0 items-center justify-center rounded-md text-[10px] font-semibold text-white", className)}
+      className={cn("flex shrink-0 items-center justify-center rounded-md text-[0.625rem] font-semibold text-white", className)}
       style={{ background: project?.color ?? "var(--primary)" }}
     >
       {(project?.key ?? "PR").slice(0, 3)}
@@ -137,7 +137,7 @@ function NavLink({ item, collapsed, plan, onNavigate }: { item: NavItem; collaps
       {!collapsed && <span className="min-w-0 flex-1 truncate">{t(item.label)}</span>}
       {!collapsed && badge && (
         // one look for every section, so a number always reads as "this many are waiting"
-        <span title={badge.hint} className="tabular inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-tag bg-fail/10 px-1 text-[11px] font-semibold leading-none text-fail">
+        <span title={badge.hint} className="tabular inline-flex h-[1.125rem] min-w-[1.125rem] shrink-0 items-center justify-center rounded-tag bg-fail/10 px-1 text-[0.6875rem] font-semibold leading-none text-fail">
           <span aria-hidden>{badge.text}</span>
           <span className="sr-only">{badge.hint}</span>
         </span>
@@ -192,23 +192,23 @@ function ProjectSwitcher({ collapsed, onNavigate }: { collapsed: boolean; onNavi
           {!collapsed && (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold leading-[18px]">{active ? active.name : t("No projects")}</span>
-                {workspace && <span className="block truncate text-[11px] leading-[14px] text-faint">{workspace.name}</span>}
+                <span className="block truncate text-xs font-semibold leading-[1.125rem]">{active ? active.name : t("No projects")}</span>
+                {workspace && <span className="block truncate text-[0.6875rem] leading-[0.875rem] text-faint">{workspace.name}</span>}
               </span>
               <ChevronsUpDown className="size-3.5 shrink-0 text-faint transition-colors group-hover/project:text-foreground" />
             </>
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" side={collapsed ? "right" : "bottom"} className="w-[264px] overflow-hidden p-0">
+      <PopoverContent align="start" side={collapsed ? "right" : "bottom"} className="w-[16.5rem] overflow-hidden p-0">
         <Command loop>
           {projects.length > 5 && <CommandInput placeholder={t("Find a project…")} className="h-10 text-xs" />}
-          <CommandList className="max-h-[320px]">
+          <CommandList className="max-h-[20rem]">
             <CommandEmpty className="py-6 text-center text-xs text-muted-foreground">{t("No project with this name.")}</CommandEmpty>
             <CommandGroup heading={workspace?.name ?? t("Projects")}>
               {projects.map((p) => (
                 <CommandItem key={p.id} value={`${p.name} ${p.key} ${p.id}`} onSelect={() => openProject(p.id)}>
-                  <ProjectMark project={p} className="size-5 rounded-sm text-[8px]" />
+                  <ProjectMark project={p} className="size-5 rounded-sm text-[0.5rem]" />
                   <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
                   {p.id === active?.id ? <Check className="!size-3.5 !text-primary dark:!text-ring" /> : <span className="text-2xs text-faint">{p.key}</span>}
                 </CommandItem>
@@ -279,7 +279,7 @@ export function SidebarContent({
 
   return (
     <div className="flex h-full flex-col">
-      <div className={cn("flex h-[52px] shrink-0 items-center justify-between pl-4 pr-3", collapsed && "h-auto flex-col justify-center gap-1.5 px-2 pb-1.5 pt-3")}>
+      <div className={cn("flex h-[3.25rem] shrink-0 items-center justify-between pl-4 pr-3", collapsed && "h-auto flex-col justify-center gap-1.5 px-2 pb-1.5 pt-3")}>
         <Link href="/dashboard" onClick={onNavigate} className={cn("rounded-md", collapsed && "flex justify-center")}>
           <Logo collapsed={collapsed} />
         </Link>

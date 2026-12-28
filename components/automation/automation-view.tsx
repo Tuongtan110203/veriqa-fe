@@ -314,7 +314,7 @@ export function AutomationView() {
 
   return (
     // same header, margins and AI notice as the other pages; the editor fills the rest of the screen
-    <div className="flex h-full min-h-[560px] flex-col px-4 pb-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
+    <div className="flex h-full min-h-[35rem] flex-col px-4 pb-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
       <PageHeader
         className="pb-4"
         title={t("Automation Scripts")}
@@ -334,7 +334,7 @@ export function AutomationView() {
       {!projectsLoading && !projects.length ? (
         <NoProject description={t("Scripts belong to a project.")} />
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[300px_1fr] md:grid-rows-1">
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,35%)_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-[18.75rem_1fr] md:grid-rows-1">
           <aside className="flex min-h-0 flex-col border-b border-border md:border-b-0 md:border-r">
             <div className="flex h-14 shrink-0 items-center border-b border-border px-3">
               <SearchInput value={search} onChange={setSearch} placeholder={t("Filter by file or case")} className="w-full [&_input]:h-9" />
@@ -422,7 +422,7 @@ export function AutomationView() {
                     <Input value={draft.path} onChange={(e) => setDraft({ ...draft, path: e.target.value })} aria-label={t("File path")} className="h-8 min-w-0 flex-1 font-mono text-xs" />
                   ) : (
                     <div className="flex min-w-0 flex-1 items-center gap-1 max-sm:min-w-full">
-                      <span className="truncate font-mono text-[13px] font-medium" title={script.path}>{script.path}</span>
+                      <span className="truncate font-mono text-[0.8125rem] font-medium" title={script.path}>{script.path}</span>
                       <Tooltip content={t("Copy code")}>
                         <Button size="icon-xs" variant="ghost" className="shrink-0" aria-label={t("Copy code")} onClick={() => void navigator.clipboard?.writeText(code).then(() => toast.success(t("Code copied")))}>
                           <Copy />

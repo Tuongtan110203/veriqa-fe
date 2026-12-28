@@ -79,7 +79,7 @@ function Breadcrumbs() {
   return (
     <nav className="flex min-w-0 items-center gap-2 text-xs" aria-label={t("Breadcrumb")}>
       <Link href="/dashboard" className="flex min-w-0 max-w-52 shrink items-center gap-2 text-muted-foreground transition-colors hover:text-foreground max-sm:hidden">
-        {!inSettings && project && <ProjectMark project={project} className="size-[18px] rounded-sm text-[7px]" />}
+        {!inSettings && project && <ProjectMark project={project} className="size-[1.125rem] rounded-sm text-[0.4375rem]" />}
         <span className="truncate">{root}</span>
       </Link>
       {slash}
@@ -131,7 +131,7 @@ export function Notifications() {
           </Button>
         </PopoverTrigger>
       </Tooltip>
-      <PopoverContent className="w-[380px] overflow-hidden p-0">
+      <PopoverContent className="w-[23.75rem] overflow-hidden p-0">
         <div className="flex h-11 items-center justify-between border-b border-border pl-3 pr-3.5">
           <div className="flex items-center gap-1">
             {(["all", "unread"] as const).map((k) => (
@@ -152,7 +152,7 @@ export function Notifications() {
             <CheckCheck className="size-3.5" /> {t("Mark all read")}
           </button>
         </div>
-        <div className="max-h-[380px] overflow-y-auto">
+        <div className="max-h-[23.75rem] overflow-y-auto">
           {list.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <CheckCheck className="mx-auto mb-2 size-5 text-faint" />
@@ -261,7 +261,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { setCommandOpen, openAssistant } = useUI();
   const mod = useModKey();
   return (
-    <header className="sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-1.5 border-b border-border bg-background px-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-[3.25rem] shrink-0 items-center gap-1.5 border-b border-border bg-background px-3 sm:px-6 lg:px-8">
       <Button variant="ghost" size="icon-sm" className="-ml-1 lg:hidden" onClick={onMenu} aria-label={t("Open navigation")}>
         <Menu className="size-4" />
       </Button>

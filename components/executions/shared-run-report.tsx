@@ -105,7 +105,7 @@ export function SharedRunReport({ token }: { token: string }) {
           </h1>
           <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[0.8125rem] text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">
           {run.environment && <EnvBadge env={ENV_LABEL[run.environment]} />}
           {run.branch && <RunFact icon={<GitBranch />} mono>{run.branch}</RunFact>}
           {run.build && <RunFact icon={<Package />} mono>{run.build}</RunFact>}

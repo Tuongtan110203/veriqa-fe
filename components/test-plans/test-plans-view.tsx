@@ -287,7 +287,7 @@ export function TestPlansView() {
               className="w-full sm:w-auto sm:min-w-48 sm:max-w-72 sm:flex-1"
             />
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as PlanStatusFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[172px]" aria-label={t("Status")}>
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[10.75rem]" aria-label={t("Status")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -298,10 +298,10 @@ export function TestPlansView() {
               </SelectContent>
             </Select>
             <Select value={readinessFilter} onValueChange={(v) => setReadinessFilter(v as ReadinessFilter)}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-[220px]" aria-label={t("Readiness")}>
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[13.75rem]" aria-label={t("Readiness")}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="min-w-[190px]">
+              <SelectContent className="min-w-[11.875rem]">
                 <SelectItem value="all" className="whitespace-nowrap">{t("All readiness")}</SelectItem>
                 <SelectItem value="ready" className="whitespace-nowrap">{t("Go · Ready")}</SelectItem>
                 <SelectItem value="at_risk" className="whitespace-nowrap">{t("At risk")}</SelectItem>
@@ -309,7 +309,7 @@ export function TestPlansView() {
               </SelectContent>
             </Select>
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as PlanSort)}>
-              <SelectTrigger className="w-full sm:ml-auto sm:w-[190px]" aria-label={t("Sort")}>
+              <SelectTrigger className="w-full sm:ml-auto sm:w-[11.875rem]" aria-label={t("Sort")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -413,7 +413,7 @@ export function TestPlansView() {
                 })}
               </ul>
               <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[860px] table-fixed text-sm">
+                <table className="w-full min-w-[53.75rem] table-fixed text-sm">
                   <thead className="border-b border-border bg-elevated/40">
                     <tr>
                       <Th className="pl-5">{t("Test plan / release")}</Th>

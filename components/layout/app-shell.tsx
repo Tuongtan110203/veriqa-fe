@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RealtimeProvider>
       <InboxProvider>
       <div className="flex h-dvh flex-col overflow-hidden bg-background">
-        <header className="sticky top-0 z-20 flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-[3.25rem] shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <Link href="/projects" className="flex shrink-0 items-center">
               <Logo />
@@ -187,7 +187,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" hideClose className="w-[272px] bg-sidebar">
+        <SheetContent side="left" hideClose className="w-[17rem] bg-sidebar">
           <SheetTitle className="sr-only">{t("Navigation")}</SheetTitle>
           <SidebarContent onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
@@ -214,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 export function PageContainer({ children, className, wide: _wide }: { children: React.ReactNode; className?: string; wide?: boolean }) {
-  return <div className={cn("mx-auto w-full max-w-[2080px] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-8", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-[130rem] px-4 pb-8 pt-4 sm:px-6 sm:pt-5 lg:px-8", className)}>{children}</div>;
 }
 
 /** A suspended workspace, or a page the workspace's plan does not include: say so instead of the page. */

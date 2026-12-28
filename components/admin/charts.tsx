@@ -89,11 +89,11 @@ export function Donut({ data, labels = {}, format = (v) => Number(v).toLocaleStr
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-xl font-bold tracking-[-0.02em] tabular">{format(total)}</p>
-            <p className="text-[11px] text-muted-foreground">{centerLabel}</p>
+            <p className="text-[0.6875rem] text-muted-foreground">{centerLabel}</p>
           </div>
         </div>
       </div>
-      <ul className="grid w-full min-w-0 gap-2 text-[13px]">
+      <ul className="grid w-full min-w-0 gap-2 text-[0.8125rem]">
         {data.map((d, i) => (
           <li key={d.key} className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full" style={{ background: colorOf(d.key, i) }} />
@@ -115,7 +115,7 @@ export function RankBars({ data, labels = {}, format = (v) => Number(v).toLocale
     <ul className="grid gap-3">
       {data.map((d) => (
         <li key={d.key}>
-          <div className="mb-1 flex items-center justify-between gap-3 text-[13px]">
+          <div className="mb-1 flex items-center justify-between gap-3 text-[0.8125rem]">
             <span className="truncate text-muted-foreground">{labels[d.key] ?? d.key}</span>
             <span className="font-semibold tabular">{format(Number(d.value))}</span>
           </div>
@@ -160,17 +160,17 @@ export function Funnel({ steps, color = PALETTE[0] }: { steps: { label: string; 
         const kept = prev ? Math.round((s.value / Math.max(1, prev)) * 100) : null;
         return (
           <li key={s.label}>
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-[0.8125rem]">
               <span className="truncate text-muted-foreground">{s.label}</span>
               <span className="flex items-baseline gap-2">
                 <span className="font-semibold tabular">{s.value.toLocaleString()}</span>
-                {kept !== null && <span className={cn("w-11 text-right text-[11px] font-semibold tabular", kept >= 50 ? "text-emerald-600" : kept >= 20 ? "text-amber-600" : "text-rose-600")}>{kept}%</span>}
+                {kept !== null && <span className={cn("w-11 text-right text-[0.6875rem] font-semibold tabular", kept >= 50 ? "text-emerald-600" : kept >= 20 ? "text-amber-600" : "text-rose-600")}>{kept}%</span>}
               </span>
             </div>
             <div className="h-7 overflow-hidden rounded-lg bg-elevated/70">
               <div className="h-full rounded-lg transition-[width] duration-700" style={{ width: `${Math.max(pct, s.value ? 2 : 0)}%`, background: color, opacity: 1 - i * 0.16 }} />
             </div>
-            {s.hint && <p className="mt-0.5 text-[11px] text-faint">{s.hint}</p>}
+            {s.hint && <p className="mt-0.5 text-[0.6875rem] text-faint">{s.hint}</p>}
           </li>
         );
       })}

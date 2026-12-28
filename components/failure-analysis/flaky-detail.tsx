@@ -148,7 +148,7 @@ function Header({ projectId, test: x, members, canEdit, analyzing, onAssign, onQ
         {facts.map(([label, value]) => (
           <div key={label} className="bg-surface px-4 py-3">
             <dt className="text-2xs text-muted-foreground">{label}</dt>
-            <dd className="tabular mt-1 flex h-[22px] items-center text-sm font-medium">{value}</dd>
+            <dd className="tabular mt-1 flex h-[1.375rem] items-center text-sm font-medium">{value}</dd>
           </div>
         ))}
       </dl>
@@ -198,7 +198,7 @@ function Why({ test, analyzing, canEdit }: { test: FlakyTestDetail; analyzing: b
                 <span className="text-2xs font-semibold text-ai">{t("Most likely cause")}</span>
                 <Confidence value={percent(a.confidence)} />
               </div>
-              <h3 className="mt-1.5 text-[15px] font-semibold leading-6">{t(CAUSE[a.cause])}</h3>
+              <h3 className="mt-1.5 text-[0.9375rem] font-semibold leading-6">{t(CAUSE[a.cause])}</h3>
               <p className="mt-1 max-w-[75ch] text-sm leading-6 text-muted-foreground">{a.summary}</p>
             </div>
             {a.evidence.length > 0 && (

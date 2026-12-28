@@ -34,7 +34,7 @@ export function Logo({ collapsed }: { collapsed?: boolean }) {
     <div className="flex items-center gap-2">
       <LogoMark />
       {!collapsed && (
-        <span className="text-[15px] font-semibold leading-none tracking-[-0.02em] text-foreground">Veriqa</span>
+        <span className="text-[0.9375rem] font-semibold leading-none tracking-[-0.02em] text-foreground">Veriqa</span>
       )}
     </div>
   );

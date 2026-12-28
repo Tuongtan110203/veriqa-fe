@@ -24,7 +24,7 @@ function CommandInput({ className, ...props }: React.ComponentProps<typeof Comma
   );
 }
 function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
-  return <CommandPrimitive.List className={cn("max-h-[380px] overflow-y-auto overflow-x-hidden p-1.5", className)} {...props} />;
+  return <CommandPrimitive.List className={cn("max-h-[23.75rem] overflow-y-auto overflow-x-hidden p-1.5", className)} {...props} />;
 }
 function CommandEmpty(props: React.ComponentProps<typeof CommandPrimitive.Empty>) {
   return <CommandPrimitive.Empty className="py-10 text-center text-xs text-muted-foreground" {...props} />;

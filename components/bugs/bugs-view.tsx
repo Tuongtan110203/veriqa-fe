@@ -169,14 +169,14 @@ export function BugsView() {
               </SelectContent>
             </Select>
             <Select value={severity} onValueChange={setSeverity}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-40" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-40" aria-label={t("Severity")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("All severities")}</SelectItem>
                 {BUG_SEVERITIES.map((s) => <SelectItem key={s} value={s}>{t(SEVERITY_LABEL[s])}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={assignee} onValueChange={setAssignee}>
-              <SelectTrigger className="w-[calc(50%-4px)] sm:w-44" aria-label={t("Assignee")}><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-44" aria-label={t("Assignee")}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("Everyone")}</SelectItem>
                 <SelectItem value="me">{t("Assigned to me")}</SelectItem>
@@ -228,7 +228,7 @@ export function BugsView() {
             </ul>
             {/* tablets: priority and last update stay on the bug itself, so the title keeps its room */}
             <div className="hidden overflow-x-auto @container md:block">
-              <table className="w-full min-w-[680px] table-fixed text-sm">
+              <table className="w-full min-w-[42.5rem] table-fixed text-sm">
                 <thead className="border-b border-border bg-elevated/40">
                   <tr>
                     <Th className="pl-5">{t("Bug")}</Th>
@@ -257,7 +257,7 @@ export function BugsView() {
                         <BugStatusBadge status={b.status} />
                         {b.resolution && <div className="mt-1 text-2xs text-faint">{t(RESOLUTION_LABEL[b.resolution])}</div>}
                       </td>
-                      <td className="px-3 py-3 text-[13px]"><Person p={b.assignee} /></td>
+                      <td className="px-3 py-3 text-[0.8125rem]"><Person p={b.assignee} /></td>
                       <td className="px-3 py-3">{b.qaAssignee ? <Tooltip content={b.qaAssignee.name}><span className="inline-flex"><Avatar name={b.qaAssignee.name} color={b.qaAssignee.color} size={22} /></span></Tooltip> : <span className="text-faint">–</span>}</td>
                       <td className="hidden whitespace-nowrap py-3 pl-3 pr-5 text-right text-xs text-muted-foreground @[980px]:table-cell">{timeAgo(b.updatedAt)}</td>
                     </tr>

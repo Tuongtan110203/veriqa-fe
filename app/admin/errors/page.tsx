@@ -28,17 +28,17 @@ function EventRow({ e }: { e: SystemEventRow }) {
           <k.icon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[14px] font-medium leading-5">{e.message}</span>
+          <span className="line-clamp-2 text-[0.875rem] font-medium leading-5">{e.message}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
             <span>{t(k.label)}</span>
             {where && (
               <>
                 <span className="text-faint">·</span>
-                <span className="font-mono text-[11.5px]">{where}</span>
+                <span className="font-mono text-[0.71875rem]">{where}</span>
               </>
             )}
             {d.status && (
-              <span className={cn("rounded px-1.5 font-mono text-[11px] font-semibold", d.status >= 500 ? "bg-rose-500/10 text-rose-600" : "bg-amber-500/10 text-amber-700")}>{d.status}</span>
+              <span className={cn("rounded px-1.5 font-mono text-[0.6875rem] font-semibold", d.status >= 500 ? "bg-rose-500/10 text-rose-600" : "bg-amber-500/10 text-amber-700")}>{d.status}</span>
             )}
             {d.userEmail && (
               <>
@@ -57,7 +57,7 @@ function EventRow({ e }: { e: SystemEventRow }) {
       </button>
       {open && (
         <div className="px-5 pb-4 pl-16">
-          <pre className="max-h-80 overflow-auto rounded-xl border border-border bg-elevated/50 p-3.5 font-mono text-[11.5px] leading-5 text-muted-foreground">{JSON.stringify(e.details, null, 2)}</pre>
+          <pre className="max-h-80 overflow-auto rounded-xl border border-border bg-elevated/50 p-3.5 font-mono text-[0.71875rem] leading-5 text-muted-foreground">{JSON.stringify(e.details, null, 2)}</pre>
         </div>
       )}
     </li>
@@ -98,12 +98,12 @@ export default function AdminErrors() {
               style={{ animationDelay: `${i * 40}ms` }}
             >
               <span className="flex items-start justify-between gap-3">
-                <span className="text-[13px] font-medium text-muted-foreground">{t(k.label)}</span>
+                <span className="text-[0.8125rem] font-medium text-muted-foreground">{t(k.label)}</span>
                 <span className={cn("grid size-9 place-items-center rounded-xl", k.chip)}>
                   <k.icon className="size-4.5" />
                 </span>
               </span>
-              <span className={cn("mt-1 block text-[30px] font-bold leading-9 tracking-[-0.03em] tabular", day > 0 && k.key === "http" && "text-rose-600")}>{s ? day : "—"}</span>
+              <span className={cn("mt-1 block text-[1.875rem] font-bold leading-9 tracking-[-0.03em] tabular", day > 0 && k.key === "http" && "text-rose-600")}>{s ? day : "—"}</span>
               <span className="mt-1 block text-xs text-muted-foreground">
                 {t("last 24 hours")} · {t("{n} in 7 days", { n: count(k.key, "week") })}
               </span>
@@ -112,14 +112,14 @@ export default function AdminErrors() {
         })}
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_26.25rem]">
         <Card title={t("Last 14 days")} description={t("Each bar is a day, coloured by kind")}>
           <div className="px-3 pb-4">
             {quiet ? (
-              <div className="grid h-[240px] place-items-center text-center">
+              <div className="grid h-[15rem] place-items-center text-center">
                 <div>
-                  <p className="text-[15px] font-semibold text-emerald-600">{t("All quiet")}</p>
-                  <p className="mt-1 text-[13px] text-muted-foreground">{t("Nothing went wrong this week.")}</p>
+                  <p className="text-[0.9375rem] font-semibold text-emerald-600">{t("All quiet")}</p>
+                  <p className="mt-1 text-[0.8125rem] text-muted-foreground">{t("Nothing went wrong this week.")}</p>
                 </div>
               </div>
             ) : (
@@ -131,17 +131,17 @@ export default function AdminErrors() {
           {!s ? (
             <div className="grid gap-2 px-5 pb-5">{[0, 1, 2].map((i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-elevated/70" />)}</div>
           ) : s.top.length === 0 ? (
-            <p className="px-5 pb-6 text-[13px] text-muted-foreground">{t("Nothing repeated.")}</p>
+            <p className="px-5 pb-6 text-[0.8125rem] text-muted-foreground">{t("Nothing repeated.")}</p>
           ) : (
             <ol className="px-3 pb-3">
               {s.top.map((x, i) => (
                 <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-2.5 hover:bg-elevated/50">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-md text-[11px] font-bold text-white" style={{ background: KIND[x.kind].color }}>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-md text-[0.6875rem] font-bold text-white" style={{ background: KIND[x.kind].color }}>
                     {x.n}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[13px] leading-5">{x.message}</span>
-                    <span className="text-[11px] text-faint">
+                    <span className="line-clamp-2 text-[0.8125rem] leading-5">{x.message}</span>
+                    <span className="text-[0.6875rem] text-faint">
                       {t(KIND[x.kind].label)} · {t("last {ago}", { ago: fmtAgo(x.last) })}
                     </span>
                   </span>
@@ -173,7 +173,7 @@ export default function AdminErrors() {
               <ServerCrash className="size-5" />
             </span>
             <p className="font-semibold">{t("Nothing went wrong")}</p>
-            <p className="text-[13px] text-muted-foreground">{t("Errors appear here as soon as they happen.")}</p>
+            <p className="text-[0.8125rem] text-muted-foreground">{t("Errors appear here as soon as they happen.")}</p>
           </div>
         ) : (
           <ul aria-busy={list.loading} className={cn("transition-opacity", list.loading && "opacity-50")}>

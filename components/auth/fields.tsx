@@ -28,16 +28,16 @@ export function Field({
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center justify-between">
-        <Label htmlFor={id} className="text-[13px]">{label}</Label>
+        <Label htmlFor={id} className="text-[0.8125rem]">{label}</Label>
         {right}
       </div>
       {children}
       {error ? (
-        <p id={`${id}-err`} role="alert" className="flex items-center gap-1 text-[13px] text-fail">
+        <p id={`${id}-err`} role="alert" className="flex items-center gap-1 text-[0.8125rem] text-fail">
           <X className="size-3.5 shrink-0" /> {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-[13px] text-faint">{hint}</p>
+        <p id={`${id}-hint`} className="text-[0.8125rem] text-faint">{hint}</p>
       ) : null}
     </div>
   );
@@ -50,7 +50,7 @@ export function TextInput(props: React.ComponentProps<typeof Input> & { invalid?
       id={id}
       aria-invalid={invalid || undefined}
       aria-describedby={invalid ? `${id}-err` : `${id}-hint`}
-      className={cn("h-11 text-[15px]", className)}
+      className={cn("h-11 text-[0.9375rem]", className)}
       {...rest}
     />
   );
@@ -65,7 +65,7 @@ export function PasswordInput({ id, invalid, ...rest }: React.ComponentProps<typ
         type={show ? "text" : "password"}
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? `${id}-err` : `${id}-hint`}
-        className="h-11 pr-11 text-[15px]"
+        className="h-11 pr-11 text-[0.9375rem]"
         {...rest}
       />
       <button
@@ -107,8 +107,8 @@ export function PasswordStrength({ value }: { value: string }) {
         {passwordRules.map((r) => {
           const ok = r.test(value);
           return (
-            <li key={r.id} className={cn("flex items-center gap-1.5 text-[12.5px]", ok ? "text-pass" : "text-faint")}>
-              {ok ? <Check className="size-3.5" /> : <span className="mx-[5px] size-1 rounded-full bg-current" />}
+            <li key={r.id} className={cn("flex items-center gap-1.5 text-[0.78125rem]", ok ? "text-pass" : "text-faint")}>
+              {ok ? <Check className="size-3.5" /> : <span className="mx-[0.3125rem] size-1 rounded-full bg-current" />}
               {t(r.label)}
             </li>
           );
@@ -171,9 +171,9 @@ export function SsoButtons({
           className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-sm font-semibold shadow-xs transition-colors hover:border-border-strong hover:bg-hover disabled:opacity-60"
         >
           {busy === "google" ? (
-            <Loader2 className="size-[18px] animate-spin" />
+            <Loader2 className="size-[1.125rem] animate-spin" />
           ) : (
-            <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-[1.125rem]" aria-hidden>
               <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.4-1.7 4.1-5.5 4.1-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.5 12 2.5 6.8 2.5 2.6 6.7 2.6 12s4.2 9.5 9.4 9.5c5.4 0 9-3.8 9-9.2 0-.6-.07-1.1-.16-1.6H12z" />
             </svg>
           )}
@@ -187,9 +187,9 @@ export function SsoButtons({
           className="flex h-11 items-center justify-center gap-2.5 rounded-xl border border-border bg-surface text-sm font-semibold shadow-xs transition-colors hover:border-border-strong hover:bg-hover disabled:opacity-60"
         >
           {busy === "microsoft" ? (
-            <Loader2 className="size-[17px] animate-spin" />
+            <Loader2 className="size-[1.0625rem] animate-spin" />
           ) : (
-            <svg viewBox="0 0 24 24" className="size-[17px]" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-[1.0625rem]" aria-hidden>
               <rect x="2" y="2" width="9.5" height="9.5" fill="#F25022" />
               <rect x="12.5" y="2" width="9.5" height="9.5" fill="#7FBA00" />
               <rect x="2" y="12.5" width="9.5" height="9.5" fill="#00A4EF" />

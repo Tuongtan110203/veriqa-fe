@@ -42,7 +42,7 @@ function KpiTile({
         {loading ? (
           <div className="skeleton h-8 w-24 rounded-md" aria-hidden />
         ) : (
-          <div className="tabular whitespace-nowrap text-[26px] font-semibold leading-none tracking-[-0.02em]">{value}</div>
+          <div className="tabular whitespace-nowrap text-[1.625rem] font-semibold leading-none tracking-[-0.02em]">{value}</div>
         )}
         {!loading && spark && color && <Sparkline data={spark} color={color} label={t("{label} trend", { label })} />}
         {progress != null && !loading && (
@@ -139,7 +139,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
       ) : daysWithRuns.length === 0 ? (
         <EmptyChart height={280} title={t("No runs in this period")} hint={t("Start a manual run or connect CI to see the daily pass rate.")} />
       ) : table ? (
-        <div className="max-h-[280px] overflow-auto">
+        <div className="max-h-[17.5rem] overflow-auto">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-surface">
               <tr>
@@ -176,7 +176,7 @@ export function PassRateTrend({ data, loading, days, className }: { data: Data; 
                   y={90}
                   stroke="var(--chart-axis)"
                   strokeDasharray="4 4"
-                  label={{ value: t("Target 90%"), position: "insideBottomLeft", fill: "var(--chart-axis)", fontSize: 11 }}
+                  label={{ value: t("Target 90%"), position: "insideBottomLeft", fill: "var(--chart-axis)", fontSize: "0.6875rem" }}
                 />
                 <Tooltip cursor={{ stroke: "var(--border-strong)" }} content={<ChartTooltip valueFormatter={(v) => `${v}%`} />} />
                 {series.map((s) => (

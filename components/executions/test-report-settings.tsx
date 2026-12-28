@@ -97,7 +97,7 @@ export function TestReportSettings({ projectId, canEdit }: { projectId: string; 
 
   return (
     <form onSubmit={(e) => void save(e)}>
-      <div className="max-h-[min(560px,62vh)] space-y-5 overflow-y-auto px-5 py-5">
+      <div className="max-h-[min(35rem,62vh)] space-y-5 overflow-y-auto px-5 py-5">
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium" id="report-on">{t("Send a report of the automated tests")}</p>
@@ -117,9 +117,9 @@ export function TestReportSettings({ projectId, canEdit }: { projectId: string; 
         <WhenFields id="report" value={value} disabled={locked} onChange={set} />
 
         <div className="grid gap-1.5">
-          <span className="text-[13px] font-medium">{t("By email to")}</span>
+          <span className="text-[0.8125rem] font-medium">{t("By email to")}</span>
           {!saved.emailDelivers && <p className="text-xs text-flaky">{t("No mail server is set up on this Veriqa server, so emails do not arrive.")}</p>}
-          <ul className="max-h-[207px] divide-y divide-border overflow-y-auto rounded-lg border border-border">
+          <ul className="max-h-[12.9375rem] divide-y divide-border overflow-y-auto rounded-lg border border-border">
             {members.map((m) => {
               const on = value.recipients.includes(m.userId);
               return (
@@ -238,7 +238,7 @@ function ReportPreview({ report }: { report: ApiTestReport }) {
       ))}
       {lists.map((l) => (
         <div key={l.title} className="mt-4">
-          <p className="flex items-center gap-2 text-[13px] font-medium"><span className={cn("size-2 rounded-full", l.tone)} /> {l.title} ({l.count})</p>
+          <p className="flex items-center gap-2 text-[0.8125rem] font-medium"><span className={cn("size-2 rounded-full", l.tone)} /> {l.title} ({l.count})</p>
           <ul className="mt-1.5 space-y-1">
             {l.items.map((x) => <TestLine key={`${x.filePath}${x.suiteName}${x.title}`} test={x} />)}
           </ul>

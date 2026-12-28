@@ -97,7 +97,7 @@ export function RolesPanel() {
                 <span className="text-sm font-semibold capitalize">{t(r)}</span>
                 {r === myRole && <Badge variant="run" className="ml-auto">{t("Your role")}</Badge>}
               </span>
-              <span className="mt-2 text-[13px] font-medium">{t(meta.summary)}</span>
+              <span className="mt-2 text-[0.8125rem] font-medium">{t(meta.summary)}</span>
               <span className="mt-0.5 flex-1 text-xs leading-5 text-muted-foreground">{t(meta.detail)}</span>
               <span className="mt-3 flex w-full items-center gap-2.5 text-xs text-muted-foreground" title={t("Can do")}>
                 <span className="h-1 flex-1 overflow-hidden rounded-full bg-border">
@@ -129,7 +129,7 @@ export function RolesPanel() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-sm">
+          <table className="w-full min-w-[45rem] border-collapse text-sm">
             <thead className="sticky top-0 z-10">
               <tr className="border-b border-border bg-elevated/50 text-xs text-muted-foreground">
                 <th className="h-9 px-5 text-left font-medium">{t("Action")}</th>
@@ -151,7 +151,7 @@ export function RolesPanel() {
                     <td className="px-5 pb-2 pt-4">
                       <div className="flex items-center gap-2">
                         <GIcon className="size-4 text-faint" strokeWidth={1.75} />
-                        <span className="text-[13px] font-semibold text-foreground">{t(g.title)}</span>
+                        <span className="text-[0.8125rem] font-semibold text-foreground">{t(g.title)}</span>
                         <span className="tabular text-2xs text-faint">{can}/{g.rows.length}</span>
                       </div>
                     </td>
@@ -162,7 +162,7 @@ export function RolesPanel() {
                   {g.rows.map((row) => (
                     <tr key={row.label} className="border-b border-border/70 transition-colors hover:bg-hover/50">
                       <td className="py-2 pl-11 pr-5">
-                        <div className="text-[13px] leading-5">{t(row.label)}</div>
+                        <div className="text-[0.8125rem] leading-5">{t(row.label)}</div>
                         {row.note && (
                           <div className="mt-1 flex items-start gap-1.5 text-xs text-faint">
                             <Info className="mt-0.5 size-3 shrink-0" />

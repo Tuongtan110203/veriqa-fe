@@ -1,10 +1,11 @@
 "use client";
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { rootScale } from "@/lib/root-scale";
 import { t } from "@/lib/i18n";
 
 export interface SplitPaneConfig {
-  /** Initial width in px (for fixed-width side panes). Omit on the flexible `1fr` pane. */
+  /** Initial width in px at the normal root size (for fixed-width side panes). Omit on the flexible `1fr` pane. */
   defaultWidth?: number;
   minWidth?: number;
   maxWidth?: number;
@@ -77,6 +78,7 @@ export function ResizableSplit({
   const startDrag = (dividerIndex: number, e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     const startX = e.clientX;
+    const scale = rootScale();
     // Determine which pane this divider resizes:
     // If left pane is fixed (dividerIndex !== flexIndex), drag adjusts left pane (+dx).
     // Otherwise left pane is the flex pane, so drag adjusts right pane (-dx).
@@ -90,7 +92,7 @@ export function ResizableSplit({
     document.body.style.cursor = "col-resize";
 
     const onMove = (ev: PointerEvent) => {
-      const delta = (ev.clientX - startX) * sign;
+      const delta = ((ev.clientX - startX) / scale) * sign;
       const clamped = Math.min(maxW, Math.max(minW, Math.round(startWidth + delta)));
       setWidths((prev) => prev.map((w, i) => (i === targetIdx ? clamped : w)));
     };
@@ -145,7 +147,7 @@ export function ResizableSplit({
               )}
               style={
                 !isFlex && w
-                  ? ({ "--pane-w": `${w}px` } as React.CSSProperties)
+                  ? ({ "--pane-w": `${w / 16}rem` } as React.CSSProperties)
                   : undefined
               }
               data-resizable-pane={!isFlex ? breakpoint : undefined}

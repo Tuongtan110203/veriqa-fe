@@ -179,7 +179,7 @@ export function CreateProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[560px]">
+      <DialogContent className="max-w-[35rem]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>{editing ? t("Edit {0}", { 0: String(project!.name) }) : t("Create project")}</DialogTitle>
@@ -227,7 +227,7 @@ export function CreateProjectDialog({
                 )}
               </div>
             </div>
-            <div className="grid grid-cols-[1fr_130px] items-start gap-3">
+            <div className="grid grid-cols-[1fr_8.125rem] items-start gap-3">
               {field(
                 "Project name",
                 errors.name,

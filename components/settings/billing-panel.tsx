@@ -375,7 +375,7 @@ export function BillingPanel() {
           {canManage && (data.billingAvailable || data.sandboxAvailable) && (
             <div className="px-5 pt-4">
               {code ? (
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-2 text-[13px]">
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-border bg-elevated/50 px-3 py-2 text-[0.8125rem]">
                   <TicketPercent className="size-4 text-pass" />
                   <span className="font-mono font-semibold tracking-wider">{code}</span>
                   <span className="text-muted-foreground">
@@ -421,7 +421,7 @@ export function BillingPanel() {
                   </Button>
                 </form>
               ) : (
-                <button onClick={() => setCodeOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline dark:text-ring">
+                <button onClick={() => setCodeOpen(true)} className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-primary hover:underline dark:text-ring">
                   <TicketPercent className="size-4" /> {t("Have a discount code?")}
                 </button>
               )}
@@ -447,7 +447,7 @@ export function BillingPanel() {
                     featured ? "border-primary ring-1 ring-primary" : "border-border",
                   )}
                 >
-                  <div className="flex min-h-[22px] items-center justify-between gap-2">
+                  <div className="flex min-h-[1.375rem] items-center justify-between gap-2">
                     <span className="text-sm font-semibold">{t(p.name)}</span>
                     {isCurrent ? <Badge>{t("Current")}</Badge> : featured ? <Badge variant="run">{t("Most popular")}</Badge> : null}
                   </div>

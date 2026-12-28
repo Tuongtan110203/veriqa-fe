@@ -47,6 +47,8 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { AiAnalyzedChip } from "@/components/failure-analysis/run-failure-groups";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { GitHubIcon } from "@/components/shared/github-icon";
+import { CiRunDialog } from "./ci-run-dialog";
 import { ApiError, API_URL, errorMessage } from "@/lib/api/client";
 import {
   type ApiCiConnection,
@@ -103,14 +105,6 @@ const STATUS_TABS = [
 type StatusTab = (typeof STATUS_TABS)[number]["v"];
 
 export const runHref = (run: Pick<ApiRun, "id" | "projectId">) => `/executions/${run.id}?project=${run.projectId}`;
-
-function GitHubIcon({ className = "size-4" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
-    </svg>
-  );
-}
 
 function ConnectCiDialog({
   open,
@@ -894,7 +888,7 @@ export function ExecutionsView() {
   const [ciOpen, setCiOpen] = React.useState(false);
   const [ciConn, setCiConn] = React.useState<ApiCiConnection | null>(null);
   const [ghRuns, setGhRuns] = React.useState<ApiGithubWorkflowRun[]>([]);
-  const [triggering, setTriggering] = React.useState(false);
+  const [ciRunOpen, setCiRunOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [schedulesOpen, setSchedulesOpen] = React.useState(false);
   const [schedules, setSchedules] = React.useState<ApiTestSchedule[]>([]);
@@ -1067,23 +1061,6 @@ export function ExecutionsView() {
     return () => clearInterval(id);
   }, [openCount, load, loadCi]);
 
-  const triggerCi = async () => {
-    if (!project || !ciConn) return;
-    setTriggering(true);
-    try {
-      const res = await ciConnectionApi.trigger(project.id, { branch: ciConn.defaultBranch });
-      toast.success(t("GitHub Actions workflow dispatched"), {
-        description: `${ciConn.repoOwner}/${ciConn.repoName} · ${res.branch}`,
-      });
-      void load();
-      setTimeout(() => void loadCi(), 2500);
-    } catch (e) {
-      toast.error(errorMessage(e));
-    } finally {
-      setTriggering(false);
-    }
-  };
-
   // connecting and running GitHub CI is part of the Team plan (the CI reporter works on every plan)
   const ciAllowed = usePlanAllows("team");
   const done = (runs ?? []).filter((r) => r.status === "passed" || r.status === "failed");
@@ -1125,9 +1102,8 @@ export function ExecutionsView() {
               ))}
             {ciConn &&
               (ciAllowed ? (
-                <Button variant={kind === "automated" ? "default" : "secondary"} className={kind !== "automated" ? "max-sm:hidden" : undefined} onClick={() => void triggerCi()} disabled={!canRun || triggering}>
-                  {triggering ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
-                  {t("Run on GitHub CI")}
+                <Button variant={kind === "automated" ? "default" : "secondary"} className={kind !== "automated" ? "max-sm:hidden" : undefined} onClick={() => setCiRunOpen(true)} disabled={!canRun}>
+                  <GitHubIcon /> {t("Run on GitHub CI")}
                 </Button>
               ) : (
                 canRun && (
@@ -1150,7 +1126,7 @@ export function ExecutionsView() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {ciConn && ciAllowed && kind !== "automated" && (
-                  <DropdownMenuItem className="sm:hidden" disabled={!canRun || triggering} onSelect={() => void triggerCi()}><Zap /> {t("Run on GitHub CI")}</DropdownMenuItem>
+                  <DropdownMenuItem className="sm:hidden" disabled={!canRun} onSelect={() => setCiRunOpen(true)}><Zap /> {t("Run on GitHub CI")}</DropdownMenuItem>
                 )}
                 <DropdownMenuItem className="sm:hidden" onSelect={() => setSchedulesOpen(true)}><CalendarClock /> {t("Schedules & report")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!canRun} onSelect={() => setImportOpen(true)}><UploadCloud /> {t("Import results (JUnit XML)")}</DropdownMenuItem>
@@ -1323,7 +1299,7 @@ export function ExecutionsView() {
               );
             })}
           </ul>
-          <table className="hidden w-full min-w-[980px] text-sm md:table">
+          <table className="hidden w-full min-w-[61.25rem] text-sm md:table">
             <thead className="border-b border-border bg-elevated/30">
               <tr>
                 <Th>{t("Run")}</Th>
@@ -1389,7 +1365,7 @@ export function ExecutionsView() {
                         </td>
                         <td className="tabular px-3 py-3 font-mono text-xs">{formatMs(r.durationMs)}</td>
                         <td className="px-3 py-3"><EnvBadge env={ENV_LABEL[r.environment]} /></td>
-                        <td className="max-w-[160px] px-3 py-3">
+                        <td className="max-w-[10rem] px-3 py-3">
                           {by ? (
                             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                               <Avatar name={by.name} color={by.color} size={18} />
@@ -1476,6 +1452,15 @@ export function ExecutionsView() {
       {project && (
         <>
           <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} defaultGroupId={defaultRunGroupId} />
+          <CiRunDialog
+            open={ciRunOpen}
+            onOpenChange={setCiRunOpen}
+            projectId={project.id}
+            onStarted={() => {
+              void load();
+              setTimeout(() => void loadCi(), 2500);
+            }}
+          />
           <Dialog open={!!groupDialog} onOpenChange={(v) => !v && setGroupDialog(null)}>
             <DialogContent className="max-w-md">
               <form onSubmit={(e) => void saveGroup(e)}>

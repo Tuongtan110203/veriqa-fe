@@ -70,7 +70,7 @@ export function WorkspaceLimits({ w, onSaved }: { w: WorkspaceDetail; onSaved: (
       title={
         <span className="inline-flex items-center gap-2">
           <SlidersHorizontal className="size-4 text-primary" /> {t("Limits")}
-          {custom > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{t("{n} custom", { n: custom })}</span>}
+          {custom > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-primary">{t("{n} custom", { n: custom })}</span>}
         </span>
       }
       description={t("What this workspace may use. Give a customer more than their plan without changing the plan.")}
@@ -88,9 +88,9 @@ export function WorkspaceLimits({ w, onSaved }: { w: WorkspaceDetail; onSaved: (
       }
     >
       <div className="overflow-x-auto border-t border-border/60">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[40rem] text-sm">
           <thead>
-            <tr className="text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+            <tr className="text-left text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-faint">
               <th className="px-5 py-2.5">{t("Limit")}</th>
               <th className="px-5 py-2.5">{t("In use")}</th>
               <th className="px-5 py-2.5">{t("Plan gives")}</th>
@@ -152,7 +152,7 @@ export function WorkspaceLimits({ w, onSaved }: { w: WorkspaceDetail; onSaved: (
                             value={x.value}
                             onChange={(e) => setF((s) => ({ ...s, [r.key]: { ...s[r.key], value: e.target.value } }))}
                             aria-label={t(r.label)}
-                            className="w-20 bg-transparent text-right text-[13px] font-semibold tabular outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-20 bg-transparent text-right text-[0.8125rem] font-semibold tabular outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                           />
                           {r.unit && <span className="text-xs text-faint">{r.unit}</span>}
                         </label>

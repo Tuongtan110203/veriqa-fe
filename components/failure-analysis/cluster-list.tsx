@@ -124,7 +124,7 @@ export function ClusterList({
           </TabsList>
         </Tabs>
         <div className="flex gap-2">
-          <SearchInput value={q} onChange={onSearch} placeholder={t("Search failures…")} className="min-w-0 flex-1 [&_input]:h-9 [&_input]:sm:text-[13px]" />
+          <SearchInput value={q} onChange={onSearch} placeholder={t("Search failures…")} className="min-w-0 flex-1 [&_input]:h-9 [&_input]:sm:text-[0.8125rem]" />
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="secondary" className={cn("px-3", chosen > 0 && "border-primary/40 text-primary dark:text-ring")} aria-label={chosen ? t("Filters ({n} on)", { n: chosen }) : t("Filters")}>
@@ -250,7 +250,7 @@ function ClusterRow({ c, members, active, onOpen }: { c: FailureClusterItem; mem
         <FailureFlags c={c} className="contents" />
       </span>
       {/* as high as the avatar, so a row keeps its height when somebody is assigned */}
-      <span className="mt-2 flex min-h-[18px] items-center gap-2 text-2xs text-muted-foreground">
+      <span className="mt-2 flex min-h-[1.125rem] items-center gap-2 text-2xs text-muted-foreground">
         <span className="min-w-0 flex-1 truncate">
           {c.occurrences === 1 ? t("1 failure") : t("{0} failures", { 0: String(c.occurrences) })}
           {c.runs[0] && (

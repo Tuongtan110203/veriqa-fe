@@ -362,7 +362,7 @@ export function ProjectsView() {
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder={t("Search projects…")} className="w-full sm:w-72" />
         <Select value={scope} onValueChange={(v) => setScope(v as Scope)}>
-          <SelectTrigger className="w-[calc(50%-4px)] sm:w-[172px]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[calc(50%-0.25rem)] sm:w-[10.75rem]" aria-label={t("Show active or archived projects")}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="active">{t("Active")}</SelectItem>
             <SelectItem value="archived">{t("Archived")}</SelectItem>
@@ -397,7 +397,7 @@ export function ProjectsView() {
         </DropdownMenu>
         {view === "grid" && (
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-full sm:w-[190px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full sm:w-[11.875rem]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="recent">{t("Sort: Recent")}</SelectItem>
               <SelectItem value="name">{t("Sort: Name")}</SelectItem>
@@ -422,7 +422,7 @@ export function ProjectsView() {
 
       {loading ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[214px] rounded-lg" />)}
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[13.375rem] rounded-lg" />)}
         </div>
       ) : loadError ? (
         <div className="rounded-lg border border-dashed border-fail/40">
@@ -493,7 +493,7 @@ export function ProjectsView() {
                     className="size-9 shrink-0 rounded-md border border-border object-cover"
                   />
                 ) : (
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md font-mono text-[10.5px] font-bold text-white" style={{ background: p.color }}>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md font-mono text-[0.65625rem] font-bold text-white" style={{ background: p.color }}>
                     {p.key}
                   </span>
                 )}
@@ -582,7 +582,7 @@ export function ProjectsView() {
                 <button
                   type="button"
                   disabled
-                  className="flex min-h-[214px] cursor-not-allowed flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-faint opacity-60"
+                  className="flex min-h-[13.375rem] cursor-not-allowed flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border text-faint opacity-60"
                 >
                   <Plus className="size-5" />
                   <span className="text-sm font-medium">{t("New project")}</span>
@@ -594,7 +594,7 @@ export function ProjectsView() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[53.75rem] text-sm">
             <thead className="border-b border-border bg-elevated/40">
               <tr>
                 <SortHeader label={t("Project")} k="name" sort={sort} onSort={toggle} />
@@ -619,14 +619,14 @@ export function ProjectsView() {
                           className="size-6 shrink-0 rounded-md border border-border object-cover"
                         />
                       ) : (
-                        <span className="flex size-6 items-center justify-center rounded-md font-mono text-[9px] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
+                        <span className="flex size-6 items-center justify-center rounded-md font-mono text-[0.5625rem] font-bold text-white" style={{ background: p.color }}>{p.key}</span>
                       )}
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-medium">
                           {archived ? p.name : <button type="button" onClick={(e) => { e.stopPropagation(); openProject(p.id); }} className="rounded-sm text-left hover:underline">{p.name}</button>}
                           {p.starred && <Star className="size-3 fill-flaky text-flaky" />}
                         </div>
-                        <div className="max-w-[320px] truncate text-xs text-muted-foreground">{p.description}</div>
+                        <div className="max-w-[20rem] truncate text-xs text-muted-foreground">{p.description}</div>
                       </div>
                     </div>
                   </td>

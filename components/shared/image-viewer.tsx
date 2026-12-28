@@ -50,7 +50,7 @@ export function ImageViewer({
           <img
             src={src}
             alt={alt}
-            className="max-h-[78vh] max-w-[min(90vw,720px)] rounded-xl object-contain shadow-2xl ring-1 ring-white/10"
+            className="max-h-[78vh] max-w-[min(90vw,45rem)] rounded-xl object-contain shadow-2xl ring-1 ring-white/10"
           />
           {caption && <div className="text-center text-sm text-white/80">{caption}</div>}
         </DialogPrimitive.Content>

@@ -456,8 +456,9 @@ export const ciConnectionApi = {
     api<ApiGithubWorkflow[]>(`/projects/${projectId}/ci-connection/workflows`),
   runs: (projectId: string) =>
     api<ApiGithubWorkflowRun[]>(`/projects/${projectId}/ci-connection/runs`),
-  trigger: (projectId: string, body: { branch?: string } = {}) =>
-    api<{ triggered: boolean; branch: string; workflowId: string; actionsUrl: string }>(
+  /** With suites: only their automated tests (sub-suites included); `tests` and `manual` then say how many run and how many cannot. */
+  trigger: (projectId: string, body: { branch?: string; suiteIds?: string[] } = {}) =>
+    api<{ triggered: boolean; branch: string; workflowId: string; actionsUrl: string; runId: string; tests?: number; manual?: number }>(
       `/projects/${projectId}/ci-connection/trigger`,
       { method: "POST", body },
     ),

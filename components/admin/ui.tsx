@@ -134,15 +134,15 @@ export function AdminPage({
   return (
     <div className="w-full px-6 pb-12 pt-7 lg:px-8 2xl:px-12">
       {back && (
-        <Link href={back.href} className="group mb-3 inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground transition-colors hover:text-primary">
+        <Link href={back.href} className="group mb-3 inline-flex items-center gap-1 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:text-primary">
           <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" /> {back.label}
         </Link>
       )}
       <header className="anim-fade-up mb-7 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           {eyebrow && <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-primary dark:text-ring">{eyebrow}</p>}
-          <h1 className="truncate text-[28px] font-bold leading-9 tracking-[-0.025em]">{title}</h1>
-          {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-6 text-muted-foreground">{description}</p>}
+          <h1 className="truncate text-[1.75rem] font-bold leading-9 tracking-[-0.025em]">{title}</h1>
+          {description && <p className="mt-1.5 max-w-2xl text-[0.9375rem] leading-6 text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
@@ -158,8 +158,8 @@ export function Card({ title, description, actions, children, className, bodyCla
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-3 pt-4">
           <div className="min-w-0">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-            {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+            <h2 className="text-[0.9375rem] font-semibold tracking-[-0.01em]">{title}</h2>
+            {description && <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{description}</p>}
           </div>
           {actions}
         </header>
@@ -190,12 +190,12 @@ export function KpiCard({ label, value, hint, icon: Icon, accent = "indigo", ser
       style={{ animationDelay: `${delay}ms` }}
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
+        <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
         <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", a.chip)}>
           <Icon className="size-4.5" />
         </span>
       </div>
-      <p className="mt-1 text-[30px] font-bold leading-9 tracking-[-0.03em] tabular">{value}</p>
+      <p className="mt-1 text-[1.875rem] font-bold leading-9 tracking-[-0.03em] tabular">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       {series && series.length > 1 && (
         <div className="pointer-events-none -mx-5 -mb-5 mt-3 h-14 opacity-90">
@@ -230,7 +230,7 @@ export const isOnline = (lastSeenAt: string | null | undefined) => !!lastSeenAt 
 export function Presence({ lastSeenAt, lastSignInAt }: { lastSeenAt: string | null; lastSignInAt?: string | null }) {
   if (isOnline(lastSeenAt))
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-300">
         <span className="relative flex size-1.5">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-70" />
           <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
@@ -261,7 +261,7 @@ export type PillColor = keyof typeof PILL;
 
 export function Pill({ color = "gray", dot = true, children }: { color?: PillColor; dot?: boolean; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset", PILL[color])}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset", PILL[color])}>
       {dot && <span className={cn("size-1.5 rounded-full", DOT[color])} />}
       {children}
     </span>
@@ -289,7 +289,7 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
     .join("");
   const hue = [...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length;
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-surface", AVATAR[hue], size === "sm" && "size-7 text-[11px]", size === "md" && "size-9 text-xs", size === "lg" && "size-14 text-lg")}>
+    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-white ring-2 ring-surface", AVATAR[hue], size === "sm" && "size-7 text-[0.6875rem]", size === "md" && "size-9 text-xs", size === "lg" && "size-14 text-lg")}>
       {initials || "?"}
     </span>
   );
@@ -339,7 +339,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           role="radio"
           aria-checked={value === v}
           onClick={() => onChange(v)}
-          className={cn("rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all", value === v ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground")}
+          className={cn("rounded-lg px-3 py-1.5 text-[0.8125rem] font-medium transition-all", value === v ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground")}
         >
           {l}
         </button>
@@ -355,12 +355,12 @@ export function Toolbar({ children }: { children: React.ReactNode }) {
 export function Table({ head, children, empty, loading, error }: { head: React.ReactNode[]; children: React.ReactNode; empty: boolean; loading: boolean; error?: string }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
+      <table className="w-full min-w-[47.5rem] text-sm">
         {head.length > 0 && (
           <thead>
             <tr className="border-b border-border/70 text-left">
               {head.map((h, i) => (
-                <th key={i} className="whitespace-nowrap px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+                <th key={i} className="whitespace-nowrap px-5 py-2.5 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-faint">
                   {h}
                 </th>
               ))}
@@ -417,7 +417,7 @@ export function Pager({ page, pageSize, total, more, loading, onPage, onPageSize
   const plus = more ? "+" : "";
   const from = total ? (page - 1) * pageSize + 1 : 0;
   return (
-    <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-[13px] text-muted-foreground">
+    <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 text-[0.8125rem] text-muted-foreground">
       <div className="flex items-center gap-4">
         <span className="inline-flex items-center gap-2">
           {t("{from}–{to} of {n}", { from: fmtNum(from), to: fmtNum(more ? page * pageSize : Math.min(total, page * pageSize)), n: `${fmtNum(total)}${plus}` })}
@@ -430,7 +430,7 @@ export function Pager({ page, pageSize, total, more, loading, onPage, onPageSize
               aria-label={t("Rows per page")}
               value={pageSize}
               onChange={(e) => onPageSize(Number(e.target.value))}
-              className="h-8 cursor-pointer rounded-lg border border-border bg-background/60 px-2 text-[13px] font-medium text-foreground outline-none focus:border-primary"
+              className="h-8 cursor-pointer rounded-lg border border-border bg-background/60 px-2 text-[0.8125rem] font-medium text-foreground outline-none focus:border-primary"
             >
               {[10, 25, 50, 100].map((n) => (
                 <option key={n} value={n}>

@@ -23,7 +23,7 @@ const greeting = () => {
   return t(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 };
 const More = ({ href, label }: { href: string; label: string }) => (
-  <Link href={href} className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+  <Link href={href} className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline">
     {label} <ArrowUpRight className="size-3.5" />
   </Link>
 );
@@ -40,7 +40,7 @@ function Attention({ a }: { a: Overview["attention"] }) {
     return (
       <div className="anim-fade-up flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] px-5 py-3.5">
         <CircleCheck className="size-5 shrink-0 text-emerald-600" />
-        <p className="text-[14px]">
+        <p className="text-[0.875rem]">
           <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t("All clear.")}</span> <span className="text-muted-foreground">{t("Nobody is waiting, no unpaid orders, no errors today.")}</span>
         </p>
       </div>
@@ -48,15 +48,15 @@ function Attention({ a }: { a: Overview["attention"] }) {
   const tone = { rose: "bg-rose-500 text-white", amber: "bg-amber-500 text-white", indigo: "bg-blue-500 text-white" };
   return (
     <div className="anim-fade-up rounded-2xl border border-border/80 bg-surface p-1.5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">
-      <p className="px-3.5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{t("Needs you")}</p>
+      <p className="px-3.5 pb-1.5 pt-2 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-faint">{t("Needs you")}</p>
       <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
         {items.map((i) => (
           <Link key={i.label} href={i.href} className={cn("group flex items-center gap-3 rounded-xl px-3.5 py-3 transition-colors", i.n ? "hover:bg-elevated/70" : "opacity-55 hover:opacity-100")}>
             <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", i.n ? tone[i.tone] : "bg-elevated text-faint")}>
-              {i.n ? <span className="text-[15px] font-bold tabular">{i.n}</span> : <i.icon className="size-4" />}
+              {i.n ? <span className="text-[0.9375rem] font-bold tabular">{i.n}</span> : <i.icon className="size-4" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold">{i.label}</span>
+              <span className="block text-[0.84375rem] font-semibold">{i.label}</span>
               <span className="block truncate text-xs text-muted-foreground">{i.hint}</span>
             </span>
             <ArrowUpRight className="size-4 text-faint transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
@@ -139,7 +139,7 @@ export default function AdminOverview() {
               { label: t("Paying workspaces"), value: n.workspacesPaying, hint: item.attention.trials ? t("plus {n} on a trial", { n: item.attention.trials }) : undefined },
             ]}
           />
-          <p className="mt-4 rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[13px] text-muted-foreground">
+          <p className="mt-4 rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[0.8125rem] text-muted-foreground">
             {t("Workspaces that pay:")} <span className="font-bold text-foreground tabular">{n.workspaces ? Math.round((n.workspacesPaying / n.workspaces) * 100) : 0}%</span>
           </p>
         </Card>
@@ -148,7 +148,7 @@ export default function AdminOverview() {
       {/* money */}
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title={t("Revenue per day")} description={t("Paid orders, {p}", { p: periodLabel })} actions={<More href="/admin/billing" label={t("Payments")} />} className="xl:col-span-2" bodyClassName="px-3 pb-4">
-          {revenue ? <TrendBars data={d} series={[{ key: "revenueVnd", label: t("Revenue"), color: PALETTE[3] }]} format={kVnd} /> : <p className="grid h-[240px] place-items-center text-sm text-muted-foreground">{t("No payments in this period yet.")}</p>}
+          {revenue ? <TrendBars data={d} series={[{ key: "revenueVnd", label: t("Revenue"), color: PALETTE[3] }]} format={kVnd} /> : <p className="grid h-[15rem] place-items-center text-sm text-muted-foreground">{t("No payments in this period yet.")}</p>}
         </Card>
         <Card title={t("Workspaces by plan")} description={t("Right now")} bodyClassName="px-5 pb-5">
           <Donut data={b.plans} centerLabel={t("workspaces")} colors={PLAN_COLORS} labels={{ free: "Free", team: "Team", business: "Business", enterprise: "Enterprise" }} />
@@ -215,9 +215,9 @@ export default function AdminOverview() {
           <ol className="relative px-5 pb-4">
             {(actions.item ?? []).map((a: AdminActionRow) => (
               <li key={a.id} className="group relative flex gap-3 pb-4 pl-1 last:pb-0">
-                <span className="absolute bottom-0 left-[9px] top-5 w-px bg-border group-last:hidden" aria-hidden />
+                <span className="absolute bottom-0 left-[0.5625rem] top-5 w-px bg-border group-last:hidden" aria-hidden />
                 <span className={cn("relative mt-1.5 size-3 shrink-0 rounded-full ring-4 ring-surface", /delete|lock|suspend|revoke|refund|cancel/.test(a.action) ? "bg-rose-500" : "bg-blue-500")} />
-                <span className="min-w-0 text-[13px]">
+                <span className="min-w-0 text-[0.8125rem]">
                   <span className="block truncate font-medium">{actionName(a.action)}</span>
                   <span className="block truncate text-muted-foreground">
                     {a.targetLabel ?? a.targetType} · {a.adminEmail ?? "—"}
@@ -231,7 +231,7 @@ export default function AdminOverview() {
         </Card>
         <Card title={t("System health")} actions={<More href="/admin/health" label={t("Details")} />}>
           <HealthList health={health.item} />
-          <Link href="/admin/errors" className="mx-5 mb-5 flex items-center justify-between rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[13px] transition hover:bg-elevated">
+          <Link href="/admin/errors" className="mx-5 mb-5 flex items-center justify-between rounded-xl bg-elevated/60 px-3.5 py-2.5 text-[0.8125rem] transition hover:bg-elevated">
             <span className="text-muted-foreground">{t("Errors in the last 24 hours")}</span>
             <span className={cn("font-bold tabular", errorsToday ? "text-rose-600" : "text-emerald-600")}>{fmtNum(errorsToday)}</span>
           </Link>

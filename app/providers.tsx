@@ -34,7 +34,7 @@ function ThemedToaster() {
       offset={80}
       toastOptions={{
         classNames: {
-          toast: "!bg-surface !border-border-strong !text-foreground !shadow-pop !rounded-xl !text-sm !w-[420px] !max-w-[calc(100vw-2rem)]",
+          toast: "!bg-surface !border-border-strong !text-foreground !shadow-pop !rounded-xl !text-sm !w-[26.25rem] !max-w-[calc(100vw-2rem)]",
           description: "!text-muted-foreground !text-xs",
         },
       }}

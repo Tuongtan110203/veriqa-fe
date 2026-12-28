@@ -18,7 +18,7 @@ export function AuthShell({ children, wide }: { children: React.ReactNode; wide?
           <LanguageSwitch />
         </div>
         <div className="flex flex-1 items-center justify-center px-6 pb-10 sm:px-10">
-          <div className={cn("w-full", wide ? "max-w-[460px]" : "max-w-[400px]")}>{children}</div>
+          <div className={cn("w-full", wide ? "max-w-[28.75rem]" : "max-w-[25rem]")}>{children}</div>
         </div>
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-6 pb-6 text-xs text-faint">
           <span>© 2026 Veriqa</span>
@@ -80,8 +80,8 @@ export function AuthHeader({ title, description, icon }: { title: string; descri
   return (
     <div className="mb-7">
       {icon && <div className="mb-5 flex size-12 items-center justify-center rounded-2xl bg-primary-soft text-primary dark:text-ring [&_svg]:size-6">{icon}</div>}
-      <h1 className="text-[28px] font-bold leading-9 tracking-[-0.02em]">{title}</h1>
-      {description && <p className="mt-2 text-[15px] leading-6 text-muted-foreground">{description}</p>}
+      <h1 className="text-[1.75rem] font-bold leading-9 tracking-[-0.02em]">{title}</h1>
+      {description && <p className="mt-2 text-[0.9375rem] leading-6 text-muted-foreground">{description}</p>}
     </div>
   );
 }

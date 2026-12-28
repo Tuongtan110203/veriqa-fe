@@ -58,11 +58,11 @@ export function ResetView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{link.kind === "invalid" ? t("This link has expired") : t("Couldn't check this link")}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">
+          <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{link.kind === "invalid" ? t("This link has expired") : t("Couldn't check this link")}</h1>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">
             {link.kind === "invalid" ? t("Reset links are valid for 30 minutes and can be used once. Request a new one to continue.") : link.message}
           </p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/forgot-password">{t("Request a new link")}</Link></Button>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[0.9375rem]"><Link href="/forgot-password">{t("Request a new link")}</Link></Button>
           <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">{t("Back to sign in")}</Link>
         </div>
       </AuthShell>
@@ -74,9 +74,9 @@ export function ResetView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-pass/12 text-pass"><CheckCircle2 className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Password updated")}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{t("For your security, you've been signed out of all devices.")}</p>
-          <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push("/login")}>{t("Sign in with new password")}</Button>
+          <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{t("Password updated")}</h1>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">{t("For your security, you've been signed out of all devices.")}</p>
+          <Button size="lg" className="mt-7 h-11 w-full text-[0.9375rem]" onClick={() => router.push("/login")}>{t("Sign in with new password")}</Button>
         </div>
       </AuthShell>
     );
@@ -126,7 +126,7 @@ export function ResetView() {
             onBlur={() => confirm && confirm !== password && setErrors((x) => ({ ...x, confirm: t("Passwords don't match.") }))}
           />
         </Field>
-        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
+        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[0.9375rem]" disabled={loading}>
           {loading && <Loader2 className="animate-spin" />} {loading ? t("Updating…") : t("Update password")}
         </Button>
       </form>

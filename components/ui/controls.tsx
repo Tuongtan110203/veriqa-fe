@@ -33,7 +33,7 @@ function Switch({ className, ...props }: React.ComponentProps<typeof SW.Root>) {
       )}
       {...props}
     >
-      <SW.Thumb className="pointer-events-none block size-4 translate-x-[2px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[17px]" />
+      <SW.Thumb className="pointer-events-none block size-4 translate-x-[2px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-[1.0625rem]" />
     </SW.Root>
   );
 }

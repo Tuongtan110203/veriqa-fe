@@ -83,9 +83,9 @@ export function VerifyEmailView() {
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-pass/12 text-pass">
             <CheckCircle2 className="size-7" />
           </div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Email verified")}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{t("Your workspace is ready. Let's set up your first project.")}</p>
-          <Button size="lg" className="mt-7 h-11 w-full text-[15px]" onClick={() => router.push(next)}>
+          <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{t("Email verified")}</h1>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">{t("Your workspace is ready. Let's set up your first project.")}</p>
+          <Button size="lg" className="mt-7 h-11 w-full text-[0.9375rem]" onClick={() => router.push(next)}>
             {t("Continue to Veriqa")} <ArrowRight />
           </Button>
         </div>
@@ -111,7 +111,7 @@ export function VerifyEmailView() {
           <Field id="email" label={t("Work email")} error={error}>
             <TextInput id="email" type="email" autoComplete="email" value={emailDraft} invalid={!!error} onChange={(e) => { setEmailDraft(e.target.value); setError(""); }} autoFocus />
           </Field>
-          <Button type="submit" size="lg" className="h-11 w-full text-[15px]">{t("Continue")}</Button>
+          <Button type="submit" size="lg" className="h-11 w-full text-[0.9375rem]">{t("Continue")}</Button>
         </form>
       </AuthShell>
     );
@@ -140,8 +140,8 @@ export function VerifyEmailView() {
             if (v.length === 6) void verify(v);
           }}
         />
-        {error && <p role="alert" className="text-[13px] text-fail">{error}</p>}
-        <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={loading}>
+        {error && <p role="alert" className="text-[0.8125rem] text-fail">{error}</p>}
+        <Button type="submit" size="lg" className="h-11 w-full text-[0.9375rem]" disabled={loading}>
           {loading && <Loader2 className="animate-spin" />} {loading ? t("Verifying…") : t("Verify email")}
         </Button>
       </form>

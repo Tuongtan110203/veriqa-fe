@@ -114,7 +114,7 @@ export function ForgotView() {
               />
             </Field>
             <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
-            <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
+            <Button type="submit" size="lg" className="h-11 w-full text-[0.9375rem]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
               {loading && <Loader2 className="animate-spin" />} {loading ? t("Sending…") : t("Send reset link")}
             </Button>
           </form>

@@ -30,7 +30,7 @@ export function Notice({
 }) {
   const s = TONE[tone];
   return (
-    <div role={tone === "fail" ? "alert" : undefined} className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[13px] leading-5", s.box, className)}>
+    <div role={tone === "fail" ? "alert" : undefined} className={cn("flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-[0.8125rem] leading-5", s.box, className)}>
       <span aria-hidden className={cn("mt-0.5 shrink-0 [&_svg]:size-4", s.icon)}>{icon ?? <s.I />}</span>
       <div className="min-w-0 flex-1">
         {title && <span className="font-medium text-foreground">{title}</span>}

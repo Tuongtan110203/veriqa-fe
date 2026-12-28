@@ -79,18 +79,18 @@ export function SupportBell({ waiting }: { waiting: number }) {
       >
         <Bell className="size-4" />
         {waiting > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-background">
+          <span className="absolute -right-1 -top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-rose-500 px-1 text-[0.625rem] font-bold text-white ring-2 ring-background">
             {waiting > 99 ? "99+" : waiting}
           </span>
         )}
       </button>
       {open && (
-        <div role="dialog" aria-label={t("Notifications")} className="absolute right-0 top-11 z-50 w-[380px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
+        <div role="dialog" aria-label={t("Notifications")} className="absolute right-0 top-11 z-50 w-[23.75rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-border/80 px-4 py-3">
-            <p className="text-[14px] font-semibold">{t("Notifications")}</p>
-            {waiting > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600 dark:bg-rose-500/15">{t("{n} need you", { n: waiting })}</span>}
+            <p className="text-[0.875rem] font-semibold">{t("Notifications")}</p>
+            {waiting > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[0.6875rem] font-semibold text-rose-600 dark:bg-rose-500/15">{t("{n} need you", { n: waiting })}</span>}
           </div>
-          <div className="max-h-[420px] overflow-y-auto">
+          <div className="max-h-[26.25rem] overflow-y-auto">
             {!rows ? (
               <div className="grid gap-2 p-3">{[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-elevated/70" />)}</div>
             ) : rows.length === 0 ? (
@@ -98,7 +98,7 @@ export function SupportBell({ waiting }: { waiting: number }) {
                 <span className="grid size-10 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15">
                   <CheckCheck className="size-5" />
                 </span>
-                <p className="text-[13px] font-semibold">{t("You are all caught up")}</p>
+                <p className="text-[0.8125rem] font-semibold">{t("You are all caught up")}</p>
                 <p className="text-xs text-muted-foreground">{t("New questions from customers show up here.")}</p>
               </div>
             ) : (
@@ -108,12 +108,12 @@ export function SupportBell({ waiting }: { waiting: number }) {
                   <Link key={c.id} href={`/admin/support/${c.id}`} onClick={() => setOpen(false)} className="flex gap-3 border-b border-border/60 px-4 py-3 transition-colors last:border-0 hover:bg-elevated/60">
                     <Avatar name={c.userName || c.userEmail} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] leading-5">
+                      <span className="block text-[0.8125rem] leading-5">
                         <span className="font-semibold">{c.userName || c.userEmail}</span>{" "}
                         <span className="text-muted-foreground">{replied ? t("replied") : c.reason === "asked_for_human" ? t("asked for a person") : t("needs an answer")}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-muted-foreground">“{c.lastMessage ?? c.question ?? c.title}”</span>
-                      <span className="mt-1 block text-[11px] text-faint">
+                      <span className="mt-0.5 line-clamp-2 text-[0.78125rem] leading-5 text-muted-foreground">“{c.lastMessage ?? c.question ?? c.title}”</span>
+                      <span className="mt-1 block text-[0.6875rem] text-faint">
                         {c.workspaceName} · {fmtAgo(c.updatedAt)}
                       </span>
                     </span>
@@ -123,7 +123,7 @@ export function SupportBell({ waiting }: { waiting: number }) {
               })
             )}
           </div>
-          <Link href="/admin/support" onClick={() => setOpen(false)} className="flex items-center justify-center gap-1.5 border-t border-border/80 bg-elevated/30 px-4 py-2.5 text-[13px] font-medium text-primary hover:bg-elevated/60">
+          <Link href="/admin/support" onClick={() => setOpen(false)} className="flex items-center justify-center gap-1.5 border-t border-border/80 bg-elevated/30 px-4 py-2.5 text-[0.8125rem] font-medium text-primary hover:bg-elevated/60">
             <Inbox className="size-4" /> {t("Open support inbox")}
           </Link>
         </div>
@@ -213,7 +213,7 @@ export function QuickFind() {
           aria-label={t("Find a person or a workspace")}
           className="h-9 w-full rounded-xl border border-border bg-surface pl-9 pr-14 text-sm outline-none transition focus:border-primary focus:shadow-[0_0_0_4px_rgb(79_70_229/0.12)]"
         />
-        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-border bg-elevated px-1.5 py-0.5 font-sans text-[10px] font-semibold text-muted-foreground">Ctrl K</kbd>
+        <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-border bg-elevated px-1.5 py-0.5 font-sans text-[0.625rem] font-semibold text-muted-foreground">Ctrl K</kbd>
       </label>
       {open && q.trim().length >= 2 && (
         <div className="absolute inset-x-0 top-11 z-50 overflow-hidden rounded-xl border border-border bg-surface shadow-pop">
@@ -233,7 +233,7 @@ export function QuickFind() {
                       <span className="block truncate text-sm font-medium">{r.title}</span>
                       <span className="block truncate text-xs text-muted-foreground">{r.sub}</span>
                     </span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-faint">{r.kind === "user" ? <User className="size-3.5" /> : t("Workspace")}</span>
+                    <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-faint">{r.kind === "user" ? <User className="size-3.5" /> : t("Workspace")}</span>
                   </button>
                 </li>
               ))}

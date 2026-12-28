@@ -222,7 +222,7 @@ export function RunView({ runId }: { runId: string }) {
     return (
       <PageContainer wide>
         <Skeleton className="mb-4 h-16 w-full" />
-        <div className="grid gap-4 lg:grid-cols-[380px_1fr]"><Skeleton className="h-[60vh]" /><Skeleton className="h-[60vh]" /></div>
+        <div className="grid gap-4 lg:grid-cols-[23.75rem_1fr]"><Skeleton className="h-[60vh]" /><Skeleton className="h-[60vh]" /></div>
       </PageContainer>
     );
 
@@ -285,7 +285,7 @@ export function RunView({ runId }: { runId: string }) {
         title={run.name}
         badge={
           open && run.kind === "manual" ? (
-            <span className="inline-flex h-[22px] items-center gap-1 rounded-tag bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
+            <span className="inline-flex h-[1.375rem] items-center gap-1 rounded-tag bg-run/10 px-2 text-2xs font-medium text-run">{t("In progress")}</span>
           ) : (
             <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
           )
@@ -366,7 +366,7 @@ export function RunView({ runId }: { runId: string }) {
           { minWidth: 360 },
         ]}
       >
-        <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-180px)]">
+        <aside className="flex min-h-0 flex-col rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-11.25rem)]">
           <div className="grid gap-2 border-b border-border p-3">
             <SearchInput value={q} onChange={setQ} placeholder={t("Search tests…")} />
             <FilterChips label={t("Status")} value={filter} onChange={setFilter} items={FILTERS.map((f) => ({ value: f, label: f === "all" ? t("All") : MANUAL_LABEL[f], count: countOf(f) }))} />
@@ -468,7 +468,7 @@ export function RunView({ runId }: { runId: string }) {
           </ul>
         </aside>
 
-        <section className="min-h-0 overflow-hidden rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-180px)] lg:overflow-y-auto">
+        <section className="min-h-0 overflow-hidden rounded-xl border border-border bg-surface lg:max-h-[calc(100vh-11.25rem)] lg:overflow-y-auto">
           {selectedId ? (
             <ResultPanel
               key={selectedId}

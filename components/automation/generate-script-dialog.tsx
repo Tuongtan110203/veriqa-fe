@@ -150,7 +150,7 @@ export function GenerateScriptDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100vh-32px)] max-w-2xl flex-col overflow-hidden p-0">
+      <DialogContent className="flex max-h-[calc(100vh-2rem)] max-w-2xl flex-col overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-5 pb-3 pt-5">
           <DialogTitle>{t("Generate Playwright script")}</DialogTitle>
           <DialogDescription>{t("AI writes one spec file from the test cases you pick. Review it before it goes to your repository.")}</DialogDescription>
@@ -200,13 +200,13 @@ export function GenerateScriptDialog({
                   })}
                 </div>
               )}
-              <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
+              <div className="grid gap-2 sm:grid-cols-[1fr_12.5rem]">
                 <SearchInput value={search} onChange={setSearch} placeholder={t("Search test cases")} />
                 <Select value={suiteId} onValueChange={setSuiteId}>
                   <SelectTrigger className="h-9 text-xs" aria-label={t("Suite")}>
                     <SelectValue placeholder={t("All suites")} />
                   </SelectTrigger>
-                  <SelectContent className="min-w-[260px] max-w-[380px]">
+                  <SelectContent className="min-w-[16.25rem] max-w-[23.75rem]">
                     <SelectItem value="all" className="whitespace-nowrap">{t("All suites")}</SelectItem>
                     <SelectItem value="none" className="whitespace-nowrap">{t("No suite")}</SelectItem>
                     {flatSuites.map((s) => (

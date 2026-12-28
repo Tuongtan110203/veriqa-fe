@@ -244,7 +244,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
             <div className="skeleton h-8 w-2/3 rounded-md" />
             <div className="skeleton h-4 w-1/3 rounded" />
           </div>
-          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+          <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
             <div className="space-y-4">
               <div className="skeleton h-44 rounded-xl" />
               <div className="grid gap-4 md:grid-cols-2">
@@ -321,7 +321,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
       </div>
 
       {/* the details start beside the title, not below it */}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
       <header className="pb-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
@@ -473,7 +473,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
             onSave={() => save("description")}
             renderView={(val) =>
               val.trim() ? (
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/70 p-3 font-mono text-[12.5px] leading-6 text-foreground wrap-anywhere">
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-elevated/70 p-3 font-mono text-[0.78125rem] leading-6 text-foreground wrap-anywhere">
                   {val}
                 </pre>
               ) : (
@@ -494,7 +494,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
                 ))}
               </div>
             ) : (
-              missing.length === 4 && <p className="px-4 py-3 text-[13px] text-muted-foreground">{t("No details recorded yet.")}</p>
+              missing.length === 4 && <p className="px-4 py-3 text-[0.8125rem] text-muted-foreground">{t("No details recorded yet.")}</p>
             ))}
           </div>
 
@@ -777,7 +777,7 @@ export function BugDetailView({ bugId }: { bugId: string }) {
 
 function Pill({ icon: IconC, className, children }: { icon: Icon; className?: string; children: React.ReactNode }) {
   return (
-    <span className={cn("inline-flex h-[22px] items-center gap-1 rounded-tag border px-1.5 text-2xs font-medium", className)}>
+    <span className={cn("inline-flex h-[1.375rem] items-center gap-1 rounded-tag border px-1.5 text-2xs font-medium", className)}>
       <IconC className="size-3" />
       {children}
     </span>
@@ -847,7 +847,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Item({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[84px_minmax(0,1fr)] items-center gap-2">
+    <div className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-2">
       <Label htmlFor={htmlFor} className="truncate text-xs text-muted-foreground">{label}</Label>
       <div className="min-w-0 [&_button[role=combobox]]:h-8 [&_button[role=combobox]]:text-xs">{children}</div>
     </div>

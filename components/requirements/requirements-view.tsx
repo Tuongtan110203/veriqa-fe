@@ -395,7 +395,7 @@ export function RequirementsView() {
       />
 
       <Dialog open={!!confirmDelete} onOpenChange={(v) => !v && setConfirmDelete(null)}>
-        <DialogContent className="max-w-[440px]">
+        <DialogContent className="max-w-[27.5rem]">
           <DialogHeader>
             <DialogTitle>{t("Delete")}{" "}{confirmDelete?.code}?</DialogTitle>
             <DialogDescription>
@@ -495,7 +495,7 @@ function RequirementDetail({
             {r.source === "notion" && (
               <>
                 <span className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2 py-0.5 text-2xs font-medium text-foreground">
-                  <NotionMark className="size-3.5 text-[10px]" />
+                  <NotionMark className="size-3.5 text-[0.625rem]" />
                   {r.notionPath ?? "Notion"}
                 </span>
                 {r.notionUrl && (
@@ -677,7 +677,7 @@ function RequirementDetail({
                 <tbody>
                   {r.criteria.map((c) => (
                     <tr key={c.id} className="hover:bg-hover/40">
-                      <td className="max-w-[320px] border-b border-border py-2.5 pr-3">
+                      <td className="max-w-[20rem] border-b border-border py-2.5 pr-3">
                         <span className="mr-2 font-mono text-xs text-faint">{c.code}</span>
                         <span className="text-sm">{c.text}</span>
                         {!c.covered && <span className="ml-1.5 inline-flex rounded-tag bg-flaky/10 px-1.5 text-2xs font-medium text-flaky">{t("No tests")}</span>}
@@ -722,7 +722,7 @@ function RequirementDetail({
                 <div className="text-2xs text-faint">{t("Extracted text ·")}{" "}{r.fileName ?? r.notionPath ?? "Notion"}</div>
                 <div className="text-base font-semibold">{r.title}</div>
               </div>
-              <pre className="max-h-[560px] overflow-auto whitespace-pre-wrap break-words font-sans text-[13px] leading-6">{r.contentText}</pre>
+              <pre className="max-h-[35rem] overflow-auto whitespace-pre-wrap break-words font-sans text-[0.8125rem] leading-6">{r.contentText}</pre>
             </div>
           </TabsContent>
         </Tabs>
@@ -798,7 +798,7 @@ function LinkCaseDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-[560px]">
+      <DialogContent className="max-w-[35rem]">
         <DialogHeader>
           <DialogTitle>{t("Link a test case to")}{" "}{r.code}</DialogTitle>
           <DialogDescription>{t("Choose an existing test case and the acceptance criteria it covers.")}</DialogDescription>
@@ -832,7 +832,7 @@ function LinkCaseDialog({
           </div>
           {caseId && r.criteria.length > 0 && (
             <fieldset className="grid gap-1.5">
-              <legend className="mb-1 text-[13px] font-medium">{t("Covers")}</legend>
+              <legend className="mb-1 text-[0.8125rem] font-medium">{t("Covers")}</legend>
               {r.criteria.map((c) => (
                 <label key={c.id} className="flex cursor-pointer items-start gap-2.5 rounded-md px-1 py-1 text-sm hover:bg-hover">
                   <Checkbox

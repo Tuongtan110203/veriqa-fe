@@ -96,8 +96,8 @@ function SectionHead({ eyebrow, title, subtitle }: { eyebrow: string; title: str
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
       <p className="text-sm font-semibold text-primary dark:text-ring">{eyebrow}</p>
-      <h2 className="mt-3 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[36px]">{title}</h2>
-      {subtitle && <p className="mt-3 text-pretty text-[15px] leading-7 text-muted-foreground">{subtitle}</p>}
+      <h2 className="mt-3 text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.025em] sm:text-[2.25rem]">{title}</h2>
+      {subtitle && <p className="mt-3 text-pretty text-[0.9375rem] leading-7 text-muted-foreground">{subtitle}</p>}
     </div>
   );
 }
@@ -107,14 +107,14 @@ export function Integrations({ locale }: { locale: Locale }) {
   return (
     <section className="border-y border-border bg-surface/50 py-9">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <p className="text-center text-[13px] font-medium text-muted-foreground">{c.title}</p>
+        <p className="text-center text-[0.8125rem] font-medium text-muted-foreground">{c.title}</p>
         {/* one strip that scrolls forever: the list twice, the copy hidden from screen readers */}
         <div className="marquee mt-5 overflow-hidden">
           <div className="marquee-track">
             {[0, 1].map((copy) => (
               <ul key={copy} className={cn("flex shrink-0 items-center gap-2.5 pr-2.5", copy === 1 && "marquee-dup")} aria-hidden={copy === 1 || undefined}>
                 {TOOLS.map(({ name, Mark }) => (
-                  <li key={name} className="inline-flex items-center gap-2.5 whitespace-nowrap px-4 py-2 text-[15px] font-semibold text-foreground/80">
+                  <li key={name} className="inline-flex items-center gap-2.5 whitespace-nowrap px-4 py-2 text-[0.9375rem] font-semibold text-foreground/80">
                     <Mark className="size-5" /> {name}
                   </li>
                 ))}
@@ -152,7 +152,7 @@ export function Pricing({ locale, signedIn }: { locale: Locale; signedIn: boolea
                 className={cn("inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition", yearly === v ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground")}
               >
                 {l as string}
-                {v && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", yearly ? "bg-white/20 text-white" : "bg-pass/15 text-pass")}>{c.save}</span>}
+                {v && <span className={cn("rounded-full px-2 py-0.5 text-[0.625rem] font-bold", yearly ? "bg-white/20 text-white" : "bg-pass/15 text-pass")}>{c.save}</span>}
               </button>
             ))}
           </div>
@@ -165,11 +165,11 @@ export function Pricing({ locale, signedIn }: { locale: Locale; signedIn: boolea
             const shown = monthly === null ? null : yearly ? Math.round((monthly * 10) / 12) : monthly;
             return (
               <div key={p.id} className={cn("spotlight relative flex flex-col rounded-2xl border bg-surface p-6 transition", featured ? "border-primary shadow-[0_24px_48px_-24px_rgb(79_70_229/0.45)] ring-4 ring-primary/10" : "border-border hover:border-border-strong")}>
-                {featured && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-white">{c.popular}</span>}
+                {featured && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-[0.6875rem] font-bold text-white">{c.popular}</span>}
                 <p className="text-lg font-bold">{p.name}</p>
-                <p className="mt-1 min-h-10 text-[13px] leading-5 text-muted-foreground">{p.pitch}</p>
+                <p className="mt-1 min-h-10 text-[0.8125rem] leading-5 text-muted-foreground">{p.pitch}</p>
                 <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-[32px] font-bold tracking-[-0.03em] tabular">{shown === null ? c.custom : vnd(shown)}</span>
+                  <span className="text-[2rem] font-bold tracking-[-0.03em] tabular">{shown === null ? c.custom : vnd(shown)}</span>
                   {shown !== null && shown > 0 && <span className="text-sm text-muted-foreground">{c.perMonth}</span>}
                 </div>
                 <p className="mt-1 h-5 text-xs text-faint">{monthly === 0 ? c.free : yearly && monthly ? fmt(c.billedYearly, { x: vnd(monthly * 10) }) : ""}</p>
@@ -187,7 +187,7 @@ export function Pricing({ locale, signedIn }: { locale: Locale; signedIn: boolea
                   )}
                   {featured && <p className="mt-2 text-center text-xs font-medium text-primary">{c.trial}</p>}
                 </div>
-                <ul className="mt-6 grid gap-2.5 border-t border-border pt-5 text-[13.5px]">
+                <ul className="mt-6 grid gap-2.5 border-t border-border pt-5 text-[0.84375rem]">
                   {p.points.map((pt) => (
                     <li key={pt} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-pass" strokeWidth={2.5} aria-hidden="true" />
@@ -216,13 +216,13 @@ export function Trust({ locale }: { locale: Locale }) {
             return (
               <div key={it.title} className="bg-surface p-6">
                 <Icon className="size-6 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
-                <p className="mt-4 text-[15px] font-semibold">{it.title}</p>
-                <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">{it.text}</p>
+                <p className="mt-4 text-[0.9375rem] font-semibold">{it.title}</p>
+                <p className="mt-1.5 text-[0.84375rem] leading-6 text-muted-foreground">{it.text}</p>
               </div>
             );
           })}
         </div>
-        <p className="mt-8 text-center text-[13px] text-muted-foreground">
+        <p className="mt-8 text-center text-[0.8125rem] text-muted-foreground">
           {locale === "vi" ? "Được xây dựng tại Việt Nam, cho đội QA ở mọi nơi." : "Built in Vietnam, for QA teams everywhere."}
         </p>
       </div>

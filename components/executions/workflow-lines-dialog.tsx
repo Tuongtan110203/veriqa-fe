@@ -32,7 +32,7 @@ export function WorkflowLinesDialog({ workflow, onClose }: { workflow: ApiWorkfl
                     <CopySnippet key={m.part} label={t(PART_LABEL[m.part])} code={m.code} />
                   ))}
                   <p className="text-xs text-muted-foreground">
-                    {t("Merge the lines into the blocks you already have. Run on GitHub CI sends no inputs, so it runs what your workflow does by default.")}
+                    {t("Merge the lines into the blocks you already have. Choosing suites in Run on GitHub CI needs the grep input; without a choice it runs what your workflow does by default.")}
                   </p>
                 </>
               ) : (

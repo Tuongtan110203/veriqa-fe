@@ -50,7 +50,7 @@ export function HealingPolicy({ projectId, policy, canEdit, onChange }: { projec
                 disabled={!canEdit || !!saving}
                 onClick={() => mode !== m.mode && void save({ mode: m.mode })}
                 className={cn(
-                  "min-h-8 whitespace-nowrap rounded-md px-3 text-[13px] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 enabled:cursor-pointer enabled:hover:text-foreground max-sm:flex-auto max-sm:px-2",
+                  "min-h-8 whitespace-nowrap rounded-md px-3 text-[0.8125rem] font-medium text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/40 enabled:cursor-pointer enabled:hover:text-foreground max-sm:flex-auto max-sm:px-2",
                   mode === m.mode && "bg-surface text-foreground shadow-[0_1px_2px_rgb(24_24_27/0.08),0_0_0_1px_var(--border)]",
                 )}
               >

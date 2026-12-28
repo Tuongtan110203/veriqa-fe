@@ -97,14 +97,14 @@ export function ContactContent() {
             <div key={h.title} className="flex gap-4">
               <h.icon className="mt-0.5 size-5 shrink-0 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
               <div>
-                <p className="text-[15px] font-semibold">{h.title}</p>
-                <p className="mt-1 text-[13.5px] leading-6 text-muted-foreground">{h.text}</p>
+                <p className="text-[0.9375rem] font-semibold">{h.title}</p>
+                <p className="mt-1 text-[0.84375rem] leading-6 text-muted-foreground">{h.text}</p>
               </div>
             </div>
           ))}
 
           <div className="border-t border-border pt-7">
-            <p className="text-[15px] font-semibold">{L("Prefer email?", "Thích gửi email hơn?")}</p>
+            <p className="text-[0.9375rem] font-semibold">{L("Prefer email?", "Thích gửi email hơn?")}</p>
             <div className="mt-2 flex items-center gap-2">
               <Mail className="size-4 text-primary" aria-hidden="true" />
               <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-foreground hover:text-primary">
@@ -114,19 +114,19 @@ export function ContactContent() {
                 {copied ? <Check className="size-4 text-pass" /> : <Copy className="size-4" />}
               </button>
             </div>
-            <p className="mt-3 flex items-center gap-2 text-[13px] text-muted-foreground">
+            <p className="mt-3 flex items-center gap-2 text-[0.8125rem] text-muted-foreground">
               <Clock className="size-4" aria-hidden="true" /> {L("Reply within one business day (Mon–Fri, Vietnam time)", "Trả lời trong một ngày làm việc (thứ Hai–thứ Sáu, giờ Việt Nam)")}
             </p>
           </div>
 
           <div className="border-t border-border pt-7">
-            <p className="flex items-center gap-2 text-[15px] font-semibold">
+            <p className="flex items-center gap-2 text-[0.9375rem] font-semibold">
               <Headset className="size-5 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" /> {L("Already using Veriqa?", "Đang dùng Veriqa?")}
             </p>
-            <p className="mt-1.5 text-[13.5px] leading-6 text-muted-foreground">
+            <p className="mt-1.5 text-[0.84375rem] leading-6 text-muted-foreground">
               {L("Open Ask AI in the app — it knows your workspace, and a Veriqa expert joins the chat when the AI cannot answer.", "Mở Ask AI trong ứng dụng — trợ lý hiểu workspace của bạn, và chuyên gia Veriqa sẽ vào trả lời khi AI không trả lời được.")}
             </p>
-            <div className="mt-3 flex flex-wrap gap-3 text-[13px] font-medium">
+            <div className="mt-3 flex flex-wrap gap-3 text-[0.8125rem] font-medium">
               <Link href="/docs" className="inline-flex items-center gap-1.5 text-primary hover:underline">
                 <BookOpen className="size-4" aria-hidden="true" /> {L("Documentation", "Tài liệu")}
               </Link>
@@ -140,12 +140,12 @@ export function ContactContent() {
         {/* the form */}
         <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
           {sentTo ? (
-            <div className="flex min-h-[460px] flex-col items-center justify-center text-center" role="status">
+            <div className="flex min-h-[28.75rem] flex-col items-center justify-center text-center" role="status">
               <span className="grid size-14 place-items-center rounded-2xl bg-pass/10 text-pass">
                 <CheckCircle2 className="size-7" aria-hidden="true" />
               </span>
-              <h2 className="mt-5 text-[22px] font-bold tracking-[-0.02em]">{L("Message sent", "Đã gửi tin nhắn")}</h2>
-              <p className="mt-2 max-w-sm text-[14.5px] leading-6 text-muted-foreground">
+              <h2 className="mt-5 text-[1.375rem] font-bold tracking-[-0.02em]">{L("Message sent", "Đã gửi tin nhắn")}</h2>
+              <p className="mt-2 max-w-sm text-[0.90625rem] leading-6 text-muted-foreground">
                 {L(`We will reply to ${sentTo} within one business day. A copy of your message is on its way to your inbox.`, `Chúng tôi sẽ trả lời tới ${sentTo} trong vòng một ngày làm việc. Một bản sao tin nhắn đã được gửi vào hộp thư của bạn.`)}
               </p>
               <Button variant="secondary" className="mt-6" onClick={() => setSentTo(null)}>
@@ -154,11 +154,11 @@ export function ContactContent() {
             </div>
           ) : (
             <form onSubmit={(e) => void submit(e)} noValidate>
-              <h2 className="text-[20px] font-bold tracking-[-0.02em]">{L("Send us a message", "Gửi tin nhắn cho chúng tôi")}</h2>
-              <p className="mt-1 text-[13.5px] text-muted-foreground">{L("Fields marked * are required.", "Các ô có dấu * là bắt buộc.")}</p>
+              <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">{L("Send us a message", "Gửi tin nhắn cho chúng tôi")}</h2>
+              <p className="mt-1 text-[0.84375rem] text-muted-foreground">{L("Fields marked * are required.", "Các ô có dấu * là bắt buộc.")}</p>
 
               <fieldset className="mt-6">
-                <legend className="text-[13px] font-medium">{L("What is it about? *", "Bạn cần gì? *")}</legend>
+                <legend className="text-[0.8125rem] font-medium">{L("What is it about? *", "Bạn cần gì? *")}</legend>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {TOPICS.map((tp) => (
                     <button
@@ -166,7 +166,7 @@ export function ContactContent() {
                       type="button"
                       aria-pressed={topic === tp.id}
                       onClick={() => setTopic(tp.id)}
-                      className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[13px] font-medium transition", topic === tp.id ? "border-primary bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
+                      className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-[0.8125rem] font-medium transition", topic === tp.id ? "border-primary bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
                     >
                       <tp.icon className="size-4 shrink-0" aria-hidden="true" /> {vi ? tp.vi : tp.en}
                     </button>
@@ -193,7 +193,7 @@ export function ContactContent() {
               <div className="mt-4 grid gap-1.5">
                 <div className="flex items-baseline justify-between">
                   <Label htmlFor="c-message">{L("How can we help? *", "Chúng tôi giúp được gì? *")}</Label>
-                  <span className="text-[11px] tabular text-faint">{message.length}/5000</span>
+                  <span className="text-[0.6875rem] tabular text-faint">{message.length}/5000</span>
                 </div>
                 <Textarea
                   id="c-message"
@@ -208,7 +208,7 @@ export function ContactContent() {
                 {touched && errors.message && <p className="text-xs text-fail">{errors.message}</p>}
               </div>
               {/* a field people never see: bots fill it in and their message is dropped */}
-              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+              <div aria-hidden="true" className="absolute -left-[624.9375rem] h-0 w-0 overflow-hidden">
                 <label>
                   Website
                   <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
@@ -216,13 +216,13 @@ export function ContactContent() {
               </div>
 
               {error && (
-                <p role="alert" className="mt-4 rounded-xl border border-fail/30 bg-fail/10 px-4 py-3 text-[13px] text-fail">
+                <p role="alert" className="mt-4 rounded-xl border border-fail/30 bg-fail/10 px-4 py-3 text-[0.8125rem] text-fail">
                   {error}
                 </p>
               )}
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-xs text-[12px] leading-5 text-faint">
+                <p className="max-w-xs text-[0.75rem] leading-5 text-faint">
                   {L("We use your details only to answer you. See our ", "Thông tin của bạn chỉ dùng để trả lời. Xem ")}
                   <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
                     {L("Privacy Policy", "Chính sách bảo mật")}

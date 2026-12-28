@@ -384,7 +384,7 @@ function Findings({
         return (
           <article key={f.id} className={cn("px-5 py-4", f.dismissedAt && "opacity-55")}>
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-sm font-semibold leading-[22px]">{f.title}</h3>
+                  <h3 className="text-sm font-semibold leading-[1.375rem]">{f.title}</h3>
                   <SeverityBadge severity={f.severity} className="shrink-0" />
                 </div>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
@@ -430,7 +430,7 @@ function Steps({ detail, projectId }: { detail: ExplorationDetail; projectId: st
   if (!step) return <EmptyState icon={<MousePointer2 />} title={t("No steps yet")} description={t("The screens appear here as the AI goes through them.")} />;
   const src = explorerApi.imageUrl(projectId, detail.id, step.id);
   return (
-    <div className="grid xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+    <div className="grid xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <ol className="max-h-[60vh] overflow-y-auto border-b border-border xl:max-h-none xl:border-b-0 xl:border-r">
         {detail.steps.map((s) => (
           <li key={s.id}>

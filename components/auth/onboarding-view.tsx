@@ -188,7 +188,7 @@ export function OnboardingView() {
         <form onSubmit={submitInvites} noValidate className="grid gap-3">
           {rows.map((row, idx) => (
             <div key={row.id} className="grid gap-1">
-              <div className="grid grid-cols-[1fr_118px_auto] items-center gap-2">
+              <div className="grid grid-cols-[1fr_7.375rem_auto] items-center gap-2">
                 <TextInput
                   id={`invite-email-${row.id}`}
                   type="email"
@@ -249,10 +249,10 @@ export function OnboardingView() {
             {t("Free plan includes up to 3 editors (including you) and unlimited viewers.")}
           </p>
 
-          {inviteFormError && <p role="alert" className="text-[13px] text-fail">{inviteFormError}</p>}
+          {inviteFormError && <p role="alert" className="text-[0.8125rem] text-fail">{inviteFormError}</p>}
 
           <div className="mt-2 grid gap-2">
-            <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={inviting}>
+            <Button type="submit" size="lg" className="h-11 w-full text-[0.9375rem]" disabled={inviting}>
               {inviting && <Loader2 className="animate-spin" />}
               {inviting ? t("Sending invitations…") : t("Send invitations")}
             </Button>
@@ -286,11 +286,11 @@ export function OnboardingView() {
             autoFocus
           />
         </Field>
-        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={saving}>
+        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[0.9375rem]" disabled={saving}>
           {saving && <Loader2 className="animate-spin" />} {saving ? t("Creating workspace…") : t("Create workspace")}
         </Button>
       </form>
-      <p className="mt-5 text-center text-[13px] text-muted-foreground">
+      <p className="mt-5 text-center text-[0.8125rem] text-muted-foreground">
         {t("Joining a team instead? Ask an admin to invite")} <span className="font-medium text-foreground">{user.email}</span>.{" "}
         <button className="font-medium text-primary hover:underline" onClick={() => void signOut().then(() => router.replace("/login"))}>
           {t("Sign out")}

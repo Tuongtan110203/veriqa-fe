@@ -342,7 +342,7 @@ export function TestCasesView() {
       </div>
 
       {!project ? (
-        <Skeleton className="h-[560px] rounded-lg" />
+        <Skeleton className="h-[35rem] rounded-lg" />
       ) : view === "suites" ? (
         <SuitesWorkspace
           key={project.id}
@@ -698,7 +698,7 @@ function CasesTable({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] text-sm">
+        <table className="w-full min-w-[60rem] text-sm">
           <thead className="border-b border-border bg-elevated/30">
             <tr>
               <th className="w-10 pl-3">
@@ -748,7 +748,7 @@ function CasesTable({
                       </div>
                       <div className="truncate text-xs text-faint">{[r.module, ...r.tags.slice(0, 3).map((t) => `#${t}`)].filter(Boolean).join(" · ")}</div>
                     </td>
-                    <td className="max-w-[160px] truncate whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">{r.suiteName ?? <span className="text-faint">—</span>}</td>
+                    <td className="max-w-[10rem] truncate whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">{r.suiteName ?? <span className="text-faint">—</span>}</td>
                     <td className="px-3 py-2.5"><PriorityIndicator priority={r.priority} /></td>
                     <td className="px-3 py-2.5"><TypeTag type={r.type} /></td>
                     <td className="whitespace-nowrap px-3 py-2.5"><CaseStatusBadge status={r.status} /></td>

@@ -105,7 +105,7 @@ export function CreateCaseDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !saving && onOpenChange(v)}>
-      <DialogContent className="max-w-[680px]">
+      <DialogContent className="max-w-[42.5rem]">
         <form onSubmit={submit} noValidate>
           <DialogHeader>
             <DialogTitle>{t("Create test case")}</DialogTitle>
@@ -205,7 +205,7 @@ export function CreateCaseDialog({
               </div>
               <div className="space-y-2">
                 {steps.map((s, i) => (
-                  <div key={i} className="grid grid-cols-[16px_20px_1fr_1fr_28px] items-start gap-2">
+                  <div key={i} className="grid grid-cols-[1rem_1.25rem_1fr_1fr_1.75rem] items-start gap-2">
                     <GripVertical className="mt-2 size-4 text-faint" />
                     <span className="mt-1.5 font-mono text-xs text-faint">{i + 1}</span>
                     <div className="grid gap-1">

@@ -59,7 +59,7 @@ export default function AdminAi() {
         </div>
         <div className="grid gap-4 xl:grid-cols-3">
           <Card title={t("Calls per day")} description={t("Succeeded and failed")} className="xl:col-span-2" bodyClassName="px-3 pb-4">
-            {daily.item ? <TrendBars data={daily.item} series={[{ key: "ok", label: t("Succeeded"), color: PALETTE[1] }, { key: "failed", label: t("Failed"), color: PALETTE[5] }]} /> : <div className="mx-2 h-[240px] animate-pulse rounded-xl bg-elevated/60" />}
+            {daily.item ? <TrendBars data={daily.item} series={[{ key: "ok", label: t("Succeeded"), color: PALETTE[1] }, { key: "failed", label: t("Failed"), color: PALETTE[5] }]} /> : <div className="mx-2 h-[15rem] animate-pulse rounded-xl bg-elevated/60" />}
           </Card>
           <Card title={t("Cost by feature")} bodyClassName="px-5 pb-5">
             <RankBars data={all.map((g) => ({ key: g.key, value: g.costUsd })).sort((a, b) => b.value - a.value).slice(0, 6)} labels={Object.fromEntries(KINDS.map((k) => [k, aiKindLabel(k)]))} format={(v) => fmtUsd(v)} color={PALETTE[4]} />

@@ -153,7 +153,7 @@ export function ProjectEnvironmentsPanel() {
               <li key={env.id} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-hover/50">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-[13px] font-medium">{env.name}</span>
+                    <span className="truncate text-[0.8125rem] font-medium">{env.name}</span>
                     <EnvBadge env={ENV_LABEL[env.environment]} />
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">

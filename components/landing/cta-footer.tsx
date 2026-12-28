@@ -96,7 +96,7 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-3 max-w-xs text-[13px] leading-6 text-muted-foreground">{copy.footer.tagline}</p>
+            <p className="mt-3 max-w-xs text-[0.8125rem] leading-6 text-muted-foreground">{copy.footer.tagline}</p>
             <Button asChild size="sm" className="mt-4">
               <Link href={signedIn ? "/dashboard" : "/register"}>
                 {signedIn ? copy.nav.openDashboard : copy.nav.startFree} <ArrowRight className="size-4" aria-hidden="true" />
@@ -111,8 +111,8 @@ export function CtaAndFooter({ locale, signedIn }: { locale: Locale; signedIn: b
             ] as const
           ).map(([title, links]) => (
             <nav key={title} aria-label={title}>
-              <p className="text-[13px] font-semibold text-foreground">{title}</p>
-              <ul className="mt-3 grid gap-2.5 text-[13.5px]">
+              <p className="text-[0.8125rem] font-semibold text-foreground">{title}</p>
+              <ul className="mt-3 grid gap-2.5 text-[0.84375rem]">
                 {links.map(([label, href]) => (
                   <li key={href}>
                     <Link href={href} className="text-muted-foreground transition-colors hover:text-foreground">

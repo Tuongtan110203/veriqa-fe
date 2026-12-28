@@ -10,6 +10,7 @@ import { resultLabel } from "@/lib/executions/labels";
 import { passRateOf } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { rem } from "@/lib/root-scale";
 
 export function RunHeader({
   back,
@@ -41,7 +42,7 @@ export function RunHeader({
             </h1>
             {badge}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">{meta}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[0.8125rem] text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0">{meta}</div>
           {description && <p className="mt-2.5 max-w-3xl whitespace-pre-wrap wrap-anywhere text-sm leading-6 text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&_[data-slot=button]:not([data-size^=icon])]:grow">{actions}</div>}
@@ -81,8 +82,8 @@ function PassRing({ rate, size = 92 }: { rate: number | null; size?: number }) {
   const r = (size - w) / 2;
   const len = 2 * Math.PI * r;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${t("Pass rate")}: ${rate === null ? "—" : `${rate}%`}`}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+    <div className="relative shrink-0" style={{ width: rem(size), height: rem(size) }} role="img" aria-label={`${t("Pass rate")}: ${rate === null ? "—" : `${rate}%`}`}>
+      <svg viewBox={`0 0 ${size} ${size}`} className="size-full -rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--elevated)" strokeWidth={w} />
         {rate !== null && rate > 0 && (
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--chart-pass)" strokeWidth={w} strokeLinecap={rate < 100 ? "round" : "butt"} strokeDasharray={`${(len * rate) / 100} ${len}`} />
@@ -141,7 +142,7 @@ export function RunSummary({
                   type="button"
                   aria-pressed={on}
                   onClick={() => onPick(p.key)}
-                  className={cn("flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] transition-colors max-sm:w-[calc(50%-2px)]", on ? "bg-primary-soft" : "hover:bg-hover")}
+                  className={cn("flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[0.8125rem] transition-colors max-sm:w-[calc(50%-2px)]", on ? "bg-primary-soft" : "hover:bg-hover")}
                 >
                   <ResultIcon result={resultLabel(p.key)} />
                   <span className={cn("tabular font-semibold", n > 0 ? p.tone : "text-faint")}>{n}</span>

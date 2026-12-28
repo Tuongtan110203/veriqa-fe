@@ -166,7 +166,7 @@ export function SitePanel({ projectId, canEdit, isAdmin, onReview }: { projectId
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex min-h-14 items-center gap-2 border-b border-border px-4 py-3">
           <Globe className="size-4 text-muted-foreground" />
-          <h2 className="flex-1 text-[15px] font-semibold">{t("Pages to watch")} <span className="font-normal text-faint">({total}/{site.limits.targets})</span></h2>
+          <h2 className="flex-1 text-[0.9375rem] font-semibold">{t("Pages to watch")} <span className="font-normal text-faint">({total}/{site.limits.targets})</span></h2>
           {canEdit && <Button size="xs" disabled={total >= site.limits.targets} onClick={() => setEditing("new")}><Plus /> {t("Add page")}</Button>}
         </div>
         {!site.targets.length ? (
@@ -258,7 +258,7 @@ function LoginCard({ projectId, site, isAdmin, onSaved }: { projectId: string; s
     <section className="rounded-xl border border-border bg-surface">
       <div className="flex min-h-14 items-center gap-2 border-b border-border px-4 py-3">
         <KeyRound className="size-4 text-muted-foreground" />
-        <h2 className="flex-1 text-[15px] font-semibold">{t("Sign-in")} <span className="font-normal text-faint">· {t("only if your pages need it")}</span></h2>
+        <h2 className="flex-1 text-[0.9375rem] font-semibold">{t("Sign-in")} <span className="font-normal text-faint">· {t("only if your pages need it")}</span></h2>
         {l && isAdmin && (
           <Button size="xs" variant="ghost" className="text-fail hover:text-fail" onClick={() => void confirmAction({ title: t("Forget the saved account?"), description: t("Pages behind the login are captured signed out until you save one again."), confirmLabel: t("Forget"), tone: "danger" }).then(async (ok) => {
             if (!ok) return;

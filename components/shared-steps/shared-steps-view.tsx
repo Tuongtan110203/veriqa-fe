@@ -179,7 +179,7 @@ export function SharedStepsView() {
               className="w-full sm:w-80"
             />
             <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortBy)}>
-              <SelectTrigger className="w-auto min-w-0 flex-1 sm:w-[190px] sm:flex-none" aria-label={t("Sort")}>
+              <SelectTrigger className="w-auto min-w-0 flex-1 sm:w-[11.875rem] sm:flex-none" aria-label={t("Sort")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -330,9 +330,9 @@ function SharedStepRow({ item, open, onToggle, onEdit, onDelete }: { item: ApiSh
         )}
       </div>
       {open && (
-        <ol id={panelId} className="divide-y divide-border border-t border-border bg-elevated/30 sm:pl-[76px]">
+        <ol id={panelId} className="divide-y divide-border border-t border-border bg-elevated/30 sm:pl-[4.75rem]">
           {item.steps.map((s, idx) => (
-            <li key={idx} className="grid gap-x-5 gap-y-1 px-4 py-2.5 text-[13px] leading-5 sm:grid-cols-[24px_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)] sm:px-2 sm:pr-5">
+            <li key={idx} className="grid gap-x-5 gap-y-1 px-4 py-2.5 text-[0.8125rem] leading-5 sm:grid-cols-[1.5rem_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.3fr)] sm:px-2 sm:pr-5">
               <span className="tabular hidden size-5 place-items-center rounded-full border border-border bg-surface text-2xs text-muted-foreground sm:grid">{idx + 1}</span>
               <span className="font-medium wrap-anywhere">
                 <span className="text-faint sm:hidden">{idx + 1}. </span>

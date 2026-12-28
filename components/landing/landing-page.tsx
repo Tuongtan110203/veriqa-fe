@@ -325,7 +325,7 @@ export function LandingPage() {
           <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
             <p className="anim-fade-up text-sm font-semibold text-primary dark:text-ring">{copy.hero.eyebrow}</p>
 
-            <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[36px] font-bold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[54px] lg:text-[62px]">
+            <h1 className="mx-auto mt-4 max-w-4xl text-balance text-[2.25rem] font-bold leading-[1.1] tracking-[-0.035em] text-foreground sm:text-[3.375rem] lg:text-[3.875rem]">
               {titleWords.map(({ w, accent }, i) => (
                 <span
                   key={i}
@@ -338,7 +338,7 @@ export function LandingPage() {
             </h1>
 
             <p
-              className="anim-fade-up mx-auto mt-6 max-w-2xl text-pretty text-[15px] leading-7 text-muted-foreground sm:text-[17px] sm:leading-8"
+              className="anim-fade-up mx-auto mt-6 max-w-2xl text-pretty text-[0.9375rem] leading-7 text-muted-foreground sm:text-[1.0625rem] sm:leading-8"
               style={{ animationDelay: `${160 + titleWords.length * 55}ms` }}
             >
               {copy.hero.subtitle}

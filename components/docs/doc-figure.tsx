@@ -46,7 +46,7 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
             <span
               className={cn(
                 "absolute -left-2.5 -top-2.5 grid place-items-center rounded-full bg-primary font-semibold text-primary-foreground shadow-md ring-2 ring-white",
-                big ? "size-7 text-sm" : "size-5 text-[11px]",
+                big ? "size-7 text-sm" : "size-5 text-[0.6875rem]",
               )}
             >
               {i + 1}
@@ -71,8 +71,8 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
           {shown.length > 0 && (
             <ol className={cn("grid gap-x-6 gap-y-1.5 sm:grid-cols-2", caption && "mt-2.5")}>
               {shown.map((m, i) => (
-                <li key={m.box} className="flex items-start gap-2 text-[13px] leading-5">
-                  <span className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">{i + 1}</span>
+                <li key={m.box} className="flex items-start gap-2 text-[0.8125rem] leading-5">
+                  <span className="mt-px grid size-[1.125rem] shrink-0 place-items-center rounded-full bg-primary text-[0.625rem] font-semibold text-primary-foreground">{i + 1}</span>
                   <span>{rich(m.label)}</span>
                 </li>
               ))}
@@ -82,7 +82,7 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
       )}
       {zoom && (
         <div role="dialog" aria-modal className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" onClick={() => setZoom(false)}>
-          <div className="relative w-full max-w-[1440px]" onClick={(e) => e.stopPropagation()}>
+          <div className="relative w-full max-w-[90rem]" onClick={(e) => e.stopPropagation()}>
             {frame(true)}
             <button type="button" onClick={() => setZoom(false)} className="absolute -right-3 -top-3 grid size-8 place-items-center rounded-full bg-surface text-foreground shadow-lg" aria-label="Close">
               <X className="size-4" />
@@ -97,13 +97,13 @@ export function DocFigure({ shot, caption, marks = [] }: { shot: string; caption
 /** Numbered steps on a vertical line. */
 export function DocSteps({ items }: { items: { title: string; text: string }[] }) {
   return (
-    <ol className="relative mt-4 space-y-3 before:absolute before:bottom-3 before:left-[13px] before:top-3 before:w-px before:bg-border">
+    <ol className="relative mt-4 space-y-3 before:absolute before:bottom-3 before:left-[0.8125rem] before:top-3 before:w-px before:bg-border">
       {items.map((s, i) => (
         <li key={i} className="relative flex gap-4">
           <span className="relative z-10 grid size-7 shrink-0 place-items-center rounded-full border border-primary/30 bg-primary-soft text-xs font-semibold text-primary">{i + 1}</span>
           <div className="min-w-0 pt-0.5">
-            <div className="text-[15px] font-semibold leading-6">{rich(s.title)}</div>
-            <p className="text-[15px] leading-[1.6] text-foreground/85">{rich(s.text)}</p>
+            <div className="text-[0.9375rem] font-semibold leading-6">{rich(s.title)}</div>
+            <p className="text-[0.9375rem] leading-[1.6] text-foreground/85">{rich(s.text)}</p>
           </div>
         </li>
       ))}

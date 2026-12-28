@@ -21,6 +21,8 @@ export interface ApiSuite {
   description: string;
   position: number;
   caseCount: number;
+  /** Those of caseCount that are automated. */
+  automatedCount: number;
   createdAt: string;
   updatedAt: string;
 }

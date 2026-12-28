@@ -93,7 +93,7 @@ export function AiAnalyzedChip({ count }: { count?: number }) {
   return (
     <span
       title={t("Failures grouped into {0} root causes (AI Failure Analysis)", { 0: String(count) })}
-      className="inline-flex h-[22px] shrink-0 items-center gap-1 rounded-tag bg-primary/10 px-2 text-2xs font-medium text-primary"
+      className="inline-flex h-[1.375rem] shrink-0 items-center gap-1 rounded-tag bg-primary/10 px-2 text-2xs font-medium text-primary"
     >
       <Sparkles className="size-3" /> {count === 1 ? t("1 root cause") : t("{0} root causes", { 0: String(count) })}
     </span>

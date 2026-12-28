@@ -207,7 +207,7 @@ export function BillingCheckout() {
       </div>
 
       {loading ? (
-        <Skeleton className="h-[480px] rounded-xl" />
+        <Skeleton className="h-[30rem] rounded-xl" />
       ) : error || !order ? (
         <div className="rounded-xl border border-border bg-surface p-12 text-center">
           <p className="text-base text-fail">{error || t("Billing order not found.")}</p>

@@ -57,7 +57,7 @@ export function StatTile({
             </div>
             {trend && trend.length > 1 && <Sparkline data={trend} width={72} height={24} color={good ? "var(--chart-pass)" : "var(--chart-fail)"} />}
             {meter !== undefined && (
-              <span aria-hidden className="mb-2 h-1 w-[72px] overflow-hidden rounded-full bg-border">
+              <span aria-hidden className="mb-2 h-1 w-[4.5rem] overflow-hidden rounded-full bg-border">
                 <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, meter)}%` }} />
               </span>
             )}

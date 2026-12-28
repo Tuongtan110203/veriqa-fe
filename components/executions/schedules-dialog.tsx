@@ -154,7 +154,7 @@ function Schedules({
 
   return (
     <>
-      <ul className="max-h-[min(420px,55vh)] divide-y divide-border overflow-y-auto">
+      <ul className="max-h-[min(26.25rem,55vh)] divide-y divide-border overflow-y-auto">
         {list.map((s) => (
           <li key={s.id} className="flex items-start gap-3 px-5 py-4">
             <Switch

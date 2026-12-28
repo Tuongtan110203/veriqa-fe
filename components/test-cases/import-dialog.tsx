@@ -25,6 +25,7 @@ import { type ApiSuite, suitesApi, type TestCaseInput, testCasesApi } from "@/li
 import { guessField, IMPORT_FIELD_LABEL, IMPORT_FIELDS, isBlocking, mapImportRows, readSpreadsheet, type ImportField, type ImportRow } from "@/lib/test-cases/import-rows";
 import { buildSuiteTree, flattenTree } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
+import { rem } from "@/lib/root-scale";
 import { t } from "@/lib/i18n";
 import { TestomatImportPanel } from "./testomat-import-panel";
 import { usePlanAllows } from "@/components/shared/plan-lock";
@@ -42,7 +43,7 @@ const MD = { id: "markdown", name: "Markdown (.md)", mark: "MD", color: "#3b82f6
 
 function Mark({ s, size = 32 }: { s: { mark: string; color: string; id: string }; size?: number }) {
   return (
-    <span className="flex shrink-0 items-center justify-center rounded-md font-bold text-white" style={{ background: s.color, width: size, height: size, fontSize: size * 0.38 }}>
+    <span className="flex shrink-0 items-center justify-center rounded-md font-bold text-white" style={{ background: s.color, width: rem(size), height: rem(size), fontSize: rem(size * 0.38) }}>
       {s.id === "csv" ? <FileSpreadsheet className="size-4" /> : s.id === "markdown" ? <FileText className="size-4" /> : s.mark}
     </span>
   );
@@ -241,7 +242,7 @@ export function ImportTestsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => progress === null && !testomatBusy && onOpenChange(v)}>
-      <DialogContent className="max-w-[880px]">
+      <DialogContent className="max-w-[55rem]">
         <DialogHeader>
           <DialogTitle>{t("Import test cases")}</DialogTitle>
           <DialogDescription>
@@ -278,10 +279,10 @@ export function ImportTestsDialog({
           />
         ) : (
         <>
-        <div className="min-h-[380px]">
+        <div className="min-h-[23.75rem]">
           {/* 1 · Source */}
           {step === 0 && (
-            <div className="grid gap-4 p-5 md:grid-cols-[1fr_280px]">
+            <div className="grid gap-4 p-5 md:grid-cols-[1fr_17.5rem]">
               <div className="grid gap-2 sm:grid-cols-2">
                 {[CSV, MD, ...MCP_SOURCES].map((s) => (
                   <button
@@ -381,9 +382,9 @@ export function ImportTestsDialog({
               {table && (
                 <div>
                   <div className="mb-2 text-xs font-medium">{t("Map columns to fields")}</div>
-                  <div className="max-h-[230px] overflow-auto rounded-md border border-border">
+                  <div className="max-h-[14.375rem] overflow-auto rounded-md border border-border">
                     {table[0].map((h, i) => (
-                      <div key={i} className="grid grid-cols-[minmax(0,1fr)_24px_210px] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-0">
+                      <div key={i} className="grid grid-cols-[minmax(0,1fr)_1.5rem_13.125rem] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-0">
                         <span className="min-w-0">
                           <span className="block truncate font-mono text-xs">{h || t("Column {0}", { 0: String(i + 1) })}</span>
                           <span className="block truncate text-2xs text-faint">{table[1]?.[i]?.replace(/\n/g, " ⏎ ") || "—"}</span>
@@ -423,7 +424,7 @@ export function ImportTestsDialog({
                   </p>
                 </div>
               ) : (
-                <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
+                <div className="grid gap-5 lg:grid-cols-[1fr_17.5rem]">
                   <div>
                     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
                       {[
@@ -439,7 +440,7 @@ export function ImportTestsDialog({
                         </div>
                       ))}
                     </div>
-                    <div className="mt-4 max-h-[220px] space-y-1.5 overflow-y-auto">
+                    <div className="mt-4 max-h-[13.75rem] space-y-1.5 overflow-y-auto">
                       {blocked.slice(0, 20).map((r) => (
                         <div key={r.line} className="flex items-start gap-2 rounded-md border border-fail/25 bg-fail/5 px-3 py-1.5 text-xs">
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-fail" />

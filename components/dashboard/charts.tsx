@@ -81,7 +81,7 @@ export function ExecutionTrendChart({ trends = [], className }: { trends?: Analy
         }
       />
       {!data.some((d) => d.total > 0) ? (
-        <div className="flex h-[276px] items-center justify-center text-sm text-muted-foreground">
+        <div className="flex h-[17.25rem] items-center justify-center text-sm text-muted-foreground">
           {t("Run manual tests or connect Playwright CI to see daily trends.")}
         </div>
       ) : (
@@ -155,12 +155,12 @@ export function DistributionChart({
       bodyClassName="flex flex-col justify-center p-4"
     >
       {total === 0 ? (
-        <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
+        <div className="flex h-[13.75rem] items-center justify-center text-sm text-muted-foreground">
           {t("No test results recorded yet.")}
         </div>
       ) : (
         <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-5 lg:flex-col lg:gap-3 2xl:flex-row 2xl:gap-5">
-          <div className="relative size-[156px] shrink-0">
+          <div className="relative size-[9.75rem] shrink-0">
             <ChartFrame height={156}>
               <ResponsiveContainer>
                 <PieChart>
@@ -196,7 +196,7 @@ export function DistributionChart({
                 key={d.name}
                 onMouseEnter={() => setActive(i)}
                 onMouseLeave={() => setActive(null)}
-                className="flex w-full items-center justify-between rounded-md px-2 py-0.5 text-[13px] leading-5 transition-colors hover:bg-hover"
+                className="flex w-full items-center justify-between rounded-md px-2 py-0.5 text-[0.8125rem] leading-5 transition-colors hover:bg-hover"
               >
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <span className="size-2 rounded-[2px]" style={{ background: d.color }} />

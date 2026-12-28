@@ -60,8 +60,8 @@ export default function AdminHealth() {
           <Activity className="size-5" />
         </span>
         <div>
-          <p className="text-[16px] font-semibold">{ok ? t("Everything is running") : t("Something is not quite right")}</p>
-          <p className="text-[13px] text-muted-foreground">{ok ? t("The API, the database and email all answer.") : t("A service below is slow or not answering — customers may notice.")}</p>
+          <p className="text-[1rem] font-semibold">{ok ? t("Everything is running") : t("Something is not quite right")}</p>
+          <p className="text-[0.8125rem] text-muted-foreground">{ok ? t("The API, the database and email all answer.") : t("A service below is slow or not answering — customers may notice.")}</p>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export default function AdminHealth() {
           title={t("Errors today")}
           description={t("What went wrong in the last 24 hours")}
           actions={
-            <Link href="/admin/errors" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+            <Link href="/admin/errors" className="inline-flex items-center gap-1 text-[0.8125rem] font-medium text-primary hover:underline">
               {t("System errors")} <ArrowUpRight className="size-3.5" />
             </Link>
           }
@@ -106,7 +106,7 @@ export default function AdminHealth() {
                 <li key={e.kind}>
                   <Link href="/admin/errors" className="flex items-center gap-3 rounded-xl border border-border/70 px-3.5 py-3 transition hover:border-border-strong">
                     <e.icon className={cn("size-4", n ? "text-rose-500" : "text-faint")} />
-                    <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">{t(e.label)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground">{t(e.label)}</span>
                     <span className={cn("text-lg font-bold tabular", n ? "text-rose-600" : "text-foreground")}>{errors.item ? n : "—"}</span>
                   </Link>
                 </li>

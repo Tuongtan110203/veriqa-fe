@@ -80,7 +80,7 @@ export function AdminActions({ adminId, pageSize = 10 }: { adminId?: string; pag
                 (a.targetLabel ?? "—")
               )}
             </Td>
-            <Td className="max-w-[320px] truncate font-mono text-2xs text-faint">{brief(a.details)}</Td>
+            <Td className="max-w-[20rem] truncate font-mono text-2xs text-faint">{brief(a.details)}</Td>
           </tr>
         ))}
       </Table>

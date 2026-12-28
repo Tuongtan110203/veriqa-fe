@@ -58,13 +58,15 @@ import { type ApiCaseRunEntry, runsApi } from "@/lib/api/executions.api";
 import type { ApiProject } from "@/lib/api/projects.api";
 import { type ApiArchivedTestCase, type ApiPriority, type ApiSuite, type ApiTag, type ApiTestCaseDetail, suitesApi, tagsApi, type TestCaseInput, testCasesApi } from "@/lib/api/test-management.api";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
+import { usePlanAllows } from "@/components/shared/plan-lock";
+import { CiRunDialog } from "@/components/executions/ci-run-dialog";
 import { CaseRunsList } from "./case-runs-list";
 import { MoveSuiteDialog } from "./move-suite-dialog";
 import { ResizableSplit } from "@/components/shared/resizable-split";
 import { toRow, type CaseRow } from "@/lib/test-cases/case-row";
 import { caseText, parseMarkdownSteps } from "@/lib/test-cases/case-text";
 import { PRIORITY_LABEL, RESULT_LABEL, STATUS_LABEL, TYPE_LABEL } from "@/lib/test-cases/labels";
-import { buildSuiteTree, flattenTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
+import { automatedTree, buildSuiteTree, flattenTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
@@ -75,7 +77,7 @@ function inline(s: string) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 font-mono text-[12px]">$1</code>')
+    .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 font-mono text-[0.75rem]">$1</code>')
     .replace(/\*(.+?)\*/g, '<em class="text-muted-foreground">$1</em>');
 }
 
@@ -94,7 +96,7 @@ function Markdown({ text }: { text: string }) {
             </div>
           );
         const sub = l.match(/^\s{2,}-\s(.*)/);
-        if (sub) return <div key={i} className="ml-7 flex gap-1.5 text-[13px]"><span className="text-pass">→</span><span dangerouslySetInnerHTML={{ __html: inline(sub[1]) }} /></div>;
+        if (sub) return <div key={i} className="ml-7 flex gap-1.5 text-[0.8125rem]"><span className="text-pass">→</span><span dangerouslySetInnerHTML={{ __html: inline(sub[1]) }} /></div>;
         const b = l.match(/^-\s(.*)/);
         if (b) return <div key={i} className="flex gap-2"><span className="text-faint">•</span><span dangerouslySetInnerHTML={{ __html: inline(b[1]) }} /></div>;
         if (!l.trim()) return <div key={i} className="h-1" />;
@@ -106,7 +108,7 @@ function Markdown({ text }: { text: string }) {
 
 function Gherkin({ text }: { text: string }) {
   return (
-    <pre className="overflow-x-auto rounded-md border border-border bg-code p-3 font-mono text-[12.5px] leading-[21px]">
+    <pre className="overflow-x-auto rounded-md border border-border bg-code p-3 font-mono text-[0.78125rem] leading-[1.3125rem]">
       {text.split("\n").map((l, i) => {
         const m = l.match(/^(\s*)(Feature:|Scenario:|Scenario Outline:|Background:|Given|When|Then|And|But)(.*)$/);
         if (l.trim().startsWith("@")) return <div key={i} style={{ color: "var(--tok-type)" }}>{l}</div>;
@@ -146,6 +148,7 @@ export function SuitesWorkspace({
 }) {
   const router = useRouter();
   const tree = React.useMemo(() => buildSuiteTree(suites), [suites]);
+  const automated = React.useMemo(() => new Set(flattenTree(automatedTree(suites)).map((s) => s.id)), [suites]);
   const [sel, setSel] = React.useState<Sel>({ kind: "all" });
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [adding, setAdding] = React.useState<{ parentId: string | null; kind: "folder" | "suite" } | null>(null);
@@ -170,6 +173,8 @@ export function SuitesWorkspace({
   const [active, setActive] = React.useState<ApiTestCaseDetail | null>(null);
   const [runs, setRuns] = React.useState<ApiCaseRunEntry[] | null>(null);
   const [runOpen, setRunOpen] = React.useState(false);
+  const [ciSuite, setCiSuite] = React.useState<string | null>(null);
+  const ciAllowed = usePlanAllows("team");
   const [format, setFormat] = React.useState<"classic" | "bdd">("classic");
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState("");
@@ -576,7 +581,7 @@ export function SuitesWorkspace({
   /* ── render helpers ── */
 
   const nodeCls = (on: boolean) =>
-    cn("group flex h-8 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[13px] transition", on ? "bg-primary-soft font-medium text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
+    cn("group flex h-8 w-full items-center gap-1.5 rounded-md pr-2 text-left text-[0.8125rem] transition", on ? "bg-primary-soft font-medium text-foreground" : "text-muted-foreground hover:bg-hover/60 hover:text-foreground");
   const totalCases = tree.reduce((n, s) => n + s.total, 0);
   const selectedSuite = sel.kind === "suite" ? suites.find((s) => s.id === sel.id) : undefined;
 
@@ -654,6 +659,9 @@ export function SuitesWorkspace({
                     <DropdownMenuItem onSelect={() => { setSel({ kind: "suite", id: n.id }); setTimeout(() => newTestInputRef.current?.focus(), 0); }}><Plus />{" "}{t("New test case")}</DropdownMenuItem>
                   </>
                 )}
+                {ciAllowed && automated.has(n.id) && (
+                  <DropdownMenuItem onSelect={() => setCiSuite(n.id)}><Play />{" "}{t("Run on GitHub CI")}</DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => { setRenaming(n.id); setSuiteName(n.name); }}><Pencil />{" "}{t("Rename")}</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setMoveTarget({ kind: "suite", node: n })}><FolderInput />{" "}{t("Move to…")}</DropdownMenuItem>
@@ -700,7 +708,7 @@ export function SuitesWorkspace({
           : (selectedSuite?.name ?? "Suite");
 
   return (
-    <div className="h-[calc(100dvh-262px)] min-h-[560px] overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="h-[calc(100dvh-16.375rem)] min-h-[35rem] overflow-hidden rounded-xl border border-border bg-surface">
       <ResizableSplit
         storageKey="suites-workspace"
         breakpoint="md"
@@ -945,7 +953,7 @@ export function SuitesWorkspace({
                       <div className={cn("line-clamp-2 text-sm font-medium leading-5", r.status === "Deprecated" && "text-faint line-through")}>{r.title}</div>
                       <div className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap">
                         <span className="shrink-0 font-mono text-2xs text-faint">@{r.code}</span>
-                        {r.tags.slice(0, 2).map((tg) => <span key={tg} className="max-w-[104px] truncate rounded-tag bg-elevated px-2 text-2xs leading-5 text-muted-foreground" title={tg}>{tg}</span>)}
+                        {r.tags.slice(0, 2).map((tg) => <span key={tg} className="max-w-[6.5rem] truncate rounded-tag bg-elevated px-2 text-2xs leading-5 text-muted-foreground" title={tg}>{tg}</span>)}
                         {r.tags.length > 2 && <span className="shrink-0 text-2xs text-faint">+{r.tags.length - 2}</span>}
                         <Tooltip content={t("Open details")}>
                           <button
@@ -979,7 +987,7 @@ export function SuitesWorkspace({
               disabled={creating}
               maxLength={300}
               placeholder={sel.kind === "suite" ? t("New test in {0}… press Enter", { 0: String(listTitle) }) : t("New test (no suite)… press Enter")}
-              className="h-7 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint disabled:cursor-not-allowed"
+              className="h-7 flex-1 bg-transparent text-[0.8125rem] outline-none placeholder:text-faint disabled:cursor-not-allowed"
             />
             {newTitle && <Kbd>↵</Kbd>}
           </form>
@@ -1045,9 +1053,9 @@ export function SuitesWorkspace({
                 </div>
               </div>
               {editing ? (
-                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={300} aria-label={t("Title")} className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[17px] font-semibold outline-none" />
+                <input value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} maxLength={300} aria-label={t("Title")} className="w-full rounded-md border border-ring bg-surface px-2 py-1 text-[1.0625rem] font-semibold outline-none" />
               ) : (
-                <h2 className="text-[17px] font-semibold leading-6">{active.title}</h2>
+                <h2 className="text-[1.0625rem] font-semibold leading-6">{active.title}</h2>
               )}
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 <CaseStatusBadge status={STATUS_LABEL[active.status]} />
@@ -1122,7 +1130,7 @@ export function SuitesWorkspace({
                       {preview ? (
                         format === "bdd" ? <Gherkin text={draft} /> : <div className="rounded-md border border-border p-3"><Markdown text={draft} /></div>
                       ) : (
-                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} maxLength={50_000} className="min-h-[320px] font-mono text-[12.5px] leading-5" autoFocus aria-label={t("Description")} />
+                        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} maxLength={50_000} className="min-h-[20rem] font-mono text-[0.78125rem] leading-5" autoFocus aria-label={t("Description")} />
                       )}
                     </div>
                   ) : format === "bdd" ? (
@@ -1292,6 +1300,7 @@ export function SuitesWorkspace({
         </DialogContent>
       </Dialog>
       {active && <RunSuiteDialog open={runOpen} onOpenChange={setRunOpen} defaultProject={project.id} caseIds={[active.id]} />}
+      <CiRunDialog open={!!ciSuite} onOpenChange={(v) => !v && setCiSuite(null)} projectId={project.id} suiteIds={ciSuite ? [ciSuite] : []} />
       <MoveSuiteDialog
         open={!!moveTarget}
         onOpenChange={(v) => !v && setMoveTarget(null)}

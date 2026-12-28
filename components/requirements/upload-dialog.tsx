@@ -28,7 +28,7 @@ export function FormatIcon({ format, className }: { format: string; className?: 
   if (f === "NOTION") {
     return (
       <span className={cn("flex h-8 w-7 shrink-0 items-center justify-center rounded-md border border-border-strong bg-foreground", className)} title={t("Notion page")}>
-        <span className="font-serif text-[13px] font-bold leading-none text-background">N</span>
+        <span className="font-serif text-[0.8125rem] font-bold leading-none text-background">N</span>
       </span>
     );
   }
@@ -36,7 +36,7 @@ export function FormatIcon({ format, className }: { format: string; className?: 
   return (
     <span className={cn("relative flex h-8 w-7 shrink-0 items-end justify-center rounded-md border border-border-strong bg-elevated pb-1", className)} aria-label={t("{0} file", { 0: String(f) })}>
       <span className="absolute right-0 top-0 size-2 rounded-bl-md border-b border-l border-border-strong bg-surface" />
-      <span className={cn("font-mono text-[8px] font-bold", color)}>{f}</span>
+      <span className={cn("font-mono text-[0.5rem] font-bold", color)}>{f}</span>
     </span>
   );
 }
@@ -114,7 +114,7 @@ export function UploadDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
-      <DialogContent className="max-w-[600px]">
+      <DialogContent className="max-w-[37.5rem]">
         <DialogHeader>
           <DialogTitle>{t("Upload requirement documents")}</DialogTitle>
           <DialogDescription>{t("AI extracts acceptance criteria and risks, then helps you generate traceable test cases.")}</DialogDescription>

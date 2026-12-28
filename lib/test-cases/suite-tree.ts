@@ -20,6 +20,13 @@ export function buildSuiteTree(suites: ApiSuite[]): SuiteNode[] {
   return make(null, 0);
 }
 
+/** Suites with automated cases, in them or below; the counts are of automated cases only. */
+export function automatedTree(suites: ApiSuite[]): SuiteNode[] {
+  const keep = (nodes: SuiteNode[]): SuiteNode[] =>
+    nodes.flatMap((n) => (n.total ? [{ ...n, children: keep(n.children) }] : []));
+  return keep(buildSuiteTree(suites.map((s) => ({ ...s, caseCount: s.automatedCount }))));
+}
+
 export function flattenTree(nodes: SuiteNode[]): SuiteNode[] {
   return nodes.flatMap((n) => [n, ...flattenTree(n.children)]);
 }

@@ -36,7 +36,7 @@ function WorkspacePicker({ value, onChange }: { value: WorkspaceRow | null; onCh
   }, [q]);
   if (value)
     return (
-      <div className="flex h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/[0.05] px-3 text-[13px]">
+      <div className="flex h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/[0.05] px-3 text-[0.8125rem]">
         <Building2 className="size-4 text-primary" />
         <span className="flex-1 truncate font-semibold">{value.name}</span>
         <button type="button" onClick={() => onChange(null)} aria-label={t("Choose another workspace")} className="rounded p-0.5 text-muted-foreground hover:text-foreground">
@@ -52,7 +52,7 @@ function WorkspacePicker({ value, onChange }: { value: WorkspaceRow | null; onCh
         <ul className="absolute inset-x-0 top-10 z-20 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-pop">
           {found.map((w) => (
             <li key={w.id}>
-              <button type="button" onClick={() => onChange(w)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[13px] hover:bg-elevated">
+              <button type="button" onClick={() => onChange(w)} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-[0.8125rem] hover:bg-elevated">
                 <span className="truncate font-medium">{w.name}</span>
                 <span className="text-xs capitalize text-faint">
                   {w.plan} · {t("{n} members", { n: w.members })}
@@ -153,13 +153,13 @@ export default function AdminAnnouncements() {
                     ["success", t("Good news")],
                   ] as const
                 ).map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => set("tone", k)} className={cn("h-8 rounded-md px-3 text-[13px] font-medium transition", f.tone === k ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground")}>
+                  <button key={k} type="button" onClick={() => set("tone", k)} className={cn("h-8 rounded-md px-3 text-[0.8125rem] font-medium transition", f.tone === k ? "bg-primary text-white" : "text-muted-foreground hover:text-foreground")}>
                     {l}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+            <div className="grid gap-4 sm:grid-cols-[1fr_11.25rem]">
               <div className="grid gap-1.5">
                 <Label htmlFor="a-link">{t("Link (optional)")}</Label>
                 <Input id="a-link" value={f.linkUrl} onChange={(e) => set("linkUrl", e.target.value)} placeholder="https://… / /settings?tab=billing" aria-invalid={!!errors.linkUrl} />
@@ -182,7 +182,7 @@ export default function AdminAnnouncements() {
                   <button key={k} type="button" onClick={() => set("audience", k)} className={cn("flex items-center gap-3 rounded-xl border p-3 text-left transition", f.audience === k ? "border-primary bg-primary/[0.05] ring-4 ring-primary/10" : "border-border hover:border-border-strong")}>
                     <Icon className={cn("size-5", f.audience === k ? "text-primary" : "text-muted-foreground")} />
                     <span>
-                      <span className="block text-[13px] font-semibold">{l}</span>
+                      <span className="block text-[0.8125rem] font-semibold">{l}</span>
                       <span className="block text-xs text-muted-foreground">{d}</span>
                     </span>
                   </button>
@@ -194,12 +194,12 @@ export default function AdminAnnouncements() {
               <div className="grid gap-1.5">
                 <Label htmlFor="a-start">{t("Show from")}</Label>
                 <Input id="a-start" type="datetime-local" value={f.startsAt} min={localInput(new Date())} onChange={(e) => set("startsAt", e.target.value)} />
-                <p className="text-[11px] text-faint">{t("Empty = now")}</p>
+                <p className="text-[0.6875rem] text-faint">{t("Empty = now")}</p>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="a-end">{t("Show until")}</Label>
                 <Input id="a-end" type="datetime-local" value={f.endsAt} min={f.startsAt || localInput(new Date())} onChange={(e) => set("endsAt", e.target.value)} aria-invalid={!!errors.endsAt} />
-                <p className="text-[11px] text-faint">{errors.endsAt ? <span className="text-fail">{errors.endsAt}</span> : t("Empty = until you stop it")}</p>
+                <p className="text-[0.6875rem] text-faint">{errors.endsAt ? <span className="text-fail">{errors.endsAt}</span> : t("Empty = until you stop it")}</p>
               </div>
             </div>
             <div className="flex justify-end">
@@ -242,7 +242,7 @@ export default function AdminAnnouncements() {
                 <span className="grid size-11 place-items-center rounded-2xl bg-primary/10 text-primary">
                   <Megaphone className="size-5" />
                 </span>
-                <p className="text-[13px] font-semibold">{t("No messages yet")}</p>
+                <p className="text-[0.8125rem] font-semibold">{t("No messages yet")}</p>
               </div>
             ) : (
               <ul className="border-t border-border/60">
@@ -253,13 +253,13 @@ export default function AdminAnnouncements() {
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
                           <Pill color={s.color}>{t(s.label)}</Pill>
-                          <span className="truncate text-[14px] font-semibold">{a.title}</span>
+                          <span className="truncate text-[0.875rem] font-semibold">{a.title}</span>
                         </span>
                         <span className="mt-1 block text-xs text-muted-foreground">
                           {a.workspaceName ? t("Only {name}", { name: a.workspaceName }) : t("Everyone")} · {t("from {date}", { date: fmtDate(a.startsAt) })}
                           {a.endsAt ? ` · ${t("until {date}", { date: fmtDate(a.endsAt) })}` : ""}
                         </span>
-                        <span className="block text-[11px] text-faint">
+                        <span className="block text-[0.6875rem] text-faint">
                           {a.createdBy ?? "—"} · {fmtAgo(a.createdAt)}
                         </span>
                       </span>

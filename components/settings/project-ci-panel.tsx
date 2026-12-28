@@ -172,7 +172,7 @@ export function ProjectCiPanel() {
           <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
             <div className="min-w-0 flex-1 basis-72">
               <p className="text-sm font-semibold">{t("Start tests from Veriqa")}</p>
-              <ul className="mt-2.5 grid gap-1.5 text-[13px] text-muted-foreground">
+              <ul className="mt-2.5 grid gap-1.5 text-[0.8125rem] text-muted-foreground">
                 {[t("Connect with your GitHub Actions / CI server"), t("Run your tests and suites directly from Veriqa"), t("Launch test plans and rerun failed suites on CI")].map((x) => (
                   <li key={x} className="flex items-center gap-2">
                     <Check className="size-3.5 shrink-0 text-pass" /> {x}
@@ -190,7 +190,7 @@ export function ProjectCiPanel() {
       <SettingsCard title={t("Good to know")} flush>
         <div className="divide-y divide-border">
           <div className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
-            <h3 className="text-[13px] font-medium leading-5">{t("Do I need to connect CI to receive run reports?")}</h3>
+            <h3 className="text-[0.8125rem] font-medium leading-5">{t("Do I need to connect CI to receive run reports?")}</h3>
             <div className="space-y-1.5 text-xs leading-5 text-muted-foreground">
               <p>
                 <strong className="font-medium text-foreground">{t("No, this is not necessary.")}</strong>{" "}
@@ -203,7 +203,7 @@ export function ProjectCiPanel() {
             </div>
           </div>
           <div className="grid gap-1 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
-            <h3 className="text-[13px] font-medium leading-5">{t("How tests are picked?")}</h3>
+            <h3 className="text-[0.8125rem] font-medium leading-5">{t("How tests are picked?")}</h3>
             <p className="text-xs leading-5 text-muted-foreground">
               {t("Veriqa launches Playwright tests with the")}{" "}
               <code className="rounded-sm bg-elevated px-1.5 py-0.5 font-mono text-foreground">--grep</code>{" "}

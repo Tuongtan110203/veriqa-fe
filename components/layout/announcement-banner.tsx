@@ -24,7 +24,7 @@ export function AnnouncementBanner({ title, body, tone, linkUrl, linkLabel, onDi
   const external = !!linkUrl && /^https:\/\//.test(linkUrl);
   const linkClass = "inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold underline-offset-2 hover:underline";
   return (
-    <div role="status" className={cn("flex items-center gap-2.5 rounded-lg border px-3 py-1.5 text-[13px] leading-5", s.box, className)}>
+    <div role="status" className={cn("flex items-center gap-2.5 rounded-lg border px-3 py-1.5 text-[0.8125rem] leading-5", s.box, className)}>
       <s.icon className={cn("size-4 shrink-0", s.iconColor)} />
       <button
         type="button"

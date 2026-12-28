@@ -131,9 +131,9 @@ export function CustomStatusesPanel() {
           <div className="divide-y divide-border">
             {OUTCOME_GROUPS.map((group) => (
               <div key={group.key} className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:gap-8">
-                <div className="text-[13px] font-medium leading-[22px]">{t(group.label)}</div>
+                <div className="text-[0.8125rem] font-medium leading-[1.375rem]">{t(group.label)}</div>
                 <div className="min-w-0 space-y-3">
-                  <div className="flex min-h-[22px] flex-wrap items-center gap-1.5">
+                  <div className="flex min-h-[1.375rem] flex-wrap items-center gap-1.5">
                     {statuses[group.key].map((tag) => (
                       <span key={tag} className={cn(badgeVariants({ variant: group.variant }), "pr-0.5")}>
                         {tag}

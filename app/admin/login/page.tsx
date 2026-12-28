@@ -66,7 +66,7 @@ function AdminLogin() {
           <LanguageSwitch />
         </div>
         <div className="flex flex-1 items-center justify-center px-6 pb-10 sm:px-10">
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[25rem]">
             {recovery ? (
               <RecoveryCodes codes={recovery} onContinue={enter} />
             ) : challenge ? (
@@ -116,7 +116,7 @@ function AdminLogin() {
                     }}
                   />
                 </Field>
-                <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
+                <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[0.9375rem]" disabled={loading}>
                   {loading && <Loader2 className="animate-spin" />} {loading ? t("Signing in…") : t("Sign in")}
                 </Button>
               </form>
@@ -129,7 +129,7 @@ function AdminLogin() {
       </main>
 
       <aside className="sticky top-3 m-3 ml-0 hidden h-[calc(100dvh-1.5rem)] flex-col justify-center self-start overflow-hidden rounded-3xl bg-[#eef0fd] px-10 dark:bg-[#1c1b33] lg:flex xl:px-16">
-        <h2 className="anim-fade-up text-balance text-[28px] font-bold leading-[1.2] tracking-[-0.025em] xl:text-[34px]">
+        <h2 className="anim-fade-up text-balance text-[1.75rem] font-bold leading-[1.2] tracking-[-0.025em] xl:text-[2.125rem]">
           <span className="text-primary dark:text-ring">{t("Everything on Veriqa")}</span>
           <br />
           {t("in one place")}
@@ -145,7 +145,7 @@ function AdminLogin() {
               </span>
               <span>
                 <span className="block text-sm font-semibold">{t(title)}</span>
-                <span className="block text-[13px] leading-5 text-muted-foreground">{t(text)}</span>
+                <span className="block text-[0.8125rem] leading-5 text-muted-foreground">{t(text)}</span>
               </span>
             </li>
           ))}
@@ -212,7 +212,7 @@ function MfaStep({ challenge, onDone, onBack }: { challenge: MfaChallenge; onDon
                 <div className="grid size-36 shrink-0 place-items-center rounded-xl bg-white p-2 shadow-sm ring-1 ring-border">{qr ? <img src={qr} alt={t("QR code for the authenticator app")} className="size-full" /> : <Loader2 className="size-5 animate-spin text-primary" />}</div>
                 <div className="min-w-0 text-xs">
                   <p className="text-muted-foreground">{t("Cannot scan? Enter this key:")}</p>
-                  <p className="mt-1.5 break-all font-mono text-[13px] font-semibold tracking-wider">{challenge.secret.match(/.{1,4}/g)?.join(" ")}</p>
+                  <p className="mt-1.5 break-all font-mono text-[0.8125rem] font-semibold tracking-wider">{challenge.secret.match(/.{1,4}/g)?.join(" ")}</p>
                   <button
                     type="button"
                     onClick={() => void navigator.clipboard.writeText(challenge.secret).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}
@@ -252,11 +252,11 @@ function MfaStep({ challenge, onDone, onBack }: { challenge: MfaChallenge; onDon
             }}
           />
         )}
-        <Button type="submit" size="lg" className="h-11 w-full text-[15px]" disabled={busy || (!useRecovery && code.length !== 6) || (useRecovery && code.trim().length < 12)}>
+        <Button type="submit" size="lg" className="h-11 w-full text-[0.9375rem]" disabled={busy || (!useRecovery && code.length !== 6) || (useRecovery && code.trim().length < 12)}>
           {busy && <Loader2 className="animate-spin" />} {setup ? t("Turn on and sign in") : t("Verify")}
         </Button>
       </form>
-      <div className="mt-5 flex items-center justify-between text-[13px]">
+      <div className="mt-5 flex items-center justify-between text-[0.8125rem]">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-3.5" /> {t("Back")}
         </button>
@@ -300,7 +300,7 @@ function RecoveryCodes({ codes, onContinue }: { codes: string[]; onContinue: () 
       <AuthHeader icon={<KeyRound />} title={t("Save your recovery codes")} description={t("If you lose your phone, each of these codes signs you in once. They are shown only now.")} />
       <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-elevated/50 p-4">
         {codes.map((c) => (
-          <code key={c} className="rounded-lg bg-surface px-3 py-2 text-center font-mono text-[13px] font-semibold tracking-wider shadow-xs">
+          <code key={c} className="rounded-lg bg-surface px-3 py-2 text-center font-mono text-[0.8125rem] font-semibold tracking-wider shadow-xs">
             {c}
           </code>
         ))}
@@ -316,7 +316,7 @@ function RecoveryCodes({ codes, onContinue }: { codes: string[]; onContinue: () 
       <label className="mt-5 flex cursor-pointer items-center gap-2.5 text-sm">
         <Checkbox checked={saved} onCheckedChange={(v) => setSaved(!!v)} /> {t("I have saved these codes somewhere safe")}
       </label>
-      <Button size="lg" className="mt-4 h-11 w-full text-[15px]" disabled={!saved} onClick={onContinue}>
+      <Button size="lg" className="mt-4 h-11 w-full text-[0.9375rem]" disabled={!saved} onClick={onContinue}>
         {t("Continue to the console")}
       </Button>
     </div>

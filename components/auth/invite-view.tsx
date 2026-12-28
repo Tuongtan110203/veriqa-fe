@@ -55,10 +55,10 @@ export function InviteView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{state.message}</p>
-          <p className="mt-1 text-[13px] text-faint">{t("Ask a workspace admin to send you a new invitation.")}</p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/dashboard">{t("Go to Veriqa")}</Link></Button>
+          <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">{state.message}</p>
+          <p className="mt-1 text-[0.8125rem] text-faint">{t("Ask a workspace admin to send you a new invitation.")}</p>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[0.9375rem]"><Link href="/dashboard">{t("Go to Veriqa")}</Link></Button>
         </div>
       </AuthShell>
     );
@@ -98,7 +98,7 @@ export function InviteView() {
         }
       />
       {status === "authenticated" && sameEmail ? (
-        <Button size="lg" className="h-11 w-full text-[15px]" disabled={accepting} onClick={accept}>
+        <Button size="lg" className="h-11 w-full text-[0.9375rem]" disabled={accepting} onClick={accept}>
           {accepting && <Loader2 className="animate-spin" />} {accepting ? t("Joining…") : t("Accept invitation")}
         </Button>
       ) : status === "authenticated" ? (
@@ -108,7 +108,7 @@ export function InviteView() {
           </p>
           <Button
             size="lg"
-            className="h-11 w-full text-[15px]"
+            className="h-11 w-full text-[0.9375rem]"
             onClick={async () => {
               await signOut().catch(() => undefined);
               router.push(`/login?email=${encodeURIComponent(inv.email)}&next=${encodeURIComponent(here)}`);
@@ -130,7 +130,7 @@ export function InviteView() {
         </div>
       ) : (
         <div className="grid gap-3">
-          <Button asChild size="lg" className="h-11 w-full text-[15px]">
+          <Button asChild size="lg" className="h-11 w-full text-[0.9375rem]">
             <Link href={`/login?email=${encodeURIComponent(inv.email)}&next=${encodeURIComponent(here)}`}>{t("Sign in to accept")}</Link>
           </Button>
           <Button asChild variant="secondary" size="lg" className="h-11 w-full">

@@ -3,6 +3,7 @@ import * as React from "react";
 import { logoSrc } from "@/lib/api/workspaces.api";
 import { initials } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { rem } from "@/lib/root-scale";
 
 /** The workspace's uploaded logo, or its coloured initials. */
 export function WorkspaceLogo({
@@ -27,13 +28,13 @@ export function WorkspaceLogo({
         height={size}
         onError={() => setBroken(true)}
         className={cn("shrink-0 bg-elevated object-cover", className)}
-        style={{ width: size, height: size, borderRadius: radius }}
+        style={{ width: rem(size), height: rem(size), borderRadius: radius }}
       />
     );
   return (
     <span
       className={cn("flex shrink-0 items-center justify-center font-bold text-white", className)}
-      style={{ width: size, height: size, borderRadius: radius, fontSize: Math.max(9, Math.round(size * 0.38)), background: ws?.color ?? "var(--faint)" }}
+      style={{ width: rem(size), height: rem(size), borderRadius: radius, fontSize: rem(Math.max(9, Math.round(size * 0.38))), background: ws?.color ?? "var(--faint)" }}
     >
       {ws ? initials(ws.name) : "–"}
     </span>

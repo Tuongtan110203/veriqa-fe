@@ -196,7 +196,7 @@ export function SettingsView() {
                     title={itemLocked ? t("Requires {plan} plan", { plan: t(GATE_NAME[s.minPlan!]) }) : undefined}
                     onClick={() => setTab(s.id)}
                     className={cn(
-                      "group flex h-8 min-w-0 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                      "group flex h-8 min-w-0 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-[0.8125rem] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                       active
                         ? "bg-foreground/[0.07] font-medium text-foreground"
                         : itemLocked
@@ -292,7 +292,7 @@ function General() {
                   {th.id !== "dark" && <ThemePreview theme="light" />}
                   {th.id !== "light" && <ThemePreview theme="dark" />}
                 </span>
-                <span className="flex h-9 items-center gap-2 px-3 text-[13px] font-medium">
+                <span className="flex h-9 items-center gap-2 px-3 text-[0.8125rem] font-medium">
                   <th.icon className="size-3.5 text-muted-foreground" /> <span className="truncate">{th.label}</span>
                   {active && <Check className="ml-auto size-4 shrink-0 text-primary dark:text-ring" />}
                 </span>
@@ -522,7 +522,7 @@ function Workspace() {
       <SettingsCard flush title={t("Members")} description={members ? t(members.length === 1 ? "{n} member · you are {role}" : "{n} members · you are {role}", { n: members.length, role: t(ROLE_LABEL[workspace.role]!) }) : t("Loading…")}>
         {isAdmin && (
           <form className="flex flex-wrap gap-2 border-b border-border px-5 py-4" onSubmit={sendInvite} noValidate>
-            <div className="min-w-[200px] flex-1">
+            <div className="min-w-[12.5rem] flex-1">
               <Input value={invite} onChange={(e) => { setInvite(e.target.value); setInviteErr(""); }} placeholder="name@company.com" aria-invalid={!!inviteErr} aria-label={t("Email to invite")} />
               {inviteErr && <p role="alert" className="mt-1 text-xs text-fail">{inviteErr}</p>}
             </div>
@@ -562,7 +562,7 @@ function Workspace() {
                   <Avatar name={m.name} src={m.avatarUrl} color={m.color} size={30} className="ring-0" />
                 </ZoomableAvatar>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">{t("(you)")}</span>}</div>
+                  <div className="truncate text-[0.8125rem] font-medium">{m.name} {m.userId === user.id && <span className="text-xs font-normal text-faint">{t("(you)")}</span>}</div>
                   <div className="truncate text-xs text-muted-foreground">{m.email}{m.title ? ` · ${m.title}` : ""}</div>
                 </div>
                 {canManage(m) ? (
@@ -590,7 +590,7 @@ function Workspace() {
               {invites.map((inv) => (
                 <div key={inv.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium">{inv.email}</div>
+                    <div className="truncate text-[0.8125rem] font-medium">{inv.email}</div>
                     <div className="text-xs text-muted-foreground">
                       {t(ROLE_LABEL[inv.role]!)} · {inv.invitedBy ? t("invited by {name}", { name: inv.invitedBy.name }) : t("invited")} · {t("expires {date}", { date: formatDate(inv.expiresAt) })}
                     </div>
@@ -1093,7 +1093,7 @@ function Api() {
             <div key={k.id} className="flex flex-wrap items-center gap-3.5 px-5 py-3.5">
               <KeyRound className="size-4 shrink-0 text-faint" />
               <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium">
+                <div className="text-[0.8125rem] font-medium">
                   {k.name}
                   {k.projectKey && <span className="ml-2 rounded bg-elevated px-1.5 py-px font-mono text-2xs text-muted-foreground">{k.projectKey}</span>}
                 </div>
@@ -1110,7 +1110,7 @@ function Api() {
             </div>
           ))}
           {!loading && keys.length === 0 && (
-            <p className="px-5 py-7 text-center text-[13px] text-muted-foreground">{workspace && !atLeast(workspace.role, "member") ? t("Viewers can't see API keys.") : t("No API keys yet.")}</p>
+            <p className="px-5 py-7 text-center text-[0.8125rem] text-muted-foreground">{workspace && !atLeast(workspace.role, "member") ? t("Viewers can't see API keys.") : t("No API keys yet.")}</p>
           )}
           <PaginationBar page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
         </div>
@@ -1388,7 +1388,7 @@ function Notifications() {
               {prefs.events.filter((e) => NOTIFY[e.event] && (!NOTIFY[e.event].adminOnly || (workspace && atLeast(workspace.role, "admin")))).map((e) => (
                 <tr key={e.event} className="transition-colors hover:bg-hover/50">
                   <td className="px-5 py-3">
-                    <div className="text-[13px] font-medium leading-5">{t(NOTIFY[e.event].label)}</div>
+                    <div className="text-[0.8125rem] font-medium leading-5">{t(NOTIFY[e.event].label)}</div>
                     <div className="text-xs leading-5 text-muted-foreground">{t(NOTIFY[e.event].hint)}</div>
                   </td>
                   {(["app", "email"] as const).map((c) => (

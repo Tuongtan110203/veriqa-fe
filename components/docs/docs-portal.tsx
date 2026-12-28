@@ -149,7 +149,7 @@ function CodeBlock({ block, lang }: { block: Extract<PortalDocBlock, { type: "co
           {copied ? (lang === "vi" ? "Đã chép" : "Copied") : lang === "vi" ? "Chép" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-6 text-foreground">
+      <pre className="overflow-x-auto p-4 font-mono text-[0.78125rem] leading-6 text-foreground">
         <code>{block.code}</code>
       </pre>
     </div>
@@ -171,7 +171,7 @@ function HeadingLink({ id, className, children, Tag }: { id: string; className: 
   );
 }
 
-const PlanPill = ({ plan }: { plan: string }) => <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{plan}</span>;
+const PlanPill = ({ plan }: { plan: string }) => <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-bold text-primary">{plan}</span>;
 
 function DocTable({ block }: { block: Extract<PortalDocBlock, { type: "table" }> }) {
   return (
@@ -180,7 +180,7 @@ function DocTable({ block }: { block: Extract<PortalDocBlock, { type: "table" }>
         <thead>
           <tr className="border-b border-border bg-elevated/60">
             {block.head.map((h, i) => (
-              <th key={i} scope="col" className="px-4 py-2 text-[13px] font-semibold">
+              <th key={i} scope="col" className="px-4 py-2 text-[0.8125rem] font-semibold">
                 {rich(h)}
               </th>
             ))}
@@ -226,7 +226,7 @@ function DocFeatures({ block, onOpen }: { block: Extract<PortalDocBlock, { type:
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold group-hover:text-primary">
                       {f.name} {f.plan && <PlanPill plan={f.plan} />}
                     </span>
-                    <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">{f.text}</span>
+                    <span className="mt-0.5 block text-[0.8125rem] leading-5 text-muted-foreground">{f.text}</span>
                   </span>
                 </button>
               </li>
@@ -322,7 +322,7 @@ export function DocsPortal() {
     <div className="h-dvh overflow-y-auto bg-background text-foreground">
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-4 px-4 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Veriqa">
             <Logo />
           </Link>
@@ -357,7 +357,7 @@ export function DocsPortal() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] grid-cols-1 lg:grid-cols-[252px_minmax(0,1fr)_212px]">
+      <div className="mx-auto grid max-w-[90rem] grid-cols-1 lg:grid-cols-[15.75rem_minmax(0,1fr)_13.25rem]">
         {/* Mobile: open the navigation */}
         <div className="border-b border-border p-4 lg:hidden">
           <Button type="button" variant="outline" size="sm" className="w-full justify-between" onClick={() => setMobileNavOpen((v) => !v)}>
@@ -427,7 +427,7 @@ export function DocsPortal() {
                 {React.createElement(ARTICLE_ICON[active.id] ?? BookOpen, { className: "size-6" })}
               </span>
               <div className="min-w-0">
-                <h1 className="text-3xl font-bold tracking-[-0.025em] sm:text-[34px] sm:leading-[1.15]">{splitPlan(active.title).name}</h1>
+                <h1 className="text-3xl font-bold tracking-[-0.025em] sm:text-[2.125rem] sm:leading-[1.15]">{splitPlan(active.title).name}</h1>
                 <p className="mt-2 text-base leading-[1.6] text-muted-foreground">{active.desc}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1">
@@ -460,17 +460,17 @@ export function DocsPortal() {
                 }
                 if (block.type === "p") {
                   return (
-                    <p key={idx} className="mt-3 text-[15px] leading-[1.65] text-foreground/90">
+                    <p key={idx} className="mt-3 text-[0.9375rem] leading-[1.65] text-foreground/90">
                       {rich(block.text)}
                     </p>
                   );
                 }
                 if (block.type === "list") {
                   return (
-                    <ul key={idx} className="mt-3 space-y-1.5 text-[15px] leading-[1.65] text-foreground/90">
+                    <ul key={idx} className="mt-3 space-y-1.5 text-[0.9375rem] leading-[1.65] text-foreground/90">
                       {block.items.map((item, i) => (
                         <li key={i} className="flex gap-3">
-                          <span className="mt-[10px] size-1.5 shrink-0 rounded-full bg-primary/70" />
+                          <span className="mt-[0.625rem] size-1.5 shrink-0 rounded-full bg-primary/70" />
                           <span className="min-w-0">{rich(item)}</span>
                         </li>
                       ))}
@@ -558,7 +558,7 @@ export function DocsPortal() {
                       key={h.id}
                       href={`#${h.id}`}
                       className={cn(
-                        "-ml-px block border-l py-1 text-[13px] leading-5 transition",
+                        "-ml-px block border-l py-1 text-[0.8125rem] leading-5 transition",
                         h.level === "h3" ? "pl-6" : "pl-3",
                         isActive ? "border-primary font-medium text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
                       )}
@@ -605,10 +605,10 @@ function DocFeedback({ lang }: { lang: "en" | "vi" }) {
         </span>
         <span>
           <span className="block text-sm font-semibold">{vi ? "Vẫn cần giúp?" : "Still need help?"}</span>
-          <span className="mt-0.5 block text-[13px] leading-5 text-muted-foreground">
+          <span className="mt-0.5 block text-[0.8125rem] leading-5 text-muted-foreground">
             {vi ? "Hỏi Ask AI trong ứng dụng, hoặc nhắn cho đội Veriqa — trả lời trong một ngày làm việc." : "Ask AI in the app, or message the Veriqa team — we reply within one business day."}
           </span>
-          <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-primary">
+          <span className="mt-2 inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-primary">
             {vi ? "Liên hệ" : "Contact us"} <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
           </span>
         </span>

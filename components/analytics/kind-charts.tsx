@@ -73,11 +73,11 @@ function DailyStacked({
   if (loading) return <ChartSkeleton height={196} />;
   const total = rows.reduce((n, r) => n + series.reduce((m, s) => m + Number(r[s.key] ?? 0), 0), 0);
   // the plot takes what is left of the card, so the three cards of the row end on one line
-  if (rows.length === 0 || total === 0) return <div className="min-h-[196px] flex-1"><EmptyChart height="100%" title={emptyTitle} hint={emptyHint} /></div>;
+  if (rows.length === 0 || total === 0) return <div className="min-h-[12.25rem] flex-1"><EmptyChart height="100%" title={emptyTitle} hint={emptyHint} /></div>;
   return (
-    <figure aria-label={ariaLabel} className="flex min-h-[196px] flex-1 flex-col">
+    <figure aria-label={ariaLabel} className="flex min-h-[12.25rem] flex-1 flex-col">
       <Legend className="mb-3" items={series} />
-      <div className="relative min-h-[168px] flex-1">
+      <div className="relative min-h-[10.5rem] flex-1">
       <ChartFrame height="100%" className="absolute inset-0">
         <ResponsiveContainer>
           <BarChart data={rows} margin={PLOT_MARGIN} barCategoryGap="30%">

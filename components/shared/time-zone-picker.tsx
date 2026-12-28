@@ -69,7 +69,7 @@ export function TimeZonePicker({
           <ChevronsUpDown className="size-4 shrink-0 text-faint" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(440px,calc(100vw-32px))] p-0">
+      <PopoverContent align="start" className="w-[min(27.5rem,calc(100vw-2rem))] p-0">
         <Command>
           <CommandInput placeholder={t("Search a city or offset, e.g. Ho Chi Minh, +07:00")} />
           {/* inside a dialog the page behind is locked: the list scrolls by itself */}

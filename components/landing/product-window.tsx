@@ -187,8 +187,8 @@ export function ProductWindow({ scene, locale, ms = 1e9, className }: { scene: n
   const c = PRODUCT_COPY[locale === "vi" ? "vi" : "en"];
   const Scene = [GenScene, RunScene, CauseScene, PrScene][scene];
   return (
-    <div aria-hidden className={cn("flex overflow-hidden rounded-2xl border border-border-strong bg-sidebar text-[13px] text-foreground", className)}>
-      <aside className="hidden w-[196px] shrink-0 flex-col gap-0.5 p-3 md:flex">
+    <div aria-hidden className={cn("flex overflow-hidden rounded-2xl border border-border-strong bg-sidebar text-[0.8125rem] text-foreground", className)}>
+      <aside className="hidden w-[12.25rem] shrink-0 flex-col gap-0.5 p-3 md:flex">
         <div className="mb-3 flex items-center gap-2 px-1.5 text-sm font-semibold">
           <LogoMark className="size-6" /> Veriqa
         </div>
@@ -239,10 +239,10 @@ function GenScene({ ms, c }: { ms: number; c: Copy }) {
           <FileText className="size-4 text-fail" strokeWidth={1.75} /> SRS_Checkout_v3.pdf
         </div>
         <p className="mt-3 text-base font-semibold leading-6">{g.file}</p>
-        <div className="mt-4 grid gap-3 text-[13px] leading-6 text-muted-foreground">
+        <div className="mt-4 grid gap-3 text-[0.8125rem] leading-6 text-muted-foreground">
           {g.doc.map((line, i) => (
             <p key={line} className="flex gap-2.5">
-              <span className={cn("mt-1 grid size-4 shrink-0 place-items-center rounded text-[10px] font-semibold transition-colors duration-500", ms >= 400 + i * 350 ? "bg-primary text-primary-foreground" : "bg-elevated")}>{i + 1}</span>
+              <span className={cn("mt-1 grid size-4 shrink-0 place-items-center rounded text-[0.625rem] font-semibold transition-colors duration-500", ms >= 400 + i * 350 ? "bg-primary text-primary-foreground" : "bg-elevated")}>{i + 1}</span>
               <span className={cn("rounded transition-colors duration-500", ms >= 400 + i * 350 && "text-foreground")}>{line}</span>
             </p>
           ))}
@@ -303,12 +303,12 @@ function RunScene({ ms, c }: { ms: number; c: Copy }) {
         </FakeButton>
       </div>
       <Card className="flex items-center gap-5 p-4">
-        <div className="relative size-[72px] shrink-0">
+        <div className="relative size-[4.5rem] shrink-0">
           <svg viewBox="0 0 42 42" className="size-full -rotate-90">
             <circle cx="21" cy="21" r="18" fill="none" stroke="var(--elevated)" strokeWidth="4" />
             <circle cx="21" cy="21" r="18" fill="none" stroke="var(--chart-pass)" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${rate} 100`} className="transition-[stroke-dasharray] duration-300" />
           </svg>
-          <div className="absolute inset-0 grid place-items-center text-[15px] font-semibold tabular">{rate}%</div>
+          <div className="absolute inset-0 grid place-items-center text-[0.9375rem] font-semibold tabular">{rate}%</div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-elevated">

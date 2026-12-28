@@ -373,7 +373,7 @@ export function SelfHealingView() {
                       <div className="p-5">
                       <div className="mb-4 rounded-lg bg-fail/[0.07] p-3">
                         <div className="text-2xs font-medium text-fail">{t("Broken locator")}</div>
-                        <code className="mt-1 block break-all font-mono text-[13px]">{heal.brokenLocator}</code>
+                        <code className="mt-1 block break-all font-mono text-[0.8125rem]">{heal.brokenLocator}</code>
                         <div className="mt-1 font-mono text-2xs text-muted-foreground">{heal.filePath}{heal.line ? `:${heal.line}` : ""}</div>
                       </div>
                       <ul className="space-y-2">
@@ -404,7 +404,7 @@ export function SelfHealingView() {
                                 <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", chosen === c.id ? "border-ai" : "border-border-strong")}>
                                   {chosen === c.id && <span className="size-2 rounded-full bg-ai" />}
                                 </span>
-                                <code className="min-w-0 flex-1 break-all font-mono text-[12.5px]">{c.locator}</code>
+                                <code className="min-w-0 flex-1 break-all font-mono text-[0.78125rem]">{c.locator}</code>
                                 <Confidence v={c.confidence} />
                               </div>
                               <div className="mt-1.5 pl-6 text-xs text-muted-foreground"><span className="font-medium text-foreground">{c.strategy}.</span> {c.rationale}</div>
@@ -426,7 +426,7 @@ export function SelfHealingView() {
                         <span className="font-mono text-xs text-muted-foreground">{heal.filePath}</span>
                         <Button size="xs" variant="ghost" className="ml-auto" onClick={() => { void navigator.clipboard?.writeText(`- ${heal.brokenLocator}\n+ ${chosenCandidate.locator}`); toast.success(t("Patch copied")); }}><Copy /> {t("Copy patch")}</Button>
                       </header>
-                      <pre className="overflow-x-auto bg-code py-2 font-mono text-[12.5px] leading-[22px]">
+                      <pre className="overflow-x-auto bg-code py-2 font-mono text-[0.78125rem] leading-[1.375rem]">
                         <div className="bg-fail/10 px-5"><span className="mr-3 select-none text-fail">−</span><span className="text-fail">{heal.brokenLocator}</span></div>
                         <div className="bg-pass/10 px-5"><span className="mr-3 select-none text-pass">+</span>{chosenCandidate.locator}</div>
                       </pre>

@@ -79,7 +79,7 @@ export function ServiceGraph({
                   mark === "changed" ? "fill-fail/10 stroke-fail" : mark === "dependent" ? "fill-flaky/10 stroke-flaky" : "fill-surface stroke-border",
                 )}
               />
-              <text x={p.x + NODE_W / 2} y={p.y + NODE_H / 2 + 4} textAnchor="middle" className={cn("text-xs font-medium", mark === "changed" ? "fill-fail" : mark === "dependent" ? "fill-flaky" : "fill-foreground")}>
+              <text x={p.x + NODE_W / 2} y={p.y + NODE_H / 2 + 4} textAnchor="middle" className={cn("text-[13px] font-medium", mark === "changed" ? "fill-fail" : mark === "dependent" ? "fill-flaky" : "fill-foreground")}>
                 {s.name.length > 18 ? `${s.name.slice(0, 17)}…` : s.name}
               </text>
             </g>

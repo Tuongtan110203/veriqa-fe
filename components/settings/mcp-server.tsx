@@ -116,7 +116,7 @@ export function McpServerSettings() {
     <SettingsPage
       id="mcp"
       actions={
-        <label className="flex h-8 items-center gap-2.5 text-[13px] font-medium">
+        <label className="flex h-8 items-center gap-2.5 text-[0.8125rem] font-medium">
           {enabled ? t("Enabled") : t("Disabled")}
           <Switch checked={enabled} disabled={!canManage || saving} onCheckedChange={(v) => void save({ enabled: v })} aria-label={t("Enable MCP server")} />
         </label>
@@ -337,7 +337,7 @@ function McpActivityList({ workspaceId }: { workspaceId: string }) {
               {a.metadata.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-pass" aria-label={t("Succeeded")} /> : <XCircle className="mt-0.5 size-4 shrink-0 text-fail" aria-label={t("Failed")} />}
               <div className="min-w-0 flex-1">
                 <div className="break-words">
-                  <code className="font-mono text-[13px]">{a.action.replace(/^mcp\./, "")}</code>{" "}
+                  <code className="font-mono text-[0.8125rem]">{a.action.replace(/^mcp\./, "")}</code>{" "}
                   <span className="text-muted-foreground">· {a.metadata.tokenName}{a.user ? ` · ${a.user.name}` : ""}</span>
                 </div>
                 <div className="break-words text-xs text-muted-foreground">{a.metadata.detail}</div>

@@ -385,7 +385,7 @@ export function AutomatedRunDetail({
                     key={s}
                     onClick={() => setFilter(s)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors",
+                      "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] transition-colors",
                       filter === s ? "bg-elevated font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -462,7 +462,7 @@ export function AutomatedRunDetail({
                         {loadingId === r.id && !d ? (
                           <div className="text-xs text-muted-foreground">{t("Loading details…")}</div>
                         ) : d ? (
-                          <div className={cn("grid gap-4", images.length > 0 && "lg:grid-cols-[1fr_280px]")}>
+                          <div className={cn("grid gap-4", images.length > 0 && "lg:grid-cols-[1fr_17.5rem]")}>
                             <div className="min-w-0 space-y-3">
                               <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                                 {d.filePath && (

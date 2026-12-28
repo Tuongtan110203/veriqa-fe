@@ -87,7 +87,7 @@ export function HeroLiveStage({ locale, pauseLabel, playLabel }: { locale: Local
                 setElapsed(0);
               }}
               className={cn(
-                "relative h-9 shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors sm:px-4",
+                "relative h-9 shrink-0 overflow-hidden whitespace-nowrap rounded-lg px-3 text-[0.8125rem] font-medium transition-colors sm:px-4",
                 i === scene ? "bg-primary-soft text-primary dark:text-ring" : "text-muted-foreground hover:bg-hover hover:text-foreground",
               )}
             >
@@ -108,7 +108,7 @@ export function HeroLiveStage({ locale, pauseLabel, playLabel }: { locale: Local
             onClick={() => setUserPaused((p) => !p)}
             aria-pressed={userPaused}
             aria-label={userPaused ? playLabel : pauseLabel}
-            className="hidden size-[46px] shrink-0 place-items-center rounded-xl border border-border bg-surface text-muted-foreground transition-colors hover:bg-hover hover:text-foreground sm:grid"
+            className="hidden size-[2.875rem] shrink-0 place-items-center rounded-xl border border-border bg-surface text-muted-foreground transition-colors hover:bg-hover hover:text-foreground sm:grid"
           >
             {userPaused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
           </button>
@@ -117,7 +117,7 @@ export function HeroLiveStage({ locale, pauseLabel, playLabel }: { locale: Local
 
       <div className="hero-window" id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${scene}`}>
         <p className="sr-only">{c.says[scene]}</p>
-        <ProductWindow scene={scene} locale={locale} ms={time} className="h-[486px] shadow-[0_32px_64px_-32px_rgb(24_24_27/0.35)] sm:h-[470px]" />
+        <ProductWindow scene={scene} locale={locale} ms={time} className="h-[30.375rem] shadow-[0_32px_64px_-32px_rgb(24_24_27/0.35)] sm:h-[29.375rem]" />
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export function FilterChips<T extends string>({ value, onChange, items, label }:
           aria-pressed={value === f.value}
           onClick={() => onChange(f.value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-[7px] text-2xs font-medium transition-colors",
+            "inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md px-[0.4375rem] text-2xs font-medium transition-colors",
             value === f.value ? "bg-elevated text-foreground" : "text-muted-foreground hover:bg-hover hover:text-foreground",
           )}
         >

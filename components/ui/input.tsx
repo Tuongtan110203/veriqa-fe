@@ -26,14 +26,14 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
 }
 
 function Label({ className, ...props }: React.ComponentProps<"label">) {
-  return <label className={cn("text-[13px] font-medium text-foreground", className)} {...props} />;
+  return <label className={cn("text-[0.8125rem] font-medium text-foreground", className)} {...props} />;
 }
 
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       className={cn(
-        "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-sm border border-border bg-elevated px-1 font-sans text-2xs font-medium text-muted-foreground",
+        "inline-flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-sm border border-border bg-elevated px-1 font-sans text-2xs font-medium text-muted-foreground",
         className
       )}
       {...props}

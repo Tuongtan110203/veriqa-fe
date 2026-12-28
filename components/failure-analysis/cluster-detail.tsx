@@ -223,7 +223,7 @@ function Header({
         {facts.map(([label, value]) => (
           <div key={label} className="bg-surface px-4 py-3">
             <dt className="text-2xs text-muted-foreground">{label}</dt>
-            <dd className="tabular mt-1 flex h-[22px] items-center text-sm font-medium">{value}</dd>
+            <dd className="tabular mt-1 flex h-[1.375rem] items-center text-sm font-medium">{value}</dd>
           </div>
         ))}
       </dl>
@@ -254,7 +254,7 @@ function RootCause({ cluster: c, canEdit, onUpdate }: { cluster: FailureClusterD
               <span className="text-2xs font-semibold text-ai">{t("Most likely cause")}</span>
               <Confidence value={percent(lead.confidence)} />
             </div>
-            <h3 className="mt-1.5 text-[15px] font-semibold leading-6">{lead.title}</h3>
+            <h3 className="mt-1.5 text-[0.9375rem] font-semibold leading-6">{lead.title}</h3>
             <p className="mt-1 max-w-[75ch] text-sm leading-6 text-muted-foreground">{lead.detail}</p>
           </div>
           {others.length > 0 && (
@@ -535,7 +535,7 @@ function RelatedRuns({ projectId, runs }: { projectId: string; runs: FailureClus
                   "@4xl:grid @4xl:grid-cols-[6rem_minmax(0,1fr)_9rem_minmax(0,16rem)_7.5rem_0.875rem] @4xl:gap-4",
                 )}
               >
-                <span className="min-w-[76px] shrink-0 @md:min-w-24">
+                <span className="min-w-[4.75rem] shrink-0 @md:min-w-24">
                   <ResultBadge result={RESULT_LABELS[r.status] ?? "Failed"} />
                 </span>
                 <span className="min-w-0 flex-1 @4xl:contents">

@@ -328,7 +328,7 @@ export function GeneratorView() {
 
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium">{t("Scenario kinds & techniques")}</span>
+                <span className="text-[0.8125rem] font-medium">{t("Scenario kinds & techniques")}</span>
                 <button
                   type="button"
                   onClick={() => setKinds(kinds.length === SCENARIO_KINDS.length ? ["positive", "negative", "boundary", "security"] : [...SCENARIO_KINDS])}
@@ -358,7 +358,7 @@ export function GeneratorView() {
             </div>
 
             <div className="grid gap-1.5">
-              <span className="text-[13px] font-medium">{t("Coverage depth")}</span>
+              <span className="text-[0.8125rem] font-medium">{t("Coverage depth")}</span>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-elevated p-1" role="group" aria-label={t("Coverage depth")}>
                 {DEPTH.map((d) => (
                   <button
@@ -366,7 +366,7 @@ export function GeneratorView() {
                     aria-pressed={depth === d.id}
                     onClick={() => setDepth(d.id)}
                     title={t(d.desc)}
-                    className={cn("h-8 rounded-md px-2 text-[13px] font-medium transition", depth === d.id ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                    className={cn("h-8 rounded-md px-2 text-[0.8125rem] font-medium transition", depth === d.id ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                   >
                     {t(d.label)}
                   </button>
@@ -403,7 +403,7 @@ export function GeneratorView() {
         {/* Workspace */}
         <section className="h-full min-w-0 rounded-xl border border-border bg-surface">
           {!gen && (
-            <div className="flex h-full min-h-[480px] flex-col items-center justify-center px-6 py-10 text-center">
+            <div className="flex h-full min-h-[30rem] flex-col items-center justify-center px-6 py-10 text-center">
               {/* what happens after Generate, in the order it happens */}
               <ol className="mb-7 flex items-start justify-center gap-2 sm:gap-4">
                 {([[FileText, t("Requirement")], [Layers, t("Scenarios")], [ListChecks, t("Test cases")]] as const).map(([I, label], i) => (
@@ -428,7 +428,7 @@ export function GeneratorView() {
                   t("Confidence highlights cases to review closely"),
                   t("Accepted cases go straight into Test Cases"),
                 ].map((tip) => (
-                  <li key={tip} className="flex items-start gap-2 text-[13px] leading-5 text-muted-foreground">
+                  <li key={tip} className="flex items-start gap-2 text-[0.8125rem] leading-5 text-muted-foreground">
                     <Check className="mt-0.5 size-4 shrink-0 text-primary dark:text-ring" /> {tip}
                   </li>
                 ))}
@@ -527,7 +527,7 @@ export function GeneratorView() {
                   </TabsContent>
 
                   <TabsContent value="cases">
-                    <div className={cn("grid", current && "2xl:grid-cols-[1fr_420px]")}>
+                    <div className={cn("grid", current && "2xl:grid-cols-[1fr_26.25rem]")}>
                       <div className="min-w-0 overflow-x-auto">
                         {checked.length > 0 && canEdit && (
                           <div className="flex items-center gap-2 border-b border-border bg-elevated/60 px-4 py-2 text-xs">
@@ -537,7 +537,7 @@ export function GeneratorView() {
                             <button className="ml-auto text-muted-foreground hover:text-foreground" onClick={() => setChecked([])}>{t("Clear")}</button>
                           </div>
                         )}
-                        <table className="w-full min-w-[640px] table-fixed text-sm">
+                        <table className="w-full min-w-[40rem] table-fixed text-sm">
                           <thead className="border-b border-border">
                             <tr>
                               <th className="w-11 pl-5">
@@ -663,7 +663,7 @@ function CasePreview({
         <Button size="icon-xs" variant="ghost" onClick={onClose} aria-label={t("Close preview")}><X /></Button>
       </div>
       <div className="space-y-4 p-5">
-        <h3 className="text-[15px] font-semibold leading-6">{c.title}</h3>
+        <h3 className="text-[0.9375rem] font-semibold leading-6">{c.title}</h3>
         <div className="flex flex-wrap items-center gap-2">
           <PriorityIndicator priority={PRIORITY_LABEL[c.priority]} />
           <TypeTag type={TYPE_LABEL[c.type]} />
@@ -685,7 +685,7 @@ function CasePreview({
           <div className="mb-2 text-xs font-medium text-muted-foreground">{t("Steps")}</div>
           <ol className="space-y-2">
             {c.steps.map((s, i) => (
-              <li key={i} className="grid grid-cols-[20px_1fr] gap-2 rounded-lg border border-border bg-surface p-2.5">
+              <li key={i} className="grid grid-cols-[1.25rem_1fr] gap-2 rounded-lg border border-border bg-surface p-2.5">
                 <span className="flex size-5 items-center justify-center rounded-full bg-elevated font-mono text-2xs text-muted-foreground">{i + 1}</span>
                 <div className="space-y-1">
                   <div className="text-sm">{s.action}</div>

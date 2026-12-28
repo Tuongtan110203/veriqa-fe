@@ -4,6 +4,7 @@ import * as React from "react";
 import Editor, { loader, type Monaco } from "@monaco-editor/react";
 import { Loader2 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { rootScale } from "@/lib/root-scale";
 
 loader.config({ paths: { vs: "/monaco/vs" } });
 
@@ -49,8 +50,8 @@ export default function CodeEditor({
         domReadOnly: readOnly,
         ariaLabel: label,
         minimap: { enabled: false },
-        fontSize: 13,
-        lineHeight: 20,
+        fontSize: 13 * rootScale(),
+        lineHeight: 20 * rootScale(),
         scrollBeyondLastLine: false,
         automaticLayout: true,
         tabSize: 2,

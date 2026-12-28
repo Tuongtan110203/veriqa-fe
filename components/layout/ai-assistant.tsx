@@ -38,6 +38,7 @@ import { ApiError, errorMessage } from "@/lib/api/client";
 import { timeAgo } from "@/lib/format";
 import { atLeast, useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { rem, rootScale } from "@/lib/root-scale";
 import { titleFor } from "./nav";
 import { useUI } from "./ui-store";
 import { t } from "@/lib/i18n";
@@ -74,7 +75,7 @@ function renderRich(text: string) {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-      .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 py-px font-mono text-[12px]">$1</code>')
+      .replace(/`(.+?)`/g, '<code class="rounded-md bg-elevated px-1 py-px font-mono text-[0.75rem]">$1</code>')
       .replace(/\*(.+?)\*/g, "<em>$1</em>");
     return line.trim() === "" ? <div key={i} className="h-2" /> : <p key={i} dangerouslySetInnerHTML={{ __html: html }} />;
   });
@@ -140,18 +141,18 @@ function ActionConfirmationCard({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-semibold text-foreground">{action.title}</span>
             {action.status === "executed" && (
-              <span className="inline-flex items-center gap-1 rounded-tag bg-pass/10 px-2 py-0.5 text-[10px] font-medium text-pass">
+              <span className="inline-flex items-center gap-1 rounded-tag bg-pass/10 px-2 py-0.5 text-[0.625rem] font-medium text-pass">
                 <Check className="size-2.5" />
                 {t("Done")}
               </span>
             )}
             {action.status === "cancelled" && (
-              <span className="rounded-tag bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span className="rounded-tag bg-elevated px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
                 {t("Cancelled")}
               </span>
             )}
             {action.status === "failed" && (
-              <span className="rounded-tag bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail">
+              <span className="rounded-tag bg-fail/10 px-2 py-0.5 text-[0.625rem] font-medium text-fail">
                 {t("Failed")}
               </span>
             )}
@@ -160,13 +161,13 @@ function ActionConfirmationCard({
         </div>
       </div>
 
-      <div className="mt-2.5 space-y-1.5 rounded-md bg-elevated/60 px-2.5 py-2 text-[11px] text-muted-foreground">
+      <div className="mt-2.5 space-y-1.5 rounded-md bg-elevated/60 px-2.5 py-2 text-[0.6875rem] text-muted-foreground">
         {projectName && (
           <div>
             <span className="text-faint">{t("Project")}: </span>
             <span className="font-medium text-foreground">{projectName}</span>
             {severity && (
-              <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[10px] font-medium uppercase text-foreground ring-1 ring-border">
+              <span className="ml-2 rounded bg-surface px-1.5 py-0.5 text-[0.625rem] font-medium uppercase text-foreground ring-1 ring-border">
                 {severity}
               </span>
             )}
@@ -199,7 +200,7 @@ function ActionConfirmationCard({
             {codes.slice(0, 8).map((c) => (
               <span
                 key={c}
-                className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] text-foreground ring-1 ring-border"
+                className="rounded bg-surface px-1.5 py-0.5 font-mono text-[0.625rem] text-foreground ring-1 ring-border"
               >
                 {c}
               </span>
@@ -214,7 +215,7 @@ function ActionConfirmationCard({
             {addTags.map((tg) => (
               <span
                 key={`+${tg}`}
-                className="rounded bg-pass/10 px-1.5 py-0.5 text-[10px] font-medium text-pass"
+                className="rounded bg-pass/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-pass"
               >
                 +{tg}
               </span>
@@ -222,7 +223,7 @@ function ActionConfirmationCard({
             {removeTags.map((tg) => (
               <span
                 key={`-${tg}`}
-                className="rounded bg-fail/10 px-1.5 py-0.5 text-[10px] font-medium text-fail"
+                className="rounded bg-fail/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-fail"
               >
                 -{tg}
               </span>
@@ -232,7 +233,7 @@ function ActionConfirmationCard({
       </div>
 
       {action.status === "failed" && action.error && (
-        <p className="mt-2 rounded-md bg-fail/10 px-2.5 py-1.5 text-[11px] text-fail">
+        <p className="mt-2 rounded-md bg-fail/10 px-2.5 py-1.5 text-[0.6875rem] text-fail">
           {action.error}
         </p>
       )}
@@ -269,7 +270,7 @@ function ActionConfirmationCard({
       )}
 
       {action.status === "executed" && (
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[0.6875rem]">
           <span className="font-mono text-muted-foreground">
             {resultCode
               ? resultCode
@@ -599,7 +600,7 @@ export function AIAssistant() {
   React.useEffect(() => {
     const saved = Number(localStorage.getItem(WIDTH_KEY));
     if (Number.isFinite(saved) && saved >= MIN_WIDTH) {
-      setDrawerWidth(Math.min(saved, Math.floor(window.innerWidth * 0.92)));
+      setDrawerWidth(saved);
     }
   }, []);
 
@@ -607,13 +608,14 @@ export function AIAssistant() {
     e.preventDefault();
     const startX = e.clientX;
     const startW = drawerWidth;
+    const scale = rootScale();
     setResizing(true);
     document.body.style.userSelect = "none";
     document.body.style.cursor = "col-resize";
 
     const onMove = (ev: PointerEvent) => {
-      const maxW = Math.max(MIN_WIDTH, Math.min(1200, Math.floor(window.innerWidth * 0.92)));
-      const next = Math.min(maxW, Math.max(MIN_WIDTH, startW + (startX - ev.clientX)));
+      const maxW = Math.max(MIN_WIDTH, Math.min(1200, Math.floor((window.innerWidth * 0.92) / scale)));
+      const next = Math.min(maxW, Math.max(MIN_WIDTH, startW + (startX - ev.clientX) / scale));
       setDrawerWidth(next);
     };
     const onUp = () => {
@@ -635,7 +637,7 @@ export function AIAssistant() {
     <Sheet open={assistantOpen} onOpenChange={(v) => (v ? openAssistant() : closeAssistant())}>
       <SheetContent
         className="w-full max-w-[92vw] sm:max-w-none"
-        style={{ width: `min(${drawerWidth}px, 92vw)` }}
+        style={{ width: `min(${rem(drawerWidth)}, 92vw)` }}
       >
         <div
           role="separator"
@@ -831,7 +833,7 @@ export function AIAssistant() {
                           <button
                             type="button"
                             onClick={() => setReasonOpenId(m.id)}
-                            className="ml-1 rounded-tag bg-fail/10 px-2 py-0.5 text-[10px] font-medium text-fail hover:bg-fail/15"
+                            className="ml-1 rounded-tag bg-fail/10 px-2 py-0.5 text-[0.625rem] font-medium text-fail hover:bg-fail/15"
                           >
                             {t(FEEDBACK_REASONS.find((x) => x.id === m.reason)?.label ?? m.reason)}
                           </button>
@@ -846,7 +848,7 @@ export function AIAssistant() {
                             <button
                               type="button"
                               onClick={() => setReasonOpenId(null)}
-                              className="text-[11px] text-faint hover:text-foreground"
+                              className="text-[0.6875rem] text-faint hover:text-foreground"
                             >
                               {t("Skip")}
                             </button>
@@ -868,7 +870,7 @@ export function AIAssistant() {
                                   )
                                 }
                                 className={cn(
-                                  "rounded-tag border px-2 py-0.5 text-[11px] transition",
+                                  "rounded-tag border px-2 py-0.5 text-[0.6875rem] transition",
                                   m.reason === opt.id
                                     ? "border-fail/40 bg-fail/10 text-fail"
                                     : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -901,7 +903,7 @@ export function AIAssistant() {
                               }}
                               maxLength={500}
                               placeholder={t("Optional note for admins…")}
-                              className="h-7 flex-1 rounded-md border border-input bg-surface px-2 text-[11px] outline-none placeholder:text-faint focus:border-ring"
+                              className="h-7 flex-1 rounded-md border border-input bg-surface px-2 text-[0.6875rem] outline-none placeholder:text-faint focus:border-ring"
                             />
                             <Button
                               size="xs"

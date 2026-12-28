@@ -165,7 +165,7 @@ export function NotionSyncDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[960px]">
+      <DialogContent className="max-w-[60rem]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <NotionMark className="size-5 text-xs" />
@@ -183,8 +183,8 @@ export function NotionSyncDialog({
               {t("Fetching latest Notion blocks, computing diff")}{aiReady ? t(", and generating AC proposals…") : "…"}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <Skeleton className="h-[320px] rounded-xl" />
-              <Skeleton className="h-[320px] rounded-xl" />
+              <Skeleton className="h-[20rem] rounded-xl" />
+              <Skeleton className="h-[20rem] rounded-xl" />
             </div>
           </div>
         ) : error && !preview ? (
@@ -233,7 +233,7 @@ export function NotionSyncDialog({
 
             <div className="grid max-h-[58vh] divide-y divide-border overflow-hidden md:grid-cols-2 md:divide-x md:divide-y-0">
               {/* Left: Line Diff */}
-              <div className="flex min-h-[300px] flex-col overflow-hidden">
+              <div className="flex min-h-[18.75rem] flex-col overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                   <span className="text-xs font-semibold text-foreground">{t("Document Diff (Old vs. Notion)")}</span>
                   <div className="inline-flex rounded-lg bg-elevated p-0.5 text-2xs">
@@ -289,7 +289,7 @@ export function NotionSyncDialog({
               </div>
 
               {/* Right: Proposed ACs to Review & Approve */}
-              <div className="flex min-h-[300px] flex-col overflow-hidden">
+              <div className="flex min-h-[18.75rem] flex-col overflow-hidden">
                 <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <Sparkles className="size-3.5 text-ai" />

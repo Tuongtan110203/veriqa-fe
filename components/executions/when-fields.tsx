@@ -16,7 +16,7 @@ export function WhenFields({ id, value, disabled, onChange }: { id: string; valu
   ];
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
+      <div className="grid gap-4 sm:grid-cols-[8.75rem_minmax(0,1fr)]">
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-time`}>{t("Time")}</Label>
           <Input
@@ -36,7 +36,7 @@ export function WhenFields({ id, value, disabled, onChange }: { id: string; valu
       <fieldset className="grid gap-1.5" disabled={disabled}>
         <legend className="sr-only">{t("Days")}</legend>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] font-medium">{t("Days")}</span>
+          <span className="text-[0.8125rem] font-medium">{t("Days")}</span>
           <div className="flex gap-3">
             {quick.map((q) => (
               <button
@@ -61,7 +61,7 @@ export function WhenFields({ id, value, disabled, onChange }: { id: string; valu
                 aria-label={dayName(day, "long")}
                 onClick={() => toggle(day)}
                 className={cn(
-                  "h-9 rounded-lg border text-[13px] font-medium transition-colors disabled:opacity-60",
+                  "h-9 rounded-lg border text-[0.8125rem] font-medium transition-colors disabled:opacity-60",
                   on ? "border-primary/40 bg-primary-soft text-primary dark:text-ring" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground",
                 )}
               >

@@ -90,7 +90,7 @@ export function CommandPalette() {
     <DialogPrimitive.Root open={commandOpen} onOpenChange={setCommandOpen}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-32px)] max-w-[620px] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
+        <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-2rem)] max-w-[38.75rem] -translate-x-1/2 overflow-hidden rounded-xl border border-border bg-surface shadow-pop outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98]">
           <DialogPrimitive.Title className="sr-only">{t("Search")}</DialogPrimitive.Title>
           <Command loop>
             <CommandInput placeholder={t("Search or type a command…")} autoFocus value={query} onValueChange={setQuery} />

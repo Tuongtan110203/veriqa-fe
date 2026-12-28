@@ -165,16 +165,16 @@ export function PublicPage({
           <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-3xl">
-                <h1 className="anim-fade-up text-balance text-[32px] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[40px]">
+                <h1 className="anim-fade-up text-balance text-[2rem] font-bold leading-[1.15] tracking-[-0.025em] sm:text-[2.5rem]">
                   {title}
                 </h1>
                 {description && (
-                  <p className="anim-fade-up mt-3.5 max-w-2xl text-[15.5px] leading-7 text-muted-foreground" style={{ animationDelay: "80ms" }}>
+                  <p className="anim-fade-up mt-3.5 max-w-2xl text-[0.96875rem] leading-7 text-muted-foreground" style={{ animationDelay: "80ms" }}>
                     {description}
                   </p>
                 )}
                 {meta && (
-                  <div className="anim-fade-up mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted-foreground" style={{ animationDelay: "120ms" }}>
+                  <div className="anim-fade-up mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-muted-foreground" style={{ animationDelay: "120ms" }}>
                     {meta}
                   </div>
                 )}
@@ -192,9 +192,9 @@ export function PublicPage({
         {/* Body */}
         <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 pb-14 pt-8 focus:outline-none sm:px-6 sm:pb-20 sm:pt-10">
           {toc ? (
-            <div className="grid gap-10 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-12">
+            <div className="grid gap-10 lg:grid-cols-[15.5rem_minmax(0,1fr)] lg:gap-12">
               <Toc items={toc} isVi={isVi} />
-              <div className="min-w-0 max-w-[760px]">{children}</div>
+              <div className="min-w-0 max-w-[47.5rem]">{children}</div>
             </div>
           ) : (
             children
@@ -316,7 +316,7 @@ function Toc({ items, isVi }: { items: TocItem[]; isVi: boolean }) {
             {activeIdx + 1}/{items.length}
           </span>
         </div>
-        <ol className="grid gap-0.5 border-l border-border text-[13px]">
+        <ol className="grid gap-0.5 border-l border-border text-[0.8125rem]">
           {items.map((it, n) => {
             const on = active === it.id;
             return (
@@ -362,7 +362,7 @@ export function Section({ id, n, title, children }: { id: string; n: number; tit
   return (
     <section id={id} className="mt-10 scroll-mt-24 border-t border-border pt-9 first-of-type:mt-0 first-of-type:border-t-0 first-of-type:pt-0">
       <div className="group flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-3 text-[20px] font-semibold tracking-[-0.015em] text-foreground">
+        <h2 className="flex items-center gap-3 text-[1.25rem] font-semibold tracking-[-0.015em] text-foreground">
           <span className="tabular flex size-7 shrink-0 items-center justify-center rounded-lg border border-border-strong bg-elevated font-mono text-xs font-semibold text-primary">
             {n}
           </span>
@@ -388,7 +388,7 @@ export function KeyPoints({ title = "The short version", points }: { title?: str
   return (
     <div className="mb-10 rounded-2xl border border-border bg-surface p-5 sm:p-6">
       <div className="text-sm font-semibold text-foreground">{title}</div>
-      <ul className="mt-4 grid !list-none gap-x-8 gap-y-3.5 !pl-0 text-[14.5px] leading-6 text-muted-foreground sm:grid-cols-2">
+      <ul className="mt-4 grid !list-none gap-x-8 gap-y-3.5 !pl-0 text-[0.90625rem] leading-6 text-muted-foreground sm:grid-cols-2">
         {points.map((p, i) => (
           <li key={i} className="flex gap-2.5">
             <Check className="mt-1 size-4 shrink-0 text-pass" strokeWidth={2.5} aria-hidden="true" />
@@ -428,7 +428,7 @@ export function InfoCallout({
 export function LegalTable({ headers, rows }: { headers: string[]; rows: React.ReactNode[][] }) {
   return (
     <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface">
-      <table className="w-full min-w-[520px] border-collapse text-left text-[13.5px] leading-5">
+      <table className="w-full min-w-[32.5rem] border-collapse text-left text-[0.84375rem] leading-5">
         <thead>
           <tr className="border-b border-border bg-elevated/70">
             {headers.map((h) => (
@@ -459,11 +459,11 @@ export function Prose({ children }: { children: React.ReactNode }) {
   return (
     <article
       className={cn(
-        "text-[15.5px] leading-[1.75] text-muted-foreground",
-        "[&_h3]:mt-6 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-foreground",
+        "text-[0.96875rem] leading-[1.75] text-muted-foreground",
+        "[&_h3]:mt-6 [&_h3]:text-[0.9375rem] [&_h3]:font-semibold [&_h3]:text-foreground",
         "[&_p]:mt-3.5 [&_ul]:mt-3.5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5 [&_li]:marker:text-faint",
         "[&_a]:font-medium [&_a]:text-primary [&_a]:underline-offset-4 hover:[&_a]:underline [&_strong]:font-medium [&_strong]:text-foreground",
-        "[&_code]:rounded [&_code]:bg-elevated [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-foreground",
+        "[&_code]:rounded [&_code]:bg-elevated [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.8125rem] [&_code]:text-foreground",
       )}
     >
       {children}

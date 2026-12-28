@@ -24,7 +24,7 @@ function SheetContent({
           "fixed inset-y-0 z-50 flex w-full flex-col border-border bg-surface shadow-pop outline-none duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out",
           side === "right"
             ? "right-0 border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right sm:max-w-xl"
-            : "left-0 max-w-[280px] border-r data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
+            : "left-0 max-w-[17.5rem] border-r data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
           className
         )}
         {...props}

@@ -275,7 +275,7 @@ const Frame = ({ children, className }: { children: React.ReactNode; className?:
 const Chip = ({ children, tone = "gray" }: { children: React.ReactNode; tone?: "pass" | "fail" | "warn" | "gray" | "primary" }) => (
   <span
     className={cn(
-      "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold",
+      "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-semibold",
       tone === "pass" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
       tone === "fail" && "bg-rose-500/10 text-rose-700 dark:text-rose-300",
       tone === "warn" && "bg-amber-500/10 text-amber-700 dark:text-amber-300",
@@ -286,7 +286,7 @@ const Chip = ({ children, tone = "gray" }: { children: React.ReactNode; tone?: "
     {children}
   </span>
 );
-const Code = ({ children }: { children: React.ReactNode }) => <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-semibold text-primary">{children}</span>;
+const Code = ({ children }: { children: React.ReactNode }) => <span className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[0.6875rem] font-semibold text-primary">{children}</span>;
 
 function PlanVisual({ vi }: { vi: boolean }) {
   return (
@@ -296,21 +296,21 @@ function PlanVisual({ vi }: { vi: boolean }) {
           <FileText className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">SRS_Checkout_v3.pdf</p>
-          <p className="text-[11px] text-muted-foreground">{vi ? "12 trang · đã phân tích" : "12 pages · analysed"}</p>
+          <p className="truncate text-[0.8125rem] font-semibold">SRS_Checkout_v3.pdf</p>
+          <p className="text-[0.6875rem] text-muted-foreground">{vi ? "12 trang · đã phân tích" : "12 pages · analysed"}</p>
         </div>
         <Chip tone="primary">
           <Sparkles className="size-3" /> AI
         </Chip>
       </div>
-      <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wider text-faint">{vi ? "Tiêu chí nghiệm thu" : "Acceptance criteria"}</p>
+      <p className="mb-2 mt-4 text-[0.6875rem] font-semibold uppercase tracking-wider text-faint">{vi ? "Tiêu chí nghiệm thu" : "Acceptance criteria"}</p>
       <ul className="grid gap-2">
         {[
           ["AC-1", vi ? "Bắt buộc OTP khi chuyển trên 10 triệu ₫" : "Ask for OTP above 10,000,000 ₫", 3],
           ["AC-2", vi ? "Không hỏi OTP ở đúng mức 10 triệu ₫" : "No OTP at exactly 10,000,000 ₫", 2],
           ["AC-3", vi ? "Từ chối mã QR bị sửa" : "Reject a tampered QR code", 2],
         ].map(([code, text, n]) => (
-          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[12.5px]">
+          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[0.78125rem]">
             <Code>{code}</Code>
             <span className="min-w-0 flex-1 truncate">{text}</span>
             <Chip tone="pass">
@@ -320,10 +320,10 @@ function PlanVisual({ vi }: { vi: boolean }) {
         ))}
       </ul>
       <div className="mt-4 rounded-xl border border-primary/25 bg-primary/[0.04] p-3">
-        <p className="flex items-center gap-2 text-[12.5px] font-semibold">
+        <p className="flex items-center gap-2 text-[0.78125rem] font-semibold">
           <Code>PAY-41</Code> {vi ? "Chuyển 10.000.001 ₫ yêu cầu OTP" : "Transfer of 10,000,001 ₫ asks for OTP"}
         </p>
-        <ol className="mt-2 grid gap-1 pl-1 text-[12px] text-muted-foreground">
+        <ol className="mt-2 grid gap-1 pl-1 text-[0.75rem] text-muted-foreground">
           <li>1. {vi ? "Mở màn hình chuyển tiền" : "Open the transfer screen"}</li>
           <li>2. {vi ? "Nhập 10.000.001 ₫ và xác nhận" : "Enter 10,000,001 ₫ and confirm"}</li>
           <li className="font-medium text-foreground">→ {vi ? "Màn hình OTP hiện ra" : "The OTP screen appears"}</li>
@@ -344,10 +344,10 @@ function RunVisual({ vi }: { vi: boolean }) {
     <Frame>
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-[13px] font-semibold">{vi ? "Release 2.4 · Regression" : "Release 2.4 · Regression"}</p>
-          <p className="text-[11px] text-muted-foreground">{vi ? "Chạy tay + CI · 48 test" : "Manual + CI · 48 tests"}</p>
+          <p className="text-[0.8125rem] font-semibold">{vi ? "Release 2.4 · Regression" : "Release 2.4 · Regression"}</p>
+          <p className="text-[0.6875rem] text-muted-foreground">{vi ? "Chạy tay + CI · 48 test" : "Manual + CI · 48 tests"}</p>
         </div>
-        <span className="text-[22px] font-bold tabular text-emerald-600">92%</span>
+        <span className="text-[1.375rem] font-bold tabular text-emerald-600">92%</span>
       </div>
       <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-elevated">
         <span className="bg-emerald-500" style={{ width: "88%" }} />
@@ -356,12 +356,12 @@ function RunVisual({ vi }: { vi: boolean }) {
       </div>
       <ul className="mt-4 grid gap-2">
         {rows.map(([code, title, s]) => (
-          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[12.5px]">
+          <li key={code} className="flex items-center gap-2.5 rounded-lg border border-border/70 px-3 py-2 text-[0.78125rem]">
             {s === "pass" ? <CheckCircle2 className="size-4 text-emerald-500" /> : s === "fail" ? <CircleAlert className="size-4 text-rose-500" /> : <Minus className="size-4 text-amber-500" />}
             <Code>{code}</Code>
             <span className="min-w-0 flex-1 truncate">{title}</span>
             {s === "fail" && (
-              <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
                 <Camera className="size-3.5" /> 2
               </span>
             )}
@@ -369,7 +369,7 @@ function RunVisual({ vi }: { vi: boolean }) {
           </li>
         ))}
       </ul>
-      <div className="mt-4 flex items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-[11.5px] text-muted-foreground">
+      <div className="mt-4 flex items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-[0.71875rem] text-muted-foreground">
         <PlayCircle className="size-3.5 text-primary" /> {vi ? "GitHub Actions · Playwright · 3 trình duyệt" : "GitHub Actions · Playwright · 3 browsers"}
         <span className="ml-auto font-semibold text-emerald-600">● {vi ? "đang chạy" : "running"}</span>
       </div>
@@ -384,27 +384,27 @@ function AnalyseVisual({ vi }: { vi: boolean }) {
         <Chip tone="fail">
           <CircleAlert className="size-3" /> {vi ? "6 test lỗi" : "6 failed tests"}
         </Chip>
-        <span className="text-[11px] text-muted-foreground">→</span>
+        <span className="text-[0.6875rem] text-muted-foreground">→</span>
         <Chip tone="primary">{vi ? "1 nguyên nhân" : "1 cause"}</Chip>
       </div>
       <div className="mt-3 rounded-xl border border-border bg-background/60 p-3.5">
-        <p className="font-mono text-[11.5px] text-rose-600">TimeoutError: waiting for getByRole(&apos;button&apos;, {"{"} name: &apos;Pay&apos; {"}"})</p>
+        <p className="font-mono text-[0.71875rem] text-rose-600">TimeoutError: waiting for getByRole(&apos;button&apos;, {"{"} name: &apos;Pay&apos; {"}"})</p>
         <div className="mt-3 rounded-lg border border-primary/25 bg-primary/[0.04] p-3">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-primary">
+          <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-primary">
             <Sparkles className="size-3.5" /> {vi ? "Nguyên nhân gốc · độ tin cậy 91%" : "Root cause · 91% confident"}
           </p>
-          <p className="mt-1 text-[12.5px] leading-5">{vi ? "Nút “Thanh toán” đổi thành “Xác nhận thanh toán” trong bản 2.4.0; các test vẫn tìm tên cũ." : "The “Pay” button was renamed “Confirm payment” in 2.4.0; the tests still look for the old name."}</p>
+          <p className="mt-1 text-[0.78125rem] leading-5">{vi ? "Nút “Thanh toán” đổi thành “Xác nhận thanh toán” trong bản 2.4.0; các test vẫn tìm tên cũ." : "The “Pay” button was renamed “Confirm payment” in 2.4.0; the tests still look for the old name."}</p>
         </div>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-border/70 p-3">
-          <p className="text-[11px] text-muted-foreground">{vi ? "Test chập chờn" : "Flaky tests"}</p>
+          <p className="text-[0.6875rem] text-muted-foreground">{vi ? "Test chập chờn" : "Flaky tests"}</p>
           <p className="mt-0.5 flex items-baseline gap-2 text-lg font-bold">
             3 <Chip tone="warn">{vi ? "đã cách ly" : "quarantined"}</Chip>
           </p>
         </div>
         <div className="rounded-xl border border-border/70 p-3">
-          <p className="text-[11px] text-muted-foreground">{vi ? "Tỉ lệ đạt 30 ngày" : "Pass rate, 30 days"}</p>
+          <p className="text-[0.6875rem] text-muted-foreground">{vi ? "Tỉ lệ đạt 30 ngày" : "Pass rate, 30 days"}</p>
           <div className="mt-1 flex h-7 items-end gap-0.5">
             {[60, 72, 68, 80, 77, 85, 88, 84, 90, 93].map((h, i) => (
               <span key={i} className="flex-1 rounded-sm bg-emerald-500/80" style={{ height: `${h}%` }} />
@@ -424,12 +424,12 @@ function ProtectVisual({ vi }: { vi: boolean }) {
           <GitPullRequest className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">#214 {vi ? "Thêm ô mã giảm giá ở checkout" : "Add a discount field to checkout"}</p>
-          <p className="text-[11px] text-muted-foreground">shop-web · shop-api · {vi ? "18 file thay đổi" : "18 files changed"}</p>
+          <p className="truncate text-[0.8125rem] font-semibold">#214 {vi ? "Thêm ô mã giảm giá ở checkout" : "Add a discount field to checkout"}</p>
+          <p className="text-[0.6875rem] text-muted-foreground">shop-web · shop-api · {vi ? "18 file thay đổi" : "18 files changed"}</p>
         </div>
         <div className="text-right">
-          <p className="text-[22px] font-bold leading-none tabular text-amber-600">72</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-faint">{vi ? "rủi ro" : "risk"}</p>
+          <p className="text-[1.375rem] font-bold leading-none tabular text-amber-600">72</p>
+          <p className="text-[0.625rem] font-semibold uppercase tracking-wider text-faint">{vi ? "rủi ro" : "risk"}</p>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -440,24 +440,24 @@ function ProtectVisual({ vi }: { vi: boolean }) {
         ].map(([k, v]) => (
           <div key={k} className="rounded-xl border border-border/70 px-2 py-2.5">
             <p className="text-lg font-bold tabular">{v}</p>
-            <p className="text-[11px] text-muted-foreground">{k}</p>
+            <p className="text-[0.6875rem] text-muted-foreground">{k}</p>
           </div>
         ))}
       </div>
       <div className="mt-3 rounded-xl border border-dashed border-primary/40 bg-primary/[0.03] p-3">
-        <p className="flex items-center gap-1.5 text-[12px] font-semibold text-primary">
+        <p className="flex items-center gap-1.5 text-[0.75rem] font-semibold text-primary">
           <Sparkles className="size-3.5" /> {vi ? "Đề xuất test mới" : "Proposed test"}
         </p>
-        <p className="mt-1 text-[12.5px]">{vi ? "Mã giảm giá hết hạn hiện thông báo “Mã đã hết hạn”" : "An expired code shows “This code has expired”"}</p>
+        <p className="mt-1 text-[0.78125rem]">{vi ? "Mã giảm giá hết hạn hiện thông báo “Mã đã hết hạn”" : "An expired code shows “This code has expired”"}</p>
       </div>
-      <div className="mt-3 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[12px]">
+      <div className="mt-3 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[0.75rem]">
         <CheckCircle2 className="size-4 text-emerald-500" />
         <span className="font-mono">veriqa/impact</span>
         <span className="text-muted-foreground">— {vi ? "8 test cần chạy, 2 test đề xuất" : "8 tests to run, 2 proposed"}</span>
       </div>
-      <div className="mt-2 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[12px]">
+      <div className="mt-2 flex items-center gap-2 rounded-lg border border-border/70 px-3 py-2 text-[0.75rem]">
         <ScanEye className="size-4 text-primary" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+        <span className="min-w-0 flex-1 truncate font-mono text-[0.6875rem]">
           <span className="text-rose-500 line-through">locator(&apos;#pay-btn&apos;)</span> → <span className="text-emerald-600">getByRole(&apos;button&apos;, …)</span>
         </span>
         <Chip tone="primary">PR #215</Chip>
@@ -473,30 +473,30 @@ function CollaborateVisual({ vi }: { vi: boolean }) {
         <div className="flex items-center gap-2">
           <Bug className="size-4 text-rose-500" />
           <Code>BUG-12</Code>
-          <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{vi ? "Không hỏi OTP với giao dịch 10.000.001 ₫" : "No OTP asked for a 10,000,001 ₫ transfer"}</span>
+          <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-semibold">{vi ? "Không hỏi OTP với giao dịch 10.000.001 ₫" : "No OTP asked for a 10,000,001 ₫ transfer"}</span>
           <Chip tone="fail">{vi ? "Cao" : "High"}</Chip>
         </div>
-        <p className="mt-2 text-[11.5px] text-muted-foreground">{vi ? "Từ PAY-41 · 2 ảnh chụp · trace · người sửa: Minh · QA: Lan" : "From PAY-41 · 2 screenshots · trace · fix: Minh · QA: Lan"}</p>
+        <p className="mt-2 text-[0.71875rem] text-muted-foreground">{vi ? "Từ PAY-41 · 2 ảnh chụp · trace · người sửa: Minh · QA: Lan" : "From PAY-41 · 2 screenshots · trace · fix: Minh · QA: Lan"}</p>
       </div>
       <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-muted-foreground">
           <MessageSquare className="size-3.5" /> Slack · #qa-alerts
         </p>
-        <p className="mt-1.5 text-[12.5px]">
+        <p className="mt-1.5 text-[0.78125rem]">
           <span className="font-semibold">Veriqa</span> · {vi ? "Release 2.4 lỗi 4/48 test" : "Release 2.4 failed 4 of 48 tests"} — <span className="text-primary">{vi ? "Xem lần chạy" : "Open the run"}</span>
         </p>
       </div>
       <div className="mt-3 grid gap-2">
-        <div className="ml-8 rounded-2xl rounded-tr-sm bg-elevated px-3 py-2 text-[12.5px]">{vi ? "Test nào đang chập chờn trong project Payments?" : "Which tests are flaky in Payments?"}</div>
+        <div className="ml-8 rounded-2xl rounded-tr-sm bg-elevated px-3 py-2 text-[0.78125rem]">{vi ? "Test nào đang chập chờn trong project Payments?" : "Which tests are flaky in Payments?"}</div>
         <div className="mr-8 flex gap-2">
           <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
             <Bot className="size-3.5" />
           </span>
-          <div className="rounded-2xl rounded-tl-sm border border-border px-3 py-2 text-[12.5px]">
+          <div className="rounded-2xl rounded-tl-sm border border-border px-3 py-2 text-[0.78125rem]">
             {vi ? "3 test: PAY-47, PAY-52 và PAY-60 — PAY-47 lỗi 4/10 lần gần nhất." : "Three: PAY-47, PAY-52 and PAY-60 — PAY-47 failed 4 of its last 10 runs."}
           </div>
         </div>
-        <p className="flex items-center gap-1.5 pl-8 text-[11px] text-muted-foreground">
+        <p className="flex items-center gap-1.5 pl-8 text-[0.6875rem] text-muted-foreground">
           <Headset className="size-3.5" /> {vi ? "AI không chắc? Một chuyên gia Veriqa sẽ trả lời." : "Not sure? A Veriqa expert answers instead."}
         </p>
       </div>
@@ -512,8 +512,8 @@ function Head({ eyebrow, title, subtitle, dark }: { eyebrow: string; title: stri
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
       <p className={cn("text-sm font-semibold", dark ? "text-blue-300" : "text-primary dark:text-ring")}>{eyebrow}</p>
-      <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{title}</h2>
-      {subtitle && <p className={cn("mt-3 text-pretty text-[15px] leading-7", dark ? "text-slate-200/75" : "text-muted-foreground")}>{subtitle}</p>}
+      <h2 className="mt-4 text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.025em] sm:text-[2.375rem]">{title}</h2>
+      {subtitle && <p className={cn("mt-3 text-pretty text-[0.9375rem] leading-7", dark ? "text-slate-200/75" : "text-muted-foreground")}>{subtitle}</p>}
     </div>
   );
 }
@@ -533,17 +533,17 @@ export function FeaturePillars({ locale }: { locale: Locale }) {
             return (
               <div key={it.tag} className="reveal grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
                 <div className={cn(i % 2 === 1 && "lg:order-2")}>
-                  <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-primary">
+                  <span className="inline-flex items-center gap-2 text-[0.8125rem] font-semibold text-primary">
                     <span className="grid size-8 place-items-center rounded-lg bg-primary text-white">
                       <Icon className="size-4" aria-hidden="true" />
                     </span>
                     <span className="text-faint">0{i + 1}</span> {it.tag}
                   </span>
-                  <h3 className="mt-4 text-balance text-[24px] font-bold leading-tight tracking-[-0.02em] sm:text-[30px]">{it.title}</h3>
-                  <p className="mt-3 text-[15px] leading-7 text-muted-foreground">{it.text}</p>
+                  <h3 className="mt-4 text-balance text-[1.5rem] font-bold leading-tight tracking-[-0.02em] sm:text-[1.875rem]">{it.title}</h3>
+                  <p className="mt-3 text-[0.9375rem] leading-7 text-muted-foreground">{it.text}</p>
                   <ul className="mt-5 grid gap-2.5">
                     {it.points.map((pt) => (
-                      <li key={pt} className="flex items-start gap-2.5 text-[14px]">
+                      <li key={pt} className="flex items-start gap-2.5 text-[0.875rem]">
                         <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-pass/10 text-pass">
                           <Check className="size-3" strokeWidth={3} aria-hidden="true" />
                         </span>
@@ -584,13 +584,13 @@ export function AiAgents({ locale }: { locale: Locale }) {
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10 text-blue-300">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  <h3 className="min-w-0 flex-1 text-[19px] font-semibold tracking-tight">{it.title}</h3>
-                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-slate-200/80">{it.plan || (locale === "vi" ? "Mọi gói" : "Every plan")}</span>
+                  <h3 className="min-w-0 flex-1 text-[1.1875rem] font-semibold tracking-tight">{it.title}</h3>
+                  <span className="rounded-full border border-white/15 px-2 py-0.5 text-[0.65625rem] font-semibold text-slate-200/80">{it.plan || (locale === "vi" ? "Mọi gói" : "Every plan")}</span>
                 </div>
-                <p className="mt-3 text-[14px] leading-6 text-slate-200/80">{it.text}</p>
+                <p className="mt-3 text-[0.875rem] leading-6 text-slate-200/80">{it.text}</p>
                 <ul className="mt-4 grid gap-2">
                   {it.points.map((pt) => (
-                    <li key={pt} className="flex items-start gap-2.5 text-[13.5px] leading-5">
+                    <li key={pt} className="flex items-start gap-2.5 text-[0.84375rem] leading-5">
                       <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" strokeWidth={2.5} aria-hidden="true" /> {pt}
                     </li>
                   ))}
@@ -599,7 +599,7 @@ export function AiAgents({ locale }: { locale: Locale }) {
             );
           })}
         </div>
-        <p className="mt-12 text-center text-[15px] font-semibold text-slate-200">{c.more}</p>
+        <p className="mt-12 text-center text-[0.9375rem] font-semibold text-slate-200">{c.more}</p>
         <div className="reveal-stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {c.items.map((it, i) => {
             const Icon = AGENT_ICONS[i];
@@ -609,10 +609,10 @@ export function AiAgents({ locale }: { locale: Locale }) {
                   <span className="grid size-11 place-items-center rounded-xl bg-white/10 text-blue-300">
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
-                  {it.plan && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] font-semibold text-slate-200/80">{it.plan}</span>}
+                  {it.plan && <span className="rounded-full border border-white/15 px-2 py-0.5 text-[0.65625rem] font-semibold text-slate-200/80">{it.plan}</span>}
                 </span>
-                <p className="mt-4 text-[16px] font-semibold">{it.title}</p>
-                <p className="mt-1.5 text-[13.5px] leading-6 text-slate-200/70">{it.text}</p>
+                <p className="mt-4 text-[1rem] font-semibold">{it.title}</p>
+                <p className="mt-1.5 text-[0.84375rem] leading-6 text-slate-200/70">{it.text}</p>
               </div>
             );
           })}
@@ -630,7 +630,7 @@ export function Compare({ locale }: { locale: Locale }) {
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <Head eyebrow={c.eyebrow} title={c.title} />
         <div className="reveal mt-12 overflow-hidden rounded-2xl border border-border bg-surface">
-          <div className="grid grid-cols-2 border-b border-border bg-elevated/40 text-[13px] font-semibold">
+          <div className="grid grid-cols-2 border-b border-border bg-elevated/40 text-[0.8125rem] font-semibold">
             <p className="flex items-center gap-2 px-5 py-3.5 text-muted-foreground">
               <X className="size-4 text-rose-500" aria-hidden="true" /> {c.without}
             </p>
@@ -639,7 +639,7 @@ export function Compare({ locale }: { locale: Locale }) {
             </p>
           </div>
           {c.rows.map(([a, b]) => (
-            <div key={a} className="grid grid-cols-2 border-b border-border/70 text-[14px] last:border-0">
+            <div key={a} className="grid grid-cols-2 border-b border-border/70 text-[0.875rem] last:border-0">
               <p className="px-5 py-4 text-muted-foreground">{a}</p>
               <p className="flex items-start gap-2.5 border-l border-border bg-primary/[0.025] px-5 py-4 font-medium">
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-500" strokeWidth={2.5} aria-hidden="true" /> {b}
@@ -662,19 +662,19 @@ export function FeatureCatalog({ locale }: { locale: Locale }) {
         <div className="reveal mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-2 xl:grid-cols-4">
           {c.groups.map((g, gi) => (
             <div key={g.name} className="bg-surface p-6">
-              <p className="text-[15px] font-semibold">{g.name}</p>
+              <p className="text-[0.9375rem] font-semibold">{g.name}</p>
               <ul className="mt-5 grid gap-5">
                 {g.items.map(([name, text, plan], i) => {
                   const Icon = CATALOG_ICONS[gi][i];
                   return (
                     <li key={name} className="flex gap-3">
-                      <Icon className="mt-px size-[18px] shrink-0 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
+                      <Icon className="mt-px size-[1.125rem] shrink-0 text-primary dark:text-ring" strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-baseline justify-between gap-2 text-[13.5px] font-semibold">
+                        <span className="flex items-baseline justify-between gap-2 text-[0.84375rem] font-semibold">
                           <span className="min-w-0">{name}</span>
-                          {plan && <span className="shrink-0 text-[11px] font-medium text-faint">{plan}</span>}
+                          {plan && <span className="shrink-0 text-[0.6875rem] font-medium text-faint">{plan}</span>}
                         </span>
-                        <span className="mt-0.5 block text-[12.5px] leading-5 text-muted-foreground">{text}</span>
+                        <span className="mt-0.5 block text-[0.78125rem] leading-5 text-muted-foreground">{text}</span>
                       </span>
                     </li>
                   );

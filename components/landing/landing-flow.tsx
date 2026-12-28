@@ -42,13 +42,13 @@ export function HowItWorks({ locale }: { locale: Locale }) {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="reveal mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-primary dark:text-ring">{c.eyebrow}</p>
-          <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[-0.025em] sm:text-[38px]">{c.title}</h2>
-          <p className="mt-3 text-pretty text-[15px] leading-7 text-muted-foreground">{c.subtitle}</p>
+          <h2 className="mt-4 text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.025em] sm:text-[2.375rem]">{c.title}</h2>
+          <p className="mt-3 text-pretty text-[0.9375rem] leading-7 text-muted-foreground">{c.subtitle}</p>
         </div>
 
         <div className="reveal-trigger relative mt-14">
           {/* the line behind the dots (desktop) */}
-          <div className="pointer-events-none absolute inset-x-[10%] top-[23px] hidden h-0.5 rounded-full bg-border lg:block" aria-hidden="true">
+          <div className="pointer-events-none absolute inset-x-[10%] top-[1.4375rem] hidden h-0.5 rounded-full bg-border lg:block" aria-hidden="true">
             <div className="flow-line h-full w-full bg-primary" />
           </div>
           <ol className="relative grid gap-8 lg:grid-cols-5 lg:gap-6">
@@ -60,9 +60,9 @@ export function HowItWorks({ locale }: { locale: Locale }) {
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">0{i + 1}</span>
-                    <span className="mt-1 block text-[16px] font-semibold">{s.title}</span>
-                    <span className="mt-1.5 block text-[13.5px] leading-6 text-muted-foreground">{s.text}</span>
+                    <span className="block text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-faint">0{i + 1}</span>
+                    <span className="mt-1 block text-[1rem] font-semibold">{s.title}</span>
+                    <span className="mt-1.5 block text-[0.84375rem] leading-6 text-muted-foreground">{s.text}</span>
                   </span>
                 </li>
               );

@@ -80,7 +80,7 @@ export default function AdminUserDetail() {
               {u.isAdmin && <Pill color="violet">{t("Admin")}</Pill>}
               {u.lockedAt ? <Pill color="red">{t("Locked")}</Pill> : <Pill color="green">{t("Active")}</Pill>}
             </span>
-            <span className="block truncate text-[15px] font-normal tracking-normal text-muted-foreground">{u.email}</span>
+            <span className="block truncate text-[0.9375rem] font-normal tracking-normal text-muted-foreground">{u.email}</span>
           </span>
         </span>
       }

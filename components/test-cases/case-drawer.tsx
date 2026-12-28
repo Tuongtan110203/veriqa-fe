@@ -199,7 +199,7 @@ export function CaseDrawer({
 
   return (
     <Sheet open={!!caseId} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-[620px]">
+      <SheetContent className="sm:max-w-[38.75rem]">
         {!tc ? (
           <div className="space-y-3 p-5">
             <SheetTitle className="sr-only">{t("Loading test case")}</SheetTitle>
@@ -323,7 +323,7 @@ export function CaseDrawer({
                   {tc.format !== "steps" && tc.body ? (
                     <div>
                       <h4 className="mb-2 text-2xs font-medium text-faint">{tc.format === "gherkin" ? t("Scenario (Gherkin)") : t("Description (Markdown)")}</h4>
-                      <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-code p-3 font-mono text-[12.5px] leading-5">{tc.body}</pre>
+                      <pre className="overflow-x-auto whitespace-pre-wrap rounded-md border border-border bg-code p-3 font-mono text-[0.78125rem] leading-5">{tc.body}</pre>
                     </div>
                   ) : (
                     <div>
@@ -384,7 +384,7 @@ export function CaseDrawer({
                     <ol className="relative space-y-4 border-l border-border pl-5">
                       {revisions.map((r, i) => (
                         <li key={r.version} className="relative">
-                          <span className="absolute -left-[25px] top-1 size-2.5 rounded-full border-2 border-surface bg-border-strong" />
+                          <span className="absolute -left-[1.5625rem] top-1 size-2.5 rounded-full border-2 border-surface bg-border-strong" />
                           <div className="flex flex-wrap items-center gap-x-2 text-sm">
                             <span className="font-medium">{describeRevision(r)}</span>
                             <span className="font-mono text-2xs text-faint">v{r.version}</span>
@@ -475,7 +475,7 @@ export function CaseDrawer({
                                   {r.criteria.map((c) => (
                                     <span key={c.id} title={c.text} className="inline-flex items-center gap-1 rounded-tag bg-elevated px-2 py-0.5 text-2xs text-muted-foreground">
                                       <span className="font-mono font-medium text-foreground">{c.code}</span>
-                                      <span className="max-w-[200px] truncate">{c.text}</span>
+                                      <span className="max-w-[12.5rem] truncate">{c.text}</span>
                                     </span>
                                   ))}
                                 </span>

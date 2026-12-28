@@ -144,10 +144,10 @@ export function RegisterView() {
       <AuthShell>
         <div className="text-center">
           <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-flaky/12 text-flaky"><Clock className="size-7" /></div>
-          <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">{invite.message}</p>
-          <p className="mt-1 text-[13px] text-faint">{t("Ask a workspace admin to send you a new invitation, or create your own workspace.")}</p>
-          <Button asChild size="lg" className="mt-7 h-11 w-full text-[15px]"><Link href="/register">{t("Create your own account")}</Link></Button>
+          <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{t("Invitation unavailable")}</h1>
+          <p className="mt-2 text-[0.9375rem] text-muted-foreground">{invite.message}</p>
+          <p className="mt-1 text-[0.8125rem] text-faint">{t("Ask a workspace admin to send you a new invitation, or create your own workspace.")}</p>
+          <Button asChild size="lg" className="mt-7 h-11 w-full text-[0.9375rem]"><Link href="/register">{t("Create your own account")}</Link></Button>
           <Link href="/login" className="mt-4 inline-block text-sm text-muted-foreground hover:text-foreground">{t("Back to sign in")}</Link>
         </div>
       </AuthShell>
@@ -201,7 +201,7 @@ export function RegisterView() {
           />
         </Field>
         {errors.email?.includes("already exists") && (
-          <Link href={loginHref} className="-mt-2 text-[13px] font-medium text-primary hover:underline">{t("Go to sign in")} →</Link>
+          <Link href={loginHref} className="-mt-2 text-[0.8125rem] font-medium text-primary hover:underline">{t("Go to sign in")} →</Link>
         )}
         <Field id="password" label={t("Password")} error={errors.password}>
           <PasswordInput id="password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => { setPassword(e.target.value); clear("password"); }} />
@@ -227,10 +227,10 @@ export function RegisterView() {
               <Link href="/privacy" target="_blank" rel="noopener" className="font-medium text-primary hover:underline">{t("Privacy Policy")}</Link>.
             </span>
           </label>
-          {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[13px] text-fail">{errors.terms}</p>}
+          {errors.terms && <p id="terms-err" role="alert" className="pl-6 text-[0.8125rem] text-fail">{errors.terms}</p>}
         </div>
         <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileReset} />
-        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
+        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[0.9375rem]" disabled={loading || (TURNSTILE_ENABLED && !turnstileToken)}>
           {loading && <Loader2 className="animate-spin" />} {loading ? (invited ? t("Joining…") : t("Creating account…")) : invited ? t("Create account & join {name}", { name: invited.workspaceName }) : t("Create account")}
         </Button>
       </form>

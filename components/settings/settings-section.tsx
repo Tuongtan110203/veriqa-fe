@@ -91,7 +91,7 @@ export function SettingsRow({ label, hint, htmlFor, children }: { label: string;
   return (
     <div className="grid gap-2 px-5 py-3.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-center sm:gap-8">
       <div>
-        <Label htmlFor={htmlFor} className="block text-[13px] font-medium leading-5">{label}</Label>
+        <Label htmlFor={htmlFor} className="block text-[0.8125rem] font-medium leading-5">{label}</Label>
         {hint && <div className="text-xs leading-5 text-muted-foreground">{hint}</div>}
       </div>
       <div className="min-w-0">{children}</div>

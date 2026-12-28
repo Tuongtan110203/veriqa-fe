@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 
 export const axisProps = {
   stroke: "var(--chart-axis)",
-  tick: { fill: "var(--chart-axis)", fontSize: 11.5 },
+  tick: { fill: "var(--chart-axis)", fontSize: "0.71875rem" },
   tickLine: false,
   axisLine: false,
 } as const;
@@ -36,7 +36,7 @@ export function ChartTooltip({
   if (!active || !payload?.length) return null;
   const total = payload.reduce((a, p) => a + (typeof p.value === "number" ? p.value : 0), 0);
   return (
-    <div className="min-w-[160px] rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-pop">
+    <div className="min-w-[10rem] rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-pop">
       {label !== undefined && <div className="mb-1.5 font-medium text-foreground">{label}</div>}
       <div className="space-y-1">
         {payload.map((p) => (

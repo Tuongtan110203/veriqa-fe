@@ -69,7 +69,7 @@ export function LiveScreen({ projectId, detail, onChange }: { projectId: string;
 
   return (
     <div className="@container border-t border-border">
-    <div className="@5xl:grid @5xl:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="@5xl:grid @5xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0 bg-elevated/40 p-4">
         {/* as wide as the pane, but never so tall that the page has to scroll to see it */}
         <div className="mx-auto w-full max-w-[calc(56vh*1.6)] overflow-hidden rounded-lg border border-border bg-surface shadow-sm">

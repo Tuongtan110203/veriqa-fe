@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { rem } from "@/lib/root-scale";
 import { Tooltip } from "@/components/ui/tooltip";
 import { t } from "@/lib/i18n";
 
@@ -96,7 +97,7 @@ export function Avatar({
         width={size}
         height={size}
         className={cn("inline-block shrink-0 rounded-full object-cover ring-2 ring-surface", className)}
-        style={{ width: size, height: size }}
+        style={{ width: rem(size), height: rem(size) }}
       />
     );
   }
@@ -107,7 +108,7 @@ export function Avatar({
         isBot && "bg-elevated text-muted-foreground ring-surface",
         className
       )}
-      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.4), background: bg ?? undefined }}
+      style={{ width: rem(size), height: rem(size), fontSize: rem(Math.max(9, size * 0.4)), background: bg ?? undefined }}
       aria-label={name}
     >
       {initials}
@@ -131,7 +132,7 @@ export function AvatarStack({ names, max = 3 }: { names: string[]; max?: number 
       ))}
       {names.length > max && (
         <Tooltip content={names.slice(max).join(", ")}>
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-elevated text-[10px] font-medium text-muted-foreground ring-2 ring-surface">
+          <span className="inline-flex size-5 items-center justify-center rounded-full bg-elevated text-[0.625rem] font-medium text-muted-foreground ring-2 ring-surface">
             +{names.length - max}
           </span>
         </Tooltip>

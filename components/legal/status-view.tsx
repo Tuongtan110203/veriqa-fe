@@ -387,12 +387,12 @@ export function StatusView() {
                   <c.Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold text-foreground">{c.name}</div>
-                    <div className="text-[13px] leading-5 text-muted-foreground">{c.desc}</div>
+                    <div className="text-[0.8125rem] leading-5 text-muted-foreground">{c.desc}</div>
                   </div>
                   <div className="order-last w-full pl-9 text-xs text-faint tabular sm:order-none sm:w-52 sm:pl-0 sm:text-right">
                     {c.metric ?? "—"}
                   </div>
-                  <span className={cn("flex shrink-0 items-center gap-1.5 text-[13px] font-medium sm:w-32 sm:justify-end", tone ? tone.text : "text-muted-foreground")}>
+                  <span className={cn("flex shrink-0 items-center gap-1.5 text-[0.8125rem] font-medium sm:w-32 sm:justify-end", tone ? tone.text : "text-muted-foreground")}>
                     {tone ? <tone.Icon className="size-4" aria-hidden="true" /> : <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                     {tone ? (isVi ? tone.labelVi : tone.labelEn) : isVi ? "Đang kiểm" : "Checking"}
                   </span>

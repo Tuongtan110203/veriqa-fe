@@ -136,7 +136,7 @@ export function LoginView() {
             autoFocus
           />
         </Field>
-        <Field id="password" label={t("Password")} error={errors.password} right={<Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`} className="text-[13px] font-medium text-primary hover:underline">{t("Forgot password?")}</Link>}>
+        <Field id="password" label={t("Password")} error={errors.password} right={<Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`} className="text-[0.8125rem] font-medium text-primary hover:underline">{t("Forgot password?")}</Link>}>
           <PasswordInput
             id="password"
             autoComplete="current-password"
@@ -148,7 +148,7 @@ export function LoginView() {
         <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
           <Checkbox checked={remember} onCheckedChange={(v) => setRemember(!!v)} /> {t("Keep me signed in for 30 days")}
         </label>
-        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={loading}>
+        <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[0.9375rem]" disabled={loading}>
           {loading && <Loader2 className="animate-spin" />} {loading ? t("Signing in…") : t("Sign in")}
         </Button>
       </form>

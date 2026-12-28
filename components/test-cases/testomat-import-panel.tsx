@@ -355,9 +355,9 @@ export function TestomatImportPanel({
 
   return (
     <>
-      <div className="min-h-[380px]">
+      <div className="min-h-[23.75rem]">
         {initializing ? (
-          <div className="flex min-h-[340px] flex-col items-center justify-center gap-2 p-5 text-xs text-muted-foreground">
+          <div className="flex min-h-[21.25rem] flex-col items-center justify-center gap-2 p-5 text-xs text-muted-foreground">
             <Loader2 className="size-5 animate-spin" />
             <span>{t("Loading saved Testomat.io connection…")}</span>
           </div>
@@ -455,7 +455,7 @@ export function TestomatImportPanel({
             </div>
           </form>
         ) : (
-          <div className="grid gap-5 p-5 lg:grid-cols-[1fr_270px]">
+          <div className="grid gap-5 p-5 lg:grid-cols-[1fr_16.875rem]">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs text-muted-foreground">
@@ -502,7 +502,7 @@ export function TestomatImportPanel({
                 />
               </div>
 
-              <div className="max-h-[260px] overflow-y-auto rounded-md border border-border">
+              <div className="max-h-[16.25rem] overflow-y-auto rounded-md border border-border">
                 {visibleSuites.length === 0 ? (
                   <div className="p-6 text-center text-xs text-muted-foreground">
                     {t("No suites match your filter.")}
@@ -557,12 +557,12 @@ export function TestomatImportPanel({
                   <SelectTrigger className="h-8 text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="max-h-60 max-w-[260px]">
+                  <SelectContent className="max-h-60 max-w-[16.25rem]">
                     <SelectItem value={ROOT_SUITE}>{t("Project root")}</SelectItem>
                     {suiteOptions.map((s) => (
                       <SelectItem key={s.id} value={s.id} title={s.name}>
                         <span
-                          className="block max-w-[210px] truncate"
+                          className="block max-w-[13.125rem] truncate"
                           style={{ paddingLeft: Math.min(s.depth, 4) * 12 }}
                         >
                           {s.name}

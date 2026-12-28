@@ -110,5 +110,5 @@ export function TurnstileWidget({
 
   if (!TURNSTILE_ENABLED) return null;
 
-  return <div ref={containerRef} className="flex min-h-[65px] items-center justify-center" />;
+  return <div ref={containerRef} className="flex min-h-[4.0625rem] items-center justify-center" />;
 }

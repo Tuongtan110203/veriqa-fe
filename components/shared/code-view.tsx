@@ -47,7 +47,7 @@ export function CodeView({
 }) {
   const lines = React.useMemo(() => code.replace(/\n$/, "").split("\n").map(tokenizeLine), [code]);
   return (
-    <div className={cn("overflow-auto bg-code font-mono text-[12.5px] leading-[20px]", compact && "text-xs leading-[18px]", className)}>
+    <div className={cn("overflow-auto bg-code font-mono text-[0.78125rem] leading-[1.25rem]", compact && "text-xs leading-[1.125rem]", className)}>
       <table className="w-full border-collapse">
         <tbody>
           {lines.map((toks, i) => {

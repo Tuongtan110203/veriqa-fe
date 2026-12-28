@@ -122,7 +122,7 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
   return (
     <Panel title={t("Quality by suite")} description={t("Select a column to sort")}>
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed sm:min-w-[720px] text-sm">
+        <table className="w-full table-fixed sm:min-w-[45rem] text-sm">
           <thead className="border-b border-border bg-elevated/40">
             <tr>
               <SortHeader<Suite> label={t("Suite")} k="name" className="pl-4 sm:w-[34%]" {...th} />

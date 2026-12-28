@@ -31,13 +31,13 @@ export function LogoutView() {
         <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-elevated text-muted-foreground">
           {signingOut ? <Loader2 className="size-7 animate-spin" /> : <LogOut className="size-7" />}
         </div>
-        <h1 className="text-[26px] font-semibold tracking-[-0.02em]">{signingOut ? t("Signing you out…") : t("You've been signed out")}</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">
+        <h1 className="text-[1.625rem] font-semibold tracking-[-0.02em]">{signingOut ? t("Signing you out…") : t("You've been signed out")}</h1>
+        <p className="mt-2 text-[0.9375rem] text-muted-foreground">
           {signingOut ? t("Ending your session securely.") : t("Thanks for using Veriqa. Your session on this device has ended.")}
         </p>
         {!signingOut && (
           <div className="mt-7 grid gap-3">
-            <Button asChild size="lg" className="h-11 w-full text-[15px]">
+            <Button asChild size="lg" className="h-11 w-full text-[0.9375rem]">
               <Link href={email ? `/login?email=${encodeURIComponent(email)}` : "/login"}>{t("Sign in again")}</Link>
             </Button>
             <Button asChild variant="secondary" size="lg" className="h-11 w-full"><Link href="/login">{t("Use a different account")}</Link></Button>

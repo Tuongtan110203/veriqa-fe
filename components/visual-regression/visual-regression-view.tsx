@@ -252,7 +252,7 @@ export function VisualRegressionView() {
       ) : !projectsLoading && !projects.length ? (
         <NoProject description={t("Screenshots belong to a project.")} />
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
           {/* screenshot queue */}
           <MasterList
             page={page}

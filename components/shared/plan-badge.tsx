@@ -9,7 +9,7 @@ export function PlanBadge({ plan, size = "sm", lock = true, className }: { plan:
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-tag bg-primary-soft font-medium text-primary dark:text-ring",
-        size === "sm" ? "h-[18px] px-1.5 text-[11px]" : "h-6 px-2.5 text-2xs",
+        size === "sm" ? "h-[1.125rem] px-1.5 text-[0.6875rem]" : "h-6 px-2.5 text-2xs",
         className,
       )}
     >

@@ -157,7 +157,7 @@ function OpenBugs({ projectId, a, loading }: { projectId: string; a: ProjectAtte
                   className="flex h-full min-h-11 items-center gap-2 px-4 text-sm transition-colors hover:bg-hover/60"
                 >
                   <span className="shrink-0 font-mono text-2xs text-faint">{bug.code}</span>
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{bug.title}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.8125rem]">{bug.title}</span>
                   <span className={cn("inline-flex h-5 items-center whitespace-nowrap rounded-tag border px-2 text-2xs", SEVERITY_CLASS[bug.severity])}>
                     {t(SEVERITY_LABEL[bug.severity])}
                   </span>
@@ -220,7 +220,7 @@ function MyWork({ projectId, a, loading }: { projectId: string; a: ProjectAttent
             <li key={i.resultId}>
               <Link href={`/executions/${i.runId}?project=${projectId}`} className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-hover/60">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-5">{i.title}</span>
+                  <span className="block truncate text-[0.8125rem] font-medium leading-5">{i.title}</span>
                   <span className="block truncate text-2xs text-faint">
                     #{i.runNumber} {i.runName}
                     {i.caseCode && <span className="font-mono"> · {i.caseCode}</span>}
@@ -261,7 +261,7 @@ function Release({ plans, loading, className }: { plans: ApiTestPlan[] | null; l
                 <Link href="/test-plans" className="flex h-full flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 transition-colors hover:bg-hover/60 sm:flex-nowrap">
                   <span className="min-w-0 flex-1 basis-40">
                     <span className="flex items-baseline gap-1.5">
-                      <span className="truncate text-[13px] font-medium leading-5">{p.name}</span>
+                      <span className="truncate text-[0.8125rem] font-medium leading-5">{p.name}</span>
                       {p.targetVersion && <span className="shrink-0 font-mono text-2xs text-faint">{p.targetVersion}</span>}
                     </span>
                     <span className="mt-0.5 block truncate text-2xs text-muted-foreground">
@@ -283,7 +283,7 @@ function Release({ plans, loading, className }: { plans: ApiTestPlan[] | null; l
                     />
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1 sm:w-44">
-                    <span className={cn("inline-flex h-[22px] items-center gap-1 whitespace-nowrap rounded-tag px-1.5 text-2xs font-medium", badge.cls)}>
+                    <span className={cn("inline-flex h-[1.375rem] items-center gap-1 whitespace-nowrap rounded-tag px-1.5 text-2xs font-medium", badge.cls)}>
                       <badge.Icon className="size-3" /> {badge.label}
                     </span>
                     {badge.reason && <span className="max-w-full truncate text-2xs text-muted-foreground" title={badge.reason}>{badge.reason}</span>}
@@ -322,7 +322,7 @@ function TopFailing({ projectId, a, loading, className }: { projectId: string; a
               >
                 <XCircle className={cn("size-4 shrink-0", f.lastResult === "failed" ? "text-fail" : "text-faint")} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-5">{f.title}</span>
+                  <span className="block truncate text-[0.8125rem] font-medium leading-5">{f.title}</span>
                   <span className="block text-2xs text-faint">
                     <span className="font-mono">{f.code}</span>
                     {f.lastFailedAt && <> · {t("last failed {0}", { 0: timeAgo(f.lastFailedAt) })}</>}
@@ -410,13 +410,13 @@ function RiskyPrs({ projectId, prs, loading, className }: { projectId: string; p
               >
                 <GitPullRequest className="size-4 shrink-0 text-faint" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-5">{p.title}</span>
+                  <span className="block truncate text-[0.8125rem] font-medium leading-5">{p.title}</span>
                   <span className="block truncate text-2xs text-faint">
                     {p.repo.split("/").pop()} #{p.number} · {t("{0} tests to run", { 0: p.analysis?.selectedTests ?? 0 })}
                   </span>
                 </span>
                 {p.analysis && (
-                  <span className={cn("tabular inline-flex h-[22px] items-center rounded-tag px-1.5 text-2xs font-medium", RISK_CLS[p.analysis.riskLevel])}>
+                  <span className={cn("tabular inline-flex h-[1.375rem] items-center rounded-tag px-1.5 text-2xs font-medium", RISK_CLS[p.analysis.riskLevel])}>
                     {p.analysis.riskScore}
                   </span>
                 )}

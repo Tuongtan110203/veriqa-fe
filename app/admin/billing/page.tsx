@@ -56,7 +56,7 @@ export default function AdminBilling() {
               </Td>
               <Td>
                 {o.workspaceId ? <RowLink href={`/admin/workspaces/${o.workspaceId}`}>{o.workspaceName ?? "—"}</RowLink> : "—"}
-                <div className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground">{o.createdBy ?? "—"}</div>
+                <div className="mt-0.5 max-w-[16.25rem] truncate text-xs text-muted-foreground">{o.createdBy ?? "—"}</div>
               </Td>
               <Td>
                 <span className="capitalize">{o.plan}</span>

@@ -33,7 +33,7 @@ function Chips<T extends string>({ value, onChange, options, label }: { value: T
             type="button"
             aria-pressed={on}
             onClick={() => onChange(on ? value.filter((x) => x !== v) : [...value, v])}
-            className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition", on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
+            className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[0.8125rem] font-medium transition", on ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-border-strong hover:text-foreground")}
           >
             {on && <Check className="size-3.5" />} {l}
           </button>
@@ -150,12 +150,12 @@ function NewCouponDialog({ open, onOpenChange, onCreated }: { open: boolean; onO
               <div className="grid gap-1.5">
                 <Label>{t("Plans")}</Label>
                 <Chips label={t("Plans")} value={f.plans} onChange={(v) => set("plans", v)} options={[["team", "Team"], ["business", "Business"]]} />
-                <p className="text-[11px] text-faint">{t("None picked = every paid plan")}</p>
+                <p className="text-[0.6875rem] text-faint">{t("None picked = every paid plan")}</p>
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("Billing")}</Label>
                 <Chips label={t("Billing")} value={f.cycles} onChange={(v) => set("cycles", v)} options={[["monthly", t("Monthly")], ["annual", t("Yearly")]]} />
-                <p className="text-[11px] text-faint">{t("None picked = both")}</p>
+                <p className="text-[0.6875rem] text-faint">{t("None picked = both")}</p>
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -246,15 +246,15 @@ export default function AdminCoupons() {
               <tr key={c.id} className={cn(!c.active && "opacity-55")}>
                 <Td>
                   <span className="flex items-center gap-2">
-                    <span className="rounded-md border border-dashed border-primary/40 bg-primary/[0.06] px-2 py-0.5 font-mono text-[13px] font-bold tracking-wider text-primary">{c.code}</span>
+                    <span className="rounded-md border border-dashed border-primary/40 bg-primary/[0.06] px-2 py-0.5 font-mono text-[0.8125rem] font-bold tracking-wider text-primary">{c.code}</span>
                     <button onClick={() => copy(c.code)} aria-label={t("Copy {code}", { code: c.code })} className="rounded-md p-1 text-faint transition hover:bg-elevated hover:text-foreground">
                       <Copy className="size-3.5" />
                     </button>
                   </span>
-                  {c.note && <span className="mt-1 block max-w-[240px] truncate text-xs text-muted-foreground">{c.note}</span>}
+                  {c.note && <span className="mt-1 block max-w-[15rem] truncate text-xs text-muted-foreground">{c.note}</span>}
                 </Td>
                 <Td className="font-semibold tabular">{discountText(c)}</Td>
-                <Td className="text-[13px] text-muted-foreground">
+                <Td className="text-[0.8125rem] text-muted-foreground">
                   {c.plans?.length ? c.plans.map((p) => PLAN_NAMES[p] ?? p).join(", ") : t("Every plan")}
                   <span className="block text-xs text-faint">{c.cycles?.length ? c.cycles.map((x) => (x === "annual" ? t("Yearly") : t("Monthly"))).join(", ") : t("Monthly and yearly")}</span>
                 </Td>
@@ -271,7 +271,7 @@ export default function AdminCoupons() {
                   {fmtVnd(c.revenueVnd)}
                   {c.discountVnd > 0 && <span className="block text-xs text-faint">{t("{x} off", { x: fmtVnd(c.discountVnd) })}</span>}
                 </Td>
-                <Td className={cn("text-[13px]", expired ? "font-medium text-rose-600" : "text-muted-foreground")}>{c.expiresAt ? `${fmtDate(c.expiresAt)}${expired ? ` · ${t("expired")}` : ""}` : t("No end")}</Td>
+                <Td className={cn("text-[0.8125rem]", expired ? "font-medium text-rose-600" : "text-muted-foreground")}>{c.expiresAt ? `${fmtDate(c.expiresAt)}${expired ? ` · ${t("expired")}` : ""}` : t("No end")}</Td>
                 <Td>
                   <Switch checked={c.active} disabled={busy === c.id} onCheckedChange={(v) => void toggle(c, v)} aria-label={t("Code {code} on", { code: c.code })} />
                 </Td>

@@ -10,7 +10,7 @@ const NAME: Record<PlanId, string> = { free: "Free", team: "Team", business: "Bu
 /** Side-by-side limits and features of every plan; the workspace's current plan is highlighted. */
 export function PlanComparison({ current }: { current: string }) {
   const head = (p: PlanId) =>
-    cn("w-[17%] px-2 py-2.5 text-center text-[13px] font-semibold", p === current ? "bg-primary-soft text-primary dark:text-ring" : "text-foreground");
+    cn("w-[17%] px-2 py-2.5 text-center text-[0.8125rem] font-semibold", p === current ? "bg-primary-soft text-primary dark:text-ring" : "text-foreground");
   const cell = (p: PlanId) => cn("px-2 py-2 text-center", p === current && "bg-primary-soft/40");
 
   return (
@@ -22,7 +22,7 @@ export function PlanComparison({ current }: { current: string }) {
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] border-collapse text-[13px]">
+        <table className="w-full min-w-[45rem] border-collapse text-[0.8125rem]">
           <thead>
             <tr className="border-b border-border">
               <th className="px-5 py-3 text-left text-xs font-medium text-muted-foreground" />

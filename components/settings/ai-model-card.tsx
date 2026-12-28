@@ -71,7 +71,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5 min-w-0">
-          <Sparkles className="size-[18px] shrink-0 text-muted-foreground" strokeWidth={1.75} />
+          <Sparkles className="size-[1.125rem] shrink-0 text-muted-foreground" strokeWidth={1.75} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold tracking-tight">{t("AI Model")}</h3>
@@ -93,7 +93,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
           </div>
         </div>
 
-        <div className="w-full sm:w-[320px] shrink-0">
+        <div className="w-full sm:w-[20rem] shrink-0">
           {!status ? (
             <Skeleton className="h-9 rounded-lg" />
           ) : (
@@ -106,7 +106,7 @@ export function AiModelCard({ planKey }: { planKey?: string }) {
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={t("Select AI model")} />
                 </SelectTrigger>
-                <SelectContent className="max-h-80 min-w-[340px]">
+                <SelectContent className="max-h-80 min-w-[21.25rem]">
                   <SelectItem value={DEFAULT_VALUE}>
                     <span className="text-xs font-medium">{t("Default")}</span>
                   </SelectItem>

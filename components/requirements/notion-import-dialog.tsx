@@ -255,7 +255,7 @@ export function NotionImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[880px]">
+      <DialogContent className="max-w-[55rem]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <NotionMark className="size-5 text-xs" />{" "}{t("Import requirements from Notion")}
@@ -271,7 +271,7 @@ export function NotionImportDialog({
             <Skeleton className="h-36 w-full" />
           </div>
         ) : !connected ? (
-          <div className="grid gap-5 p-6 md:grid-cols-[1fr_260px]">
+          <div className="grid gap-5 p-6 md:grid-cols-[1fr_16.25rem]">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <span className="flex size-10 items-center justify-center rounded-lg border border-border-strong bg-elevated">
@@ -387,7 +387,7 @@ export function NotionImportDialog({
               </div>
             </div>
 
-            <div className="grid md:grid-cols-[1fr_320px]">
+            <div className="grid md:grid-cols-[1fr_20rem]">
               {/* Left: Search + Page list + Direct URL */}
               <div className="border-b border-border md:border-b-0 md:border-r">
                 <div className="space-y-2 border-b border-border p-3">
@@ -416,7 +416,7 @@ export function NotionImportDialog({
                           key={id}
                           className="inline-flex items-center gap-1 rounded-tag bg-primary-soft px-2 py-0.5 text-2xs font-medium text-primary"
                         >
-                          <span className="max-w-[180px] truncate">{id}</span>
+                          <span className="max-w-[11.25rem] truncate">{id}</span>
                           <button
                             type="button"
                             aria-label={t("Remove {0}", { 0: String(id) })}
@@ -431,7 +431,7 @@ export function NotionImportDialog({
                   )}
                 </div>
 
-                <div className="h-[290px] overflow-y-auto p-2">
+                <div className="h-[18.125rem] overflow-y-auto p-2">
                   {pagesLoading ? (
                     <div className="space-y-1.5 p-1">
                       {[0, 1, 2, 3, 4].map((i) => (
@@ -530,7 +530,7 @@ export function NotionImportDialog({
                     <div className="mt-1 text-2xs text-muted-foreground">
                       {t("Edited")}{" "}{timeAgo(preview.lastEditedTime)} · {preview.charCount.toLocaleString()}{" "}{t("chars")}
                     </div>
-                    <pre className="mt-3 max-h-[170px] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
+                    <pre className="mt-3 max-h-[10.625rem] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-background p-3 font-sans text-xs leading-5 text-muted-foreground">
                       {preview.excerpt || t("(The page is empty)")}
                     </pre>
                   </>

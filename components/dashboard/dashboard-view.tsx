@@ -60,7 +60,7 @@ function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Loader2 className="size-4 shrink-0 animate-spin text-run" />
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[13px] leading-5">
+          <div className="flex items-center gap-2 text-[0.8125rem] leading-5">
             <span className="truncate font-medium">{run.name}</span>
             <span className="font-mono text-xs text-faint">#{run.number}</span>
           </div>
@@ -83,7 +83,7 @@ function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-4 sm:w-[340px]">
+      <div className="flex items-center gap-4 sm:w-[21.25rem]">
         <div className="flex-1">
           <div className="mb-1.5 flex justify-between text-xs">
             <span className="tabular text-muted-foreground">
@@ -348,7 +348,7 @@ export function DashboardView() {
                         <td className="py-2.5 pl-4 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="size-1.5 shrink-0 rounded-full" style={{ background: pColor }} />
-                            <span className="truncate text-[13px] font-medium leading-5">{e.name}</span>
+                            <span className="truncate text-[0.8125rem] font-medium leading-5">{e.name}</span>
                           </div>
                           <div className="pl-3.5 text-2xs text-faint">
                             <span className="font-mono">{e.projectKey} #{e.number}</span> · {timeAgo(e.startedAt ?? e.createdAt)}
@@ -403,8 +403,8 @@ export function DashboardView() {
                     {i.tone === "fail" ? <XCircle /> : i.tone === "flaky" ? <AlertTriangle /> : <FlaskConical />}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-medium leading-5">{i.title}</div>
-                    <p className="mt-0.5 text-xs leading-[18px] text-muted-foreground">{i.body}</p>
+                    <div className="text-[0.8125rem] font-medium leading-5">{i.title}</div>
+                    <p className="mt-0.5 text-xs leading-[1.125rem] text-muted-foreground">{i.body}</p>
                     <div className="mt-2 flex items-center gap-1">
                       <Button size="xs" variant="secondary" onClick={() => router.push(i.href)}>
                         {i.cta}
@@ -444,7 +444,7 @@ export function DashboardView() {
             >
               <q.icon className={cn("mt-0.5 size-4 shrink-0", q.ai ? "text-primary dark:text-ring" : "text-muted-foreground")} strokeWidth={1.75} />
               <span className="min-w-0">
-                <span className="block text-[13px] font-medium leading-5">{q.label}</span>
+                <span className="block text-[0.8125rem] font-medium leading-5">{q.label}</span>
                 <span className="block text-2xs text-muted-foreground">{q.desc}</span>
               </span>
             </button>

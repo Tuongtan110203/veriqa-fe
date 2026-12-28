@@ -195,7 +195,7 @@ export function FlakyTests({ projectId, members, canEdit, wanted }: { projectId:
               <span title={x.title} className="mt-1 line-clamp-2 text-sm font-medium leading-5 [overflow-wrap:anywhere]">
                 {x.title}
               </span>
-              <span className="mt-2 flex min-h-[18px] items-center gap-3 text-2xs text-muted-foreground">
+              <span className="mt-2 flex min-h-[1.125rem] items-center gap-3 text-2xs text-muted-foreground">
                 <RunStrip recent={x.recent} />
                 <span className="tabular ml-auto whitespace-nowrap">
                   {t("Flaky score")} <span className="font-semibold text-foreground">{Math.round((x.flakyScore ?? 0) * 100)}%</span>
