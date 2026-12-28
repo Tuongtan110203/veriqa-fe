@@ -294,7 +294,8 @@ export function SuitesWorkspace({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2" aria-busy={filtered && matches?.key !== key}>
+      {/* relative: the hidden labels of the rows must scroll with the tree, not make the page longer */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto p-2" aria-busy={filtered && matches?.key !== key}>
         <p className="sr-only" role="status">{byMatches && matches ? t("{0} matching tests", { 0: matches.total }) : ""}</p>
         {byMatches && matches && (
           <p className="flex items-center justify-between gap-3 px-2 pb-2 text-xs text-muted-foreground" aria-hidden>

@@ -95,7 +95,7 @@ function SuiteRow({ node: n, depth, state, actions }: { node: ShownSuite; depth:
           </button>
         )}
         {state.canEdit && state.renaming !== n.id && <SuiteMenu node={n} state={state} actions={actions} />}
-        <span className="tabular w-16 shrink-0 text-right text-xs text-muted-foreground">{countLabel(n.total)}</span>
+        <span className="tabular min-w-16 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground">{countLabel(n.total)}</span>
       </div>
       {open && (
         <ul>
@@ -147,7 +147,7 @@ export function NoSuiteRow({ count, open, state, actions }: { count: number; ope
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <span className="tabular w-16 shrink-0 text-right text-xs text-muted-foreground">{countLabel(count)}</span>
+        <span className="tabular min-w-16 shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground">{countLabel(count)}</span>
       </div>
       {open && (
         <ul>

@@ -338,7 +338,7 @@ export function CaseDetail({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="relative min-h-0 flex-1 overflow-y-auto">
                 <TabsContent value="desc" className="p-5">
                   {editing ? (
                     <div className="space-y-2">

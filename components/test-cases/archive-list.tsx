@@ -177,7 +177,7 @@ export function ArchiveList({
       <div className="shrink-0 border-b border-border p-3">
         <SearchInput value={q} onChange={setQ} placeholder={t("Search {0}…", { 0: t("Archive").toLowerCase() })} />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         {rows === null ? (
         <div className="space-y-2 p-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-9" />)}</div>
       ) : rows.length === 0 ? (
