@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Label } from "@/components/ui/input";
+import { BranchPicker } from "@/components/shared/branch-picker";
 import { GitHubIcon } from "@/components/shared/github-icon";
 import { pickedSuites, SuiteChecklist } from "@/components/shared/suite-checklist";
 import { errorMessage } from "@/lib/api/client";
@@ -165,7 +166,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="ci-run-branch">{t("Branch")}</Label>
-          <Input id="ci-run-branch" value={branch} maxLength={100} placeholder={connection.defaultBranch} onChange={(e) => setBranch(e.target.value)} />
+          <BranchPicker id="ci-run-branch" projectId={projectId} value={branch} defaultBranch={connection.defaultBranch} onChange={setBranch} />
           <p className="text-xs text-muted-foreground">{connection.repoOwner}/{connection.repoName}</p>
         </div>
       </div>
