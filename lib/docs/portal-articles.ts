@@ -815,7 +815,7 @@ VERIQA_PROJECT_ID=<project id>`),
         [["Create an Incoming Webhook", "Tạo Incoming Webhook"], ["In Slack, add the Incoming Webhooks app to a channel and copy the `hooks.slack.com` URL.", "Trong Slack, thêm app Incoming Webhooks vào một kênh và sao chép URL `hooks.slack.com`."]],
         [["Paste it in Veriqa", "Dán vào Veriqa"], ["Settings → API & integrations → Slack (admin) → **Send test**.", "Settings → API & integrations → Slack (admin) → **Send test**."]],
       ),
-      p("A failed run (manual or CI) posts a message. Slack errors never fail the run. The daily *Test report* can go to the same channel.", "Mỗi run lỗi (thủ công hoặc CI) sẽ gửi tin nhắn. Lỗi Slack không làm run bị lỗi. *Báo cáo test* hằng ngày cũng gửi được vào kênh này."),
+      p("A failed run (manual or CI) posts a message. Switch on **Also send passed runs** under Slack to get passed runs too. Slack errors never fail the run. The daily *Test report* can go to the same channel.", "Mỗi run lỗi (thủ công hoặc CI) sẽ gửi tin nhắn. Bật **Gửi cả run đạt** ở mục Slack để nhận cả run đạt. Lỗi Slack không làm run bị lỗi. *Báo cáo test* hằng ngày cũng gửi được vào kênh này."),
       h2("Jira & Linear", "Jira & Linear"),
       p("Settings → Jira & Linear (admin): connect a project so bugs can be sent to your tracker with a link back to Veriqa.", "Settings → Jira & Linear (admin): kết nối một project để gửi bug sang công cụ theo dõi kèm link về Veriqa."),
       list(

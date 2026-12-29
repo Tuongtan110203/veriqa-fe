@@ -7,12 +7,13 @@ import { BRANDS } from "@/components/shared/brand-marks";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
+import { Switch } from "@/components/ui/controls";
 import { errorMessage, isApiError } from "@/lib/api/client";
 import { slackApi, type SlackStatus } from "@/lib/api/slack.api";
 import { t } from "@/lib/i18n";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
-/** Slack Incoming Webhook: failed test runs are posted to the channel it belongs to. */
+/** Slack Incoming Webhook: failed test runs (or every finished one) are posted to the channel it belongs to. */
 export function SlackCard({ workspaceId, canManage }: { workspaceId: string; canManage: boolean }) {
   // Slack alerts are part of the Team plan; a connected hook can still be removed on any plan
   const allowed = usePlanAllows("team");
@@ -57,47 +58,74 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
     }
   };
 
+  const setNotifyAll = (notifyAll: boolean) => {
+    setStatus((s) => s && { ...s, notifyAll }); // act() reloads the saved value, also after an error
+    void act(
+      () => slackApi.update(workspaceId, { notifyAll }),
+      notifyAll ? t("Slack now gets passed and failed runs") : t("Slack now gets failed runs only"),
+    );
+  };
+
   return (
-    <div className="flex items-center gap-3.5 px-5 py-3.5">
-      <BRANDS.slack.Mark className="size-6 shrink-0" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          Slack
-          {status?.connected && (
-            <span className={`inline-flex items-center gap-1 text-2xs font-normal ${status.status === "error" ? "text-fail" : "text-pass"}`}>
-              <span className={`size-1.5 rounded-full ${status.status === "error" ? "bg-fail" : "bg-pass"}`} />
-              {status.status === "error" ? t("Delivery failed") : status.channel || t("Connected")}
-            </span>
-          )}
+    <div>
+      <div className="flex items-center gap-3.5 px-5 py-3.5">
+        <BRANDS.slack.Mark className="size-6 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            Slack
+            {status?.connected && (
+              <span className={`inline-flex items-center gap-1 text-2xs font-normal ${status.status === "error" ? "text-fail" : "text-pass"}`}>
+                <span className={`size-1.5 rounded-full ${status.status === "error" ? "bg-fail" : "bg-pass"}`} />
+                {status.status === "error" ? t("Delivery failed") : status.channel || t("Connected")}
+              </span>
+            )}
+          </div>
+          <div className="text-xs text-muted-foreground" title={status?.lastError ?? undefined}>
+            {status?.status === "error" && status.lastError ? status.lastError : status?.notifyAll ? t("Get a message when a test run passes or fails") : t("Get a message when a test run fails")}
+          </div>
         </div>
-        <div className="text-xs text-muted-foreground" title={status?.lastError ?? undefined}>
-          {status?.status === "error" && status.lastError ? status.lastError : t("Get a message when a test run fails")}
-        </div>
-      </div>
-      {canManage && status && (
-        <div className="flex shrink-0 gap-1">
-          {status.connected && allowed && (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={() => void act(() => slackApi.test(workspaceId), t("Test message sent"))}>
-              <Send /> {t("Test")}
+        {canManage && status && (
+          <div className="flex shrink-0 gap-1">
+            {status.connected && allowed && (
+              <Button size="xs" variant="ghost" disabled={busy} onClick={() => void act(() => slackApi.test(workspaceId), t("Test message sent"))}>
+                <Send /> {t("Test")}
+              </Button>
+            )}
+            {!status.connected && !allowed ? (
+              <PlanLockedButton plan="team" size="xs" variant="secondary">
+                {t("Connect")}
+              </PlanLockedButton>
+            ) : (
+            <Button
+              size="xs"
+              variant={status.connected ? "ghost" : "secondary"}
+              disabled={busy}
+              onClick={() => (status.connected ? void confirmDisconnect("Slack").then(async (ok) => {
+                      if (ok) await act(() => slackApi.disconnect(workspaceId), t("Slack disconnected"));
+                    }) : setOpen(true))}
+            >
+              {status.connected ? t("Disconnect") : t("Connect")}
             </Button>
-          )}
-          {!status.connected && !allowed ? (
-            <PlanLockedButton plan="team" size="xs" variant="secondary">
-              {t("Connect")}
-            </PlanLockedButton>
-          ) : (
-          <Button
-            size="xs"
-            variant={status.connected ? "ghost" : "secondary"}
-            disabled={busy}
-            onClick={() => (status.connected ? void confirmDisconnect("Slack").then(async (ok) => {
-                    if (ok) await act(() => slackApi.disconnect(workspaceId), t("Slack disconnected"));
-                  }) : setOpen(true))}
-          >
-            {status.connected ? t("Disconnect") : t("Connect")}
-          </Button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
+      </div>
+      {status?.connected && (
+        <label className="flex items-start gap-3 pb-4 pl-[3.625rem] pr-5">
+          <Switch
+            className="mt-0.5"
+            checked={status.notifyAll}
+            disabled={!canManage || !allowed || busy}
+            onCheckedChange={setNotifyAll}
+            aria-describedby="slack-notify-all-hint"
+          />
+          <span className="min-w-0">
+            <span className="block text-[0.8125rem] font-medium leading-6">{t("Also send passed runs")}</span>
+            <span id="slack-notify-all-hint" className="block text-xs text-muted-foreground">
+              {status.notifyAll ? t("On: a message for every run that passes or fails.") : t("Off: a message only when a run fails.")}
+            </span>
+          </span>
+        </label>
       )}
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); setError(""); }}>
