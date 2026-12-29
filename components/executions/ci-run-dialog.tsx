@@ -6,11 +6,12 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/input";
+import { Label } from "@/components/ui/input";
 import { BranchPicker } from "@/components/shared/branch-picker";
 import { ChoicePills } from "@/components/shared/choice-pills";
 import { GitHubIcon } from "@/components/shared/github-icon";
 import { pickedSuites, SuiteChecklist } from "@/components/shared/suite-checklist";
+import { TagPicker } from "@/components/shared/tag-picker";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiCiConnection, ciConnectionApi } from "@/lib/api/executions.api";
 import { suitesApi } from "@/lib/api/test-management.api";
@@ -19,10 +20,7 @@ import { t } from "@/lib/i18n";
 
 type Scope = "tag" | "suites" | "codeTag" | "workflow";
 
-/** One tag as it is written in the code, with or without the @ (the API checks the same). */
-const CODE_TAG = /^@?[\p{L}\p{N}_][\p{L}\p{N}_.:/-]{0,59}$/u;
-
-/** Start the project's GitHub workflow: for a tag, for chosen suites or folders, for a tag in the code, or as it is. */
+/** Start the project's GitHub workflow: for a tag, for chosen suites or folders, for a tag, or as it is. */
 export function CiRunDialog({
   open,
   onOpenChange,
@@ -81,11 +79,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
   const chosen = pickedSuites(tree, picked);
   const cases = chosen.reduce((n, s) => n + s.total, 0);
 
-  const typed = codeTag.trim();
-  const tagOk = CODE_TAG.test(typed);
-  // not while only the @ is there
-  const badTag = !tagOk && typed.length > 1;
-  const ready = !starting && (scope === "suites" ? chosen.length > 0 : scope !== "codeTag" || tagOk);
+  const ready = !starting && (scope === "suites" ? chosen.length > 0 : scope !== "codeTag" || !!codeTag);
 
   const start = async () => {
     setStarting(true);
@@ -94,7 +88,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
         branch: branch.trim() || undefined,
         suiteIds: scope === "suites" ? chosen.map((s) => s.id) : undefined,
         tags: scope === "tag" && tag ? [tag.name] : undefined,
-        codeTag: scope === "codeTag" ? typed : undefined,
+        codeTag: scope === "codeTag" ? codeTag : undefined,
       });
       toast.success(t("GitHub Actions workflow dispatched"), {
         description: [
@@ -161,24 +155,8 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
             </>
           ) : scope === "codeTag" ? (
             <>
-              <Input
-                autoFocus
-                aria-label={t("Tag in the code")}
-                aria-describedby="ci-run-tag-hint"
-                aria-invalid={badTag}
-                maxLength={61}
-                value={codeTag}
-                placeholder="@smoke"
-                onChange={(e) => setCodeTag(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && ready) void start();
-                }}
-              />
-              <p id="ci-run-tag-hint" className={badTag ? "text-xs text-fail" : "text-xs text-muted-foreground"} aria-live="polite">
-                {badTag
-                  ? t("Enter one tag, such as @smoke.")
-                  : t("Runs every test with this tag in the code, also those without a test case in Veriqa. The run fails when no test has it.")}
-              </p>
+              <TagPicker id="ci-run-tag" projectId={projectId} value={codeTag} onChange={setCodeTag} />
+              <p className="text-xs text-muted-foreground">{t("Runs every test with this tag, in the code or on its test case. The run fails when no test has it.")}</p>
             </>
           ) : (
             <p className="text-xs text-muted-foreground">{t("Runs whatever {0} runs when nothing is chosen.", { 0: connection.workflowId })}</p>

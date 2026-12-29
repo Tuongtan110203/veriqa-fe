@@ -437,6 +437,12 @@ export type ApiWorkflowExists = {
   missing: { part: "inputs" | "command" | "secrets"; code: string }[];
 };
 
+export interface ApiCiTag {
+  name: string;
+  /** automated test cases with it; null = only known from an earlier run */
+  tests: number | null;
+}
+
 export const ciConnectionApi = {
   get: (projectId: string) =>
     api<ApiCiConnection | null>(`/projects/${projectId}/ci-connection`),
@@ -464,7 +470,9 @@ export const ciConnectionApi = {
   /** Branches of the connected repository, the default one first. */
   branches: (projectId: string) =>
     api<ApiGithubBranch[]>(`/projects/${projectId}/ci-connection/branches`),
-  /** codeTag: a tag in the code (@visual), whether or not a test case has it; not together with suites or tags. */
+  /** Tags to choose from, for `codeTag` and schedules. */
+  tags: (projectId: string) => api<ApiCiTag[]>(`/projects/${projectId}/ci-connection/tags`),
+  /** codeTag: the tests with this tag in the code or on their test case; not together with suites or tags. */
   trigger: (projectId: string, body: { branch?: string; suiteIds?: string[]; tags?: string[]; codeTag?: string } = {}) =>
     api<{ triggered: boolean; branch: string; workflowId: string; actionsUrl: string; runId: string; tests?: number; manual?: number }>(
       `/projects/${projectId}/ci-connection/trigger`,

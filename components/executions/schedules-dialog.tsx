@@ -9,6 +9,7 @@ import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { EmptyState, ListSkeleton } from "@/components/shared/primitives";
 import { RunStatusBadge } from "@/components/shared/status";
 import { pickedSuites, SuiteChecklist } from "@/components/shared/suite-checklist";
+import { TagPicker } from "@/components/shared/tag-picker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -323,8 +324,8 @@ function ScheduleForm({
             <p className="text-xs text-muted-foreground">{t("Runs whatever {0} runs when nothing is chosen.", { 0: workflow })}</p>
           ) : scope === "tag" ? (
             <>
-              <Input aria-label={t("Only tests matching")} maxLength={200} value={value.grep ?? ""} placeholder="@smoke" onChange={(e) => set({ grep: e.target.value || null })} />
-              <p className="text-xs text-muted-foreground">{t("Only tests whose name or tag matches.")} {t("Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
+              <TagPicker id="schedule-tag" projectId={projectId} value={value.grep ?? ""} allowName onChange={(grep) => set({ grep })} />
+              <p className="text-xs text-muted-foreground">{t("Runs every test with this tag, in the code or on its test case.")} {t("Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
             </>
           ) : treeError ? (
             <p role="alert" className="text-xs text-fail">{treeError}</p>
