@@ -361,7 +361,7 @@ export const SCHEDULES: SrcArticle = {
     steps(
       [["Connect GitHub", "Kết nối GitHub"], ["A schedule starts the workflow of the connected repository. See *GitHub Actions*.", "Lịch hẹn khởi chạy workflow của repo đã kết nối. Xem bài *GitHub Actions*."]],
       [["Add a schedule", "Thêm lịch"], ["Test Executions → **Schedules & report** → **Add schedule**: time, days of the week and time zone.", "Test Executions → **Schedules & report** → **Add schedule**: giờ, các ngày trong tuần và múi giờ."]],
-      [["Narrow it down (optional)", "Thu hẹp phạm vi (tuỳ chọn)"], ["Another branch, or only tests matching a tag such as `@smoke`. The filter is sent as the workflow input `grep`.", "Chọn nhánh khác, hoặc chỉ chạy test có tag như `@smoke`. Bộ lọc được gửi qua input `grep` của workflow."]],
+      [["Narrow it down (optional)", "Thu hẹp phạm vi (tuỳ chọn)"], ["Pick another branch. Under **What to run**, keep the workflow's default, choose **suites and folders** (the automated tests in them when the run starts), or give a tag or name such as `@smoke`. The choice is sent as the workflow input `grep`.", "Chọn nhánh khác. Ở **Chạy gì**, giữ theo workflow, chọn **suite và thư mục** (các test tự động có trong đó lúc chạy), hoặc nhập tag hay tên như `@smoke`. Lựa chọn được gửi qua input `grep` của workflow."]],
     ),
     list(
       ["A project can have up to 10 schedules. Switch one off to pause it, or press **Run now** to try it.", "Mỗi project có tối đa 10 lịch. Tắt công tắc để tạm dừng, hoặc bấm **Run now** để chạy thử."],
@@ -370,8 +370,8 @@ export const SCHEDULES: SrcArticle = {
     ),
     h2("The report", "Báo cáo"),
     p(
-      "**Schedules & report** → **Test report** sends a summary by email, to Slack, or both, at the time you choose. It covers everything since the last report.",
-      "**Schedules & report** → **Test report** gửi bản tóm tắt qua email, Slack hoặc cả hai, vào giờ bạn chọn. Nội dung tính từ báo cáo trước đến lúc gửi.",
+      "**Schedules & report** → **Test report** sends a summary by email, to Slack, or both, at the time you choose. It covers everything since the last report. **Send it** decides whether it also comes when everything passed, or only when something fails.",
+      "**Schedules & report** → **Test report** gửi bản tóm tắt qua email, Slack hoặc cả hai, vào giờ bạn chọn. Nội dung tính từ báo cáo trước đến lúc gửi. Mục **Khi nào gửi** quyết định gửi cả khi mọi test đều đạt, hay chỉ khi có lỗi.",
     ),
     table(
       [["Section", "Phần"], ["What it lists", "Liệt kê gì"]],

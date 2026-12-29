@@ -1,12 +1,14 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CalendarClock, GitBranch, Loader2, Mail, MoreHorizontal, Pencil, Play, Plug, Plus, Tag, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarClock, FolderClosed, GitBranch, Loader2, Mail, MoreHorizontal, Pencil, Play, Plug, Plus, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BranchPicker } from "@/components/shared/branch-picker";
+import { ChoicePills } from "@/components/shared/choice-pills";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { EmptyState, ListSkeleton } from "@/components/shared/primitives";
 import { RunStatusBadge } from "@/components/shared/status";
+import { pickedSuites, SuiteChecklist } from "@/components/shared/suite-checklist";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/controls";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,15 +18,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/api/client";
 import type { ApiCiConnection } from "@/lib/api/executions.api";
 import { type ApiTestSchedule, type TestScheduleInput, testSchedulesApi } from "@/lib/api/test-schedules.api";
+import { suitesApi } from "@/lib/api/test-management.api";
 import { confirmDelete } from "@/lib/confirm";
 import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { describeWhen, EVERY_DAY, timeUntil } from "@/lib/executions/when";
 import { effectiveTimeZone, formatDateTime, t } from "@/lib/i18n";
+import { automatedTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { cn } from "@/lib/utils";
 import { TestReportSettings } from "./test-report-settings";
 import { WhenFields } from "./when-fields";
 
 const MAX_SCHEDULES = 10;
+const SUITES_SHOWN = 2;
+
+type Scope = "workflow" | "suites" | "tag";
 
 /** Tests that start on their own, and the report of what they found. */
 export function SchedulesDialog({
@@ -119,6 +126,7 @@ function Schedules({
         projectId={projectId}
         schedule={editing === "new" ? null : editing}
         defaultBranch={connection?.defaultBranch ?? "main"}
+        workflow={connection?.workflowId ?? t("the workflow")}
         onCancel={() => setEditing(null)}
         onSaved={async () => {
           setEditing(null);
@@ -178,6 +186,16 @@ function Schedules({
                 <span>{describeWhen(s)}</span>
                 <span className="inline-flex items-center gap-1 font-mono"><GitBranch className="size-3" /> {s.branch ?? connection?.defaultBranch ?? t("default branch")}</span>
                 {s.grep && <span className="inline-flex items-center gap-1 font-mono"><Tag className="size-3" /> {s.grep}</span>}
+                {s.suites.length > 0 && (
+                  <span className="inline-flex min-w-0 items-center gap-1" title={s.suites.map((x) => x.name).join(", ")}>
+                    <FolderClosed className="size-3 shrink-0" />
+                    <span className="truncate">{s.suites.slice(0, SUITES_SHOWN).map((x) => x.name).join(", ")}</span>
+                    {s.suites.length > SUITES_SHOWN && <span className="shrink-0">+{s.suites.length - SUITES_SHOWN}</span>}
+                  </span>
+                )}
+                {s.suiteIds.length > 0 && !s.suites.length && (
+                  <span className="inline-flex items-center gap-1 text-fail"><AlertTriangle className="size-3" /> {t("The chosen suites were deleted")}</span>
+                )}
               </div>
               <p className="mt-1 text-xs text-faint" title={s.enabled ? formatDateTime(s.nextRunAt) : undefined}>
                 {s.enabled ? t("Next run {when}", { when: timeUntil(s.nextRunAt) }) : t("Switched off")}
@@ -224,31 +242,50 @@ function ScheduleForm({
   projectId,
   schedule,
   defaultBranch,
+  workflow,
   onCancel,
   onSaved,
 }: {
   projectId: string;
   schedule: ApiTestSchedule | null;
   defaultBranch: string;
+  workflow: string;
   onCancel: () => void;
   onSaved: () => Promise<void>;
 }) {
   const [value, setValue] = React.useState<TestScheduleInput>(() =>
     schedule
-      ? { name: schedule.name, enabled: schedule.enabled, atTime: schedule.atTime, timezone: schedule.timezone, days: schedule.days, branch: schedule.branch, grep: schedule.grep }
-      : { name: t("Nightly regression"), enabled: true, atTime: "01:00", timezone: effectiveTimeZone(), days: EVERY_DAY, branch: null, grep: null },
+      ? { name: schedule.name, enabled: schedule.enabled, atTime: schedule.atTime, timezone: schedule.timezone, days: schedule.days, branch: schedule.branch, grep: schedule.grep, suiteIds: schedule.suiteIds }
+      : { name: t("Nightly regression"), enabled: true, atTime: "01:00", timezone: effectiveTimeZone(), days: EVERY_DAY, branch: null, grep: null, suiteIds: [] },
   );
   const [saving, setSaving] = React.useState(false);
+  const [scope, setScope] = React.useState<Scope>(schedule?.suiteIds.length ? "suites" : schedule?.grep ? "tag" : "workflow");
+  const [picked, setPicked] = React.useState(() => new Set(schedule?.suiteIds));
+  const [tree, setTree] = React.useState<SuiteNode[] | null>(null);
+  const [treeError, setTreeError] = React.useState("");
+  React.useEffect(() => {
+    let alive = true;
+    suitesApi
+      .list(projectId)
+      .then((suites) => alive && setTree(automatedTree(suites)))
+      .catch((e) => alive && setTreeError(errorMessage(e)));
+    return () => {
+      alive = false;
+    };
+  }, [projectId]);
+  const chosen = tree ? pickedSuites(tree, picked) : [];
   const set = (patch: Partial<TestScheduleInput>) => setValue((v) => ({ ...v, ...patch }));
-  const valid = value.name.trim() && value.atTime && value.days.length;
+  const chose = scope === "workflow" || (scope === "suites" ? chosen.length > 0 : !!value.grep?.trim());
+  const valid = value.name.trim() && value.atTime && value.days.length && chose;
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     setSaving(true);
+    const body = { ...value, grep: scope === "tag" ? value.grep : null, suiteIds: scope === "suites" ? chosen.map((s) => s.id) : [] };
     try {
-      if (schedule) await testSchedulesApi.update(projectId, schedule.id, value);
-      else await testSchedulesApi.create(projectId, value);
+      if (schedule) await testSchedulesApi.update(projectId, schedule.id, body);
+      else await testSchedulesApi.create(projectId, body);
       toast.success(t("Schedule saved"));
       await onSaved();
     } catch (err) {
@@ -260,22 +297,48 @@ function ScheduleForm({
 
   return (
     <form onSubmit={(e) => void save(e)}>
-      <div className="space-y-4 px-5 py-5">
+      <div className="max-h-[min(35rem,62vh)] space-y-4 overflow-y-auto px-5 py-5">
         <div className="grid gap-1.5">
           <Label htmlFor="schedule-name">{t("Name")}</Label>
           <Input id="schedule-name" autoFocus required maxLength={80} value={value.name} onChange={(e) => set({ name: e.target.value })} />
         </div>
         <WhenFields id="schedule" value={value} onChange={set} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="schedule-branch">{t("Branch")}</Label>
-            <BranchPicker id="schedule-branch" projectId={projectId} value={value.branch ?? ""} defaultBranch={defaultBranch} onChange={(branch) => set({ branch: branch || null })} />
-          </div>
-          <div className="grid content-start gap-1.5">
-            <Label htmlFor="schedule-grep">{t("Only tests matching")}</Label>
-            <Input id="schedule-grep" maxLength={200} value={value.grep ?? ""} placeholder="@smoke" onChange={(e) => set({ grep: e.target.value || null })} />
-            <p className="text-xs text-muted-foreground">{t("Empty = all tests. Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
-          </div>
+        <div className="grid gap-1.5 sm:w-1/2 sm:pr-2">
+          <Label htmlFor="schedule-branch">{t("Branch")}</Label>
+          <BranchPicker id="schedule-branch" projectId={projectId} value={value.branch ?? ""} defaultBranch={defaultBranch} onChange={(branch) => set({ branch: branch || null })} />
+        </div>
+        <div className="grid gap-2">
+          <span className="text-[0.8125rem] font-medium">{t("What to run")}</span>
+          <ChoicePills<Scope>
+            label={t("What to run")}
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: "workflow", label: t("Workflow default") },
+              { value: "suites", label: t("Suites and folders") },
+              { value: "tag", label: t("Tag or name") },
+            ]}
+          />
+          {scope === "workflow" ? (
+            <p className="text-xs text-muted-foreground">{t("Runs whatever {0} runs when nothing is chosen.", { 0: workflow })}</p>
+          ) : scope === "tag" ? (
+            <>
+              <Input aria-label={t("Only tests matching")} maxLength={200} value={value.grep ?? ""} placeholder="@smoke" onChange={(e) => set({ grep: e.target.value || null })} />
+              <p className="text-xs text-muted-foreground">{t("Only tests whose name or tag matches.")} {t("Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
+            </>
+          ) : treeError ? (
+            <p role="alert" className="text-xs text-fail">{treeError}</p>
+          ) : !tree ? (
+            <p className="flex h-24 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin" /> {t("Loading suites…")}</p>
+          ) : (
+            <>
+              <SuiteChecklist tree={tree} picked={picked} onChange={setPicked} empty={t("No suite has automated test cases yet.")} />
+              <p className="text-xs text-muted-foreground" aria-live="polite">
+                {chosen.length ? t("{0} suite(s) · {1} automated test case(s)", { 0: chosen.length, 1: chosen.reduce((n, s) => n + s.total, 0) }) : t("Pick at least one suite")}
+              </p>
+              <p className="text-xs text-muted-foreground">{t("Tests added to them later run too.")} {t("Needs the grep input in your workflow; the one Veriqa sets up has it.")}</p>
+            </>
+          )}
         </div>
       </div>
       <DialogFooter>

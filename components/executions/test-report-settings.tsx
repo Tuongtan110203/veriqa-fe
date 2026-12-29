@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Eye, Loader2, Hash, Send } from "lucide-react";
 import { toast } from "sonner";
 import { BranchPicker } from "@/components/shared/branch-picker";
+import { ChoicePills } from "@/components/shared/choice-pills";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { Avatar, EmptyState, ListSkeleton } from "@/components/shared/primitives";
 import { Button } from "@/components/ui/button";
@@ -36,8 +37,8 @@ export function TestReportSettings({ projectId, connection, canEdit }: { project
       setSaved(s);
       setValue(
         s.report
-          ? { enabled: s.report.enabled, atTime: s.report.atTime, timezone: s.report.timezone, days: s.report.days, branch: s.report.branch, recipients: s.report.recipients, slack: s.report.slack }
-          : { enabled: false, atTime: "08:00", timezone: effectiveTimeZone(), days: WEEKDAYS, branch: null, recipients: user ? [user.id] : [], slack: s.slackConnected },
+          ? { enabled: s.report.enabled, atTime: s.report.atTime, timezone: s.report.timezone, days: s.report.days, branch: s.report.branch, recipients: s.report.recipients, slack: s.report.slack, onlyFailures: s.report.onlyFailures }
+          : { enabled: false, atTime: "08:00", timezone: effectiveTimeZone(), days: WEEKDAYS, branch: null, recipients: user ? [user.id] : [], slack: s.slackConnected, onlyFailures: false },
       );
     },
     [user],
@@ -104,7 +105,7 @@ export function TestReportSettings({ projectId, connection, canEdit }: { project
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium" id="report-on">{t("Send a report of the automated tests")}</p>
             <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-              {t("Which tests failed since the last report, which of them are new, and what was fixed. Nothing is sent when no test ran.")}
+              {t("How many tests passed and failed since the last report, which failures are new, and what was fixed. Nothing is sent when no test ran.")}
             </p>
             {saved.report?.enabled && (
               <p className="mt-1 text-xs text-faint">
@@ -117,6 +118,23 @@ export function TestReportSettings({ projectId, connection, canEdit }: { project
         </div>
 
         <WhenFields id="report" value={value} disabled={locked} onChange={set} />
+
+        <div className="grid gap-2">
+          <span className="text-[0.8125rem] font-medium">{t("Send it")}</span>
+          <ChoicePills
+            label={t("Send it")}
+            value={value.onlyFailures ? "failures" : "always"}
+            disabled={locked}
+            onChange={(v) => set({ onlyFailures: v === "failures" })}
+            options={[
+              { value: "always", label: t("Passed or failed") },
+              { value: "failures", label: t("Only when something fails") },
+            ]}
+          />
+          <p className="text-xs text-muted-foreground">
+            {value.onlyFailures ? t("Sent when a test fails or a scheduled run did not work. No message when everything passed.") : t("Sent every time tests ran, also when everything passed.")}
+          </p>
+        </div>
 
         <div className="grid gap-1.5">
           <span className="text-[0.8125rem] font-medium">{t("By email to")}</span>
@@ -173,7 +191,7 @@ export function TestReportSettings({ projectId, connection, canEdit }: { project
           <Button type="button" size="sm" variant="secondary" onClick={() => void togglePreview()} aria-expanded={!!preview}>
             {preview === "loading" ? <Loader2 className="animate-spin" /> : <Eye />} {preview && preview !== "loading" ? t("Hide preview") : t("What would it say now?")}
           </Button>
-          {preview && preview !== "loading" && <ReportPreview report={preview} />}
+          {preview && preview !== "loading" && <ReportPreview report={preview} onlyFailures={value.onlyFailures} />}
         </div>
       </div>
       {canEdit && (
@@ -196,13 +214,14 @@ export function TestReportSettings({ projectId, connection, canEdit }: { project
   );
 }
 
-function ReportPreview({ report }: { report: ApiTestReport }) {
+function ReportPreview({ report, onlyFailures }: { report: ApiTestReport; onlyFailures: boolean }) {
   const { totals, newFailures, stillFailing, fixed, problems } = report;
   const lists = [
     { title: t("New failures"), tone: "bg-fail", ...newFailures },
     { title: t("Still failing"), tone: "bg-fail/50", ...stillFailing },
     { title: t("Fixed"), tone: "bg-pass", ...fixed },
   ].filter((l) => l.count);
+  const badNews = totals.failed > 0 || problems.some((p) => p.kind === "not_started" || p.kind === "no_results");
   return (
     <div className="mt-3 rounded-xl border border-border bg-elevated/30 p-4">
       <p className="text-xs text-muted-foreground">
@@ -228,6 +247,7 @@ function ReportPreview({ report }: { report: ApiTestReport }) {
       {totals.tests > 0 && !lists.length && (
         <p className="mt-3 flex items-center gap-1.5 text-sm text-pass"><CheckCircle2 className="size-4" /> {t("Everything passed")}</p>
       )}
+      {onlyFailures && totals.tests > 0 && !badNews && <p className="mt-3 text-sm">{t("Nothing failed, so nothing would be sent.")}</p>}
       {problems.map((p) => (
         <p key={`${p.name}${p.at}`} className="mt-3 flex gap-1.5 text-sm text-flaky">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />

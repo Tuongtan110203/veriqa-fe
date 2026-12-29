@@ -8,13 +8,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { BranchPicker } from "@/components/shared/branch-picker";
+import { ChoicePills } from "@/components/shared/choice-pills";
 import { GitHubIcon } from "@/components/shared/github-icon";
 import { pickedSuites, SuiteChecklist } from "@/components/shared/suite-checklist";
 import { errorMessage } from "@/lib/api/client";
 import { type ApiCiConnection, ciConnectionApi } from "@/lib/api/executions.api";
 import { suitesApi } from "@/lib/api/test-management.api";
 import { automatedTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
-import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 
 type Scope = "tag" | "suites" | "workflow";
@@ -130,24 +130,13 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
   return (
     <>
       <div className="grid max-h-[65vh] gap-4 overflow-y-auto p-5">
-        <div className="grid gap-2" role="radiogroup" aria-label={t("What to run")}>
-          <div className="flex flex-wrap gap-2">
-            {([...(tag ? [["tag", `@${tag.name}`]] : []), ["suites", t("Choose suites")], ["workflow", t("Workflow default")]] as [Scope, string][]).map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={scope === v}
-                onClick={() => setScope(v)}
-                className={cn(
-                  "rounded-md border px-2.5 py-1.5 text-sm transition hover:bg-hover",
-                  scope === v ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="grid gap-2">
+          <ChoicePills<Scope>
+            label={t("What to run")}
+            value={scope}
+            onChange={setScope}
+            options={[...(tag ? [{ value: "tag" as const, label: `@${tag.name}` }] : []), { value: "suites", label: t("Choose suites") }, { value: "workflow", label: t("Workflow default") }]}
+          />
           {scope === "tag" && tag ? (
             <p className="text-xs text-muted-foreground">
               {tag.automatedCount === 1 ? t("1 automated test with this tag, in any suite.") : t("{0} automated tests with this tag, in any suite.", { 0: tag.automatedCount })}

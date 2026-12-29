@@ -18,6 +18,10 @@ export interface ApiTestSchedule extends When {
   branch: string | null;
   /** only tests whose title or tag matches; null = all */
   grep: string | null;
+  /** only the automated tests in these suites and folders; empty = not limited to suites. Never together with grep */
+  suiteIds: string[];
+  /** those of suiteIds that still exist */
+  suites: { id: string; name: string }[];
   nextRunAt: string;
   lastRunAt: string | null;
   /** why the last start failed */
@@ -26,9 +30,9 @@ export interface ApiTestSchedule extends When {
   lastRun: { id: string; number: number; status: ApiRunStatus; total: number; passed: number; failed: number } | null;
 }
 
-export type TestScheduleInput = When & Pick<ApiTestSchedule, "name" | "enabled" | "branch" | "grep">;
+export type TestScheduleInput = When & Pick<ApiTestSchedule, "name" | "enabled" | "branch" | "grep" | "suiteIds">;
 
-/** Errors: CI_NOT_CONNECTED · TEST_SCHEDULE_LIMIT · GITHUB_API_ERROR (run) */
+/** Errors: CI_NOT_CONNECTED · TEST_SCHEDULE_LIMIT · TEST_SCHEDULE_ONE_SELECTION · TEST_SCHEDULE_SUITE_NOT_FOUND · run: CI_SELECTION_EMPTY · WORKFLOW_INPUT_MISSING · GITHUB_API_ERROR */
 export const testSchedulesApi = {
   list: (projectId: string) => api<ApiTestSchedule[]>(`/projects/${projectId}/test-schedules`),
   create: (projectId: string, body: TestScheduleInput) => api<ApiTestSchedule>(`/projects/${projectId}/test-schedules`, { body }),
@@ -45,6 +49,8 @@ export interface TestReportInput extends When {
   /** user ids */
   recipients: string[];
   slack: boolean;
+  /** true = not sent when everything passed */
+  onlyFailures: boolean;
 }
 
 export interface ApiTestReportSettings {
