@@ -464,7 +464,8 @@ export const ciConnectionApi = {
   /** Branches of the connected repository, the default one first. */
   branches: (projectId: string) =>
     api<ApiGithubBranch[]>(`/projects/${projectId}/ci-connection/branches`),
-  trigger: (projectId: string, body: { branch?: string; suiteIds?: string[]; tags?: string[] } = {}) =>
+  /** codeTag: a tag in the code (@visual), whether or not a test case has it; not together with suites or tags. */
+  trigger: (projectId: string, body: { branch?: string; suiteIds?: string[]; tags?: string[]; codeTag?: string } = {}) =>
     api<{ triggered: boolean; branch: string; workflowId: string; actionsUrl: string; runId: string; tests?: number; manual?: number }>(
       `/projects/${projectId}/ci-connection/trigger`,
       { method: "POST", body },

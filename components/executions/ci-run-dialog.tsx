@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
 import { BranchPicker } from "@/components/shared/branch-picker";
 import { ChoicePills } from "@/components/shared/choice-pills";
 import { GitHubIcon } from "@/components/shared/github-icon";
@@ -17,9 +17,12 @@ import { suitesApi } from "@/lib/api/test-management.api";
 import { automatedTree, type SuiteNode } from "@/lib/test-cases/suite-tree";
 import { t } from "@/lib/i18n";
 
-type Scope = "tag" | "suites" | "workflow";
+type Scope = "tag" | "suites" | "codeTag" | "workflow";
 
-/** Start the project's GitHub workflow: for a tag, for chosen suites or folders, or as it is. */
+/** One tag as it is written in the code, with or without the @ (the API checks the same). */
+const CODE_TAG = /^@?[\p{L}\p{N}_][\p{L}\p{N}_.:/-]{0,59}$/u;
+
+/** Start the project's GitHub workflow: for a tag, for chosen suites or folders, for a tag in the code, or as it is. */
 export function CiRunDialog({
   open,
   onOpenChange,
@@ -55,6 +58,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
   const [error, setError] = React.useState("");
   const [picked, setPicked] = React.useState(() => new Set(suiteIds));
   const [scope, setScope] = React.useState<Scope>(tag ? "tag" : "suites");
+  const [codeTag, setCodeTag] = React.useState("");
   const [branch, setBranch] = React.useState("");
   const [starting, setStarting] = React.useState(false);
 
@@ -77,6 +81,12 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
   const chosen = pickedSuites(tree, picked);
   const cases = chosen.reduce((n, s) => n + s.total, 0);
 
+  const typed = codeTag.trim();
+  const tagOk = CODE_TAG.test(typed);
+  // not while only the @ is there
+  const badTag = !tagOk && typed.length > 1;
+  const ready = !starting && (scope === "suites" ? chosen.length > 0 : scope !== "codeTag" || tagOk);
+
   const start = async () => {
     setStarting(true);
     try {
@@ -84,6 +94,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
         branch: branch.trim() || undefined,
         suiteIds: scope === "suites" ? chosen.map((s) => s.id) : undefined,
         tags: scope === "tag" && tag ? [tag.name] : undefined,
+        codeTag: scope === "codeTag" ? typed : undefined,
       });
       toast.success(t("GitHub Actions workflow dispatched"), {
         description: [
@@ -135,7 +146,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
             label={t("What to run")}
             value={scope}
             onChange={setScope}
-            options={[...(tag ? [{ value: "tag" as const, label: `@${tag.name}` }] : []), { value: "suites", label: t("Choose suites") }, { value: "workflow", label: t("Workflow default") }]}
+            options={[...(tag ? [{ value: "tag" as const, label: `@${tag.name}` }] : []), { value: "suites", label: t("Choose suites") }, ...(tag ? [] : [{ value: "codeTag" as const, label: t("By tag") }]), { value: "workflow", label: t("Workflow default") }]}
           />
           {scope === "tag" && tag ? (
             <p className="text-xs text-muted-foreground">
@@ -146,6 +157,27 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
               <SuiteChecklist tree={tree} picked={picked} onChange={setPicked} empty={t("No suite has automated test cases yet.")} />
               <p className="text-xs text-muted-foreground" aria-live="polite">
                 {chosen.length ? t("{0} suite(s) · {1} automated test case(s)", { 0: chosen.length, 1: cases }) : t("Pick at least one suite")}
+              </p>
+            </>
+          ) : scope === "codeTag" ? (
+            <>
+              <Input
+                autoFocus
+                aria-label={t("Tag in the code")}
+                aria-describedby="ci-run-tag-hint"
+                aria-invalid={badTag}
+                maxLength={61}
+                value={codeTag}
+                placeholder="@smoke"
+                onChange={(e) => setCodeTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && ready) void start();
+                }}
+              />
+              <p id="ci-run-tag-hint" className={badTag ? "text-xs text-fail" : "text-xs text-muted-foreground"} aria-live="polite">
+                {badTag
+                  ? t("Enter one tag, such as @smoke.")
+                  : t("Runs every test with this tag in the code, also those without a test case in Veriqa. The run fails when no test has it.")}
               </p>
             </>
           ) : (
@@ -160,7 +192,7 @@ function CiRunForm({ projectId, suiteIds, tag, onStarted, onClose }: FormProps &
       </div>
       <DialogFooter>
         <Button variant="ghost" onClick={onClose}>{t("Cancel")}</Button>
-        <Button onClick={() => void start()} disabled={starting || (scope === "suites" && !chosen.length)}>
+        <Button onClick={() => void start()} disabled={!ready}>
           {starting ? <Loader2 className="animate-spin" /> : <GitHubIcon />}
           {starting ? t("Starting…") : t("Start run")}
         </Button>
