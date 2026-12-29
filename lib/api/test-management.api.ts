@@ -21,7 +21,7 @@ export interface ApiSuite {
   description: string;
   position: number;
   caseCount: number;
-  /** Those of caseCount that are automated. */
+  /** Those of caseCount that a CI run can take: automated and not deprecated. */
   automatedCount: number;
   createdAt: string;
   updatedAt: string;

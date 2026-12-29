@@ -66,6 +66,7 @@ export function CaseDetail({
   onPick,
   onClose,
   onMove,
+  onRunOnCi,
   onChanged,
   onOpenDetails,
 }: {
@@ -79,6 +80,8 @@ export function CaseDetail({
   onPick: (id: string) => void;
   onClose: () => void;
   onMove: (c: CaseToMove) => void;
+  /** Missing when the plan does not run tests on GitHub. */
+  onRunOnCi?: (test: { id: string; code: string; title: string }) => void;
   onChanged: () => void;
   onOpenDetails: (id: string) => void;
 }) {
@@ -276,6 +279,9 @@ export function CaseDetail({
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => onOpenDetails(active.id)}><Eye />{" "}{t("Details & history")}</DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => { void navigator.clipboard?.writeText(caseText(active, format)); toast.success("Copied as " + (format === "bdd" ? "Gherkin" : "Markdown")); }}><Copy />{" "}{t("Copy as")}{" "}{format === "bdd" ? t("Gherkin") : t("Markdown")}</DropdownMenuItem>
+                          {canEdit && onRunOnCi && active.automated && active.status !== "deprecated" && (
+                            <DropdownMenuItem onSelect={() => onRunOnCi({ id: active.id, code: active.code, title: active.title })}><Play /> {t("Run on GitHub CI")}</DropdownMenuItem>
+                          )}
                           {canEdit && (
                             <>
                               <DropdownMenuItem onSelect={() => void duplicate(active)}><Copy />{" "}{t("Duplicate")}</DropdownMenuItem>

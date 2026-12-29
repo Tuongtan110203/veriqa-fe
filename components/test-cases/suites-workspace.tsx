@@ -85,6 +85,7 @@ export function SuitesWorkspace({
   const [toDelete, setToDelete] = React.useState<SuiteNode | null>(null);
   const [moveTarget, setMoveTarget] = React.useState<({ kind: "case" } & CaseToMove) | { kind: "suite"; node: SuiteNode } | null>(null);
   const [ciSuite, setCiSuite] = React.useState<string | null>(null);
+  const [ciTest, setCiTest] = React.useState<{ id: string; code: string; title: string } | null>(null);
   const [deleteUnsuitedOpen, setDeleteUnsuitedOpen] = React.useState(false);
   const [deletingUnsuited, setDeletingUnsuited] = React.useState(false);
 
@@ -353,6 +354,7 @@ export function SuitesWorkspace({
           onPick={(id) => setPane({ kind: "case", id })}
           onClose={() => setPane(null)}
           onMove={(c) => setMoveTarget({ kind: "case", ...c })}
+          onRunOnCi={ciAllowed ? setCiTest : undefined}
           onChanged={onChanged}
           onOpenDetails={onOpenDetails}
         />
@@ -408,6 +410,7 @@ export function SuitesWorkspace({
         </DialogContent>
       </Dialog>
       <CiRunDialog open={!!ciSuite} onOpenChange={(v) => !v && setCiSuite(null)} projectId={project.id} suiteIds={ciSuite ? [ciSuite] : []} />
+      <CiRunDialog open={!!ciTest} onOpenChange={(v) => !v && setCiTest(null)} projectId={project.id} test={ciTest ?? undefined} />
       <MoveSuiteDialog
         open={!!moveTarget}
         onOpenChange={(v) => !v && setMoveTarget(null)}

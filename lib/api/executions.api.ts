@@ -472,8 +472,8 @@ export const ciConnectionApi = {
     api<ApiGithubBranch[]>(`/projects/${projectId}/ci-connection/branches`),
   /** Tags to choose from, for `codeTag` and schedules. */
   tags: (projectId: string) => api<ApiCiTag[]>(`/projects/${projectId}/ci-connection/tags`),
-  /** codeTag: the tests with this tag in the code or on their test case; not together with suites or tags. */
-  trigger: (projectId: string, body: { branch?: string; suiteIds?: string[]; tags?: string[]; codeTag?: string } = {}) =>
+  /** testCaseIds: at most 200. codeTag: the tests with this tag in the code or on their test case; not together with suites, test cases or tags. */
+  trigger: (projectId: string, body: { branch?: string; suiteIds?: string[]; testCaseIds?: string[]; tags?: string[]; codeTag?: string } = {}) =>
     api<{ triggered: boolean; branch: string; workflowId: string; actionsUrl: string; runId: string; tests?: number; manual?: number }>(
       `/projects/${projectId}/ci-connection/trigger`,
       { method: "POST", body },

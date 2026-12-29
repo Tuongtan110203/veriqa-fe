@@ -31,6 +31,63 @@ export function flattenTree(nodes: SuiteNode[]): SuiteNode[] {
   return nodes.flatMap((n) => [n, ...flattenTree(n.children)]);
 }
 
+/** The chosen suites that are not inside another chosen one, with how many test cases they hold together. */
+export function pickedSuites(tree: SuiteNode[], picked: Set<string>): SuiteNode[] {
+  return tree.flatMap((n) => (picked.has(n.id) ? [n] : pickedSuites(n.children, picked)));
+}
+
+/** Stands for the tests that are in no suite where suites are chosen; also what the API calls them. */
+export const NO_SUITE_ID = "none";
+
+export const noSuiteNode = (name: string, count: number): SuiteNode => ({
+  id: NO_SUITE_ID, parentId: null, kind: "folder", name, description: "", position: 0, caseCount: count, automatedCount: count, createdAt: "", updatedAt: "", children: [], depth: 0, total: count,
+});
+
+/** The suite and what it is in, from the top down; empty when it is not in the tree. */
+export function wayTo(tree: SuiteNode[], id: string): SuiteNode[] {
+  for (const n of tree) {
+    if (n.id === id) return [n];
+    const below = wayTo(n.children, id);
+    if (below.length) return [n, ...below];
+  }
+  return [];
+}
+
+/** Test cases chosen one by one: the id of the case → the id of its suite. */
+export type PickedTests = Map<string, string>;
+
+/** The tests chosen one by one that no chosen suite brings along anyway. */
+export function looseTests(tree: SuiteNode[], picked: Set<string>, tests: PickedTests): string[] {
+  const covered = new Map<string, boolean>();
+  return [...tests].flatMap(([id, suiteId]) => {
+    if (!covered.has(suiteId)) covered.set(suiteId, wayTo(tree, suiteId).some((n) => picked.has(n.id)));
+    return covered.get(suiteId) ? [] : [id];
+  });
+}
+
+/**
+ * Takes a suite, or one test of it, out of the chosen suite it is in: the rest is chosen piece by piece instead.
+ * `need`: suites whose own tests have to be known for that; `apply` is given them.
+ */
+export function takeOut(tree: SuiteNode[], picked: Set<string>, tests: PickedTests, suiteId: string, testId?: string) {
+  const way = wayTo(tree, suiteId);
+  const from = way.slice(way.findIndex((n) => picked.has(n.id)));
+  const split = testId ? from : from.slice(0, -1);
+  return {
+    need: split.filter((n) => n.caseCount > 0).map((n) => n.id),
+    apply: (own: (suiteId: string) => string[]) => {
+      const inside = new Set(flattenTree(from.slice(0, 1)).map((n) => n.id));
+      const nextPicked = new Set([...picked].filter((id) => !inside.has(id)));
+      const nextTests: PickedTests = new Map([...tests].filter(([, suite]) => !inside.has(suite)));
+      split.forEach((n, i) => {
+        for (const c of n.children) if (c.id !== from[i + 1]?.id) nextPicked.add(c.id);
+        if (n.caseCount > 0) for (const id of own(n.id)) if (id !== testId) nextTests.set(id, n.id);
+      });
+      return { picked: nextPicked, tests: nextTests };
+    },
+  };
+}
+
 /** A suite as the test tree shows it: `own` = tests listed in it, `total` = with those of its sub-suites. */
 export type ShownSuite = Omit<SuiteNode, "children"> & {
   children: ShownSuite[];
