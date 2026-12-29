@@ -149,7 +149,7 @@ export function AnalyticsView() {
           <KindCards data={data} loading={loading} />
 
           <TestRankings projectId={project?.id ?? null} flaky={data?.topFlaky ?? []} failing={quality?.topFailing ?? []} loading={loading} />
-          <SuiteQuality suites={quality?.suites ?? []} loading={loading} />
+          <SuiteQuality projectId={project?.id ?? null} days={Number(range)} suites={quality?.suites ?? []} setup={quality?.setup} loading={loading} />
         </>
       )}
     </PageContainer>

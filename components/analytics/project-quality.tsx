@@ -4,10 +4,11 @@ import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
 import { Panel, SortHeader, type SortDir } from "@/components/shared/primitives";
 import { Button } from "@/components/ui/button";
-import type { AnalyticsOverview, ProjectQuality } from "@/lib/api/analytics.api";
+import type { AnalyticsOverview, LooseKind, ProjectQuality } from "@/lib/api/analytics.api";
 import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { ChartSkeleton, KIND_COLORS, RESULT_COLORS } from "./chart-bits";
+import { LooseTestsDialog } from "./loose-tests-dialog";
 
 type Suite = ProjectQuality["suites"][number];
 
@@ -16,7 +17,7 @@ const SHOWN = 10;
 /** The name of a row, with the suites above it: "Shop / Checkout". */
 export function suiteLabel(s: Suite) {
   if (s.kind === "no_suite") return t("No suite");
-  if (s.kind === "no_test_case") return t("Results without a test case");
+  if (s.kind === "no_test_case") return t("CI tests not in Test Cases");
   return [...s.parents, s.name].join(" / ");
 }
 
@@ -110,7 +111,8 @@ function Meter({ value, color }: { value: number; color: string }) {
 }
 
 /** Test cases, automation and pass rate of every suite; the weakest pass rate comes first. */
-export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: boolean }) {
+export function SuiteQuality({ projectId, days, suites, setup, loading }: { projectId: string | null; days: number; suites: Suite[]; setup: ProjectQuality["setup"]; loading: boolean }) {
+  const [listed, setListed] = React.useState<LooseKind | null>(null);
   const [sort, setSort] = React.useState<{ key: SortKey; dir: SortDir }>({ key: "passRate", dir: "asc" });
   const [all, setAll] = React.useState(false);
   const toggle = (key: keyof Suite) =>
@@ -146,9 +148,15 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
               rows.map((s) => (
                 <tr key={s.suiteId ?? s.kind} className="border-b border-border transition last:border-0 hover:bg-hover/40">
                   <td className="py-3 pl-4 pr-3">
-                    <span className={cn("block truncate", s.kind === "suite" ? "font-medium" : "text-muted-foreground")} title={suiteLabel(s)}>
-                      {s.kind === "suite" ? s.name : suiteLabel(s)}
-                    </span>
+                    {s.kind === "no_test_case" ? (
+                      <button type="button" onClick={() => setListed("no_test_case")} className="block max-w-full truncate text-left text-primary hover:underline">
+                        {suiteLabel(s)}
+                      </button>
+                    ) : (
+                      <span className={cn("block truncate", s.kind === "suite" ? "font-medium" : "text-muted-foreground")} title={suiteLabel(s)}>
+                        {s.kind === "suite" ? s.name : suiteLabel(s)}
+                      </span>
+                    )}
                     {s.parents.length > 0 && <span className="block truncate text-2xs text-faint">{s.parents.join(" / ")}</span>}
                   </td>
                   <td className="tabular px-3 py-3 max-sm:hidden">{s.kind === "no_test_case" ? <Dash /> : s.testCases.toLocaleString()}</td>
@@ -187,6 +195,14 @@ export function SuiteQuality({ suites, loading }: { suites: Suite[]; loading: bo
           </Button>
         </div>
       )}
+      {!loading && !!setup?.executed && (
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          {t("Not counted: {0} results of setup steps, such as signing in before the tests", { 0: setup.executed.toLocaleString() })}
+          {setup.failed > 0 && <span className="text-fail">· {t("{0} failed", { 0: setup.failed })}</span>}
+          <button type="button" onClick={() => setListed("setup")} className="text-primary hover:underline">{t("Show them")}</button>
+        </p>
+      )}
+      {listed && projectId && <LooseTestsDialog projectId={projectId} days={days} kind={listed} onClose={() => setListed(null)} />}
     </Panel>
   );
 }

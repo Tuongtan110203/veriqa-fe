@@ -201,6 +201,8 @@ export interface ProjectAttention {
 /** GET /projects/:projectId/quality — the suites and the most failing tests of Reports & Analytics. */
 export interface ProjectQuality {
   days: number;
+  /** steps CI runs before the tests (sign-in), in no other number of the page; an older API does not send it */
+  setup?: { executed: number; passed: number; failed: number; flaky: number; blocked: number };
   suites: {
     /** no_suite: live cases outside any suite; no_test_case: results that belong to no live test case */
     kind: "suite" | "no_suite" | "no_test_case";
@@ -231,6 +233,24 @@ export interface ProjectQuality {
   }[];
 }
 
+export type LooseKind = "no_test_case" | "setup";
+
+/** GET /projects/:projectId/quality/loose-tests — most failures first, at most 200 of `total`. */
+export interface LooseTests {
+  total: number;
+  tests: {
+    title: string;
+    filePath: string | null;
+    executed: number;
+    passed: number;
+    failed: number;
+    caseDeleted: boolean;
+    lastStatus: "passed" | "failed" | "flaky" | "blocked";
+    lastRunId: string;
+    lastRunNumber: number;
+  }[];
+}
+
 export const analyticsApi = {
   overview: (
     workspaceId: string,
@@ -247,6 +267,9 @@ export const analyticsApi = {
   },
   /** One project in a window: quality per suite and the tests that failed most. */
   quality: (projectId: string, days: number) => api<ProjectQuality>(`/projects/${projectId}/quality?days=${days}`),
+  /** The tests behind the results that belong to no test case, or the setup steps. */
+  looseTests: (projectId: string, days: number, kind: LooseKind) =>
+    api<LooseTests>(`/projects/${projectId}/quality/loose-tests?days=${days}&kind=${kind}`),
   /** What needs attention in one project: open bugs, my work, most failing tests (30 days), coverage. */
   attention: (projectId: string) => api<ProjectAttention>(`/projects/${projectId}/attention`),
 };
