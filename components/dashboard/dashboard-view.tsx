@@ -29,7 +29,7 @@ import { EnvBadge, RunStatusBadge } from "@/components/shared/status";
 import { RunSuiteDialog } from "@/components/shared/run-dialog";
 import { analyticsApi, type AnalyticsOverview } from "@/lib/api/analytics.api";
 import { AttentionPanels } from "./attention-panels";
-import { RUN_STATUS_LABEL } from "@/lib/executions/labels";
+import { formatRunTitle, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { ENV_LABEL, useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { atLeast, useSession } from "@/lib/session";
@@ -61,7 +61,7 @@ function LiveRun({ run }: { run: AnalyticsOverview["liveRuns"][number] }) {
         <Loader2 className="size-4 shrink-0 animate-spin text-run" />
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[0.8125rem] leading-5">
-            <span className="truncate font-medium">{run.name}</span>
+            <span className="truncate font-medium">{formatRunTitle(run)}</span>
             <span className="font-mono text-xs text-faint">#{run.number}</span>
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -348,7 +348,7 @@ export function DashboardView() {
                         <td className="py-2.5 pl-4 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="size-1.5 shrink-0 rounded-full" style={{ background: pColor }} />
-                            <span className="truncate text-[0.8125rem] font-medium leading-5">{e.name}</span>
+                            <span className="truncate text-[0.8125rem] font-medium leading-5">{formatRunTitle(e)}</span>
                           </div>
                           <div className="pl-3.5 text-2xs text-faint">
                             <span className="font-mono">{e.projectKey} #{e.number}</span> · {timeAgo(e.startedAt ?? e.createdAt)}

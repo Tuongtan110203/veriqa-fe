@@ -60,7 +60,6 @@ export function formatCiSource(ciProvider?: string | null, trigger?: string | nu
 }
 
 const RAW_PW_ISO = /^Playwright Run (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?)$/;
-const DEFAULT_PW_NAME = /^Playwright Run(?: (#\d+))?$/;
 
 function formatNumericDateTime(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -77,18 +76,14 @@ function formatNumericDateTime(iso: string | null | undefined) {
   return `${get("year")}-${get("month")}-${get("day")}, ${get("hour")}:${get("minute")}`;
 }
 
-/** Unify automated Playwright run titles to show clean local date/time instead of raw UTC ISO strings. */
-export function formatRunTitle(run: Pick<ApiRun, "kind" | "name" | "startedAt" | "createdAt">) {
+/** One title for every CI run: "Admin login #86 - 2026-12-29, 10:08". #86 is the run's number on the CI, once it is known. */
+export function formatRunTitle(run: Pick<ApiRun, "kind" | "name" | "build"> & Partial<Pick<ApiRun, "startedAt" | "createdAt">>) {
   if (run.kind !== "automated") return run.name;
-  const isoMatch = RAW_PW_ISO.exec(run.name);
-  if (isoMatch) {
-    const dt = formatNumericDateTime(run.startedAt ?? `${isoMatch[1]}Z`);
-    return `Playwright Run - ${dt}`;
-  }
-  const defMatch = DEFAULT_PW_NAME.exec(run.name);
-  if (defMatch) {
-    const dt = formatNumericDateTime(run.startedAt ?? run.createdAt);
-    return defMatch[1] ? `Playwright Run ${defMatch[1]} - ${dt}` : `Playwright Run - ${dt}`;
-  }
-  return run.name;
+  const raw = RAW_PW_ISO.exec(run.name);
+  // the reporter's default name already carries the number of the CI run
+  const own = /^(.*\S)\s+#(\d+)$/.exec(run.name);
+  const build = /^#?(\d+)$/.exec(run.build?.trim() ?? "")?.[1] ?? (own?.[1] === "Playwright Run" ? own[2] : undefined);
+  const name = raw ? "Playwright Run" : own && own[2] === build ? own[1] : run.name;
+  const at = run.startedAt ?? (raw ? `${raw[1]}Z` : run.createdAt);
+  return `${name}${build ? ` #${build}` : ""}${at ? ` - ${formatNumericDateTime(at)}` : ""}`;
 }

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/primitives";
 import { EnvBadge, ResultBadge } from "@/components/shared/status";
 import { Skeleton } from "@/components/ui/controls";
 import { type ApiCaseRunEntry, userOf } from "@/lib/api/executions.api";
+import { formatRunTitle } from "@/lib/executions/labels";
 import { timeAgo } from "@/lib/format";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
@@ -44,7 +45,7 @@ export function CaseRunsList({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-sm">
                   <span className="font-mono text-xs text-faint">#{h.run.number}</span>
-                  <span className="truncate">{h.run.name}</span>
+                  <span className="truncate">{formatRunTitle(h.run)}</span>
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-2xs text-faint">
                   <EnvBadge env={ENV_LABEL[h.run.environment]} />

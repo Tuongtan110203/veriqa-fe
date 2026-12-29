@@ -14,7 +14,7 @@ import { api } from "@/lib/api/client";
 import type { ApiRunStatus } from "@/lib/api/executions.api";
 import type { ApiTestResult } from "@/lib/api/test-management.api";
 import type { ApiEnvironment } from "@/lib/api/projects.api";
-import { formatMs, resultLabel, RUN_STATUS_LABEL } from "@/lib/executions/labels";
+import { formatMs, formatRunTitle, resultLabel, RUN_STATUS_LABEL } from "@/lib/executions/labels";
 import { formatDateTime, t, usePreferences } from "@/lib/i18n";
 import { ENV_LABEL } from "@/lib/projects/use-workspace-projects";
 import { cn } from "@/lib/utils";
@@ -101,7 +101,7 @@ export function SharedRunReport({ token }: { token: string }) {
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <h1 className="min-w-0 text-[1.625rem] font-semibold leading-8 tracking-[-0.025em] wrap-anywhere">
-            {run.name} <span className="font-normal text-faint">#{run.number}</span>
+            {formatRunTitle(run)} <span className="font-normal text-faint">#{run.number}</span>
           </h1>
           <RunStatusBadge status={RUN_STATUS_LABEL[run.status]} />
         </div>

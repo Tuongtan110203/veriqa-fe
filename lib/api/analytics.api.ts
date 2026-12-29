@@ -105,6 +105,7 @@ export interface AnalyticsOverview {
     name: string;
     status: ApiRunStatus;
     environment: ApiEnvironment;
+    build: string | null;
     branch: string | null;
     commitSha: string | null;
     total: number;
@@ -125,6 +126,7 @@ export interface AnalyticsOverview {
     status: ApiRunStatus;
     trigger: ApiRunTrigger;
     environment: ApiEnvironment;
+    build: string | null;
     branch: string | null;
     commitSha: string | null;
     browsers: string[];

@@ -9,6 +9,7 @@ import { Kbd } from "@/components/ui/input";
 import { type ApiTestCase, testCasesApi } from "@/lib/api/test-management.api";
 import { runsApi, type ApiRun } from "@/lib/api/executions.api";
 import { scriptsApi, type ScriptItem } from "@/lib/api/scripts.api";
+import { formatRunTitle } from "@/lib/executions/labels";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { RESULT_LABEL } from "@/lib/test-cases/labels";
 import { useWorkspaceProjects } from "@/lib/projects/use-workspace-projects";
@@ -183,7 +184,7 @@ export function CommandPalette() {
                   {recent.runs.map((r) => (
                     <CommandItem key={r.id} onSelect={() => go(`/executions/${r.id}?project=${project.id}`)} value={`run ${r.number} ${r.name}`}>
                       <PlayCircle /> <span className="font-mono text-xs text-muted-foreground">#{r.number}</span>
-                      <span className="truncate">{r.name}</span>
+                      <span className="truncate">{formatRunTitle(r)}</span>
                       <span className="ml-auto text-2xs text-faint">{r.status}</span>
                     </CommandItem>
                   ))}
