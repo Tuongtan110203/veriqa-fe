@@ -1,9 +1,11 @@
 /* BE module: visual — screenshot comparison under `/projects/:projectId/visual`. */
 import { api, apiWithMeta, API_URL } from "./client";
+import type { ApiRun } from "./executions.api";
 import type { PageMeta } from "./types";
 
 export type SnapshotStatus = "new" | "changed" | "passed" | "approved" | "rejected";
 export type SnapshotFilter = "review" | "all" | "passed" | "approved" | "rejected";
+export type SnapshotSort = "newest" | "name" | "difference";
 export type RegionKind = "regression" | "intentional" | "noise";
 
 export interface SnapshotItem {
@@ -26,6 +28,28 @@ export interface SnapshotItem {
   verdict: string | null;
   createdAt: string;
   reviewedAt: string | null;
+}
+
+export interface SnapshotQuery {
+  filter?: SnapshotFilter;
+  /** name, test title, or a run number like "#16" */
+  q?: string;
+  source?: "ci" | "website";
+  runId?: string;
+  browser?: string;
+  viewport?: string;
+  sort?: SnapshotSort;
+  page?: number;
+  pageSize?: number;
+}
+
+/** What the screenshots of a project can be filtered by. */
+export interface SnapshotOptions {
+  /** the latest 50 with screenshots */
+  runs: (Pick<ApiRun, "id" | "number" | "name" | "kind" | "build" | "startedAt" | "createdAt"> & { screenshots: number })[];
+  browsers: string[];
+  viewports: string[];
+  hasWebsite: boolean;
 }
 
 /** A rectangle in percent of the screenshot. */
@@ -134,8 +158,10 @@ export const siteApi = {
 const action = (projectId: string, id: string, name: string) => api<SnapshotDetail>(`${base(projectId)}/${id}/${name}`, { method: "POST" });
 
 export const visualApi = {
-  list: (projectId: string, query: { filter?: SnapshotFilter; page?: number; pageSize?: number } = {}) =>
-    apiWithMeta<SnapshotItem[], PageMeta & { pending: number }>(base(projectId), { query }),
+  /** meta.counts: how many match per status; meta.pending: to review in the whole project */
+  list: (projectId: string, query: SnapshotQuery = {}) =>
+    apiWithMeta<SnapshotItem[], PageMeta & { pending: number; counts?: Record<SnapshotFilter, number> }>(base(projectId), { query: { ...query } }),
+  options: (projectId: string) => api<SnapshotOptions>(`${base(projectId)}/filters`),
   get: (projectId: string, id: string) => api<SnapshotDetail>(`${base(projectId)}/${id}`),
   /** `version` only busts the browser cache when the image was recomputed */
   imageUrl: (projectId: string, id: string, which: "current" | "baseline" | "diff", version: string | number = "") =>

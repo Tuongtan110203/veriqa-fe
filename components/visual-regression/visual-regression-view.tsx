@@ -40,7 +40,7 @@ import { PaginationBar } from "@/components/shared/pagination";
 import { PageHeader } from "@/components/shared/primitives";
 import { useAiStatus } from "@/lib/ai/use-ai-status";
 import { errorMessage } from "@/lib/api/client";
-import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotRegion, type SnapshotStatus } from "@/lib/api/visual.api";
+import { visualApi, type RegionKind, type SnapshotDetail, type SnapshotFilter, type SnapshotItem, type SnapshotOptions, type SnapshotRegion, type SnapshotStatus } from "@/lib/api/visual.api";
 import { atLeast } from "@/lib/session";
 import { useTestProject } from "@/lib/test-cases/use-test-project";
 import { t, timeAgo } from "@/lib/i18n";
@@ -48,6 +48,7 @@ import { NoProject } from "@/components/shared/no-project";
 import { cn } from "@/lib/utils";
 import { OverlayCompare, REGION_TONE, SnapshotCanvas } from "./snapshot-canvas";
 import { SitePanel } from "./site-panel";
+import { browserName, filtersOn, NO_FILTERS, SnapshotFilterBar, type SnapshotFilters } from "./snapshot-filters";
 import { useProjectRole } from "@/lib/projects/use-project-role";
 
 const PAGE_SIZE = 10;
@@ -96,7 +97,6 @@ function moveLabel({ x, y }: NonNullable<SnapshotRegion["move"]>) {
 }
 
 const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio < 0.001 ? 3 : 2)}%`;
-const browserName = (b: string) => b.charAt(0).toUpperCase() + b.slice(1);
 
 /** Consecutive screenshots of the same CI run or website check, shown under one heading. */
 function groupByRun(rows: SnapshotItem[]) {
@@ -123,7 +123,12 @@ export function VisualRegressionView() {
   const [filter, setFilter] = React.useState<SnapshotFilter>("review");
   const [page, setPage] = React.useState(1);
   const [rows, setRows] = React.useState<SnapshotItem[] | null>(null);
-  const [meta, setMeta] = React.useState({ total: 0, pending: 0 });
+  const [meta, setMeta] = React.useState<{ total: number; pending: number; counts?: Record<SnapshotFilter, number> }>({ total: 0, pending: 0 });
+  const [search, setSearch] = React.useState("");
+  /** what was typed, once the typing stopped */
+  const [q, setQ] = React.useState("");
+  const [more, setMore] = React.useState<SnapshotFilters>(NO_FILTERS);
+  const [options, setOptions] = React.useState<SnapshotOptions | null>(null);
   const [activeId, setActiveId] = React.useState<string | null>(params.get("snapshot"));
   // opened from a link: shown even when it is not on the first page
   const wanted = React.useRef(params.get("snapshot"));
@@ -137,23 +142,51 @@ export function VisualRegressionView() {
   /** the region pointed at in the list, highlighted on the screenshot */
   const [hot, setHot] = React.useState<string | null>(null);
 
-  React.useEffect(() => setPage(1), [projectId, filter]);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setQ(search.trim().slice(0, 200)), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  React.useEffect(() => setPage(1), [projectId, filter, q, more]);
   React.useEffect(() => {
     setRows(null);
     setShot(null);
+    // a run belongs to one project
+    setMore(NO_FILTERS);
+    setOptions(null);
   }, [projectId]);
+  React.useEffect(() => {
+    if (!projectId) return;
+    let stale = false;
+    visualApi
+      .options(projectId)
+      .then((o) => !stale && setOptions(o))
+      .catch(() => undefined); // the list and the search work without them
+    return () => {
+      stale = true;
+    };
+  }, [projectId, version]);
 
   React.useEffect(() => {
     if (!projectId) return;
     let stale = false;
     visualApi
-      .list(projectId, { filter, page, pageSize: PAGE_SIZE })
+      .list(projectId, {
+        filter,
+        q: q || undefined,
+        source: more.from === "ci" || more.from === "website" ? more.from : undefined,
+        runId: ["all", "ci", "website"].includes(more.from) ? undefined : more.from,
+        browser: more.browser === "all" ? undefined : more.browser,
+        viewport: more.viewport === "all" ? undefined : more.viewport,
+        sort: more.sort === "newest" ? undefined : more.sort,
+        page,
+        pageSize: PAGE_SIZE,
+      })
       .then((res) => {
         if (stale) return;
         // the last one of this page was approved or rejected
         if (!res.data.length && page > 1) return setPage(Math.max(1, Math.ceil(res.meta.total / PAGE_SIZE)));
         setRows(res.data);
-        setMeta({ total: res.meta.total, pending: res.meta.pending });
+        setMeta({ total: res.meta.total, pending: res.meta.pending, counts: res.meta.counts });
         const linked = wanted.current;
         const start = res.data.at(Math.min(landOn.current, res.data.length - 1));
         wanted.current = null;
@@ -164,7 +197,7 @@ export function VisualRegressionView() {
     return () => {
       stale = true;
     };
-  }, [projectId, filter, page, version]);
+  }, [projectId, filter, q, more, page, version]);
 
   React.useEffect(() => {
     setDrawing(false);
@@ -220,6 +253,15 @@ export function VisualRegressionView() {
   const compare = !!shot && shot.hasBaseline;
   const shownView: View = !compare ? "side" : view === "diff" && !shot!.hasDiff ? "side" : view;
   const groups = React.useMemo(() => groupByRun(rows ?? []), [rows]);
+  // sorted by name or difference, neighbours come from different runs: each row says its own
+  const byRun = more.sort === "newest";
+  const narrowed = !!q || filtersOn(more) > 0;
+  const elsewhere = narrowed && filter !== "all" ? (meta.counts?.all ?? 0) : 0;
+  const clearAll = () => {
+    setSearch("");
+    setQ("");
+    setMore((m) => ({ ...NO_FILTERS, sort: m.sort }));
+  };
   const index = rows?.findIndex((r) => r.id === activeId) ?? -1;
   /** where the open screenshot stands in the whole queue, not only on this page */
   const position = (page - 1) * PAGE_SIZE + index + 1;
@@ -259,17 +301,31 @@ export function VisualRegressionView() {
             footer={<PaginationBar compact page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />}
             label={t("Screenshots")}
             header={
-              <FilterChips
-                label={t("Status")}
-                value={filter}
-                onChange={(v) => { setFilter(v); setActiveId(null); }}
-                items={FILTERS.map(([value, l]) => ({ value, label: t(l), count: value === "review" && meta.pending > 0 ? meta.pending : undefined }))}
-              />
+              <div className="grid gap-2">
+                <SnapshotFilterBar search={search} onSearch={setSearch} value={more} onChange={setMore} options={options} />
+                <FilterChips
+                  label={t("Status")}
+                  value={filter}
+                  onChange={(v) => { setFilter(v); setActiveId(null); }}
+                  items={FILTERS.map(([value, l]) => {
+                    const count = narrowed ? meta.counts?.[value] : value === "review" ? meta.pending : 0;
+                    return { value, label: t(l), count: count || undefined };
+                  })}
+                />
+              </div>
             }
           >
               {rows === null ? (
                 <div className="grid gap-2 p-3" aria-busy>
                   {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-lg bg-muted/60" />)}
+                </div>
+              ) : !rows.length && narrowed ? (
+                <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-sm text-muted-foreground">
+                  <p>{t("No screenshots match.")}</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {elsewhere > 0 && <Button size="xs" onClick={() => setFilter("all")}>{t("Show {0} with another status", { 0: elsewhere })}</Button>}
+                    <Button size="xs" variant="secondary" onClick={clearAll}>{t("Clear search and filters")}</Button>
+                  </div>
                 </div>
               ) : !rows.length ? (
                 <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
@@ -280,12 +336,12 @@ export function VisualRegressionView() {
               ) : (
                 groups.map((g) => (
                   <div key={g.key} className="border-b border-border last:border-0">
-                    <div className="sticky top-0 z-[1] flex items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--elevated)_60%,var(--surface))] px-4 py-1.5 text-2xs text-faint">
+                    {byRun && <div className="sticky top-0 z-[1] flex items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--elevated)_60%,var(--surface))] px-4 py-1.5 text-2xs text-faint">
                       {g.runId ? <CirclePlay className="size-3" aria-hidden /> : <Globe className="size-3" aria-hidden />}
                       <span className="font-medium text-muted-foreground">{g.runId ? t("Run #{n}", { n: g.runNumber ?? "" }) : t("Website check")}</span>
                       <span>·</span>
                       <span>{timeAgo(g.at)}</span>
-                    </div>
+                    </div>}
                     {g.items.map((r) => (
                       <MasterRow key={r.id} active={r.id === activeId} onClick={() => setActiveId(r.id)} className="flex items-center gap-3">
                         <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-elevated">
@@ -294,7 +350,7 @@ export function VisualRegressionView() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{r.name}</span>
-                          <span className="block truncate text-2xs text-faint">{browserName(r.browser)} · {r.viewport}px</span>
+                          <span className="block truncate text-2xs text-faint">{browserName(r.browser)} · {r.viewport}px{!byRun && ` · ${r.runId ? t("Run #{n}", { n: r.runNumber ?? "" }) : t("Website check")}`}</span>
                           <span className="mt-1 flex items-center gap-1.5">
                             <StatusPill status={r.status} />
                             {r.status !== "new" && r.diffRatio > 0 && <span className="text-2xs tabular-nums text-faint">{percent(r.diffRatio)}</span>}
@@ -315,6 +371,12 @@ export function VisualRegressionView() {
                   <div className="h-28 animate-pulse rounded-xl bg-muted/60" />
                   <div className="h-80 animate-pulse rounded-xl bg-muted/60" />
                 </div>
+              ) : narrowed || meta.counts?.all ? (
+                rows && (
+                  <p className="rounded-xl border border-dashed border-border px-5 py-16 text-center text-sm text-muted-foreground">
+                    {t("Pick another status, or search, to see other screenshots.")}
+                  </p>
+                )
               ) : (
                 <div className="rounded-xl border border-border bg-surface p-5 text-sm">
                   <h3 className="font-semibold">{t("Send screenshots from your tests")}</h3>
@@ -385,7 +447,7 @@ export function VisualRegressionView() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-muted-foreground">{t("First screenshot with this name. Approve it to make it the baseline.")}</p>
+                      <p className="text-xs text-muted-foreground">{shot.status === "approved" ? t("First screenshot with this name, approved as the baseline.") : t("First screenshot with this name. Approve it to make it the baseline.")}</p>
                     )}
                     {canEdit && compare && (
                       <Button size="xs" variant={drawing ? "default" : "ghost"} aria-pressed={drawing} onClick={() => { setDrawing((d) => !d); setView("side"); }}>

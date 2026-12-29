@@ -760,7 +760,7 @@ VERIQA_PROJECT_ID=<project id>`),
         [["**Intentional**", "**Intentional**"], ["A redesign: several elements changed the same way, or a complete new element.", "Đổi thiết kế: nhiều phần tử đổi giống nhau, hoặc có phần tử mới hoàn chỉnh."], ["**Approve**", "**Approve**"]],
         [["**Noise**", "**Noise**"], ["Dates, ads or anti-aliasing.", "Ngày giờ, quảng cáo hoặc khử răng cưa."], ["**Ignore an area**", "**Ignore an area**"]],
       ),
-      p("A label is advice: a screenshot always waits for a person. The queue shows ten screenshots a page and moves to the next one after each decision.", "Nhãn chỉ là gợi ý: ảnh luôn chờ người quyết định. Hàng chờ hiện mười ảnh mỗi trang và tự chuyển sang ảnh kế tiếp sau mỗi quyết định."),
+      p("A label is advice: a screenshot always waits for a person. The queue shows ten screenshots a page and moves to the next one after each decision. Search it by name, test or run number, or open **Filters** to choose a run, browser, screen width or order.", "Nhãn chỉ là gợi ý: ảnh luôn chờ người quyết định. Hàng chờ hiện mười ảnh mỗi trang và tự chuyển sang ảnh kế tiếp sau mỗi quyết định. Tìm theo tên ảnh, tên test hoặc số run, hoặc mở **Filters** để chọn run, trình duyệt, độ rộng màn hình hay thứ tự."),
       tip(["Stable screenshots", "Ảnh chụp ổn định"], ["Capture after the page has settled, with animations off and fixed test data. Each browser and width has its own baseline.", "Chụp khi trang đã ổn định, tắt animation và dùng dữ liệu test cố định. Mỗi trình duyệt và độ rộng có baseline riêng."]),
       h2("Monitor your website", "Theo dõi website"),
       steps(
