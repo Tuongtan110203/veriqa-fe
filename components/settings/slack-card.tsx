@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input, Label } from "@/components/ui/input";
 import { Switch } from "@/components/ui/controls";
 import { errorMessage, isApiError } from "@/lib/api/client";
-import { slackApi, type SlackStatus } from "@/lib/api/slack.api";
+import { slackApi, type SlackChoices, type SlackStatus } from "@/lib/api/slack.api";
 import { t } from "@/lib/i18n";
 import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 
@@ -58,13 +58,35 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
     }
   };
 
-  const setNotifyAll = (notifyAll: boolean) => {
-    setStatus((s) => s && { ...s, notifyAll }); // act() reloads the saved value, also after an error
-    void act(
-      () => slackApi.update(workspaceId, { notifyAll }),
-      notifyAll ? t("Slack now gets passed and failed runs") : t("Slack now gets failed runs only"),
-    );
+  const choose = (choice: SlackChoices, done: string) => {
+    setStatus((s) => s && { ...s, ...choice }); // act() reloads the saved value, also after an error
+    void act(() => slackApi.update(workspaceId, choice), done);
   };
+  const choices = status?.connected
+    ? [
+        {
+          id: "all",
+          on: status.notifyAll,
+          label: t("Also send passed runs"),
+          hint: status.notifyAll ? t("On: a message for every run that passes or fails.") : t("Off: a message only when a run fails."),
+          set: (notifyAll: boolean) =>
+            choose({ notifyAll }, notifyAll ? t("Slack now gets passed and failed runs") : t("Slack now gets failed runs only")),
+        },
+        {
+          id: "started",
+          on: status.notifyStarted,
+          label: t("Also send when a scheduled run starts"),
+          hint: status.notifyStarted
+            ? t("On: a message when a schedule starts its tests, or cannot.")
+            : t("Off: a message only when a schedule cannot start its tests."),
+          set: (notifyStarted: boolean) =>
+            choose(
+              { notifyStarted },
+              notifyStarted ? t("Slack now hears when a scheduled run starts") : t("Slack no longer hears when a scheduled run starts"),
+            ),
+        },
+      ]
+    : [];
 
   return (
     <div>
@@ -110,23 +132,23 @@ export function SlackCard({ workspaceId, canManage }: { workspaceId: string; can
           </div>
         )}
       </div>
-      {status?.connected && (
-        <label className="flex items-start gap-3 pb-4 pl-[3.625rem] pr-5">
+      {choices.map((c) => (
+        <label key={c.id} className="flex items-start gap-3 pb-4 pl-[3.625rem] pr-5">
           <Switch
             className="mt-0.5"
-            checked={status.notifyAll}
+            checked={c.on}
             disabled={!canManage || !allowed || busy}
-            onCheckedChange={setNotifyAll}
-            aria-describedby="slack-notify-all-hint"
+            onCheckedChange={c.set}
+            aria-describedby={`slack-${c.id}-hint`}
           />
           <span className="min-w-0">
-            <span className="block text-[0.8125rem] font-medium leading-6">{t("Also send passed runs")}</span>
-            <span id="slack-notify-all-hint" className="block text-xs text-muted-foreground">
-              {status.notifyAll ? t("On: a message for every run that passes or fails.") : t("Off: a message only when a run fails.")}
+            <span className="block text-[0.8125rem] font-medium leading-6">{c.label}</span>
+            <span id={`slack-${c.id}-hint`} className="block text-xs text-muted-foreground">
+              {c.hint}
             </span>
           </span>
         </label>
-      )}
+      ))}
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); setError(""); }}>
         <DialogContent>
