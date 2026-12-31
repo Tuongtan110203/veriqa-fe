@@ -93,6 +93,8 @@ export interface ApiRunGroup {
   id: string;
   projectId: string;
   parentId: string | null;
+  /** The suite or folder it was made after; CI runs of its tests go into this group. */
+  suiteId: string | null;
   kind: ApiRunKind;
   name: string;
   position: number;
@@ -107,6 +109,9 @@ export const runGroupsApi = {
     api<ApiRunGroup[]>(`/projects/${projectId}/run-groups`, { query: kind ? { kind } : undefined }),
   create: (projectId: string, body: { name: string; kind?: ApiRunKind; parentId?: string | null; position?: number }) =>
     api<ApiRunGroup>(`/projects/${projectId}/run-groups`, { body }),
+  /** Groups after the ticked suites and folders; those that have one already are counted in `existing`. */
+  fromSuites: (projectId: string, body: { kind: ApiRunKind; suiteIds: string[]; sortRuns?: boolean }) =>
+    api<{ created: number; existing: number; sortedRuns: number }>(`/projects/${projectId}/run-groups/from-suites`, { body }),
   update: (projectId: string, groupId: string, patch: { name?: string; parentId?: string | null; position?: number }) =>
     api<ApiRunGroup>(`/projects/${projectId}/run-groups/${groupId}`, { method: "PATCH", body: patch }),
   remove: (projectId: string, groupId: string) =>

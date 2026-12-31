@@ -181,8 +181,12 @@ export const REPORTS: SrcArticle = {
     warn(["A share link is public", "Link chia sẻ là công khai"], ["Anyone who has the link can open the report. Do not share a run whose results contain customer data.", "Ai có link đều mở được báo cáo. Đừng chia sẻ run có kết quả chứa dữ liệu khách hàng."]),
     h2("Keep runs in folders", "Xếp run vào thư mục"),
     p(
-      "Test Executions → **Groups** puts runs into folders and sub-folders, for example *Release 2.4 → Regression* and *Release 2.4 → Smoke*. Manual and CI runs can share a folder. Deleting a folder keeps its runs.",
-      "Test Executions → **Groups** xếp run vào thư mục và thư mục con, ví dụ *Release 2.4 → Regression* và *Release 2.4 → Smoke*. Run thủ công và run CI nằm chung thư mục được. Xoá thư mục vẫn giữ các run.",
+      "Test Executions → **Groups** puts runs into folders and sub-folders, for example *Release 2.4 → Regression* and *Release 2.4 → Smoke*. Manual and CI runs have folders of their own. Deleting a folder keeps its runs.",
+      "Test Executions → **Groups** xếp run vào thư mục và thư mục con, ví dụ *Release 2.4 → Regression* và *Release 2.4 → Smoke*. Run thủ công và run CI có thư mục riêng. Xoá thư mục vẫn giữ các run.",
+    ),
+    p(
+      "**… → Create groups from test suites** makes them all at once after the folders of Test Cases: tick what should become a group. New CI runs then go into the right group by themselves, and earlier ones can be sorted at the same time. Do it again after adding folders: nothing is made twice.",
+      "**… → Tạo nhóm từ test suite** tạo tất cả một lần theo thư mục của Test Cases: tick những mục cần thành nhóm. Sau đó run CI mới tự vào đúng nhóm, và có thể xếp luôn các run cũ. Thêm thư mục xong cứ làm lại: không nhóm nào bị tạo hai lần.",
     ),
     h2("Reports for the whole project", "Báo cáo cho cả project"),
     list(

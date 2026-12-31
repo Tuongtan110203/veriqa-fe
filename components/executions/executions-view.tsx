@@ -83,6 +83,7 @@ import { PlanLockedButton, usePlanAllows } from "@/components/shared/plan-lock";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { type ApiTestSchedule, testSchedulesApi } from "@/lib/api/test-schedules.api";
 import { timeUntil } from "@/lib/executions/when";
+import { GroupsFromSuitesDialog } from "./groups-from-suites-dialog";
 import { ImportResultsDialog } from "./import-results-dialog";
 import { SchedulesDialog } from "./schedules-dialog";
 import { WorkflowLinesDialog } from "./workflow-lines-dialog";
@@ -887,6 +888,7 @@ export function ExecutionsView() {
   const [runOpen, setRunOpen] = React.useState(false);
   const [defaultRunGroupId, setDefaultRunGroupId] = React.useState<string | null>(null);
   const [groupDialog, setGroupDialog] = React.useState<{ mode: "create" | "rename"; parentId?: string | null; group?: ApiRunGroup } | null>(null);
+  const [suiteGroupsOpen, setSuiteGroupsOpen] = React.useState(false);
   const [groupName, setGroupName] = React.useState("");
   const [groupKind, setGroupKind] = React.useState<ApiRunKind>("manual");
   const [savingGroup, setSavingGroup] = React.useState(false);
@@ -1136,6 +1138,7 @@ export function ExecutionsView() {
                 <DropdownMenuItem className="sm:hidden" onSelect={() => setSchedulesOpen(true)}><CalendarClock /> {t("Schedules & report")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!canRun} onSelect={() => setImportOpen(true)}><UploadCloud /> {t("Import results (JUnit XML)")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!canRun} onSelect={() => openCreateGroup(null)}><FolderPlus /> {t("New group")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!canRun} onSelect={() => setSuiteGroupsOpen(true)}><FolderTree /> {t("Create groups from test suites")}</DropdownMenuItem>
                 {canAdmin && ciConn && (
                   <>
                     <DropdownMenuSeparator />
@@ -1518,6 +1521,16 @@ export function ExecutionsView() {
               </form>
             </DialogContent>
           </Dialog>
+          <GroupsFromSuitesDialog
+            open={suiteGroupsOpen}
+            onOpenChange={setSuiteGroupsOpen}
+            projectId={project.id}
+            kind={kind === "all" ? undefined : (kind as ApiRunKind)}
+            onDone={() => {
+              setViewMode("tree");
+              void load();
+            }}
+          />
           <ImportResultsDialog open={importOpen} onOpenChange={setImportOpen} project={project} canManageKeys={canAdmin} />
           <SchedulesDialog
             open={schedulesOpen}
